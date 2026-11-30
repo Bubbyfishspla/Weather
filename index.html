@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#f3f4f2" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#14171a" media="(prefers-color-scheme:dark)">
 <title>Weather</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
 <style>
 /* Dialog tokens: the location dialog is a solid sheet that follows the system light/dark setting. */
 :root{color-scheme:light dark;--r:12px;
@@ -97,7 +97,6 @@ details.alert p{margin:8px 0 0;white-space:pre-line;font-size:14px}
 i.s0{background:var(--ok)}i.s1{background:var(--warn)}i.s2{background:var(--bad)}
 
 .kv .dot{display:inline-block;margin-right:8px}
-.kv a{font-weight:600;display:inline-block;padding:11px 0;margin:-11px 0} /* 44px tap area without a taller row */
 .kv small{white-space:nowrap} /* a note wraps as a whole, never mid-phrase */
 /* Preflight checklist: native checkboxes, one tappable row each. */
 .chk h3{font-size:13px;font-weight:600;color:var(--mut);margin:0;padding:14px 0 4px;border:0}
@@ -218,9 +217,9 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
  <p>Weather from <a href="https://open-meteo.com">Open-Meteo</a>. Alerts from the US National Weather Service. Radar from <a href="https://github.com/JoshuaKimsey/LibreWXR">LibreWXR</a>. Sectional chart, TFRs, airports and airspace from the <a href="https://www.faa.gov/uas">FAA</a>. Park boundaries from the National Park Service. Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and Esri.</p></footer>
 <dialog id="dlg" aria-label="Choose a location"><label for="q">Search for a city</label><input id="q" placeholder="For example, Denver" autocomplete="off"><div id="res" aria-live="polite"></div>
  <div class="act"><button onclick="gps()">Use my location</button><button onclick="dlg.close()">Close</button></div></dialog>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/satellite.js@4.1.4/dist/satellite.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js" integrity="sha512-F6rjAEKNMtM0aODcc/MdnAvhGxn7FCbAkKJ5FKba/fnD3gnN+LBEok326WAMdOhKQKYNr+j/tJEuV1PKwIfhCA==" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/satellite.js@4.1.4/dist/satellite.min.js" integrity="sha384-iXS/X3cyp9vK+HE7+wcEFAdSTXLG+BWR5UnM6H2qvwYGcFvTodbPuUQ78FM3EC1e" crossorigin="anonymous"></script>
 <script>
 const $=id=>document.getElementById(id),LW='https://api.librewxr.net',r0=Math.round;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -278,13 +277,13 @@ async function load(){
  const u='https://api.open-meteo.com/v1/forecast?latitude='+loc.lat+'&longitude='+loc.lon+
  '&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,cloud_cover,visibility,weather_code,is_day,pressure_msl'+
  '&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,is_day,uv_index,visibility,pressure_msl,cloud_cover,cloud_cover_low,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_speed_120m'+
- '&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code,wind_speed_10m_max'+
+ '&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code'+
  '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=10&past_days=1';
  const j=u=>fetch(u).then(r=>r.json());
- const [a,b,c,k,t]=await Promise.allSettled([j(u),
+ const [a,b,c,k]=await Promise.allSettled([j(u),
   j('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+loc.lat+'&longitude='+loc.lon+'&current=us_aqi'),
   j('https://api.weather.gov/alerts/active?point='+loc.lat.toFixed(4)+','+loc.lon.toFixed(4)),
-  j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'),getTLE()]);
+  j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json')]);
  if(l!==loc)return; // location changed while loading
  if(a.status!='fulfilled'||!a.value.current){
   if(W)$('upd').textContent='Could not refresh. Showing the forecast from the last update.';
@@ -294,14 +293,20 @@ async function load(){
  AL=c.status=='fulfilled'&&c.value.features?c.value.features.map(x=>x.properties):[];
  // NOAA serves rows as objects ({Kp}) now; older responses were arrays ([time,Kp])
  KP=null;if(k.status=='fulfilled'&&Array.isArray(k.value)&&k.value.length){const r=k.value[k.value.length-1],v=parseFloat(Array.isArray(r)?r[1]:r.Kp);if(!isNaN(v))KP=v}
- try{SATS=countSats(loc.lat,loc.lon,t.value)}catch(e){SATS=null}
  I=Math.max(0,W.hourly.time.findIndex(x=>x>=W.current.time.slice(0,13)));
  T=Math.max(0,W.daily.time.indexOf(W.current.time.slice(0,10)));
  renderToday();renderHourly();renderDrone();
- if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(pin)} // the pin follows a new place, but a refresh leaves it where you put it
+ if(droneSeen)droneData();
  $('h1').textContent='Weather for '+loc.name;$('upd').textContent='Updated '+tf(Date.now())+'.';
  if(map&&!mk.getLatLng().equals([loc.lat,loc.lon])){map.setView([loc.lat,loc.lon]);mk.setLatLng([loc.lat,loc.lon])} // recentre only when the place changed, not on every refresh
 }
+// GPS satellites and the airspace pin are only for the Drone tab, so they load the first time it opens, then on every refresh
+let droneSeen=false;
+async function droneData(){
+ if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(pin)} // the pin follows a new place, but a refresh leaves it where you put it
+ const l=loc,t=await getTLE();if(l!==loc||!W)return;
+ try{SATS=countSats(loc.lat,loc.lon,t)}catch(e){SATS=null}
+ renderDrone()}
 async function getTLE(){const c=store('gpsTle');
  if(c&&Date.now()-c.t<6*36e5)return c.d;
  try{const t=await fetch('https://celestrak.org/NORAD/elements/gp.php?GROUP=gps-ops&FORMAT=tle').then(r=>{if(!r.ok)throw 0;return r.text()});if(t.indexOf('1 ')<0)throw 0;store('gpsTle',{t:Date.now(),d:t});return t}catch(e){return c?c.d:null}}
@@ -324,12 +329,12 @@ const compass=(d,sz)=>`<svg viewBox="0 0 100 100" width="${sz}" height="${sz}" a
 function renderToday(){
  const c=W.current,h=W.hourly,d=W.daily,i=I,P=h.precipitation_probability,A=h.precipitation,now=new Date(c.time),[s1,s2]=sky();
  document.body.style.setProperty('--sky1',s1);document.body.style.setProperty('--sky2',s2);
- const al=AL.map(a=>`<details class="alert"><summary>${esc(a.event)}<small>${a.expires?'until '+new Date(a.expires).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}):''}</small></summary><p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p></details>`).join('');
+ const al=AL.map(a=>`<details class="alert"><summary>${esc(a.event)}<small>${a.expires?'until '+new Date(a.expires).toLocaleString([], {timeZone:W.timezone,weekday:'short',hour:'numeric',minute:'2-digit'}):''}</small></summary><p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p></details>`).join('');
  // forecast sentences
  const diff=r0(Math.min(...h.temperature_2m.slice(i,i+12))-d.temperature_2m_min[0]);
  const out1=`Tonight’s low will be ${Math.abs(diff)<=1?'about the same as':diff<0?'cooler than':'warmer than'} last night’s.`;
  let out2='No rain expected in the next 24 hours.';
- if(A[i]>0.004){let e=i;while(e<i+24&&A[e]>0.004)e++;out2=`Rain is likely to end around ${tf(h.time[e]||h.time[i+23])}.`}
+ if(A[i]>0.004){let e=i;while(e<i+24&&A[e]>0.004)e++;out2=e==i+24?'Rain is likely for the next 24 hours.':`Rain is likely to end around ${tf(h.time[e])}.`}
  else{const n=P.slice(i,i+24).findIndex(v=>v>=50);if(n>=0)out2=`Rain is likely around ${tf(h.time[i+n])}.`}
  // sun by day, moon by night
  const sr=new Date(d.sunrise[T]),ss=new Date(d.sunset[T]),m=moon(),night=!c.is_day&&m;
@@ -429,6 +434,9 @@ const AIR=[
   adv:p=>['FRIA: '+p.title,'You may fly without Remote ID only while both you and the drone stay inside this area.',0]}],
  APT={u:svc('US_Airport'),f:'IDENT,NAME,TYPE_CODE,ELEVATION',z:9,max:500};
 // LAANC ceiling to colour: red means no automatic approval, green means the full 400 ft; the number is printed on each cell when zoomed in
+{const sev=(n,p)=>AIR.find(a=>a.n==n).adv(p)[2]; // self-check: the airspace advice keeps its severities (0 info, 1 caution, 2 restricted)
+ console.assert(sev('Controlled airspace',{NAME:'X',CLASS:'D'})==1&&sev('LAANC altitude grid',{CEILING:0})==2&&sev('LAANC altitude grid',{CEILING:200})==1
+  &&sev('Restricted airspace',{NAME:'R-1',TYPE_CODE:'R'})==2&&sev('National security',{Base:'X',Floor:'Surface',Ceiling:"400'"})==2&&sev('FRIA',{title:'X'})==0,'airspace advice self-check failed')}
 const gridCol=c=>c>=400?'#2e9e4f':c>=300?'#8cbf3f':c>=200?'#e6c229':c>=100?'#f08a24':c>0?'#e25a2c':'#c62f2f';
 const aq=(a,geo,n,extra='')=>fetch(a.u+'/query?where='+encodeURIComponent(a.w||'1=1')+'&'+geo+'&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields='+a.f+'&resultRecordCount='+n+extra+'&f=geojson').then(r=>r.json()).then(j=>{if(!j.features)throw 0;return j.features});
 
@@ -436,14 +444,15 @@ const aq=(a,geo,n,extra='')=>fetch(a.u+'/query?where='+encodeURIComponent(a.w||'
 let pin,pinFor,pinSeq=0,amap,pinMk,chart=false; // chart: the sectional is the base map
 async function checkPin(p){
  pin=p||{lat:loc.lat,lng:loc.lon};const me=++pinSeq,pos=pin.lat.toFixed(4)+', '+pin.lng.toFixed(4);
+ const dlon=Math.min(10,.17/Math.cos(pin.lat*Math.PI/180)); // 10 nm east and west: a degree of longitude shrinks toward the poles
  if(pinMk)pinMk.setLatLng(pin);
  $('air').innerHTML=`<p class="mut" style="margin:12px 0">Checking airspace at ${pos}…</p>`;
- const res=await Promise.allSettled([...AIR.map(a=>aq(a,'geometryType=esriGeometryPoint&geometry='+pin.lng+','+pin.lat,20,'&returnGeometry=false')),aq(APT,box(pin.lng-.2,pin.lat-.17,pin.lng+.2,pin.lat+.17),200)]);
+ const res=await Promise.allSettled([...AIR.map(a=>aq(a,'geometryType=esriGeometryPoint&geometry='+pin.lng+','+pin.lat,20,'&returnGeometry=false')),aq(APT,box(pin.lng-dlon,pin.lat-.17,pin.lng+dlon,pin.lat+.17),200)]);
  if(me!==pinSeq)return;
  const ok=k=>res[k].status=='fulfilled',lost=res.filter(r=>r.status!='fulfilled').length,again='<button class="reset" onclick="checkPin(pin)">Check this spot again</button>';
  if(lost==res.length){$('air').innerHTML=`<p style="margin:12px 0">Airspace data for ${pos} did not load. The FAA server is shared and is sometimes busy for a minute. Until it loads, read the sectional chart on the map.<br>${again}</p>`;return}
  const adv=AIR.flatMap((a,k)=>ok(k)?res[k].value.map(f=>a.adv(f.properties)):[]).sort((x,y)=>y[2]-x[2]),free=ok(1)&&ok(2)&&!adv.some(x=>x[2]); // nothing here asks for caution; an empty result is also what a pin outside the US returns, so it is never worded as permission
- const near=ok(AIR.length)&&res[AIR.length].value.map(f=>({...f.properties,d:nm(f.geometry.coordinates[1],f.geometry.coordinates[0])})).sort((x,y)=>x.d[0]-y.d[0])[0];
+ const near=ok(AIR.length)&&res[AIR.length].value.map(f=>({...f.properties,d:nm(f.geometry.coordinates[1],f.geometry.coordinates[0])})).filter(x=>x.d[0]<=10).sort((x,y)=>x.d[0]-y.d[0])[0]; // the box corners reach past 10 nm
  const item=([t,d,s])=>`<div class="adv" role="listitem"><i class="dot s${s||'i'}" role="img" aria-label="${['Information','Caution','Restricted'][s]}"></i><div><b>${esc(t)}</b><small>${esc(d)}</small></div></div>`;
  $('air').innerHTML=`<div class="list" role="list">${kv('Pin at '+pos,adv.length?tone(adv.length+(adv.length>1?' advisories':' advisory'),adv[0][2]||'i'):tone('No advisories',0))}
  ${adv.map(item).join('')}${free?`<div class="adv" role="listitem"><i class="dot si" role="img" aria-label="Information"></i><div><b>No controlled airspace found here in FAA data</b><small>FAA data covers the US only. Outside the US, check with the local aviation authority.</small></div></div>`:''}
@@ -501,7 +510,7 @@ $('rng').oninput=e=>showF(+e.target.value);playing(0);
 const TABS=['today','hourly','drone','radar'];
 function show(t){if(!TABS.includes(t))t='today';
  document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t==t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(on)document.title=b.textContent+' | Weather'});
- TABS.forEach(x=>$(x).classList.toggle('on',x==t));if(window.L){if(t=='radar')initRadar();if(t=='drone')initAir()}/* without the map library the forecast still loads */window.scrollTo(0,0)}
+ TABS.forEach(x=>$(x).classList.toggle('on',x==t));if(t=='drone'&&!droneSeen){droneSeen=true;if(W)droneData()}if(window.L){if(t=='radar')initRadar();if(t=='drone')initAir()}/* without the map library the forecast still loads */window.scrollTo(0,0)}
 // colour key for the airspace map, built from the same table that draws it
 $('key').innerHTML=AIR.filter(a=>!/part-time/.test(a.n)).map(a=>a.c?`<span><i style="${a.o?'background:'+a.c:'border:2px solid '+a.c}"></i>${a.n}</span>`
  :`<span>LAANC ceiling, ft:${[0,50,100,200,300,400].map(v=>` <i style="background:${gridCol(v)}"></i>${v}`).join('')}</span>`).join('')+'<span><i style="background:#8a8a8a;border:1px solid #111"></i>TFR</span><span><i style="background:#c2185b;border-radius:50%"></i>Airport or heliport</span>';
