@@ -27,6 +27,8 @@ header,nav,main,footer{--card:rgba(6,12,26,.32);--nav:rgba(6,12,26,.62);--ln:rgb
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--sky1);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(var(--sky1),var(--sky2))}
+/* iPhone status bar: the installed app draws under it (black-translucent), so a strip of sky colour covers that area and nothing shows or blurs through behind the clock and icons. It is 0 px tall wherever there is no status bar inset (Android, desktop, Safari tabs). */
+body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--sky1);z-index:1100;pointer-events:none}
 button{font:inherit;color:inherit;border:0;background:none}
 button,summary,a{cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.5}
@@ -37,7 +39,7 @@ small,.mut{color:var(--mut);font-size:13px}
 svg{display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html{scroll-padding:calc(76px + env(safe-area-inset-top,0px)) 0;-webkit-text-size-adjust:100%;text-size-adjust:100%} /* keyboard focus never hides under the floating nav; iOS keeps text size when turned sideways */
-.skip{position:absolute;left:8px;top:-60px;z-index:30;background:#fff;color:#10151c;border-radius:6px;padding:10px 14px;font-weight:600}.skip:focus{top:8px}
+.skip{position:absolute;left:8px;top:-60px;z-index:30;background:#fff;color:#10151c;border-radius:6px;padding:10px 14px;font-weight:600}.skip:focus{top:calc(env(safe-area-inset-top,0px) + 8px);z-index:1101}
 main:focus{outline:0} /* focused by the skip button only; it is not a control */
 
 header{display:flex;align-items:center;gap:8px;max-width:980px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
