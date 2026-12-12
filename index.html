@@ -77,6 +77,7 @@ h2{font-size:15px;font-weight:650;margin:30px 2px 10px}
 .sunl{display:flex;justify-content:space-between;font-size:13px;margin-top:6px}
 .note{text-align:center;font-weight:600;margin:2px 0 0}
 /* Sun (or moon) arc: the trail draws itself and the body glides from the horizon to where it is now, and the sun's halo breathes. */
+.arc{overflow:visible;margin-top:10px} /* the sun's glow reaches past the drawing near the top of the arc and at the horizon: show it instead of cutting it off flat, with room so it never touches the text above */
 .arc .body{transform-box:view-box;transform-origin:110px 106px}
 .go .arc .body{animation:rise .9s cubic-bezier(.22,.8,.3,1) both}
 .go .arc .trail{animation:draw .9s cubic-bezier(.22,.8,.3,1) both}
