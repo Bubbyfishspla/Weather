@@ -2,13 +2,17 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="Local weather, hourly forecast, rain radar and drone flying conditions with US airspace.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Drone WX">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<link rel="icon" href="apple-touch-icon.png?v=2">
-<meta name="theme-color" content="#f3f4f2" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#14171a" media="(prefers-color-scheme:dark)">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="icon" href="apple-touch-icon.png?v=2" sizes="180x180">
+<!-- one theme colour, set to the current sky by renderToday(), so the browser and Android status bar match the page -->
+<meta name="theme-color" content="#12468c">
 <title>Weather</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
 <style>
@@ -32,24 +36,33 @@ a{color:inherit;text-underline-offset:2px}
 small,.mut{color:var(--mut);font-size:13px}
 svg{display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-html{scroll-padding:76px 0} /* keyboard focus never hides under the floating nav */
+html{scroll-padding:calc(76px + env(safe-area-inset-top,0px)) 0;-webkit-text-size-adjust:100%;text-size-adjust:100%} /* keyboard focus never hides under the floating nav; iOS keeps text size when turned sideways */
 .skip{position:absolute;left:8px;top:-60px;z-index:30;background:#fff;color:#10151c;border-radius:6px;padding:10px 14px;font-weight:600}.skip:focus{top:8px}
 main:focus{outline:0} /* focused by the skip button only; it is not a control */
 
-header{display:flex;align-items:center;gap:8px;max-width:980px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 6px}
+header{display:flex;align-items:center;gap:8px;max-width:980px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
 #locBtn{display:flex;gap:6px;align-items:center;min-width:0;min-height:44px;background:var(--card);border-radius:22px;padding:4px 10px 4px 16px;font-weight:600;line-height:1.2;text-align:left} /* a long place name wraps; it is never cut off */
 .sp{flex:1}
 .ib{flex:none;width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center}
 #locBtn:hover,.ib:hover{background:var(--track)}
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* The nav floats over scrolling content, so it is the one blurred, shadowed surface. */
-nav{position:fixed;z-index:21;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;background:var(--nav);border-radius:24px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+nav{position:fixed;z-index:21;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;background:var(--nav);border-radius:24px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
 nav{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-nav button{height:36px;padding:0 18px;border-radius:18px;font-weight:500}
+nav button{position:relative;height:36px;padding:0 18px;border-radius:18px;font-weight:500;transition:color .2s,background-color .2s} /* relative: the label paints above the sliding indicator */
 nav button:hover{background:var(--track)}
 nav button.on{background:var(--acc);color:#1a1a1a;font-weight:600}
+/* Sliding selection: one pill (a bar on phones) glides to the chosen tab with a small overshoot. Until the script places it, the chosen tab keeps its own fill. */
+nav .ind{position:absolute;left:0;top:4px;height:36px;width:0;border-radius:18px;background:var(--acc);opacity:0;pointer-events:none}
+nav.slid .ind{opacity:1;transition:transform .34s cubic-bezier(.3,1.35,.45,1),width .34s cubic-bezier(.3,1.35,.45,1)}
+nav.still .ind{transition:none}
+nav.slid button.on,nav.slid button.on:hover{background:none;box-shadow:none}
+@media(pointer:coarse) and (min-width:761px){nav button,nav .ind{height:44px}} /* tablets: 44 pt touch targets */
+/* Tab switch: the new page fades up into place. */
+.page.on{animation:pagein .22s ease-out}
+@keyframes pagein{from{opacity:0;transform:translateY(6px)}}
 
-main,footer{max-width:980px;margin:0 auto;padding:0 16px}
+main,footer{max-width:980px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
 .page{display:none}.page.on{display:block}
 h2{font-size:15px;font-weight:650;margin:30px 2px 10px}
 .p{background:var(--card);border-radius:var(--r);padding:6px 16px}
@@ -63,6 +76,15 @@ h2{font-size:15px;font-weight:650;margin:30px 2px 10px}
 .hero .s{margin-top:4px}
 .sunl{display:flex;justify-content:space-between;font-size:13px;margin-top:6px}
 .note{text-align:center;font-weight:600;margin:2px 0 0}
+/* Sun (or moon) arc: the trail draws itself and the body glides from the horizon to where it is now, and the sun's halo breathes. */
+.arc .body{transform-box:view-box;transform-origin:110px 106px}
+.go .arc .body{animation:rise .9s cubic-bezier(.22,.8,.3,1) both}
+.go .arc .trail{animation:draw .9s cubic-bezier(.22,.8,.3,1) both}
+.go .sunl,.go .note{animation:pagein .4s .45s ease-out both}
+.arc .glow{transform-box:fill-box;transform-origin:center;animation:glow 2.4s ease-in-out infinite alternate}
+@keyframes rise{from{transform:rotate(0deg)}}
+@keyframes draw{from{stroke-dashoffset:var(--L)}}
+@keyframes glow{to{transform:scale(1.35);opacity:.1}}
 .lead{font-size:18px;line-height:1.45;max-width:38em;margin:22px 2px 0}
 details.alert{background:#6e2622;color:#fff;border-radius:var(--r);padding:12px 16px;margin-top:10px}
 details.alert summary{font-weight:600}details.alert summary small{color:#f6d9d6;font-weight:400;margin-left:8px}
@@ -149,7 +171,8 @@ dialog .r{display:block;width:100%;text-align:left;padding:13px 6px;border-botto
 dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .act button{min-height:44px;padding:0 6px;font-weight:600;text-decoration:underline;text-underline-offset:2px}
 
 @media(max-width:760px){
- nav{top:auto;left:0;right:0;transform:none;bottom:0;border-radius:0;gap:0;padding:0;border-top:1px solid var(--ln);box-shadow:none}
+ nav{top:auto;left:0;right:0;transform:none;bottom:0;border-radius:0;gap:0;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);border-top:1px solid var(--ln);box-shadow:none}
+ nav .ind{top:0;height:3px;border-radius:0 0 3px 3px}
  nav button{flex:1;height:54px;padding:0;border-radius:0;font-size:13px;color:var(--mut)}
  nav button.on{background:none;color:var(--tx);font-weight:700;box-shadow:inset 0 3px 0 var(--acc)}
  /* keep the labels clear of the screen edge and the iPhone home bar */
@@ -160,10 +183,10 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
  .dr{grid-template-columns:64px 54px 26px 34px 1fr 34px;gap:8px}.dr .tx span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* hidden from view, still read aloud */
  .cols2{columns:1}
  .hr{grid-template-columns:42px 62px 1fr 1.3fr 1.2fr 10px;gap:8px}
- main,footer{padding:0 12px}.p{padding:6px 12px}
+ main,footer{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}.p{padding:6px 12px} /* sides only, so the footer keeps the bottom room it needs above the tab bar */
  .two{grid-template-columns:1fr}
  .air2{grid-template-columns:1fr;grid-template-areas:"map" "air" "tools"}#amap{height:46vh;min-height:300px} /* advisories sit right under the map */}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}button:active{transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}button:active{transform:none}}
 </style></head><body>
 <button class="skip" onclick="$('main').focus()">Skip to the forecast</button>
 <header>
@@ -172,7 +195,7 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
  <button class="ib" id="bGps" aria-label="Use my location" title="Use my location"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></button>
  <button class="ib" id="bRef" aria-label="Refresh" title="Refresh"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15"/></svg></button>
 </header>
-<nav aria-label="Sections"><button data-t="today">Today</button><button data-t="hourly">Hourly</button><button data-t="drone">Drone</button><button data-t="radar">Radar</button></nav>
+<nav aria-label="Sections"><span class="ind" aria-hidden="true"></span><button data-t="today">Today</button><button data-t="hourly">Hourly</button><button data-t="drone">Drone</button><button data-t="radar">Radar</button></nav>
 <main id="main" tabindex="-1">
  <h1 class="sr" id="h1">Weather</h1>
  <section class="page" id="today"></section>
@@ -301,7 +324,7 @@ async function load(){
  if(map&&!mk.getLatLng().equals([loc.lat,loc.lon])){map.setView([loc.lat,loc.lon]);mk.setLatLng([loc.lat,loc.lon])} // recentre only when the place changed, not on every refresh
 }
 // GPS satellites and the airspace pin are only for the Drone tab, so they load the first time it opens, then on every refresh
-let droneSeen=false;
+let droneSeen=false,sunAnim=true;
 async function droneData(){
  if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(pin)} // the pin follows a new place, but a refresh leaves it where you put it
  const l=loc,t=await getTLE();if(l!==loc||!W)return;
@@ -321,14 +344,18 @@ function sky(){const c=W.current,d=W.daily,k=c.weather_code,n=+new Date(c.time),
 function arc(a,b,now,sun){
  let aa=a?+a:0,bb=b?+b:0;if(a&&b&&bb<aa)bb+=864e5;
  const has=a&&b,p=has?Math.max(0,Math.min(1,(+now-aa)/(bb-aa))):0,t=Math.PI*(1-p),x=110+95*Math.cos(t),y=106-95*Math.sin(t),c=sun?'var(--acc)':'currentColor';
- return `<svg viewBox="0 0 220 122" aria-hidden="true" style="width:100%"><path d="M15 106A95 95 0 0 1 205 106" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>${p>0?`<path d="M15 106A95 95 0 0 1 ${x} ${y}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`:''}<path d="M2 106h216" stroke="currentColor" stroke-opacity=".45" stroke-width="2"/>${has?`<circle cx="${x}" cy="${y}" r="14" fill="${c}" opacity=".25"/><circle cx="${x}" cy="${y}" r="7.5" fill="${c}"/>`:''}</svg>`}
+ // the body is drawn at sunrise and turned about the arc's centre, so CSS can animate one angle; the trail's dash length lets it draw itself
+ const L=(95*Math.PI*p).toFixed(1),deg=(180*p).toFixed(2);
+ return `<svg class="arc" viewBox="0 0 220 122" aria-hidden="true" style="width:100%"><path d="M15 106A95 95 0 0 1 205 106" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>${p>0?`<path class="trail" d="M15 106A95 95 0 0 1 ${x} ${y}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${L} 999" style="--L:${L}px"/>`:''}<path d="M2 106h216" stroke="currentColor" stroke-opacity=".45" stroke-width="2"/>${has?`<g class="body" style="transform:rotate(${deg}deg)"><circle class="halo${sun?' glow':''}" cx="15" cy="106" r="14" fill="${c}" opacity=".25"/><circle cx="15" cy="106" r="7.5" fill="${c}"/></g>`:''}</svg>`}
 function moon(){if(!window.SunCalc)return null;const dt=new Date(),mt=SunCalc.getMoonTimes(dt,loc.lat,loc.lon),p=SunCalc.getMoonIllumination(dt).phase;
  return {dt,rise:mt.rise,set:mt.set,name:p<.03||p>.97?'New moon':p<.22?'Waxing crescent':p<.28?'First quarter':p<.47?'Waxing gibbous':p<.53?'Full moon':p<.72?'Waning gibbous':p<.78?'Last quarter':'Waning crescent'}}
 const compass=(d,sz)=>`<svg viewBox="0 0 100 100" width="${sz}" height="${sz}" aria-hidden="true" style="flex:none"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--ln)" stroke-width="2"/>${[0,30,60,90,120,150,180,210,240,270,300,330].map(a=>`<path d="M50 6v${a%90?4:7}" stroke="var(--mut)" stroke-width="${a%90?1:2}" transform="rotate(${a} 50 50)"/>`).join('')}<text x="50" y="26" font-size="11" font-weight="700" text-anchor="middle" fill="var(--mut)">N</text><g transform="rotate(${d+180} 50 50)"><path d="M50 22L61 54H54.5V78H45.5V54H39Z" fill="var(--tx)"/></g></svg>`;
 
 function renderToday(){
  const c=W.current,h=W.hourly,d=W.daily,i=I,P=h.precipitation_probability,A=h.precipitation,now=new Date(c.time),[s1,s2]=sky();
- document.body.style.setProperty('--sky1',s1);document.body.style.setProperty('--sky2',s2);
+ document.body.style.setProperty('--sky1',s1);document.body.style.setProperty('--sky2',s2);document.querySelector('meta[name=theme-color]').content=s1;
+ // the sun animation plays on first load, a new place, a refresh tap or a return to this tab, not on the quiet 10-minute refresh while it is on screen
+ $('today').classList.toggle('go',sunAnim||!$('today').classList.contains('on'));sunAnim=false;
  const al=AL.map(a=>`<details class="alert"><summary>${esc(a.event)}<small>${a.expires?'until '+new Date(a.expires).toLocaleString([], {timeZone:W.timezone,weekday:'short',hour:'numeric',minute:'2-digit'}):''}</small></summary><p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p></details>`).join('');
  // forecast sentences
  const diff=r0(Math.min(...h.temperature_2m.slice(i,i+12))-d.temperature_2m_min[0]);
@@ -510,7 +537,16 @@ $('rng').oninput=e=>showF(+e.target.value);playing(0);
 const TABS=['today','hourly','drone','radar'];
 function show(t){if(!TABS.includes(t))t='today';
  document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t==t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(on)document.title=b.textContent+' | Weather'});
- TABS.forEach(x=>$(x).classList.toggle('on',x==t));if(t=='drone'&&!droneSeen){droneSeen=true;if(W)droneData()}if(window.L){if(t=='radar')initRadar();if(t=='drone')initAir()}/* without the map library the forecast still loads */window.scrollTo(0,0)}
+ if(t=='today'&&!$('today').classList.contains('on'))$('today').classList.add('go');
+ TABS.forEach(x=>$(x).classList.toggle('on',x==t));slide();if(t=='drone'&&!droneSeen){droneSeen=true;if(W)droneData()}if(window.L){if(t=='radar')initRadar();if(t=='drone')initAir()}/* without the map library the forecast still loads */window.scrollTo(0,0)}
+// tab indicator: placed at once the first time and on resize, glides when the tab changes
+const NAV=document.querySelector('nav'),IND=NAV.querySelector('.ind');let slidAt=0;
+function slide(now){const b=NAV.querySelector('button.on');if(!b)return;
+ now=now||!NAV.classList.contains('slid');if(now)NAV.classList.add('still','slid');else slidAt=performance.now();
+ IND.style.width=b.offsetWidth+'px';IND.style.transform=`translateX(${b.offsetLeft}px)`;
+ if(now){IND.offsetWidth;NAV.classList.remove('still')}}
+// the bold label changes the bar's width mid-glide, so a resize then retargets the glide instead of jumping
+if(window.ResizeObserver)new ResizeObserver(()=>slide(performance.now()-slidAt>400)).observe(NAV);else addEventListener('resize',()=>slide(1));
 // colour key for the airspace map, built from the same table that draws it
 $('key').innerHTML=AIR.filter(a=>!/part-time/.test(a.n)).map(a=>a.c?`<span><i style="${a.o?'background:'+a.c:'border:2px solid '+a.c}"></i>${a.n}</span>`
  :`<span>LAANC ceiling, ft:${[0,50,100,200,300,400].map(v=>` <i style="background:${gridCol(v)}"></i>${v}`).join('')}</span>`).join('')+'<span><i style="background:#8a8a8a;border:1px solid #111"></i>TFR</span><span><i style="background:#c2185b;border-radius:50%"></i>Airport or heliport</span>';
@@ -518,13 +554,13 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>location.hash=b
 onhashchange=()=>show(location.hash.slice(1));show(location.hash.slice(1));
 
 // location
-function setLoc(l){loc=l;W=null;store('loc',l);store('locs',[l,...(store('locs')||[]).filter(x=>x.name!=l.name)].slice(0,5));dlg.close();load()}
+function setLoc(l){loc=l;W=null;sunAnim=true;store('loc',l);store('locs',[l,...(store('locs')||[]).filter(x=>x.name!=l.name)].slice(0,5));dlg.close();load()}
 function listLocs(a,empty){$('res').innerHTML=a.length?'':`<p class="mut">${empty}</p>`;a.forEach(l=>{const el=document.createElement('button');el.className='r';el.textContent=l.label||l.name;el.onclick=()=>setLoc({lat:l.lat,lon:l.lon,name:l.name});$('res').appendChild(el)})}
 async function ipLoc(){try{const j=await fetch('https://ipwho.is/').then(r=>r.json());if(!j.success)throw 0;setLoc({lat:j.latitude,lon:j.longitude,name:[j.city,j.region].filter(Boolean).join(', ')+' (approx.)'})}catch(x){alert('Your location could not be found. Search for a city instead.')}}
 function gps(){!navigator.geolocation?ipLoc():navigator.geolocation.getCurrentPosition(async p=>{let name='My location';
  try{const g=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat='+p.coords.latitude+'&lon='+p.coords.longitude).then(r=>r.json()),a=g.address||{};name=[a.city||a.town||a.village||a.hamlet||a.suburb||a.municipality||a.county,a.state].filter(Boolean).join(', ')||name}catch(e){}
  setLoc({lat:p.coords.latitude,lon:p.coords.longitude,name})},ipLoc,{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
-$('bGps').onclick=gps;$('bRef').onclick=load;
+$('bGps').onclick=gps;$('bRef').onclick=()=>{sunAnim=true;load()};
 $('locBtn').onclick=()=>{$('q').value='';listLocs(store('locs')||[],'Type a city name. Places you pick will be listed here next time.');dlg.showModal()};
 let st;$('q').oninput=e=>{clearTimeout(st);st=setTimeout(async()=>{const v=e.target.value.trim();if(v.length<2)return;
  try{const j=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&name='+encodeURIComponent(v)).then(r=>r.json());
@@ -532,5 +568,7 @@ let st;$('q').oninput=e=>{clearTimeout(st);st=setTimeout(async()=>{const v=e.tar
  catch(x){listLocs([],'The search did not load. Check your connection and type again.')}},300)};
 
 // refresh every 10 minutes, but not while someone is reading an open alert or has keyboard focus in the forecast: a redraw would close it and drop their place
+// offline: the service worker keeps the app shell and map libraries, so a cold start with no signal shows the "did not load" message instead of the browser's error page
+if('serviceWorker' in navigator&&location.protocol=='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 load();setInterval(()=>{if(!document.querySelector('#today :focus-visible,#hourly :focus-visible,#dw :focus-visible,details[open]'))load()},600000);
 </script></body></html>
