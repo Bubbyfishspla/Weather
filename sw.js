@@ -1,7 +1,8 @@
 // Drone WX service worker: keeps the app shell and its map libraries for offline starts.
 // Forecast, radar and airspace data are never cached, so the app never shows old weather as current.
-// Change V whenever SHELL or LIBS change, so phones drop the old copies.
-const V = 'wx-v4';
+// Change V with every release: an installed app checks this file each time it comes back on screen,
+// and a new V is what tells it to load the new version and drop the old copies.
+const V = 'wx-v5';
 const SHELL = ['./', 'index.html', 'lightning.js', 'layers.js', 'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
@@ -28,9 +29,9 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Pages: network first, so a new version shows up at once; the saved copy is only for when there is no signal.
+  // Pages: network first, past the browser's own cache too, so a new version shows up at once; the saved copy is only for when there is no signal.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
       if (res.ok && url.origin === location.origin) {
         const copy = res.clone();
         caches.open(V).then(c => c.put(req, copy));
@@ -43,7 +44,7 @@ self.addEventListener('fetch', e => {
 
   // The app's own script: network first like the page, so both always come from the same version; the saved copy is for no signal.
   if (url.origin === location.origin && url.pathname.endsWith('.js') && !url.pathname.endsWith('sw.js')) {
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true })));
