@@ -170,12 +170,29 @@ i.si{background:var(--lo)}
 
 #map{height:62vh;min-height:320px;border-radius:var(--r);overflow:hidden;margin-top:12px}
 .rc{display:flex;gap:12px;align-items:center;margin-top:12px}
-/* lightning on the radar map: a toggle beside the loop controls, and a key that says what the dot colours mean */
-.lkr{display:flex;gap:12px;align-items:center;margin-top:10px}
-#ltb{display:flex;gap:6px;align-items:center;flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:var(--card);font-weight:600;color:var(--tx)}
-#ltb svg{width:16px;height:16px}#ltb[aria-pressed=true]{background:var(--acc);color:#1a1a1a}
-.lk{margin:0;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+/* map layers: one toggle per layer under the loop controls, then a short key line for each layer that is on */
+.lyr{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lyr button{display:flex;gap:6px;align-items:center;flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:var(--card);font-weight:600;color:var(--tx);transition:background-color .2s,color .2s}
+.lyr svg{width:16px;height:16px}.lyr button[aria-pressed=true]{background:var(--acc);color:#1a1a1a}
+.lk{margin:8px 2px 0;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.lk:empty{display:none}.lk b{color:var(--tx);font-weight:600}
 .lk i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.5)}
+.lk i.sq{border-radius:2px}.lk i.ln{width:16px;height:3px;border:0;border-radius:2px;vertical-align:2px}
+/* overlays fade in when they arrive; the wind streaks sit above the map and let taps through */
+@keyframes lin{from{opacity:0}}
+.wxaq,.wxsat{animation:lin .45s ease-out}.wxw{pointer-events:none}
+/* hurricane center: a row per storm with a spinning storm symbol; the map marker uses the same symbol */
+.trop{padding:4px 16px 10px}
+.hu{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--ln);border-radius:0}
+.hu:hover{background:var(--track)}.hu.near .tnear{color:var(--warn);font-weight:600}
+.ht{display:flex;flex-direction:column;gap:2px;min-width:0}.ht b{font-size:17px;font-weight:650}.ht small{margin-top:2px}
+.hb{position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;color:var(--c,#fff)}
+.hb svg{width:34px;height:34px;animation:spin var(--spin,2s) linear infinite}
+.hb i{position:absolute;font-style:normal;font-size:10px;font-weight:800;color:#fff;text-shadow:0 0 2px #000}
+.hb.l0{--c:#6cbcff}.hb.l1{--c:#3ddc65}.hb.l2{--c:#ffc933}.hb.l3{--c:#ff5a4f}
+@keyframes spin{to{transform:rotate(-360deg)}} /* counter-clockwise, like a northern hemisphere storm */
+.humk{filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
+.tnone{margin:12px 0 4px}.tout{margin:10px 0 0;color:var(--mut)}.tsrc{margin:10px 0 0;font-size:13px;color:var(--mut)}
 .rc button{flex:none;display:grid;place-items:center;background:#fff;color:#10151c;border-radius:50%;width:44px;height:44px}.rc button:hover{background:#e6e9ee}
 .rc svg{width:20px;height:20px;fill:currentColor}
 .rc input{flex:1;accent-color:var(--acc)}.rc span{font-size:13px;min-width:120px;text-align:right}
@@ -255,17 +272,24 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
   <p class="mut" style="margin:12px 2px 0;max-width:70em">The checklist follows 14 CFR 107.49 and the preflight lists in FAA Advisory Circular 107-2A. It is a memory aid, not legal advice, and your aircraft manual comes first.</p></section>
  <section class="page" id="radar"><div id="map" role="region" aria-label="Rain radar map"></div>
   <div class="rc"><button id="play" aria-label="Play radar loop"></button><input type="range" id="rng" min="0" max="0" value="0" aria-label="Radar frame"><span id="rt">Loading radar…</span></div>
-  <div class="lkr"><button id="ltb" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2 5 13.5h5.6L9.2 22 19 9.6h-5.8L15.6 2Z"/></svg>Lightning</button><p class="lk" id="lk" aria-live="polite"></p></div></section>
+  <div class="lyr" role="group" aria-label="Map layers"><button id="ltb" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2 5 13.5h5.6L9.2 22 19 9.6h-5.8L15.6 2Z"/></svg>Lightning</button>
+   <button data-l="cloud" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 9.1 4.5 4.5 0 0 1 17 18Z"/></svg>Clouds</button>
+   <button data-l="wind" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg>Wind</button>
+   <button data-l="aq" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="6" cy="7" r="2.2"/><circle cx="14" cy="6" r="3"/><circle cx="9.5" cy="14" r="3.2"/><circle cx="18" cy="13" r="2.4"/><circle cx="15" cy="19.5" r="2"/></g></svg>Air quality</button>
+   <button data-l="trop" aria-pressed="true"><svg viewBox="-12 -12 24 24" aria-hidden="true"><g fill="currentColor"><circle r="4.6"/><path d="M-.6-4.4C-.2-9.4 4.6-12 10-11.2 5.6-9.6 3.6-7.4 3.6-3.4Z"/><path d="M.6 4.4C.2 9.4-4.6 12-10 11.2-5.6 9.6-3.6 7.4-3.6 3.4Z"/></g></svg>Hurricanes</button></div>
+  <p class="lk" id="lk" aria-live="polite"></p><div id="lkx" aria-live="polite"></div>
+  <h2 id="troph">Hurricane center</h2><div class="p trop" id="trop" role="region" aria-labelledby="troph"></div></section>
 </main>
 <footer>
  <p id="upd" role="status"></p><p class="sr" id="ltgsay" role="status"></p>
- <p>Weather from <a href="https://open-meteo.com">Open-Meteo</a>. Alerts from the US National Weather Service. Lightning from NOAA’s GOES satellite lightning mapper. Radar from <a href="https://github.com/JoshuaKimsey/LibreWXR">LibreWXR</a>. Sectional chart, TFRs, airports and airspace from the <a href="https://www.faa.gov/uas">FAA</a>. Park boundaries from the National Park Service. Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and Esri.</p></footer>
+ <p>Weather from <a href="https://open-meteo.com">Open-Meteo</a>. Alerts from the US National Weather Service. Lightning from NOAA’s GOES satellite lightning mapper. Radar and satellite clouds (NOAA GMGSI) from <a href="https://github.com/JoshuaKimsey/LibreWXR">LibreWXR</a>. Wind and air quality maps from Open-Meteo (air quality: Copernicus CAMS model). Tropical storms from the <a href="https://www.nhc.noaa.gov/">National Hurricane Center</a>. Sectional chart, TFRs, airports and airspace from the <a href="https://www.faa.gov/uas">FAA</a>. Park boundaries from the National Park Service. Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and Esri.</p></footer>
 <dialog id="dlg" aria-label="Choose a location"><label for="q">Search for a city</label><input id="q" placeholder="For example, Denver" autocomplete="off"><div id="res" aria-live="polite"></div>
  <div class="act"><button onclick="gps()">Use my location</button><button onclick="dlg.close()">Close</button></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js" integrity="sha512-F6rjAEKNMtM0aODcc/MdnAvhGxn7FCbAkKJ5FKba/fnD3gnN+LBEok326WAMdOhKQKYNr+j/tJEuV1PKwIfhCA==" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@4.1.4/dist/satellite.min.js" integrity="sha384-iXS/X3cyp9vK+HE7+wcEFAdSTXLG+BWR5UnM6H2qvwYGcFvTodbPuUQ78FM3EC1e" crossorigin="anonymous"></script>
 <script src="lightning.js"></script>
+<script src="layers.js"></script>
 <script>
 const $=id=>document.getElementById(id),LW='https://api.librewxr.net',r0=Math.round;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -345,6 +369,7 @@ async function load(){
  if(droneSeen)droneData();
  $('h1').textContent='Weather for '+loc.name;$('upd').textContent='Updated '+tf(Date.now())+'.';
  if(map&&!mk.getLatLng().equals([loc.lat,loc.lon])){map.setView([loc.lat,loc.lon]);mk.setLatLng([loc.lat,loc.lon])} // recentre only when the place changed, not on every refresh
+ if(map&&window.WXL){tropPanel();if($('radar').classList.contains('on'))lyApply()}
 }
 // GPS satellites and the airspace pin are only for the Drone tab, so they load the first time it opens, then on every refresh
 let droneSeen=false,sunAnim=true;
@@ -600,21 +625,96 @@ function initAir(){
 }
 
 async function initRadar(){
- if(map){map.invalidateSize();return}
+ if(map){map.invalidateSize();lyApply();return}
  map=L.map('map',{fadeAnimation:false,markerZoomAnimation:false}).setView([loc.lat,loc.lon],8);
  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,referrerPolicy:'origin',attribution:'© OpenStreetMap'}).addTo(map);let er=0;
  osm.on('tileerror',()=>{if(++er==3&&map.hasLayer(osm)){map.removeLayer(osm);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,attribution:'Street map: Esri'}).addTo(map).bringToBack()}});
- mk=L.marker([loc.lat,loc.lon],{alt:'Your location',keyboard:false}).addTo(map);drawStrikes();
+ mk=L.marker([loc.lat,loc.lon],{alt:'Your location',keyboard:false}).addTo(map);drawStrikes();lyInit();
  try{const j=await fetch(LW+'/public/weather-maps.json').then(r=>r.json()),host=j.host||LW;
+  satFrames(j);
   frames=[...(j.radar.past||[]),...(j.radar.nowcast||[])];frames.forEach(f=>f.u=host+f.path+'/256/{z}/{x}/{y}/4/1_1.png');
   fi=Math.max(0,(j.radar.past||[]).length-1);rl=L.tileLayer(frames[fi].u,{opacity:.75,maxNativeZoom:10,maxZoom:18,zIndex:5,keepBuffer:0,updateWhenZooming:false,updateWhenIdle:true}).addTo(map);
   map.on('zoomstart',()=>{if(timer)$('play').click()});$('rng').max=frames.length-1;showF(fi);
- }catch(e){$('rt').textContent='Radar did not load';$('play').disabled=$('rng').disabled=true}
+ }catch(e){$('rt').textContent='Radar did not load';$('play').disabled=$('rng').disabled=true;if(!SATF)SATF=[]}
+ clouds();lyKeys();
 }
 function showF(n){if(!rl)return;fi=n;rl.setUrl(frames[n].u);$('rng').value=n;$('rt').textContent=tf(frames[n].time*1000)+(frames[n].time>Date.now()/1000?' (forecast)':'');$('rng').setAttribute('aria-valuetext',$('rt').textContent)}
 function playing(on){$('play').innerHTML=on?PAUSE:PLAY;$('play').setAttribute('aria-label',on?'Pause radar loop':'Play radar loop')}
 $('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;playing(0)}else if(rl){playing(1);timer=setInterval(()=>showF((fi+1)%frames.length),600)}};
 $('rng').oninput=e=>showF(+e.target.value);playing(0);
+
+// More map layers: satellite clouds, wind, air quality and hurricanes (data and drawing are in layers.js).
+// Each toggle is remembered. Data loads only while its layer is on and the map is open; the hurricane center loads whenever the map opens.
+const LY=Object.assign({cloud:false,wind:false,aq:false,trop:true},store('lyr')||{}),lyKey={},gBusy={},gErr={};
+let SATF=null,satHost=LW,satAt=0,satL,windL,aqL,tropG,WD=null,AQD=null,TROP=null,tropErr=0,tropBusy=0,gridT;
+document.querySelectorAll('.lyr button[data-l]').forEach(b=>{const k=b.dataset.l;b.setAttribute('aria-pressed',LY[k]);
+ b.onclick=()=>{LY[k]=!LY[k];store('lyr',LY);b.setAttribute('aria-pressed',LY[k]);lyApply(k)}});
+const lyKeys=()=>{$('lkx').innerHTML=['cloud','wind','aq','trop'].filter(k=>LY[k]&&lyKey[k]).map(k=>`<p class="lk">${lyKey[k]}</p>`).join('')};
+function lyApply(only){if(!map||!window.WXL)return;const on=k=>!only||only==k;
+ if(on('cloud'))clouds();if(on('wind')||on('aq'))grids();if(on('trop'))trop();lyKeys()}
+function lyInit(){if(!window.WXL)return;
+ map.on('moveend',()=>{if(LY.wind||LY.aq)grids()});
+ // a tap on the map reads the wind and air quality at that spot
+ map.on('click',e=>{const t=[];
+  if(LY.wind&&WD){const w=WXL.windAt(map,WD,e.latlng);if(w)t.push(`<b>Wind</b> ${r0(w.mph)} mph from the ${dir(w.from)}${w.gust!=null?`, gusts ${r0(w.gust)} mph`:''}`)}
+  if(LY.aq&&AQD){const a=WXL.aqAt(map,AQD,e.latlng);if(a!=null)t.push(`<b>Air quality</b> ${r0(a)}: ${WXL.aqBand(a)[1]}`)}
+  if(t.length)L.popup({closeButton:false,autoPanPadding:[20,20]}).setLatLng(e.latlng).setContent(t.join('<br>')).openOn(map)});
+ lyApply()}
+// clouds: the newest picture from the satellite mosaic that the radar server also lists; it changes about once an hour
+function satFrames(j){SATF=(j&&j.satellite&&j.satellite.infrared)||[];satHost=j&&j.host||LW;satAt=Date.now()}
+async function clouds(){
+ if(!LY.cloud){if(satL&&map.hasLayer(satL))map.removeLayer(satL);return}
+ if(SATF&&Date.now()-satAt>40*6e4){satAt=Date.now();try{satFrames(await fetch(LW+'/public/weather-maps.json').then(r=>r.json()))}catch(e){}}
+ const f=SATF&&SATF[SATF.length-1];
+ if(!f){lyKey.cloud=SATF?'<b>Clouds</b> did not load. Try again later.':'<b>Clouds</b>: loading…';return lyKeys()}
+ const u=satHost+f.path+'/256/{z}/{x}/{y}/0/0_0.png';
+ if(!satL)satL=L.tileLayer(u,{opacity:.7,maxNativeZoom:7,maxZoom:18,zIndex:4,keepBuffer:0,updateWhenZooming:false,updateWhenIdle:true,className:'wxsat',attribution:'Clouds: NOAA GMGSI'});else if(satL._url!=u)satL.setUrl(u);
+ if(!map.hasLayer(satL))satL.addTo(map);
+ lyKey.cloud=`<b>Clouds</b> from weather satellites at ${tf(f.time*1000)}. Brighter means thicker or higher cloud.`;lyKeys()}
+// wind and air quality: one request each for a grid of points over the visible map, kept for 20 minutes while the view stays inside it
+const fresh=d=>d&&Date.now()-d.t0<20*6e4&&Math.abs(d.g.zoom-map.getZoom())<=1&&L.latLngBounds(d.g.nw,d.g.se).contains(map.getBounds());
+function grids(){clearTimeout(gridT);
+ if(!LY.wind&&windL&&map.hasLayer(windL))map.removeLayer(windL);
+ if(!LY.aq&&aqL&&map.hasLayer(aqL))map.removeLayer(aqL);
+ gridT=setTimeout(gridLoad,300)}
+async function gridLoad(){
+ if(!map||!$('radar').classList.contains('on')||document.hidden)return;
+ await Promise.all(['wind','aq'].map(async k=>{if(!LY[k]||gBusy[k])return;
+  let d=k=='wind'?WD:AQD;
+  if(!fresh(d)){gBusy[k]=1;if(!d){gridKey(k);lyKeys()}
+   try{d=await WXL.fetchGrid(k,WXL.gridFor(map));d.t0=Date.now();if(k=='wind')WD=d;else AQD=d;gErr[k]=0}catch(e){gErr[k]=1}
+   gBusy[k]=0}
+  gridDraw(k)}));
+ lyKeys();if(LY.wind&&WD&&!gErr.wind&&!fresh(WD)||LY.aq&&AQD&&!gErr.aq&&!fresh(AQD))grids()} // the map moved while loading
+function gridDraw(k){
+ if(!LY[k])return gridKey(k);
+ if(k=='wind'&&WD){if(!windL)windL=new(WXL.windLayer())();if(windL.w!==WD)windL.setData(WD);if(!map.hasLayer(windL))windL.addTo(map)}
+ if(k=='aq'&&AQD&&(!aqL||aqL.d!==AQD)){if(aqL)map.removeLayer(aqL);
+  aqL=L.imageOverlay(WXL.aqImage(AQD),[AQD.g.nw,AQD.g.se],{opacity:.4,interactive:false,className:'wxaq',pane:'tilePane',zIndex:3,alt:''} /* with the map tiles, under the clouds and the radar */);aqL.d=AQD}
+ if(k=='aq'&&aqL&&!map.hasLayer(aqL))aqL.addTo(map);
+ gridKey(k)}
+function gridKey(k){const d=k=='wind'?WD:AQD,nm=k=='wind'?'Wind':'Air quality';
+ if(!d){lyKey[k]=gErr[k]?`<b>${nm}</b> did not load${navigator.onLine?'':' because you are offline'}. Move the map to try again.`:`<b>${nm}</b>: loading…`;return}
+ lyKey[k]=k=='wind'
+  ?`<b>Wind</b> at ${tf(d.t)}, streaks flow with it:`+WXL.WCOL.map(([m,c],i)=>`<span><i class="ln" style="background:${c}"></i>${i?(i==5?WXL.WCOL[4][0]+'+':WXL.WCOL[i-1][0]+'–'+m):'Under '+m}</span>`).join('')+'<span>mph. Tap the map for a reading.</span>'
+  :`<b>Air quality</b> index at ${tf(d.t)}, a model estimate:`+WXL.AQB.slice(0,5).map(([m,n,c])=>`<span><i class="sq" style="background:rgb(${c})"></i>${n}</span>`).join('')+'<span>Tap the map for a reading.</span>'}
+// hurricane center: storms and outlook areas from the National Hurricane Center, checked when the map opens and every 15 minutes after that
+async function trop(){
+ if(!tropG)tropG=L.layerGroup();
+ if(LY.trop){if(!map.hasLayer(tropG))tropG.addTo(map)}else if(map.hasLayer(tropG))map.removeLayer(tropG);
+ if((!TROP||Date.now()-TROP.t>15*6e4)&&!tropBusy){tropBusy=1;tropPanel();
+  try{TROP=await WXL.tropics();tropErr=0;WXL.tropDraw(tropG,TROP)}catch(e){tropErr=1}
+  tropBusy=0}
+ tropPanel();lyKeys()}
+function tropPanel(){
+ $('trop').innerHTML=WXL.tropHTML(TROP,loc.name.replace(/ \(approx\.\)$/,''),loc.lat,loc.lon,tropErr);
+ $('trop').querySelectorAll('.hu').forEach(b=>b.onclick=()=>{const s=TROP.storms[+b.dataset.s];
+  if(!LY.trop)document.querySelector('.lyr [data-l=trop]').click();
+  map.fitBounds(WXL.stormBounds(s));$('map').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+ const n=TROP?TROP.storms.length:0,o=TROP?TROP.outlook.length:0;
+ lyKey.trop=!TROP?(tropErr?'<b>Hurricanes</b> did not load.':'<b>Hurricanes</b>: loading…')
+  :n?`<b>Hurricanes</b>: ${n} active. White areas are forecast cones; dots are forecast positions:`+['Depression','Tropical storm','Hurricane','Major hurricane'].map((x,i)=>`<span><i style="background:${['#6cbcff','#3ddc65','#ffc933','#ff5a4f'][i]}"></i>${x}</span>`).join('')+'<span>Tap a storm below to see it.</span>'
+  :`<b>Hurricanes</b>: none active.${o?' Dashed areas are where the Hurricane Center is watching for new storms.':''}`}
 
 // tabs: the URL hash holds the open tab, so Back and bookmarks work. The map tab keeps its old "radar" hash.
 const TABS=['today','hourly','drone','radar'];
