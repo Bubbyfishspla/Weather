@@ -175,7 +175,13 @@ i.si{background:var(--lo)}
 .lyr button{display:flex;gap:6px;align-items:center;flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:var(--card);font-weight:600;color:var(--tx);transition:background-color .2s,color .2s}
 .lyr svg{width:16px;height:16px}.lyr button[aria-pressed=true]{background:var(--acc);color:#1a1a1a}
 .lk{margin:8px 2px 0;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
-.lk:empty{display:none}.lk b{color:var(--tx);font-weight:600}
+.lk:empty{display:none}
+/* map colour: a small segmented control under the layer toggles */
+.bm{display:inline-flex;align-items:center;gap:2px;margin-top:10px;padding:3px;border-radius:22px;background:var(--card)}
+.bm span{font-size:13px;color:var(--mut);padding:0 8px 0 10px}
+.bm button{min-height:38px;padding:0 12px;border-radius:19px;font-size:14px;font-weight:600;transition:background-color .2s,color .2s}
+.bm button:hover{background:var(--track)}.bm button[aria-checked=true]{background:#fff;color:#10151c}
+#map[data-bm=dark],#map[data-bm=sat]{background:#0b0e12}.lk b{color:var(--tx);font-weight:600}
 .lk i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.5)}
 .lk i.sq{border-radius:2px}.lk i.ln{width:16px;height:3px;border:0;border-radius:2px;vertical-align:2px}
 /* overlays fade in when they arrive; the wind streaks sit above the map and let taps through */
@@ -277,6 +283,7 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
    <button data-l="wind" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg>Wind</button>
    <button data-l="aq" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="6" cy="7" r="2.2"/><circle cx="14" cy="6" r="3"/><circle cx="9.5" cy="14" r="3.2"/><circle cx="18" cy="13" r="2.4"/><circle cx="15" cy="19.5" r="2"/></g></svg>Air quality</button>
    <button data-l="trop" aria-pressed="true"><svg viewBox="-12 -12 24 24" aria-hidden="true"><g fill="currentColor"><circle r="4.6"/><path d="M-.6-4.4C-.2-9.4 4.6-12 10-11.2 5.6-9.6 3.6-7.4 3.6-3.4Z"/><path d="M.6 4.4C.2 9.4-4.6 12-10 11.2-5.6 9.6-3.6 7.4-3.6 3.4Z"/></g></svg>Hurricanes</button></div>
+  <div class="bm" role="radiogroup" aria-label="Map colour"><span aria-hidden="true">Map</span><button role="radio" data-b="streets">Streets</button><button role="radio" data-b="light">Light</button><button role="radio" data-b="dark">Dark</button><button role="radio" data-b="sat">Satellite</button></div>
   <p class="lk" id="lk" aria-live="polite"></p><div id="lkx" aria-live="polite"></div>
   <h2 id="troph">Hurricane center</h2><div class="p trop" id="trop" role="region" aria-labelledby="troph"></div></section>
 </main>
@@ -375,13 +382,14 @@ async function load(){
 let droneSeen=false,sunAnim=true;
 
 // Lightning: flashes seen by NOAA's GOES lightning mapper in the last 30 minutes, checked every minute while the app is open.
-// Red: a strike within 10 miles in the last 30 minutes (the 30-minute rule: stay inside until 30 minutes after the last close one). Amber: within 30 miles.
+// Red: a strike within 10 miles in the last 30 minutes (the 30-minute rule: stay inside until 30 minutes after the last close one). Amber: within 30 miles. Farther: no card.
 const BOLT='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--acc)" d="M13.5 2 5 13.5h5.6L9.2 22 19 9.6h-5.8L15.6 2Z"/></svg>';
 let LT={st:'wait',place:loc.name},ltBusy=0,ltLevel=-1,ltNear=1e9;
 const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'just now':m+' min ago'};
 const mi=d=>d<1?'under 1 mi':r0(d)+' mi';
 function ltgHTML(){
- const line=t=>`<div class="ltg l0">${BOLT}<p>${t}</p></div>`;
+ // only strikes within 30 miles get a card; anything quieter (checking, none nearby, data problems) shows nothing here, and the radar map's lightning key still says how things stand
+ const line=t=>'';
  if(LT.st=='wait')return line('Checking for lightning…');
  if(LT.st=='out')return line('Lightning tracking covers the Americas only, so it is off for this place.');
  if(LT.st=='na')return line('Lightning tracking needs a newer browser. Update iOS or Chrome to turn it on.');
@@ -627,8 +635,7 @@ function initAir(){
 async function initRadar(){
  if(map){map.invalidateSize();lyApply();return}
  map=L.map('map',{fadeAnimation:false,markerZoomAnimation:false}).setView([loc.lat,loc.lon],8);
- const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,referrerPolicy:'origin',attribution:'© OpenStreetMap'}).addTo(map);let er=0;
- osm.on('tileerror',()=>{if(++er==3&&map.hasLayer(osm)){map.removeLayer(osm);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,attribution:'Street map: Esri'}).addTo(map).bringToBack()}});
+ setBase(bmKey);
  mk=L.marker([loc.lat,loc.lon],{alt:'Your location',keyboard:false}).addTo(map);drawStrikes();lyInit();
  try{const j=await fetch(LW+'/public/weather-maps.json').then(r=>r.json()),host=j.host||LW;
   satFrames(j);
@@ -642,6 +649,23 @@ function showF(n){if(!rl)return;fi=n;rl.setUrl(frames[n].u);$('rng').value=n;$('
 function playing(on){$('play').innerHTML=on?PAUSE:PLAY;$('play').setAttribute('aria-label',on?'Pause radar loop':'Play radar loop')}
 $('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;playing(0)}else if(rl){playing(1);timer=setInterval(()=>showF((fi+1)%frames.length),600)}};
 $('rng').oninput=e=>showF(+e.target.value);playing(0);
+
+// Map colour: four base maps, remembered. Grey and satellite maps get their place names on a layer above the radar, so towns stay readable through rain.
+const esriT=(p,o)=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/'+p+'/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,zIndex:1,...o});
+let bmKey=store('bm')||'streets',bmL=[];
+function setBase(k){
+ if(!['streets','light','dark','sat'].includes(k))k='streets';bmKey=k;store('bm',k);
+ document.querySelectorAll('.bm button').forEach(b=>b.setAttribute('aria-checked',b.dataset.b==k));
+ if(!map)return;bmL.forEach(l=>map.removeLayer(l));
+ if(!map.getPane('wxlabels')){const p=map.createPane('wxlabels');p.style.zIndex=350;p.style.pointerEvents='none'}
+ const lab=p=>esriT(p,{pane:'wxlabels',maxNativeZoom:16,zIndex:1});
+ if(k=='streets'){const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,zIndex:1,referrerPolicy:'origin',attribution:'© OpenStreetMap'});let er=0;
+  // if OpenStreetMap turns the app away, Esri's street map takes its place
+  osm.on('tileerror',()=>{if(++er==3&&map.hasLayer(osm)){map.removeLayer(osm);const e=esriT('World_Street_Map',{attribution:'Street map: Esri'});bmL=[e];e.addTo(map)}});bmL=[osm]}
+ else if(k=='sat')bmL=[esriT('World_Imagery',{maxNativeZoom:18,attribution:'Imagery: Esri, Maxar, Earthstar Geographics'}),lab('Reference/World_Boundaries_and_Places')];
+ else{const n=k=='dark'?'Dark':'Light';bmL=[esriT('Canvas/World_'+n+'_Gray_Base',{maxNativeZoom:16,attribution:'Base map: Esri'}),lab('Canvas/World_'+n+'_Gray_Reference')]}
+ bmL.forEach(l=>l.addTo(map));$('map').dataset.bm=k}
+document.querySelectorAll('.bm button').forEach(b=>b.onclick=()=>setBase(b.dataset.b));setBase(bmKey);
 
 // More map layers: satellite clouds, wind, air quality and hurricanes (data and drawing are in layers.js).
 // Each toggle is remembered. Data loads only while its layer is on and the map is open; the hurricane center loads whenever the map opens.
@@ -696,7 +720,7 @@ function gridDraw(k){
 function gridKey(k){const d=k=='wind'?WD:AQD,nm=k=='wind'?'Wind':'Air quality';
  if(!d){lyKey[k]=gErr[k]?`<b>${nm}</b> did not load${navigator.onLine?'':' because you are offline'}. Move the map to try again.`:`<b>${nm}</b>: loading…`;return}
  lyKey[k]=k=='wind'
-  ?`<b>Wind</b> at ${tf(d.t)}, streaks flow with it:`+WXL.WCOL.map(([m,c],i)=>`<span><i class="ln" style="background:${c}"></i>${i?(i==5?WXL.WCOL[4][0]+'+':WXL.WCOL[i-1][0]+'–'+m):'Under '+m}</span>`).join('')+'<span>mph. Tap the map for a reading.</span>'
+  ?`<b>Wind</b> at ${tf(d.t)}, streaks flow with it:`+WXL.WCOL.map(([m,c],i,a)=>`<span><i class="ln" style="background:${c};box-shadow:0 0 0 1px rgba(8,12,22,.75)"></i>${i==0?'Under '+m:i==a.length-1?a[i-1][0]+'+':a[i-1][0]+'–'+m}</span>`).join('')+'<span>mph. Tap the map for a reading.</span>'
   :`<b>Air quality</b> index at ${tf(d.t)}, a model estimate:`+WXL.AQB.slice(0,5).map(([m,n,c])=>`<span><i class="sq" style="background:rgb(${c})"></i>${n}</span>`).join('')+'<span>Tap the map for a reading.</span>'}
 // hurricane center: storms and outlook areas from the National Hurricane Center, checked when the map opens and every 15 minutes after that
 async function trop(){
