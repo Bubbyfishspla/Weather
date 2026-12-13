@@ -92,7 +92,7 @@ h2{font-size:15px;font-weight:650;margin:30px 2px 10px}
 details.alert{background:#6e2622;color:#fff;border-radius:var(--r);padding:12px 16px;margin-top:10px}
 details.alert summary{font-weight:600}details.alert summary small{color:#f6d9d6;font-weight:400;margin-left:8px}
 details.alert p{margin:8px 0 0;white-space:pre-line;font-size:14px}
-/* Lightning: a card when strikes are within 30 miles (amber) or 10 miles (red), otherwise one quiet line. The bolt flickers once when the card appears or strikes come closer. */
+/* Lightning: a card when strikes are within 30 miles (amber) or 10 miles (red), otherwise nothing. The bolt flickers once when the card appears or strikes come closer. */
 .ltg{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r);padding:12px 16px;margin-top:10px;background:var(--card)}
 .ltg.l2{background:#6e2622}.ltg.l1{background:#6b5a14}
 .ltg svg{flex:none;width:26px;height:26px;margin-top:1px}
@@ -382,7 +382,8 @@ async function load(){
 let droneSeen=false,sunAnim=true;
 
 // Lightning: flashes seen by NOAA's GOES lightning mapper in the last 30 minutes, checked every minute while the app is open.
-// Red: a strike within 10 miles in the last 30 minutes (the 30-minute rule: stay inside until 30 minutes after the last close one). Amber: within 30 miles. Farther: no card.
+// Red: a strike within 10 miles in the last 30 minutes (the 30-minute rule: stay inside until 30 minutes after the last close one).
+// Amber: a strike within 30 miles in the last 10 minutes, so the card goes away once the storm is past 30 miles. Farther: no card.
 const BOLT='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--acc)" d="M13.5 2 5 13.5h5.6L9.2 22 19 9.6h-5.8L15.6 2Z"/></svg>';
 let LT={st:'wait',place:loc.name},ltBusy=0,ltLevel=-1,ltNear=1e9;
 const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'just now':m+' min ago'};
@@ -402,12 +403,12 @@ function ltgHTML(){
   return `<div class="ltg l2" role="group" aria-label="Lightning warning">${BOLT}<div><b>${close?'Lightning '+mi(now.best.mi)+' away':'Lightning nearby in the last 30 minutes'}</b>
    <p>${close?`Nearest strike ${where}. `:`No strikes within 10 mi for ${Math.floor((Date.now()-all.last10)/6e4)} min${b?`; nearest now ${where}`:''}. `}Head indoors or into a hard-top car and stay there until ${tf(clear)}, as long as no more strikes come within 10 mi.</p>
    <small>${note}Satellite positions can be off by about 5 miles, and some strikes are missed. If you can hear thunder, you are close enough to be struck.</small></div></div>`}
- if(all.n30)return `<div class="ltg l1" role="group" aria-label="Lightning nearby">${BOLT}<div><b>Lightning ${mi(b.mi)} away</b><p>Nearest strike ${where}. Lightning can strike 10 miles ahead of a storm, so be ready to head indoors.</p>${note?`<small>${note}</small>`:''}</div></div>`;
+ if(now.n30)return `<div class="ltg l1" role="group" aria-label="Lightning nearby">${BOLT}<div><b>Lightning ${mi(b.mi)} away</b><p>Nearest strike ${where}. Lightning can strike 10 miles ahead of a storm, so be ready to head indoors.</p>${note?`<small>${note}</small>`:''}</div></div>`;
  return line((b?`Nearest lightning: ${where}.`:'No lightning within 500 miles in the last 30 minutes.')+(note?' '+note:''));
 }
 function ltgDraw(){const el=$('ltg');if(!el)return drawStrikes();el.innerHTML=ltgHTML();
  // a new card, a higher level or a closer strike gets one flicker of the bolt; a red warning buzzes Android phones once; screen readers hear level changes only
- const lv=LT.st!='ok'?-1:LT.all.n10?2:LT.all.n30?1:0,d=LT.st=='ok'&&LT.now.best?LT.now.best.mi:1e9,card=el.firstElementChild;
+ const lv=LT.st!='ok'?-1:LT.all.n10?2:LT.now.n30?1:0,d=LT.st=='ok'&&LT.now.best?LT.now.best.mi:1e9,card=el.firstElementChild;
  if(lv>0&&(lv>ltLevel||d<ltNear-2))card.classList.add('new');
  if(lv==2&&ltLevel<2&&ltLevel>-1&&navigator.vibrate)navigator.vibrate([120,80,120]);
  if(lv!=ltLevel&&(lv>0||ltLevel>0))$('ltgsay').textContent=lv==2?'Lightning warning: strikes within 10 miles.':lv==1?'Lightning within 30 miles.':'No lightning within 30 miles.';
@@ -664,7 +665,7 @@ function setBase(k){
   osm.on('tileerror',()=>{if(++er==3&&map.hasLayer(osm)){map.removeLayer(osm);const e=esriT('World_Street_Map',{attribution:'Street map: Esri'});bmL=[e];e.addTo(map)}});bmL=[osm]}
  else if(k=='sat')bmL=[esriT('World_Imagery',{maxNativeZoom:18,attribution:'Imagery: Esri, Maxar, Earthstar Geographics'}),lab('Reference/World_Boundaries_and_Places')];
  else{const n=k=='dark'?'Dark':'Light';bmL=[esriT('Canvas/World_'+n+'_Gray_Base',{maxNativeZoom:16,attribution:'Base map: Esri'}),lab('Canvas/World_'+n+'_Gray_Reference')]}
- bmL.forEach(l=>l.addTo(map));$('map').dataset.bm=k}
+ bmL.forEach(l=>l.addTo(map));$('map').dataset.bm=k;if(windL&&map.hasLayer(windL))windL._reset()} // the wind streaks change tint with the map
 document.querySelectorAll('.bm button').forEach(b=>b.onclick=()=>setBase(b.dataset.b));setBase(bmKey);
 
 // More map layers: satellite clouds, wind, air quality and hurricanes (data and drawing are in layers.js).
@@ -720,7 +721,7 @@ function gridDraw(k){
 function gridKey(k){const d=k=='wind'?WD:AQD,nm=k=='wind'?'Wind':'Air quality';
  if(!d){lyKey[k]=gErr[k]?`<b>${nm}</b> did not load${navigator.onLine?'':' because you are offline'}. Move the map to try again.`:`<b>${nm}</b>: loading…`;return}
  lyKey[k]=k=='wind'
-  ?`<b>Wind</b> at ${tf(d.t)}, streaks flow with it:`+WXL.WCOL.map(([m,c],i,a)=>`<span><i class="ln" style="background:${c};box-shadow:0 0 0 1px rgba(8,12,22,.75)"></i>${i==0?'Under '+m:i==a.length-1?a[i-1][0]+'+':a[i-1][0]+'–'+m}</span>`).join('')+'<span>mph. Tap the map for a reading.</span>'
+  ?`<b>Wind</b> at ${tf(d.t)}. Streaks drift with the wind, and longer streaks mean stronger wind. Tap the map for a reading.`
   :`<b>Air quality</b> index at ${tf(d.t)}, a model estimate:`+WXL.AQB.slice(0,5).map(([m,n,c])=>`<span><i class="sq" style="background:rgb(${c})"></i>${n}</span>`).join('')+'<span>Tap the map for a reading.</span>'}
 // hurricane center: storms and outlook areas from the National Hurricane Center, checked when the map opens and every 15 minutes after that
 async function trop(){
@@ -776,7 +777,12 @@ let st;$('q').oninput=e=>{clearTimeout(st);st=setTimeout(async()=>{const v=e.tar
 
 // refresh every 10 minutes, but not while someone is reading an open alert or has keyboard focus in the forecast: a redraw would close it and drop their place
 // offline: the service worker keeps the app shell and map libraries, so a cold start with no signal shows the "did not load" message instead of the browser's error page
-if('serviceWorker' in navigator&&location.protocol=='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// Updates: an installed app on a phone stays open in the background for days, so each time it comes back on screen it asks for a new service worker.
+// When one has taken over, the page reloads once to show the new version. The first install doesn't reload.
+if('serviceWorker' in navigator&&location.protocol=='https:'){const SW=navigator.serviceWorker;let had=!!SW.controller,reloading=0,checked=0;
+ SW.addEventListener('controllerchange',()=>{if(had&&!reloading){reloading=1;location.reload()}had=true});
+ addEventListener('load',()=>SW.register('sw.js',{updateViaCache:'none'}).then(r=>{
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>6e4){checked=Date.now();r.update().catch(()=>{})}})}).catch(()=>{}))}
 setInterval(lightning,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lightning()});addEventListener('online',lightning);
 load();setInterval(()=>{if(!document.querySelector('#today :focus-visible,#hourly :focus-visible,#dw :focus-visible,details[open]'))load()},600000);
 </script></body></html>

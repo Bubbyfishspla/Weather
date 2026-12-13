@@ -60,10 +60,12 @@ function aqImage(a){
  x.putImageData(im,0,0);return c.toDataURL()}
 
 // ---------- wind: drifting streaks (or still arrows when reduced motion is on) ----------
-// Streak colours avoid the radar's greens, yellows and reds, and every streak has a dark edge, so it reads over rain and over every base map.
-const WCOL=[[10,'#ffffff'],[20,'#9fe8ff'],[30,'#c9a3ff'],[1e9,'#ff7ad9']];
-const wcol=s=>WCOL.findIndex(b=>s<b[0]);
-const TL=16; // positions kept per streak, so a streak is about half a second of travel
+// Wind streaks: thin, soft lines that drift with the wind and fade out behind, like a light breeze drawn on the map.
+// Each streak gets its own brightness, so some read as nearer than others. Faster wind makes longer streaks.
+// White everywhere except the Light map, where white would vanish, so there they are a soft slate.
+const TL=30; // positions kept per streak; at 30 ms a step that is just under a second of travel
+const SHADES=[.35,.6,.9]; // three brightness levels for a sense of depth
+const tint=m=>m&&m.getContainer().dataset.bm=='light'?'38,52,74':'255,255,255';
 function windLayer(){
  return L.Layer.extend({
   setData(w){this.w=w;if(this._map)this._reset()},
@@ -82,32 +84,36 @@ function windLayer(){
    this.at=(px,py)=>{const gx=(px-a.x)*kx-.5,gy=(py-a.y)*ky-.5,u=sample(w.g,w.u,gx,gy),v=sample(w.g,w.v,gx,gy);return u==null||v==null?null:[u,-v]}; // screen y runs down
    this.W=s.x;this.H=s.y;
    if(reduced())return this._arrows();
-   const n=Math.min(700,Math.max(90,r0(s.x*s.y/1800)));this.ps=Array.from({length:n},()=>this._seed({},1));this.last=0;this._tick()},
-  _seed(p,any){p.h=[Math.random()*this.W,Math.random()*this.H];p.a=any?Math.random()*60|0:0;p.max=60+Math.random()*60|0;p.k=0;return p},
+   const n=Math.min(500,Math.max(70,r0(s.x*s.y/2400)));this.ps=Array.from({length:n},()=>this._seed({},1));this.last=0;this._tick()},
+  _seed(p,any){p.h=[Math.random()*this.W,Math.random()*this.H];p.a=any?Math.random()*90|0:0;p.max=90+Math.random()*90|0;p.s=Math.random()*SHADES.length|0;return p},
   _tick(){
    const m=this._map;if(!m)return;
    // asleep while the map is out of sight (another tab, or the app in the background); checks again in a second
    if(document.hidden||!m.getContainer().offsetParent){this.to=setTimeout(()=>this._tick(),1000);return}
    this.raf=requestAnimationFrame(t=>{
-    if(t-this.last>=30){this.last=t;const x=this.x,W=this.W,H=this.H,K=.12,groups=WCOL.map(()=>[]);
+    if(t-this.last>=30){this.last=t;const x=this.x,W=this.W,H=this.H,K=.14,live=[];
      for(const p of this.ps){const h=p.h,n=h.length,v=this.at(h[n-2],h[n-1]);
-      if(!v||++p.a>p.max){this._seed(p);continue}
+      if(!v){this._seed(p);continue}
+      // an old streak stops moving forward and its tail catches up with its head, so it melts away instead of blinking out
+      if(++p.a>p.max){h.splice(0,4);if(h.length<6)this._seed(p);else live.push(p);continue}
       const nx=h[n-2]+v[0]*K,ny=h[n-1]+v[1]*K;
       if(nx<0||ny<0||nx>W||ny>H){this._seed(p);continue}
       h.push(nx,ny);if(h.length>TL*2)h.splice(0,2);
-      const sp=Math.hypot(v[0],v[1]);p.k=p.k?p.k*.8+sp*.2:sp; // smoothed speed, so a streak keeps one colour
-      if(h.length>=6)groups[wcol(p.k)].push(h)}
-     x.clearRect(0,0,W,H);x.lineCap=x.lineJoin='round';
-     const path=hs=>{x.beginPath();for(const h of hs){x.moveTo(h[0],h[1]);for(let i=2;i<h.length;i+=2)x.lineTo(h[i],h[i+1])}};
-     // dark edge first for every streak, then the coloured core on top
-     x.strokeStyle='rgba(8,12,22,.75)';x.lineWidth=4;path(groups.flat());x.stroke();
-     x.lineWidth=2;groups.forEach((g,k)=>{if(!g.length)return;x.strokeStyle=WCOL[k][1];path(g);x.stroke()})}
+      if(h.length>=6)live.push(p)}
+     x.clearRect(0,0,W,H);x.lineCap='round';x.lineWidth=1.3;
+     // a streak fades in and out over its life, and each piece of it is fainter the further back it is;
+     // pieces are drawn in batches that share one brightness, so a frame is a few dozen strokes, not thousands
+     const rgb=tint(this._map),B=6;
+     for(let s=0;s<SHADES.length;s++)for(let q=0;q<B;q++){x.beginPath();let any=0;
+      for(const p of live){if(p.s!=s)continue;const h=p.h,n=h.length/2-1,i0=Math.floor(n*q/B),i1=Math.ceil(n*(q+1)/B);if(i1<=i0)continue;
+       x.moveTo(h[i0*2],h[i0*2+1]);for(let i=i0+1;i<=i1;i++)x.lineTo(h[i*2],h[i*2+1]);any=1}
+      if(any){x.strokeStyle=`rgba(${rgb},${(SHADES[s]*((q+1)/B)**1.5).toFixed(3)})`;x.stroke()}}
+    }
     this._tick()})},
-  _arrows(){const x=this.x,st=56;x.lineCap=x.lineJoin='round';
+  _arrows(){const x=this.x,st=56,rgb=tint(this._map);x.lineCap=x.lineJoin='round';x.lineWidth=1.4;
    for(let py=st/2;py<this.H;py+=st)for(let px=st/2;px<this.W;px+=st){const v=this.at(px,py);if(!v)continue;const sp=Math.hypot(v[0],v[1]);if(sp<.5)continue;
     const ux=v[0]/sp,uy=v[1]/sp,L2=8+Math.min(14,sp/2),tx=px+ux*L2,ty=py+uy*L2;
-    const draw=()=>{x.beginPath();x.moveTo(px-ux*L2,py-uy*L2);x.lineTo(tx,ty);x.moveTo(tx-ux*7-uy*5,ty-uy*7+ux*5);x.lineTo(tx,ty);x.lineTo(tx-ux*7+uy*5,ty-uy*7-ux*5);x.stroke()};
-    x.strokeStyle='rgba(8,12,22,.75)';x.lineWidth=4.5;draw();x.strokeStyle=WCOL[wcol(sp)][1];x.lineWidth=2.2;draw()}}
+    x.strokeStyle=`rgba(${rgb},.75)`;x.beginPath();x.moveTo(px-ux*L2,py-uy*L2);x.lineTo(tx,ty);x.moveTo(tx-ux*6-uy*4,ty-uy*6+ux*4);x.lineTo(tx,ty);x.lineTo(tx-ux*6+uy*4,ty-uy*6-ux*4);x.stroke()}}
  })}
 
 // ---------- hurricane center ----------
@@ -195,5 +201,5 @@ function tropDraw(group,d){
    .bindTooltip(`${tip}: ${kt2mph(s.now.kt)} mph now`).addTo(group)}}
 function stormBounds(s){const b=L.latLngBounds(s.pts.map(q=>[q.lat,q.lon]));s.cone.forEach(f=>b.extend(L.geoJSON(f).getBounds()));return b.pad(.15)}
 
-G.WXL={gridFor,gridXY,sample,fetchGrid,windAt,aqAt,aqBand,AQB,aqImage,WCOL,windLayer,tropics,tropHTML,tropDraw,stormBounds,closest,classify,kt2mph,advTime,miles,cmp};
+G.WXL={gridFor,gridXY,sample,fetchGrid,windAt,aqAt,aqBand,AQB,aqImage,windLayer,tropics,tropHTML,tropDraw,stormBounds,closest,classify,kt2mph,advTime,miles,cmp};
 })(typeof window!='undefined'?window:globalThis);
