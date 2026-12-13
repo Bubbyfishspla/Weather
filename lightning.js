@@ -173,5 +173,7 @@ function near(lat,lon,minutes){const since=Date.now()-minutes*6e4,c=Math.cos(lat
     best={mi,bearing:(Math.atan2(y,x)/RAD+360)%360,t}}}}
  return {best,n10,n30,last10,last30}}
 const newest=()=>{let m=0;if(C)for(const k in C.files)m=Math.max(m,C.files[k].t);return m?m+2e4:null}; // end of the newest file read
-G.GLM={sat,update,near,newest,_test:{readFile,list,startOf,hourPrefix,links,ranged}};
+// every saved flash from the last `minutes` near the place: [lat, lon, time, ...], newest file first
+function points(minutes){const since=Date.now()-minutes*6e4,out=[];if(C)for(const f of Object.values(C.files).sort((a,b)=>b.t-a.t)){if(f.t<since)break;for(let i=0;i<f.p.length;i+=2)out.push(f.p[i],f.p[i+1],f.t+1e4)}return out}
+G.GLM={sat,update,near,newest,points,_test:{readFile,list,startOf,hourPrefix,links,ranged}};
 })(typeof window!='undefined'?window:globalThis);

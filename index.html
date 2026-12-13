@@ -170,6 +170,12 @@ i.si{background:var(--lo)}
 
 #map{height:62vh;min-height:320px;border-radius:var(--r);overflow:hidden;margin-top:12px}
 .rc{display:flex;gap:12px;align-items:center;margin-top:12px}
+/* lightning on the radar map: a toggle beside the loop controls, and a key that says what the dot colours mean */
+.lkr{display:flex;gap:12px;align-items:center;margin-top:10px}
+#ltb{display:flex;gap:6px;align-items:center;flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:var(--card);font-weight:600;color:var(--tx)}
+#ltb svg{width:16px;height:16px}#ltb[aria-pressed=true]{background:var(--acc);color:#1a1a1a}
+.lk{margin:0;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.lk i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.5)}
 .rc button{flex:none;display:grid;place-items:center;background:#fff;color:#10151c;border-radius:50%;width:44px;height:44px}.rc button:hover{background:#e6e9ee}
 .rc svg{width:20px;height:20px;fill:currentColor}
 .rc input{flex:1;accent-color:var(--acc)}.rc span{font-size:13px;min-width:120px;text-align:right}
@@ -248,7 +254,8 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
   </form>
   <p class="mut" style="margin:12px 2px 0;max-width:70em">The checklist follows 14 CFR 107.49 and the preflight lists in FAA Advisory Circular 107-2A. It is a memory aid, not legal advice, and your aircraft manual comes first.</p></section>
  <section class="page" id="radar"><div id="map" role="region" aria-label="Rain radar map"></div>
-  <div class="rc"><button id="play" aria-label="Play radar loop"></button><input type="range" id="rng" min="0" max="0" value="0" aria-label="Radar frame"><span id="rt">Loading radar…</span></div></section>
+  <div class="rc"><button id="play" aria-label="Play radar loop"></button><input type="range" id="rng" min="0" max="0" value="0" aria-label="Radar frame"><span id="rt">Loading radar…</span></div>
+  <div class="lkr"><button id="ltb" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2 5 13.5h5.6L9.2 22 19 9.6h-5.8L15.6 2Z"/></svg>Lightning</button><p class="lk" id="lk" aria-live="polite"></p></div></section>
 </main>
 <footer>
  <p id="upd" role="status"></p><p class="sr" id="ltgsay" role="status"></p>
@@ -365,7 +372,7 @@ function ltgHTML(){
  if(all.n30)return `<div class="ltg l1" role="group" aria-label="Lightning nearby">${BOLT}<div><b>Lightning ${mi(b.mi)} away</b><p>Nearest strike ${where}. Lightning can strike 10 miles ahead of a storm, so be ready to head indoors.</p>${note?`<small>${note}</small>`:''}</div></div>`;
  return line((b?`Nearest lightning: ${where}.`:'No lightning within 500 miles in the last 30 minutes.')+(note?' '+note:''));
 }
-function ltgDraw(){const el=$('ltg');if(!el)return;el.innerHTML=ltgHTML();
+function ltgDraw(){const el=$('ltg');if(!el)return drawStrikes();el.innerHTML=ltgHTML();
  // a new card, a higher level or a closer strike gets one flicker of the bolt; a red warning buzzes Android phones once; screen readers hear level changes only
  const lv=LT.st!='ok'?-1:LT.all.n10?2:LT.all.n30?1:0,d=LT.st=='ok'&&LT.now.best?LT.now.best.mi:1e9,card=el.firstElementChild;
  if(lv>0&&(lv>ltLevel||d<ltNear-2))card.classList.add('new');
@@ -373,7 +380,22 @@ function ltgDraw(){const el=$('ltg');if(!el)return;el.innerHTML=ltgHTML();
  if(lv!=ltLevel&&(lv>0||ltLevel>0))$('ltgsay').textContent=lv==2?'Lightning warning: strikes within 10 miles.':lv==1?'Lightning within 30 miles.':'No lightning within 30 miles.';
  const tb=document.querySelector('nav button[data-t=today]');if(lv>0)tb.dataset.lt=lv;else delete tb.dataset.lt;
  tb.querySelector('.sr')?.remove();if(lv>0)tb.insertAdjacentHTML('beforeend',`<span class="sr">, lightning within ${lv==2?10:30} miles</span>`);
- ltLevel=lv;ltNear=d}
+ ltLevel=lv;ltNear=d;drawStrikes()}
+// Strikes on the radar map: newest are bright yellow, then orange, then a faded red; dashed rings mark 10 and 30 miles from the place.
+let LG,ltOn=store('ltOn')!==false;const AGE=[[5,'#fff36b',1],[15,'#ff9a2e',.9],[30,'#e0453a',.6]];
+function drawStrikes(){if(!map||!window.L)return;
+ if(!LG)LG=L.layerGroup().addTo(map);LG.clearLayers();
+ const ok=LT.st=='ok'&&LT.place==loc.name,k=$('lk');
+ if(!ltOn){k.textContent='Lightning is hidden on the map.';return}
+ if(!ok){k.textContent=LT.st=='out'?'Lightning tracking is off for this place.':LT.st=='wait'?'Loading lightning…':'Lightning is not available right now.';return}
+ const r=L.canvas({padding:.2}),now=Date.now(),p=GLM.points(30);
+ [10,30].forEach(m=>L.circle([loc.lat,loc.lon],{radius:m*1609.34,renderer:r,interactive:false,fill:false,weight:1.5,dashArray:'5 6',color:m==10?'#ff5a4f':'#ffc933',opacity:.85}).addTo(LG));
+ let n=0;for(let i=p.length-3;i>=0;i-=3){ // oldest first, so the newest strikes are drawn on top
+  const a=(now-p[i+2])/6e4,[,c,o]=AGE.find(x=>a<=x[0])||AGE[2];
+  L.circleMarker([p[i],p[i+1]],{renderer:r,interactive:false,radius:a<=5?4.5:3.5,weight:1,color:'#1a1a1a',opacity:o,fillColor:c,fillOpacity:o}).addTo(LG);n++}
+ const b=LT.now.best||LT.all.best;
+ const c30=LT.all.n30;k.innerHTML=`<span>${c30?c30+' strike'+(c30==1?'':'s'):'No strikes'} within 30 mi in the last 30 min${b?`; nearest ${mi(b.mi)} ${dir(b.bearing)}`:''}.</span>`+(n?AGE.map(([m,c],j)=>`<span><i style="background:${c}"></i>${j?AGE[j-1][0]+'–'+m:'Under '+m} min</span>`).join('')+'<span>Rings: 10 and 30 mi</span>':'')}
+$('ltb').onclick=()=>{ltOn=!ltOn;store('ltOn',ltOn);$('ltb').setAttribute('aria-pressed',ltOn);drawStrikes()};$('ltb').setAttribute('aria-pressed',ltOn);
 async function lightning(){
  if(ltBusy||document.hidden)return;
  const l=loc,set=x=>{if(l===loc)LT={place:l.name,...x}};
@@ -582,7 +604,7 @@ async function initRadar(){
  map=L.map('map',{fadeAnimation:false,markerZoomAnimation:false}).setView([loc.lat,loc.lon],8);
  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,referrerPolicy:'origin',attribution:'© OpenStreetMap'}).addTo(map);let er=0;
  osm.on('tileerror',()=>{if(++er==3&&map.hasLayer(osm)){map.removeLayer(osm);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,attribution:'Street map: Esri'}).addTo(map).bringToBack()}});
- mk=L.marker([loc.lat,loc.lon],{alt:'Your location',keyboard:false}).addTo(map);
+ mk=L.marker([loc.lat,loc.lon],{alt:'Your location',keyboard:false}).addTo(map);drawStrikes();
  try{const j=await fetch(LW+'/public/weather-maps.json').then(r=>r.json()),host=j.host||LW;
   frames=[...(j.radar.past||[]),...(j.radar.nowcast||[])];frames.forEach(f=>f.u=host+f.path+'/256/{z}/{x}/{y}/4/1_1.png');
   fi=Math.max(0,(j.radar.past||[]).length-1);rl=L.tileLayer(frames[fi].u,{opacity:.75,maxNativeZoom:10,maxZoom:18,zIndex:5,keepBuffer:0,updateWhenZooming:false,updateWhenIdle:true}).addTo(map);
