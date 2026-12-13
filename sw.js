@@ -1,8 +1,8 @@
 // Drone WX service worker: keeps the app shell and its map libraries for offline starts.
 // Forecast, radar and airspace data are never cached, so the app never shows old weather as current.
 // Change V whenever SHELL or LIBS change, so phones drop the old copies.
-const V = 'wx-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png'];
+const V = 'wx-v2';
+const SHELL = ['./', 'index.html', 'lightning.js', 'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
@@ -41,10 +41,19 @@ self.addEventListener('fetch', e => {
     return;
   }
 
+  // The app's own script: network first like the page, so both always come from the same version; the saved copy is for no signal.
+  if (url.origin === location.origin && url.pathname.endsWith('.js') && !url.pathname.endsWith('sw.js')) {
+    e.respondWith(fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true })));
+    return;
+  }
+
   // Versioned libraries and the app's own icons and manifest: saved copy first, network if missing.
   const own = url.origin === location.origin && /\.(png|webmanifest)$/.test(url.pathname);
   if (own || LIBS.includes(url.href)) {
     e.respondWith(caches.match(req).then(r => r || fetch(req)));
   }
-  // Everything else (weather, radar, map tiles, airspace) goes straight to the network.
+  // Everything else (weather, radar, lightning, map tiles, airspace) goes straight to the network.
 });
