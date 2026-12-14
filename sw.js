@@ -2,7 +2,7 @@
 // Forecast, radar and airspace data are never cached, so the app never shows old weather as current.
 // Change V with every release: an installed app checks this file each time it comes back on screen,
 // and a new V is what tells it to load the new version and drop the old copies.
-const V = 'wx-v5';
+const V = 'wx-v6';
 const SHELL = ['./', 'index.html', 'lightning.js', 'layers.js', 'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
