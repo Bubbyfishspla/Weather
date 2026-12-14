@@ -1,8 +1,8 @@
 // Drone WX service worker: keeps the app shell and its map libraries for offline starts.
-// Forecast, radar and airspace data are never cached, so the app never shows old weather as current.
+// Weather data is never cached here. The page itself saves each place's forecast (see "Offline forecasts" in index.html) and labels it as saved when it shows it.
 // Change V with every release: an installed app checks this file each time it comes back on screen,
 // and a new V is what tells it to load the new version and drop the old copies.
-const V = 'wx-v6';
+const V = 'wx-v7';
 const SHELL = ['./', 'index.html', 'lightning.js', 'layers.js', 'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
