@@ -348,12 +348,18 @@ html[data-look=sky] #stg .vg[data-for=sky],html[data-look=chart] #stg .vg[data-f
 .pv.sea{background:repeating-radial-gradient(circle at 100% 0,transparent 0 9px,rgba(40,110,160,.35) 9px 10px),linear-gradient(#f4f7f2,#d7e8f0);color:#10263a}.pv.sea i{background:#b51f72}
 .pv.night{background:radial-gradient(1px 1px at 30% 30%,#ff5c45,transparent),radial-gradient(1px 1px at 70% 60%,#ff5c45,transparent),#000;color:#ff5c45;box-shadow:inset 0 0 0 1px rgba(255,80,60,.3)}.pv.night i{background:#ff5c45}
 /* app icon picker: a grid of the icons as they look on the Home Screen */
-#stg .icg{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));grid-auto-rows:auto;gap:6px 8px;align-items:start}
-#stg .ic{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:98px;padding:6px 2px 8px;border-radius:14px;cursor:pointer;border:2px solid transparent;text-align:center}
-#stg .ic:has(:checked){border-color:var(--acc);background:var(--track)}
-#stg .ic img{display:block;flex:none;width:58px;height:58px;aspect-ratio:1;object-fit:cover;border-radius:13px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-#stg .ic small{font-size:12px;line-height:1.2}
-#stg .icons:disabled .ic{opacity:.5;cursor:default}
+/* app icon: a drop-down that shows the current icon, and opens to a list of the others */
+#stg .icdd{border-radius:14px;background:var(--track)}
+#stg .icdd summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;list-style:none;cursor:pointer;font-weight:600;border-radius:14px}
+#stg .icdd summary::-webkit-details-marker{display:none}
+#stg .icdd summary::after{content:"";margin-left:auto;width:9px;height:9px;border:solid var(--mut);border-width:0 2.5px 2.5px 0;transform:translateY(-3px) rotate(45deg);transition:transform .2s}
+#stg .icdd[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+#stg .icdd summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#stg .icdd img{display:block;flex:none;width:44px;height:44px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+#stg .icl{padding:0 6px 6px;border-top:1px solid var(--ln)}
+#stg .ic{position:relative;display:flex;align-items:center;gap:12px;min-height:56px;padding:6px;border-radius:11px;cursor:pointer}
+#stg .ic:has(:checked){background:var(--solid);color:var(--onsolid)}
+#stg .icons:disabled{display:none} /* in the Home Screen app a pick can't reach Safari, so only the steps show */
 #stg .icnote{margin:8px 2px 0;font-size:14px;color:var(--mut)}
 #stg .dl{margin-top:10px}#stg .dl button{background:var(--solid);color:var(--onsolid);border:0;border-radius:22px}
 #stg .row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -476,17 +482,17 @@ function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon
   <label class="vc"><input type="radio" name="vnight" value="dim"><span class="vs night" style="background:#000;color:#ee4b32;box-shadow:inset 0 0 0 1px rgba(238,75,50,0.3)"><i style="background:#ee4b32"></i></span><b>Dim red</b><small>Darkest red, for the darkest sites</small></label>
  </fieldset>
  <h3>App icon</h3><p>The icon on your Home Screen.</p>
- <fieldset class="icons" id="icFs"><legend>Pick an icon</legend><div class="icg">
-  <label class="ic"><input type="radio" name="icon" value="classic"><img src="apple-touch-icon.png?v=2" alt="" width="58" height="58"><small>Classic</small></label>
-  <label class="ic"><input type="radio" name="icon" value="sky"><img src="icons/sky-180.png" alt="" width="58" height="58"><small>Clear sky</small></label>
-  <label class="ic"><input type="radio" name="icon" value="golden"><img src="icons/golden-180.png" alt="" width="58" height="58"><small>Golden hour</small></label>
-  <label class="ic"><input type="radio" name="icon" value="aurora"><img src="icons/aurora-180.png" alt="" width="58" height="58"><small>Aurora</small></label>
-  <label class="ic"><input type="radio" name="icon" value="storm"><img src="icons/storm-180.png" alt="" width="58" height="58"><small>Storm</small></label>
-  <label class="ic"><input type="radio" name="icon" value="chart"><img src="icons/chart-180.png" alt="" width="58" height="58"><small>Flight chart</small></label>
-  <label class="ic"><input type="radio" name="icon" value="topo"><img src="icons/topo-180.png" alt="" width="58" height="58"><small>Topo map</small></label>
-  <label class="ic"><input type="radio" name="icon" value="sea"><img src="icons/sea-180.png" alt="" width="58" height="58"><small>Compass rose</small></label>
-  <label class="ic"><input type="radio" name="icon" value="night"><img src="icons/night-180.png" alt="" width="58" height="58"><small>Night vision</small></label>
- </div> </fieldset>
+ <fieldset class="icons" id="icFs"><legend>Icon</legend><details class="icdd" id="icDd"><summary><img id="icCur" src="apple-touch-icon.png?v=2" alt="" width="44" height="44"><span id="icName">Classic</span></summary><div class="icl">
+  <label class="ic"><input type="radio" name="icon" value="classic"><img src="apple-touch-icon.png?v=2" alt="" width="44" height="44">Classic</label>
+  <label class="ic"><input type="radio" name="icon" value="sky"><img src="icons/sky-180.png" alt="" width="44" height="44">Clear sky</label>
+  <label class="ic"><input type="radio" name="icon" value="golden"><img src="icons/golden-180.png" alt="" width="44" height="44">Golden hour</label>
+  <label class="ic"><input type="radio" name="icon" value="aurora"><img src="icons/aurora-180.png" alt="" width="44" height="44">Aurora</label>
+  <label class="ic"><input type="radio" name="icon" value="storm"><img src="icons/storm-180.png" alt="" width="44" height="44">Storm</label>
+  <label class="ic"><input type="radio" name="icon" value="chart"><img src="icons/chart-180.png" alt="" width="44" height="44">Flight chart</label>
+  <label class="ic"><input type="radio" name="icon" value="topo"><img src="icons/topo-180.png" alt="" width="44" height="44">Topo map</label>
+  <label class="ic"><input type="radio" name="icon" value="sea"><img src="icons/sea-180.png" alt="" width="44" height="44">Compass rose</label>
+  <label class="ic"><input type="radio" name="icon" value="night"><img src="icons/night-180.png" alt="" width="44" height="44">Night vision</label>
+ </div></details></fieldset>
  <p class="icnote" id="icNote"></p>
  <h3>Offline forecasts</h3><p>Download the forecast for each of your saved places before you go out of range.</p>
  <div class="dl"><button id="dlb" onclick="dlAll()">Download forecasts for offline</button><p id="dls" role="status"></p><p id="svt"></p></div>
@@ -1071,13 +1077,14 @@ function applySet(redraw){const h=document.documentElement;h.dataset.look=SET.lo
  if(W){renderToday();renderHourly();renderDrone()}
  ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(rl)showF(fi);if(typeof windL!='undefined'&&windL&&windL._map)windL._reset();slide(1)}
 function openSettings(){STG.querySelectorAll('input[type=radio]').forEach(i=>i.checked=SET[i.name]==i.value);
- if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();setDlim();icText();STG.showModal()}
-function icText(){ // an iPhone keeps the icon it had when the app was added; the Home Screen app also keeps its own settings apart from Safari
+ if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();setDlim();$('icDd').open=false;icText();STG.showModal()}
+function icShow(){const i=STG.querySelector('input[name=icon]:checked');if(!i)return;const l=i.closest('label');$('icCur').src=l.querySelector('img').getAttribute('src');$('icName').textContent=l.textContent.trim()}
+function icText(){icShow(); // an iPhone keeps the icon it had when the app was added; the Home Screen app also keeps its own settings apart from Safari
  const app=document.documentElement.classList.contains('ios-app');$('icFs').disabled=app;
  $('icNote').textContent=app?'This Home Screen app can\'t change its own icon. Open the site in Safari, pick an icon in Settings there, then delete Drone WX from your Home Screen and add it again from Safari. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'
   :'Your Home Screen keeps the icon the app had when you added it. To change it, pick one here in Safari, then delete Drone WX from your Home Screen and add it again from Safari with Share, then Add to Home Screen. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'}
 function resetSet(){SET={...SDEF};store('set',SET);openSettings();applySet(1)}
-STG.addEventListener('change',e=>{const i=e.target;if(i.type!='radio'||!SOK[i.name]||!SOK[i.name].includes(i.value))return;SET[i.name]=i.value;store('set',SET);applySet(1)});
+STG.addEventListener('change',e=>{const i=e.target;if(i.type!='radio'||!SOK[i.name]||!SOK[i.name].includes(i.value))return;SET[i.name]=i.value;store('set',SET);applySet(1);if(i.name=='icon'){icShow();$('icDd').open=false}});
 $('bSet').onclick=openSettings;
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paintBar);
 applySet();
