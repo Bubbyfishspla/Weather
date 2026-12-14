@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
+<!-- Script rule: the page runs code only from its own files and the two pinned library sites, and never plugins or a changed base address.
+     Data, map tiles and images are not limited here, so every weather feed and map keeps loading. Inline scripts stay allowed because the app is built from them. -->
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Local weather, hourly forecast, rain radar and drone flying conditions with US airspace.">
