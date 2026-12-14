@@ -19,14 +19,9 @@
 <title>Weather</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
 <style>
-/* Type: Barlow (by Jeremy Tribby, SIL Open Font License, see fonts/OFL.txt), kept with the app so it works offline and loads from no other site.
-   Barlow Condensed sets the big numbers tall and narrow, like a flight instrument; Barlow carries everything else. */
-@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-400.woff2) format("woff2")}
-@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fonts/barlow-500.woff2) format("woff2")}
-@font-face{font-family:Barlow;font-weight:600 700;font-display:swap;src:url(fonts/barlow-600.woff2) format("woff2")}
-@font-face{font-family:"Barlow Condensed";font-weight:500 700;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format("woff2")}
+/* Type: the phone's own system font (San Francisco on iPhone), so the app reads like a native Apple app and loads nothing extra. */
 /* Dialog tokens: the location dialog is a solid sheet that follows the system light/dark setting. */
-:root{color-scheme:light dark;--r:16px;--disp:"Barlow Condensed",Barlow,system-ui,sans-serif;
+:root{color-scheme:light dark;--r:16px;--disp:system-ui,-apple-system,"Segoe UI",sans-serif;
  --bg:#f3f4f2;--card:#fff;--ln:#dcdfdb;--track:#e2e5e1;--tx:#15191c;--mut:#59636a;--acc:#9a6a00;--onacc:#fff;--sun:#e0a100;--solid:#15191c;--onsolid:#fff;--hl:transparent;
  --sky1:#16233f;--sky2:#24385f}
 @media(prefers-color-scheme:dark){:root{--bg:#14171a;--card:#1e2226;--ln:#2e3439;--track:#343b41;--tx:#f2f4f5;--mut:#a3adb3;--acc:#f5c542;--onacc:#1a1a1a;--solid:#f2f4f5;--onsolid:#14171a}}
@@ -40,7 +35,7 @@ header,nav,main,footer{--card:rgba(6,12,26,.3);--nav:rgba(6,12,26,.62);--ln:rgba
 html.ios-app{--top:max(env(safe-area-inset-top,0px),24px);--topgap:12px}
 @media(max-width:760px){html.ios-app{--top:max(env(safe-area-inset-top,0px),54px)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--sky1);color:var(--tx);font:16px/1.45 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--base,var(--sky1));color:var(--tx);font:17px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--page,linear-gradient(var(--sky1),var(--sky2)))}
 /* iPhone status bar: the installed app draws under it (black-translucent), so a strip of sky colour covers that area and nothing shows or blurs through behind the clock and icons. It is 0 px tall wherever there is no status bar inset (Android, desktop, Safari tabs). */
 body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--top);background:var(--strip,var(--sky1));z-index:1100;pointer-events:none}
@@ -81,7 +76,7 @@ nav.slid button.on,nav.slid button.on:hover{background:none;box-shadow:none}
 
 main,footer{max-width:980px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
 .page{display:none}.page.on{display:block}
-h2{font:600 23px/1.15 var(--disp);letter-spacing:.005em;margin:34px 2px 10px}
+h2{font:600 22px/1.2 var(--disp);letter-spacing:-.01em;margin:34px 2px 10px}
 .p,.strip{box-shadow:inset 0 1px 0 var(--hl),0 0 0 var(--bw,0px) var(--bd,transparent)} /* a faint lit top edge on the sky; a printed outline on the paper looks */
 .p{background:var(--card);border-radius:var(--r);padding:6px 16px}
 .msg{padding:70px 20px;text-align:center}
@@ -89,7 +84,7 @@ h2{font:600 23px/1.15 var(--disp);letter-spacing:.005em;margin:34px 2px 10px}
 
 /* Today: the temperature and the sun's place in the sky are the focal point, set straight on the sky with no panel. */
 .hero{display:grid;grid-template-columns:1fr minmax(260px,400px);gap:24px;align-items:end;padding:22px 2px 4px}
-.t{font:600 clamp(128px,34vw,236px)/.8 var(--disp);letter-spacing:-.015em;margin-left:-.03em} /* the temperature is the one big thing on the page, set tall like a gauge readout */
+.t{font:200 clamp(104px,28vw,190px)/.86 var(--disp);letter-spacing:-.04em;margin-left:-.04em} /* the temperature is the one big thing on the page, set large and light the way Apple sets it */
 .cond{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:500;margin-top:16px}
 .hero .s{margin-top:4px}
 .sunl{display:flex;justify-content:space-between;font-size:13px;margin-top:6px}
@@ -173,7 +168,7 @@ i.si{background:var(--lo)}
 .gl{background:none;border:0;box-shadow:none;padding:0;font-weight:700;font-size:10px;color:#15191c;text-shadow:0 0 2px #fff,0 0 2px #fff}.gl::before{display:none}.gl.b{font-size:13px} /* white halo keeps the number readable on the sectional too */
 /* Drone: one status block. The status colour is the only large colour block on the page. */
 .status{border-radius:var(--r);padding:22px 20px;color:var(--onst);margin-top:12px}
-.status b{display:block;font:600 46px/1 var(--disp);letter-spacing:-.005em}
+.status b{display:block;font:600 40px/1.05 var(--disp);letter-spacing:-.02em}
 .status span{display:block;margin-top:6px}
 .status.s0{background:var(--st0)}.status.s1{background:var(--st1)}.status.s2{background:var(--st2)}
 .win{display:flex;gap:2px;padding-top:10px}.win div{flex:1;text-align:center;font-size:11px;color:var(--mut);min-width:0}
@@ -181,7 +176,7 @@ i.si{background:var(--lo)}
 .win i.s1{height:17px;margin-top:9px}.win i.s2{height:8px;margin-top:18px} /* bar height repeats the rating, so colour is not the only cue */
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
 .compass{display:flex;align-items:center;gap:20px;padding:10px 0 14px}
-.big{font:600 48px/1 var(--disp)}
+.big{font:600 42px/1.05 var(--disp);letter-spacing:-.02em}
 .ab{display:grid;grid-template-columns:52px 1fr 64px;gap:10px;align-items:center;padding:9px 0}
 .ab span{color:var(--mut)}.ab b{text-align:right;font-weight:600}.ab .bar{margin:0;height:6px}
 
@@ -235,6 +230,8 @@ footer p{margin:0 0 6px}
 
 dialog{background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:var(--r);width:92%;max-width:420px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
+/* Keep every sheet clear of the iPhone status bar and home indicator: it centres in the space between them and scrolls inside if taller. */
+dialog{top:calc(var(--top) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px);max-height:calc(100dvh - var(--top) - env(safe-area-inset-bottom,0px) - 16px);overflow:auto}
 dialog label{display:block;font-weight:600;margin:0 0 6px}
 dialog input{width:100%;padding:12px;font:inherit;font-size:16px;border:1px solid var(--mut);background:var(--bg);color:var(--tx);border-radius:6px}
 dialog input::placeholder{color:var(--mut);opacity:1}
@@ -259,53 +256,67 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
  .two{grid-template-columns:1fr}
  .air2{grid-template-columns:1fr;grid-template-areas:"map" "air" "tools"}#amap{height:46vh;min-height:300px} /* advisories sit right under the map */}
 
-/* Looks, picked in Settings. Sky is the default: the page is the colour of the sky outside, and it needs nothing here.
-   The other four set the same colour names, so every part of the app follows them. On an iPhone home screen app the clock and icons
-   at the top are always white, so the light looks keep a band of their ink colour behind them (--strip). */
-html[data-look=chart],html[data-look=chart] :is(header,nav,main,footer,dialog){
- --page:linear-gradient(rgba(26,90,166,.09) 1px,transparent 1px) 0 0/72px 72px,linear-gradient(90deg,rgba(26,90,166,.09) 1px,transparent 1px) 0 0/72px 72px,#eceee3;
- --strip:#15233b;--card:#fbfbf6;--bg:#fff;--nav:rgba(251,251,246,.9);--ln:rgba(22,45,90,.2);--track:rgba(22,45,90,.1);--tx:#15233b;--mut:#4a5769;
- --acc:#a3196f;--onacc:#fff;--sun:#de9800;--ok:#1d7a3a;--warn:#ad6800;--bad:#bf2530;--lo:#1a5aa6;--solid:#15233b;--onsolid:#fff;
- --st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--hl:transparent;--bd:rgba(26,90,166,.45);--bw:1.5px;--r:6px;color-scheme:light}
-@media(prefers-color-scheme:dark){html[data-look=chart],html[data-look=chart] :is(header,nav,main,footer,dialog){
- --page:linear-gradient(rgba(110,160,230,.08) 1px,transparent 1px) 0 0/72px 72px,linear-gradient(90deg,rgba(110,160,230,.08) 1px,transparent 1px) 0 0/72px 72px,#111a25;
- --strip:#111a25;--card:#18222f;--bg:#111a25;--nav:rgba(24,34,47,.9);--ln:rgba(150,180,220,.2);--track:rgba(150,180,220,.13);--tx:#e7eef7;--mut:#a5b4c7;
- --acc:#e65aab;--onacc:#170a12;--sun:#f2b51f;--ok:#4cc46d;--warn:#f0a63a;--bad:#ff6b6b;--lo:#6aa9ff;--solid:#e7eef7;--onsolid:#111a25;
- --st0:#1d5a32;--st1:#6e4a0c;--st2:#7a1f25;--bd:rgba(106,169,255,.35);color-scheme:dark}}
-
-html[data-look=topo],html[data-look=topo] :is(header,nav,main,footer,dialog){
- --page:#e3e8d6;--contour:rgba(138,90,43,.28);--strip:#212a1b;--card:rgba(248,249,242,.94);--bg:#fff;--nav:rgba(248,249,242,.92);--ln:rgba(96,70,36,.2);--track:rgba(96,70,36,.11);--tx:#212a1b;--mut:#4c5742;
- --acc:#a24e19;--onacc:#fff;--sun:#d69200;--ok:#2d7a2a;--warn:#a46000;--bad:#b3261e;--lo:#2370b0;--solid:#212a1b;--onsolid:#fff;
- --st0:#2d6a2a;--st1:#82500c;--st2:#9e2a1f;--onst:#fff;--hl:transparent;--bd:rgba(96,70,36,.2);--bw:1px;--r:14px;color-scheme:light}
-@media(prefers-color-scheme:dark){html[data-look=topo],html[data-look=topo] :is(header,nav,main,footer,dialog){
- --page:#192017;--contour:rgba(205,160,104,.17);--strip:#192017;--card:rgba(35,43,32,.94);--bg:#192017;--nav:rgba(35,43,32,.92);--ln:rgba(220,200,160,.17);--track:rgba(220,200,160,.11);--tx:#eef0e5;--mut:#b2bba3;
- --acc:#e88b4e;--onacc:#1a1208;--sun:#f0b429;--ok:#6cc25a;--warn:#f0a84a;--bad:#ff7a6b;--lo:#70b4ec;--solid:#eef0e5;--onsolid:#192017;
- --st0:#2b5a27;--st1:#6b4710;--st2:#7c2a20;--bd:rgba(220,200,160,.15);color-scheme:dark}}
-/* the contour lines: one drawing, tinted by --contour, behind everything */
-html[data-look=topo]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--contour);-webkit-mask:url(contour.svg) 0 0/480px 480px repeat;mask:url(contour.svg) 0 0/480px 480px repeat}
-
-/* Night red: red on true black, so eyes stay adjusted to the dark at a night launch or under the stars. Every colour turns red;
-   the status marks already differ by shape (circle, triangle, square), and maps and colour keys are tinted to match. */
-html[data-look=night],html[data-look=night] :is(header,nav,main,footer,dialog){
- --page:#000;--strip:#000;--card:#170604;--bg:#000;--nav:rgba(23,6,4,.94);--ln:rgba(255,80,60,.24);--track:rgba(255,80,60,.15);--tx:#ff5c45;--mut:#d8493a;
- --acc:#ff5c45;--onacc:#000;--sun:#ff5c45;--ok:#ff5c45;--warn:#ff5c45;--bad:#ff5c45;--lo:#e0503d;--solid:#ff5c45;--onsolid:#000;
- --st0:#1f0805;--st1:#300c07;--st2:#4d120a;--onst:#ff8470;--hl:transparent;--bd:rgba(255,80,60,.28);--bw:1px;color-scheme:dark}
-html[data-look=night] :is(.leaflet-container,.rg i,.lk i,.key i,.hb){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-38deg) brightness(.72)}
-
-/* Sunlight: black on white with heavier text and outlined panels, for reading the screen in bright sun at the field. */
-html[data-look=sun],html[data-look=sun] :is(header,nav,main,footer,dialog){
- --page:#fff;--strip:#000;--card:#fff;--bg:#fff;--nav:rgba(255,255,255,.97);--ln:rgba(0,0,0,.32);--track:#dedede;--tx:#000;--mut:#262626;
- --acc:#0036b3;--onacc:#fff;--sun:#c98400;--ok:#06702a;--warn:#9c5600;--bad:#bb101c;--lo:#0052cc;--solid:#000;--onsolid:#fff;
- --st0:#06702a;--st1:#8a4c00;--st2:#b0101b;--onst:#fff;--hl:transparent;--bd:#000;--bw:2px;color-scheme:light}
-html[data-look=sun] body{font-weight:500}html[data-look=sun] .mut,html[data-look=sun] small{font-weight:500}
+/* Looks, picked in Settings, each with its own colour variants. Sky with Live sky is the default: the page is the colour of the sky outside.
+   A variant sets the same colour names as the sky, so every part of the app follows it. --base is the page colour at the top of the screen:
+   it is also the body colour, which is what an iPhone uses to tint the fade behind the clock and icons, so that fade matches the look. */
+html:is([data-look=chart],[data-look=topo],[data-look=sea]){--page:var(--grad)}
+html[data-look=chart]{--page:linear-gradient(var(--pat) 1px,transparent 1px) -1px -1px/72px 72px,linear-gradient(90deg,var(--pat) 1px,transparent 1px) -1px -1px/72px 72px,var(--grad);
+ --mask:url(rose.svg) right -120px bottom 90px/460px 460px no-repeat}
+html[data-look=topo]{--mask:url(contour.svg) 0 0/480px 480px repeat}
+html[data-look=sea]{--mask:url(sea.svg) 0 0/520px 520px repeat,url(rose.svg) right -130px top 150px/480px 480px no-repeat}
+html[data-look=night]{--mask:url(stars.svg) 0 0/420px 420px repeat}
+/* the drawing behind each paper look (VOR rose, contours, soundings and rose, stars), one shape tinted by the variant's --pat */
+html:is([data-look=chart],[data-look=topo],[data-look=sea],[data-look=night])::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--pat);-webkit-mask:var(--mask);mask:var(--mask)}
+@keyframes aurora{0%{transform:translate3d(-6%,0,0) rotate(-4deg) scale(1)}50%{transform:translate3d(4%,4%,0) rotate(3deg) scale(1.1)}100%{transform:translate3d(9%,-3%,0) rotate(-2deg) scale(.95)}}
+@keyframes twinkle{from{opacity:.4}to{opacity:.85}}
+html[data-look=sky][data-v=golden]{--page:radial-gradient(120% 60% at 75% 108%,rgba(255,168,76,.55),transparent 60%),linear-gradient(#1a1640,#56294f 55%,#a8462e);--base:#1a1640;--strip:#1a1640}
+html[data-look=sky][data-v=golden] :is(header,nav,main,footer){--acc:#ffc46b;--sun:#ffb347}
+html[data-look=sky][data-v=twilight]{--page:radial-gradient(90% 50% at 50% 110%,rgba(255,140,120,.25),transparent 65%),linear-gradient(#060a22,#1c1f5a 55%,#563977);--base:#060a22;--strip:#060a22}
+html[data-look=sky][data-v=twilight] :is(header,nav,main,footer){--acc:#c2b2ff;--sun:#ffd27a}
+html[data-look=sky][data-v=twilight]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#fff,rgba(255,255,255,.2) 70%,transparent);-webkit-mask:url(stars.svg) 0 0/420px 420px repeat;mask:url(stars.svg) 0 0/420px 420px repeat;opacity:.7;animation:twinkle 6s ease-in-out infinite alternate}
+html[data-look=sky][data-v=aurora]{--page:linear-gradient(#020a16,#04182c 55%,#072a40);--base:#020a16;--strip:#020a16}
+html[data-look=sky][data-v=aurora] :is(header,nav,main,footer){--acc:#6dffc0;--sun:#ffe58a}
+html[data-look=sky][data-v=aurora]::after{content:"";position:fixed;inset:-25% -25% 30%;z-index:-1;pointer-events:none;background:radial-gradient(40% 30% at 30% 40%,rgba(46,255,170,.42),transparent 70%),radial-gradient(35% 25% at 65% 30%,rgba(120,255,210,.3),transparent 70%),radial-gradient(45% 30% at 80% 50%,rgba(150,90,255,.36),transparent 70%),radial-gradient(30% 20% at 15% 60%,rgba(255,80,180,.18),transparent 70%);filter:blur(18px);animation:aurora 22s ease-in-out infinite alternate}
+html[data-look=chart][data-v=sectional],html[data-look=chart][data-v=sectional] :is(header,nav,main,footer,dialog){--base:#eceee3;--strip:#eceee3;--card:rgba(251,251,246,0.94);--bg:#ffffff;--nav:rgba(251,251,246,0.92);--ln:rgba(21,35,59,0.2);--track:rgba(21,35,59,0.1);--tx:#15233b;--mut:#4a5769;--acc:#a3196f;--onacc:#ffffff;--sun:#de9800;--lo:#1a5aa6;--solid:#15233b;--onsolid:#eceee3;--hl:transparent;--bd:rgba(26,90,166,.45);--bw:1.5px;--r:6px;--pat:rgba(26,90,166,.11);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--grad:linear-gradient(#eceee3,#e3e6d8 85%);color-scheme:light}
+@media(prefers-color-scheme:dark){html[data-look=chart][data-v=sectional],html[data-look=chart][data-v=sectional] :is(header,nav,main,footer,dialog){--base:#111a25;--strip:#111a25;--card:rgba(24,34,47,0.94);--bg:#111a25;--nav:rgba(24,34,47,0.92);--ln:rgba(231,238,247,0.2);--track:rgba(231,238,247,0.1);--tx:#e7eef7;--mut:#a5b4c7;--acc:#e65aab;--onacc:#111111;--sun:#f2b51f;--lo:#6aa9ff;--solid:#e7eef7;--onsolid:#111a25;--hl:transparent;--bd:rgba(106,169,255,.35);--bw:1.5px;--r:6px;--pat:rgba(110,160,230,.1);--ok:#4cc46d;--warn:#f0a63a;--bad:#ff6b6b;--st0:#1d5a32;--st1:#6e4a0c;--st2:#7a1f25;--onst:#fff;--grad:linear-gradient(#111a25,#0c131c 85%);color-scheme:dark}}
+html[data-look=chart][data-v=ifr],html[data-look=chart][data-v=ifr] :is(header,nav,main,footer,dialog){--base:#f6f8f6;--strip:#f6f8f6;--card:rgba(255,255,255,0.94);--bg:#ffffff;--nav:rgba(255,255,255,0.92);--ln:rgba(15,42,61,0.2);--track:rgba(15,42,61,0.1);--tx:#0f2a3d;--mut:#3d5566;--acc:#00745e;--onacc:#ffffff;--sun:#d99000;--lo:#0a63a8;--solid:#0f2a3d;--onsolid:#f6f8f6;--hl:transparent;--bd:rgba(0,116,94,.4);--bw:1.5px;--r:6px;--pat:rgba(0,116,94,.11);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--grad:linear-gradient(#f6f8f6,#e9efec 85%);color-scheme:light}
+html[data-look=chart][data-v=tac],html[data-look=chart][data-v=tac] :is(header,nav,main,footer,dialog){--base:#f1ead8;--strip:#f1ead8;--card:rgba(251,247,236,0.94);--bg:#ffffff;--nav:rgba(251,247,236,0.92);--ln:rgba(27,34,50,0.2);--track:rgba(27,34,50,0.1);--tx:#1b2232;--mut:#4d5566;--acc:#b0127a;--onacc:#ffffff;--sun:#d08a00;--lo:#1677b5;--solid:#1b2232;--onsolid:#f1ead8;--hl:transparent;--bd:rgba(176,18,122,.38);--bw:1.5px;--r:6px;--pat:rgba(22,119,181,.13);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--grad:linear-gradient(#f1ead8,#e1e8de 85%);color-scheme:light}
+html[data-look=chart][data-v=nightops],html[data-look=chart][data-v=nightops] :is(header,nav,main,footer,dialog){--base:#0a0f1c;--strip:#0a0f1c;--card:rgba(18,27,46,0.94);--bg:#0a0f1c;--nav:rgba(18,27,46,0.92);--ln:rgba(223,246,255,0.2);--track:rgba(223,246,255,0.1);--tx:#dff6ff;--mut:#92adc4;--acc:#ff4fb0;--onacc:#111111;--sun:#ffc94a;--lo:#48c6ff;--solid:#dff6ff;--onsolid:#0a0f1c;--hl:transparent;--bd:rgba(0,220,255,.3);--bw:1.5px;--r:6px;--pat:rgba(0,220,255,.09);--ok:#4cc46d;--warn:#f0a63a;--bad:#ff6b6b;--st0:#1d5a32;--st1:#6e4a0c;--st2:#7a1f25;--onst:#fff;--grad:linear-gradient(#0a0f1c,#0f1a30 85%);color-scheme:dark}
+html[data-look=topo][data-v=quad],html[data-look=topo][data-v=quad] :is(header,nav,main,footer,dialog){--base:#e3e8d6;--strip:#e3e8d6;--card:rgba(248,249,242,0.94);--bg:#ffffff;--nav:rgba(248,249,242,0.92);--ln:rgba(33,42,27,0.2);--track:rgba(33,42,27,0.1);--tx:#212a1b;--mut:#4c5742;--acc:#a24e19;--onacc:#ffffff;--sun:#d69200;--lo:#2370b0;--solid:#212a1b;--onsolid:#e3e8d6;--hl:transparent;--bd:rgba(33,42,27,0.2);--bw:1px;--r:14px;--pat:rgba(138,90,43,.28);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--grad:linear-gradient(#e3e8d6,#d9dfc9 85%);color-scheme:light}
+@media(prefers-color-scheme:dark){html[data-look=topo][data-v=quad],html[data-look=topo][data-v=quad] :is(header,nav,main,footer,dialog){--base:#192017;--strip:#192017;--card:rgba(35,43,32,0.94);--bg:#192017;--nav:rgba(35,43,32,0.92);--ln:rgba(238,240,229,0.2);--track:rgba(238,240,229,0.1);--tx:#eef0e5;--mut:#b2bba3;--acc:#e88b4e;--onacc:#111111;--sun:#f0b429;--lo:#70b4ec;--solid:#eef0e5;--onsolid:#192017;--hl:transparent;--bd:rgba(238,240,229,0.2);--bw:1px;--r:14px;--pat:rgba(205,160,104,.17);--ok:#4cc46d;--warn:#f0a63a;--bad:#ff6b6b;--st0:#1d5a32;--st1:#6e4a0c;--st2:#7a1f25;--onst:#fff;--grad:linear-gradient(#192017,#141a12 85%);color-scheme:dark}}
+html[data-look=topo][data-v=desert],html[data-look=topo][data-v=desert] :is(header,nav,main,footer,dialog){--base:#efdcc1;--strip:#efdcc1;--card:rgba(250,243,232,0.94);--bg:#ffffff;--nav:rgba(250,243,232,0.92);--ln:rgba(58,34,20,0.2);--track:rgba(58,34,20,0.1);--tx:#3a2214;--mut:#6b4a33;--acc:#a8401a;--onacc:#ffffff;--sun:#c98a00;--lo:#2d7fa6;--solid:#3a2214;--onsolid:#efdcc1;--hl:transparent;--bd:rgba(58,34,20,0.2);--bw:1px;--r:14px;--pat:rgba(150,70,30,.28);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--grad:linear-gradient(#efdcc1,#e2c39b 85%);color-scheme:light}
+html[data-look=topo][data-v=alpine],html[data-look=topo][data-v=alpine] :is(header,nav,main,footer,dialog){--base:#eaf0f4;--strip:#eaf0f4;--card:rgba(248,251,253,0.94);--bg:#ffffff;--nav:rgba(248,251,253,0.92);--ln:rgba(23,40,58,0.2);--track:rgba(23,40,58,0.1);--tx:#17283a;--mut:#48596b;--acc:#c0352a;--onacc:#ffffff;--sun:#d39200;--lo:#2a77c4;--solid:#17283a;--onsolid:#eaf0f4;--hl:transparent;--bd:rgba(23,40,58,0.2);--bw:1px;--r:14px;--pat:rgba(60,100,140,.28);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--grad:linear-gradient(#eaf0f4,#d5e0e9 85%);color-scheme:light}
+html[data-look=topo][data-v=forest],html[data-look=topo][data-v=forest] :is(header,nav,main,footer,dialog){--base:#0f1a14;--strip:#0f1a14;--card:rgba(24,38,29,0.94);--bg:#0f1a14;--nav:rgba(24,38,29,0.92);--ln:rgba(230,239,227,0.2);--track:rgba(230,239,227,0.1);--tx:#e6efe3;--mut:#a9bba5;--acc:#e6b84d;--onacc:#111111;--sun:#f2c14e;--lo:#6fb6e8;--solid:#e6efe3;--onsolid:#0f1a14;--hl:transparent;--bd:rgba(230,239,227,0.2);--bw:1px;--r:14px;--pat:rgba(140,200,140,.15);--ok:#4cc46d;--warn:#f0a63a;--bad:#ff6b6b;--st0:#1d5a32;--st1:#6e4a0c;--st2:#7a1f25;--onst:#fff;--grad:linear-gradient(#0f1a14,#16251b 85%);color-scheme:dark}
+html[data-look=sea][data-v=harbor],html[data-look=sea][data-v=harbor] :is(header,nav,main,footer,dialog){--base:#f4f7f2;--strip:#f4f7f2;--card:rgba(253,254,251,0.94);--bg:#ffffff;--nav:rgba(253,254,251,0.92);--ln:rgba(16,38,58,0.2);--track:rgba(16,38,58,0.1);--tx:#10263a;--mut:#435a6e;--acc:#b51f72;--onacc:#ffffff;--sun:#c98a00;--lo:#2a6fb0;--solid:#10263a;--onsolid:#f4f7f2;--hl:transparent;--bd:rgba(16,38,58,0.2);--bw:1px;--r:14px;--pat:rgba(40,110,160,.26);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--grad:linear-gradient(#f4f7f2,#d7e8f0 85%);color-scheme:light}
+@media(prefers-color-scheme:dark){html[data-look=sea][data-v=harbor],html[data-look=sea][data-v=harbor] :is(header,nav,main,footer,dialog){--base:#08182a;--strip:#08182a;--card:rgba(15,34,54,0.94);--bg:#08182a;--nav:rgba(15,34,54,0.92);--ln:rgba(228,241,251,0.2);--track:rgba(228,241,251,0.1);--tx:#e4f1fb;--mut:#9fb8cc;--acc:#ff6fb5;--onacc:#111111;--sun:#ffd166;--lo:#6cc0ff;--solid:#e4f1fb;--onsolid:#08182a;--hl:transparent;--bd:rgba(228,241,251,0.2);--bw:1px;--r:14px;--pat:rgba(120,190,240,.15);--ok:#4cc46d;--warn:#f0a63a;--bad:#ff6b6b;--st0:#1d5a32;--st1:#6e4a0c;--st2:#7a1f25;--onst:#fff;--grad:linear-gradient(#08182a,#0c2b45 85%);color-scheme:dark}}
+html[data-look=sea][data-v=admiralty],html[data-look=sea][data-v=admiralty] :is(header,nav,main,footer,dialog){--base:#f0e5c8;--strip:#f0e5c8;--card:rgba(248,241,223,0.94);--bg:#ffffff;--nav:rgba(248,241,223,0.92);--ln:rgba(42,29,16,0.2);--track:rgba(42,29,16,0.1);--tx:#2a1d10;--mut:#5e4a33;--acc:#8e2a1c;--onacc:#ffffff;--sun:#b07d10;--lo:#2f5e7d;--solid:#2a1d10;--onsolid:#f0e5c8;--hl:transparent;--bd:rgba(42,29,16,0.2);--bw:1px;--r:6px;--pat:rgba(110,70,30,.26);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--grad:linear-gradient(#f0e5c8,#dcc79c 85%);color-scheme:light}
+html[data-look=sea][data-v=deep],html[data-look=sea][data-v=deep] :is(header,nav,main,footer,dialog){--base:#052238;--strip:#052238;--card:rgba(8,44,68,0.94);--bg:#052238;--nav:rgba(8,44,68,0.92);--ln:rgba(215,246,246,0.2);--track:rgba(215,246,246,0.1);--tx:#d7f6f6;--mut:#8fb7bd;--acc:#3ee0c8;--onacc:#111111;--sun:#ffd166;--lo:#5ab8ff;--solid:#d7f6f6;--onsolid:#052238;--hl:transparent;--bd:rgba(215,246,246,0.2);--bw:1px;--r:14px;--pat:rgba(70,200,210,.14);--ok:#4cc46d;--warn:#f0a63a;--bad:#ff6b6b;--st0:#1d5a32;--st1:#6e4a0c;--st2:#7a1f25;--onst:#fff;--grad:linear-gradient(#052238,#010b14 85%);color-scheme:dark}
+html[data-look=sea][data-v=arctic],html[data-look=sea][data-v=arctic] :is(header,nav,main,footer,dialog){--base:#fbfdfe;--strip:#fbfdfe;--card:rgba(255,255,255,0.94);--bg:#ffffff;--nav:rgba(255,255,255,0.92);--ln:rgba(13,34,51,0.2);--track:rgba(13,34,51,0.1);--tx:#0d2233;--mut:#3f5a6c;--acc:#c8364a;--onacc:#ffffff;--sun:#d29600;--lo:#0077b6;--solid:#0d2233;--onsolid:#fbfdfe;--hl:transparent;--bd:rgba(13,34,51,0.2);--bw:1px;--r:14px;--pat:rgba(70,140,190,.22);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--grad:linear-gradient(#fbfdfe,#dceef7 85%);color-scheme:light}
+html[data-look=night][data-v=red],html[data-look=night][data-v=red] :is(header,nav,main,footer,dialog){--base:#000000;--strip:#000000;--page:#000;--card:#170806;--bg:#000;--nav:rgba(23,8,6,0.94);--ln:rgba(255,92,69,0.24);--track:rgba(255,92,69,0.15);--tx:#ff5c45;--mut:#e6533e;--acc:#ff5c45;--onacc:#000;--sun:#ff5c45;--ok:#ff5c45;--warn:#ff5c45;--bad:#ff5c45;--lo:#e0513d;--solid:#ff5c45;--onsolid:#000;--st0:#1f0b08;--st1:#2e110c;--st2:#471a13;--onst:#ff8574;--hl:transparent;--bd:rgba(255,92,69,0.28);--bw:1px;--pat:rgba(255,92,69,0.16);color-scheme:dark}
+html[data-look=night][data-v=red] :is(.leaflet-container,.rg i,.lk i,.key i,.hb){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-38deg) brightness(.72)}
+html[data-look=night][data-v=amber],html[data-look=night][data-v=amber] :is(header,nav,main,footer,dialog){--base:#000000;--strip:#000000;--page:#000;--card:#171000;--bg:#000;--nav:rgba(23,16,0,0.94);--ln:rgba(255,174,0,0.24);--track:rgba(255,174,0,0.15);--tx:#ffae00;--mut:#e69d00;--acc:#ffae00;--onacc:#000;--sun:#ffae00;--ok:#ffae00;--warn:#ffae00;--bad:#ffae00;--lo:#e09900;--solid:#ffae00;--onsolid:#000;--st0:#1f1500;--st1:#2e1f00;--st2:#473100;--onst:#ffc240;--hl:transparent;--bd:rgba(255,174,0,0.28);--bw:1px;--pat:rgba(255,174,0,0.16);color-scheme:dark}
+html[data-look=night][data-v=amber] :is(.leaflet-container,.rg i,.lk i,.key i,.hb){filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-8deg) brightness(.8)}
+html[data-look=night][data-v=green],html[data-look=night][data-v=green] :is(header,nav,main,footer,dialog){--base:#000000;--strip:#000000;--page:#000;--card:#06170b;--bg:#000;--nav:rgba(6,23,11,0.94);--ln:rgba(67,255,125,0.24);--track:rgba(67,255,125,0.15);--tx:#43ff7d;--mut:#3ce670;--acc:#43ff7d;--onacc:#000;--sun:#43ff7d;--ok:#43ff7d;--warn:#43ff7d;--bad:#43ff7d;--lo:#3be06e;--solid:#43ff7d;--onsolid:#000;--st0:#081f0f;--st1:#0c2e17;--st2:#134723;--onst:#72ff9e;--hl:transparent;--bd:rgba(67,255,125,0.28);--bw:1px;--pat:rgba(67,255,125,0.16);color-scheme:dark}
+html[data-look=night][data-v=green] :is(.leaflet-container,.rg i,.lk i,.key i,.hb){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(72deg) brightness(.75)}
+html[data-look=night][data-v=dim],html[data-look=night][data-v=dim] :is(header,nav,main,footer,dialog){--base:#000000;--strip:#000000;--page:#000;--card:#150704;--bg:#000;--nav:rgba(21,7,4,0.94);--ln:rgba(238,75,50,0.24);--track:rgba(238,75,50,0.15);--tx:#ee4b32;--mut:#d6442d;--acc:#ee4b32;--onacc:#000;--sun:#ee4b32;--ok:#ee4b32;--warn:#ee4b32;--bad:#ee4b32;--lo:#d1422c;--solid:#ee4b32;--onsolid:#000;--st0:#1d0906;--st1:#2b0e09;--st2:#43150e;--onst:#f27865;--hl:transparent;--bd:rgba(238,75,50,0.28);--bw:1px;--pat:rgba(238,75,50,0.16);color-scheme:dark}
+html[data-look=night][data-v=dim] :is(.leaflet-container,.rg i,.lk i,.key i,.hb){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-38deg) brightness(.5)}
+@media not (prefers-color-scheme:dark){html[data-look=chart][data-v=sectional] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
+html[data-look=chart][data-v=ifr] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html[data-look=chart][data-v=tac] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+@media not (prefers-color-scheme:dark){html[data-look=topo][data-v=quad] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
+html[data-look=topo][data-v=desert] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html[data-look=topo][data-v=alpine] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+@media not (prefers-color-scheme:dark){html[data-look=sea][data-v=harbor] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
+html[data-look=sea][data-v=admiralty] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html[data-look=sea][data-v=arctic] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 
 /* Settings: one sheet with the look, the offline download, units and a few app choices. Every choice applies as soon as it is tapped. */
-#stg{width:94%;max-width:540px;max-height:calc(100dvh - 32px);padding:0;overflow:auto;overscroll-behavior:contain}
+#stg{width:94%;max-width:540px;padding:0;overflow:auto;overscroll-behavior:contain}
 #stg .sh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;background:var(--card);border-bottom:1px solid var(--ln)}
 #stg .sh h2{margin:0}
 #stg .done{min-height:44px;padding:0 18px;border-radius:22px;background:var(--solid);color:var(--onsolid);font-weight:600}
 #stg .sb{padding:4px 16px 20px}
-#stg h3{font:600 20px/1.2 var(--disp);margin:22px 0 2px}
+#stg h3{font:600 20px/1.2 var(--disp);letter-spacing:-.01em;margin:22px 0 2px}
 #stg h3+p{margin:0 0 4px;font-size:14px;color:var(--mut)}
 #stg fieldset{border:0;margin:0;padding:12px 0 0;min-width:0}
 #stg legend{padding:0;font-weight:600;margin-bottom:8px}
@@ -320,28 +331,33 @@ html[data-look=sun] body{font-weight:500}html[data-look=sun] .mut,html[data-look
 #stg .looks legend{grid-column:1/-1}
 #stg .lc{position:relative;display:grid;gap:6px;padding:8px 8px 10px;border-radius:14px;cursor:pointer;border:2px solid transparent}
 #stg .lc:has(:checked){border-color:var(--acc);background:var(--track)}
+/* colour variants: only the chosen look's set shows */
+#stg .vg{display:none;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
+html[data-look=sky] #stg .vg[data-for=sky],html[data-look=chart] #stg .vg[data-for=chart],html[data-look=topo] #stg .vg[data-for=topo],html[data-look=sea] #stg .vg[data-for=sea],html[data-look=night] #stg .vg[data-for=night]{display:grid}
+#stg .vg legend{grid-column:1/-1}
+#stg .vc{position:relative;display:grid;gap:4px;padding:6px 6px 8px;border-radius:12px;cursor:pointer;border:2px solid transparent}
+#stg .vc:has(:checked){border-color:var(--acc);background:var(--track)}
+#stg .vc b{font-weight:600;font-size:15px}#stg .vc small{font-size:12px;line-height:1.25}
+.vs{display:block;position:relative;height:44px;border-radius:8px}.vs i{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%}
 #stg .lc b{font-weight:600}#stg .lc small{font-size:13px;line-height:1.3}
-.pv{display:flex;align-items:flex-end;justify-content:space-between;height:64px;padding:6px 10px;border-radius:9px;font:600 40px/1 "Barlow Condensed",Barlow,sans-serif;overflow:hidden}
+.pv{display:flex;align-items:flex-end;justify-content:space-between;height:64px;padding:6px 10px;border-radius:9px;font:300 38px/1 var(--disp);letter-spacing:-.03em;overflow:hidden}
 .pv i{width:14px;height:14px;border-radius:50%;margin-bottom:auto}
 .pv.sky{background:linear-gradient(#12468c,#1f5ea6);color:#fff}.pv.sky i{background:#f5c542;box-shadow:0 0 0 5px rgba(245,197,66,.25)}
 .pv.chart{background:linear-gradient(rgba(26,90,166,.18) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,rgba(26,90,166,.18) 1px,transparent 1px) 0 0/16px 16px,#eceee3;color:#15233b;box-shadow:inset 0 0 0 1.5px rgba(26,90,166,.5)}.pv.chart i{border-radius:0;width:22px;height:3px;background:#a3196f}
 .pv.topo{background:repeating-radial-gradient(ellipse at 75% 30%,transparent 0 7px,rgba(138,90,43,.45) 7px 8px),#e3e8d6;color:#212a1b}.pv.topo i{background:#2370b0}
-.pv.night{background:#000;color:#ff5c45;box-shadow:inset 0 0 0 1px rgba(255,80,60,.3)}.pv.night i{background:#ff5c45}
-.pv.sun{background:#fff;color:#000;box-shadow:inset 0 0 0 2px #000}.pv.sun i{background:#c98400}
+.pv.sea{background:repeating-radial-gradient(circle at 100% 0,transparent 0 9px,rgba(40,110,160,.35) 9px 10px),linear-gradient(#f4f7f2,#d7e8f0);color:#10263a}.pv.sea i{background:#b51f72}
+.pv.night{background:radial-gradient(1px 1px at 30% 30%,#ff5c45,transparent),radial-gradient(1px 1px at 70% 60%,#ff5c45,transparent),#000;color:#ff5c45;box-shadow:inset 0 0 0 1px rgba(255,80,60,.3)}.pv.night i{background:#ff5c45}
 #stg .dl{margin-top:10px}#stg .dl button{background:var(--solid);color:var(--onsolid);border:0;border-radius:22px}
-/* on the darker accents of the light looks the tick in a checked box is white */
-html[data-look=sun] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-@media not (prefers-color-scheme:dark){html:is([data-look=chart],[data-look=topo]) .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
 #stg .row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 #stg .row2 button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--mut);font-weight:600}
 @media(max-width:380px){header{gap:4px}#locBtn{font-size:16px;padding-left:12px}} /* four round buttons and the place name fit across the smallest iPhones; a long name wraps */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}button:active{transform:none}}
 /* Motion set to Reduced in Settings: the same as the system setting */
-html.calm *,html.calm *::before,html.calm *::after{transition:none!important;animation:none!important}html.calm button:active{transform:none}
+html.calm::after,html.calm *,html.calm *::before,html.calm *::after{transition:none!important;animation:none!important}html.calm button:active{transform:none}
 </style>
 <script>if(navigator.standalone)document.documentElement.classList.add('ios-app') // iPhone or iPad home screen app
 // the look and motion from Settings are set before the page draws, so it never flashes the wrong colours
-try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentElement;if(['sky','chart','topo','night','sun'].includes(s.look))h.dataset.look=s.look;if(s.motion=='calm')h.classList.add('calm')}catch(e){}</script>
+try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentElement,V={'sky': ['live', 'golden', 'twilight', 'aurora'], 'chart': ['sectional', 'ifr', 'tac', 'nightops'], 'topo': ['quad', 'desert', 'alpine', 'forest'], 'sea': ['harbor', 'admiralty', 'deep', 'arctic'], 'night': ['red', 'amber', 'green', 'dim']};if(V[s.look]){h.dataset.look=s.look;h.dataset.v=V[s.look].includes(s['v'+s.look])?s['v'+s.look]:V[s.look][0]}else h.dataset.v='live';if(s.motion=='calm')h.classList.add('calm')}catch(e){}</script>
 </head><body>
 <button class="skip" onclick="$('main').focus()">Skip to the forecast</button>
 <header>
@@ -412,13 +428,42 @@ try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentEle
  <div class="act"><button onclick="sv.close();$('locBtn').click()">Add a place</button><button onclick="sv.close();openSettings()">Download in Settings</button><button onclick="sv.close()">Close</button></div></dialog>
 <dialog id="stg" aria-labelledby="stgh"><div class="sh"><h2 id="stgh">Settings</h2><button class="done" onclick="stg.close()">Done</button></div><form class="sb" onsubmit="return false">
  <fieldset class="looks"><legend>Look</legend>
-  <label class="lc"><input type="radio" name="look" value="sky"><span class="pv sky" aria-hidden="true">72°<i></i></span><b>Sky</b><small>The page takes the colour of the sky outside.</small></label>
-  <label class="lc"><input type="radio" name="look" value="chart"><span class="pv chart" aria-hidden="true">72°<i></i></span><b>Flight chart</b><small>Pale chart paper with airspace magenta and blue.</small></label>
-  <label class="lc"><input type="radio" name="look" value="topo"><span class="pv topo" aria-hidden="true">72°<i></i></span><b>Topo map</b><small>Contour lines and earth colours, like a hiking map.</small></label>
-  <label class="lc"><input type="radio" name="look" value="night"><span class="pv night" aria-hidden="true">72°<i></i></span><b>Night red</b><small>Red on black, so your eyes stay used to the dark.</small></label>
-  <label class="lc"><input type="radio" name="look" value="sun"><span class="pv sun" aria-hidden="true">72°<i></i></span><b>Sunlight</b><small>Black on white with heavier text, for bright sun.</small></label>
+  <label class="lc"><input type="radio" name="look" value="sky"><span class="pv sky" aria-hidden="true">72°<i></i></span><b>Sky</b><small>The page takes the colour of the sky.</small></label>
+  <label class="lc"><input type="radio" name="look" value="chart"><span class="pv chart" aria-hidden="true">72°<i></i></span><b>Flight chart</b><small>Chart paper, airspace magenta and a VOR rose.</small></label>
+  <label class="lc"><input type="radio" name="look" value="topo"><span class="pv topo" aria-hidden="true">72°<i></i></span><b>Topo map</b><small>Contour lines and earth colours.</small></label>
+  <label class="lc"><input type="radio" name="look" value="sea"><span class="pv sea" aria-hidden="true">72°<i></i></span><b>Nautical chart</b><small>Soundings, depth lines and a compass rose.</small></label>
+  <label class="lc"><input type="radio" name="look" value="night"><span class="pv night" aria-hidden="true">72°<i></i></span><b>Night vision</b><small>One colour on black, so your eyes stay used to the dark.</small></label>
  </fieldset>
- <p class="note2">Flight chart and Topo map follow your phone's light or dark setting.</p>
+ <fieldset class="vg" data-for="sky"><legend>Sky colours</legend>
+  <label class="vc"><input type="radio" name="vsky" value="live"><span class="vs sky" style="background:linear-gradient(#12468c,#1f5ea6);color:#fff;box-shadow:none"><i style="background:#f5c542"></i></span><b>Live sky</b><small>Follows the weather and the time of day</small></label>
+  <label class="vc"><input type="radio" name="vsky" value="golden"><span class="vs sky" style="background:radial-gradient(120% 60% at 75% 100%,rgba(255,168,76,.55),transparent 60%),linear-gradient(#1a1640,#56294f 55%,#a8462e);color:#fff;box-shadow:none"><i style="background:#ffb347"></i></span><b>Golden hour</b><small>Violet into a low orange sun</small></label>
+  <label class="vc"><input type="radio" name="vsky" value="twilight"><span class="vs sky" style="background:radial-gradient(90% 50% at 50% 110%,rgba(255,140,120,.25),transparent 65%),linear-gradient(#060a22,#1c1f5a 55%,#563977);color:#fff;box-shadow:none"><i style="background:#ffd27a"></i></span><b>Twilight</b><small>Deep blue with the first stars</small></label>
+  <label class="vc"><input type="radio" name="vsky" value="aurora"><span class="vs sky" style="background:linear-gradient(#020a16,#04182c 55%,#072a40);color:#fff;box-shadow:none"><i style="background:#ffe58a"></i></span><b>Aurora</b><small>Northern lights drifting overhead</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="chart"><legend>Flight chart colours</legend>
+  <label class="vc"><input type="radio" name="vchart" value="sectional"><span class="vs chart" style="background:linear-gradient(135deg,#eceee3 50%,#111a25 50%);color:#15233b;box-shadow:inset 0 0 0 1px rgba(21,35,59,0.25)"><i style="background:#a3196f"></i></span><b>Sectional</b><small>Follows your phone's light or dark setting</small></label>
+  <label class="vc"><input type="radio" name="vchart" value="ifr"><span class="vs chart" style="background:linear-gradient(#f6f8f6,#e9efec);color:#0f2a3d;box-shadow:inset 0 0 0 1px rgba(15,42,61,0.25)"><i style="background:#00745e"></i></span><b>IFR enroute</b><small>White paper with low-altitude blue and green</small></label>
+  <label class="vc"><input type="radio" name="vchart" value="tac"><span class="vs chart" style="background:linear-gradient(#f1ead8,#e1e8de);color:#1b2232;box-shadow:inset 0 0 0 1px rgba(27,34,50,0.25)"><i style="background:#b0127a"></i></span><b>Terminal</b><small>Warm paper, brighter magenta, blue water</small></label>
+  <label class="vc"><input type="radio" name="vchart" value="nightops"><span class="vs chart" style="background:linear-gradient(#0a0f1c,#0f1a30);color:#dff6ff;box-shadow:inset 0 0 0 1px rgba(223,246,255,0.25)"><i style="background:#ff4fb0"></i></span><b>Night ops</b><small>Dark cockpit with cyan grid lines</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="topo"><legend>Topo map colours</legend>
+  <label class="vc"><input type="radio" name="vtopo" value="quad"><span class="vs topo" style="background:linear-gradient(135deg,#e3e8d6 50%,#192017 50%);color:#212a1b;box-shadow:inset 0 0 0 1px rgba(33,42,27,0.25)"><i style="background:#a24e19"></i></span><b>Quad sheet</b><small>Follows your phone's light or dark setting</small></label>
+  <label class="vc"><input type="radio" name="vtopo" value="desert"><span class="vs topo" style="background:linear-gradient(#efdcc1,#e2c39b);color:#3a2214;box-shadow:inset 0 0 0 1px rgba(58,34,20,0.25)"><i style="background:#a8401a"></i></span><b>Canyon</b><small>Sandstone with rust contours</small></label>
+  <label class="vc"><input type="radio" name="vtopo" value="alpine"><span class="vs topo" style="background:linear-gradient(#eaf0f4,#d5e0e9);color:#17283a;box-shadow:inset 0 0 0 1px rgba(23,40,58,0.25)"><i style="background:#c0352a"></i></span><b>Alpine</b><small>Glacier blue with red trail ink</small></label>
+  <label class="vc"><input type="radio" name="vtopo" value="forest"><span class="vs topo" style="background:linear-gradient(#0f1a14,#16251b);color:#e6efe3;box-shadow:inset 0 0 0 1px rgba(230,239,227,0.25)"><i style="background:#e6b84d"></i></span><b>Forest</b><small>Deep green with moss contours</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="sea"><legend>Nautical chart colours</legend>
+  <label class="vc"><input type="radio" name="vsea" value="harbor"><span class="vs sea" style="background:linear-gradient(135deg,#f4f7f2 50%,#08182a 50%);color:#10263a;box-shadow:inset 0 0 0 1px rgba(16,38,58,0.25)"><i style="background:#b51f72"></i></span><b>Harbor</b><small>Follows your phone's light or dark setting</small></label>
+  <label class="vc"><input type="radio" name="vsea" value="admiralty"><span class="vs sea" style="background:linear-gradient(#f0e5c8,#dcc79c);color:#2a1d10;box-shadow:inset 0 0 0 1px rgba(42,29,16,0.25)"><i style="background:#8e2a1c"></i></span><b>Admiralty</b><small>Old sea chart paper in sepia</small></label>
+  <label class="vc"><input type="radio" name="vsea" value="deep"><span class="vs sea" style="background:linear-gradient(#052238,#010b14);color:#d7f6f6;box-shadow:inset 0 0 0 1px rgba(215,246,246,0.25)"><i style="background:#3ee0c8"></i></span><b>Deep water</b><small>Ocean night with teal soundings</small></label>
+  <label class="vc"><input type="radio" name="vsea" value="arctic"><span class="vs sea" style="background:linear-gradient(#fbfdfe,#dceef7);color:#0d2233;box-shadow:inset 0 0 0 1px rgba(13,34,51,0.25)"><i style="background:#c8364a"></i></span><b>Arctic</b><small>Pack ice white and cold blue</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="night"><legend>Night vision colours</legend>
+  <label class="vc"><input type="radio" name="vnight" value="red"><span class="vs night" style="background:#000;color:#ff5c45;box-shadow:inset 0 0 0 1px rgba(255,92,69,0.3)"><i style="background:#ff5c45"></i></span><b>Red</b><small>Red light, best for keeping night vision</small></label>
+  <label class="vc"><input type="radio" name="vnight" value="amber"><span class="vs night" style="background:#000;color:#ffae00;box-shadow:inset 0 0 0 1px rgba(255,174,0,0.3)"><i style="background:#ffae00"></i></span><b>Amber</b><small>Warm amber, like an old instrument panel</small></label>
+  <label class="vc"><input type="radio" name="vnight" value="green"><span class="vs night" style="background:#000;color:#43ff7d;box-shadow:inset 0 0 0 1px rgba(67,255,125,0.3)"><i style="background:#43ff7d"></i></span><b>Green</b><small>Night-vision goggle green</small></label>
+  <label class="vc"><input type="radio" name="vnight" value="dim"><span class="vs night" style="background:#000;color:#ee4b32;box-shadow:inset 0 0 0 1px rgba(238,75,50,0.3)"><i style="background:#ee4b32"></i></span><b>Dim red</b><small>Darkest red, for the darkest sites</small></label>
+ </fieldset>
  <h3>Offline forecasts</h3><p>Download the forecast for each of your saved places before you go out of range.</p>
  <div class="dl"><button id="dlb" onclick="dlAll()">Download forecasts for offline</button><p id="dls" role="status"></p><p id="svt"></p></div>
  <div class="row2"><button type="button" onclick="stg.close();openSaved()">Saved places</button></div>
@@ -432,6 +477,7 @@ try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentEle
  <fieldset><legend>Clock</legend><div class="opts"><label><input type="radio" name="clock" value="12">12-hour</label><label><input type="radio" name="clock" value="24">24-hour</label></div></fieldset>
  <fieldset><legend>Open the app on</legend><div class="opts"><label><input type="radio" name="tab" value="today">Today</label><label><input type="radio" name="tab" value="hourly">Hourly</label><label><input type="radio" name="tab" value="drone">Drone</label><label><input type="radio" name="tab" value="radar">Radar</label></div></fieldset>
  <fieldset><legend>Motion</legend><div class="opts"><label><input type="radio" name="motion" value="full">Full</label><label><input type="radio" name="motion" value="calm">Reduced</label></div></fieldset>
+ <fieldset><legend>Wind map</legend><div class="opts"><label><input type="radio" name="windfx" value="move">Moving streaks</label><label><input type="radio" name="windfx" value="still">Still arrows</label></div></fieldset>
  <h3>Drone</h3>
  <fieldset><legend>Wind limits for your drone</legend><div class="opts"><label><input type="radio" name="drone" value="small">Small</label><label><input type="radio" name="drone" value="mid">Mid-size</label><label><input type="radio" name="drone" value="large">Large</label></div></fieldset>
  <p class="note2" id="dlim"></p>
@@ -447,8 +493,8 @@ const $=id=>document.getElementById(id),LW='https://api.librewxr.net',r0=Math.ro
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 // Settings: the look, units, clock, the tab the app opens on, motion and the drone's wind limits. Kept on the phone; each choice applies at once.
-const SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',drone:'mid'},
- SOK={look:['sky','chart','topo','night','sun'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','hourly','drone','radar'],motion:['full','calm'],drone:['small','mid','large']};
+const SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',drone:'mid',vsky:'live',vchart:'sectional',vtopo:'quad',vsea:'harbor',vnight:'red',windfx:'move'},
+ SOK={look:['sky','chart','topo','sea','night'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','hourly','drone','radar'],motion:['full','calm'],drone:['small','mid','large']};
 let SET=(s=>{const o={...SDEF};for(const k in SDEF)if(s&&SOK[k].includes(s[k]))o[k]=s[k];return o})(store('set'));
 // Units. The forecast always arrives in °F, mph and inches; these turn a value into the chosen unit only where it is shown, so the drone rules and every threshold keep working in one set of units.
 const WU={mph:[1,'mph'],kmh:[1.609344,'km/h'],kt:[.868976,'kn'],ms:[.44704,'m/s']};
@@ -991,14 +1037,15 @@ function openSaved(){if(!dlBusy){net();dlText(document.documentElement.classList
 $('bSv').onclick=openSaved;
 // Settings sheet
 const STG=$('stg');
-function paintBar(){ // browser and Android status bar colour: the sky, or the page colour of the chosen look
- const dk=matchMedia('(prefers-color-scheme: dark)').matches,c={chart:dk?'#111a25':'#eceee3',topo:dk?'#192017':'#e3e8d6',night:'#000000',sun:'#ffffff'}[SET.look];
+function paintBar(){ // browser and Android status bar colour: the sky, or the top colour of the chosen look and variant
+ const c=getComputedStyle(document.documentElement).getPropertyValue('--base').trim();
  document.querySelector('meta[name=theme-color]').content=c||document.body.style.getPropertyValue('--sky1')||'#12468c'}
 function setDlim(){const l=LIMS[SET.drone];$('dlim').textContent=`Use caution above ${spd(l.c[0])} ${su()} wind or ${spd(l.c[1])} ${su()} gusts. Not recommended above ${spd(l.x[0])} ${su()} wind or ${spd(l.x[1])} ${su()} gusts. Small suits drones under 250 g, Large suits heavy camera drones.`}
-function applySet(redraw){const h=document.documentElement;h.dataset.look=SET.look;h.classList.toggle('calm',SET.motion=='calm');paintBar();setDlim();
+window.WINDSTILL=()=>SET.windfx=='still'; // the wind map's own choice: drifting streaks or still arrows
+function applySet(redraw){const h=document.documentElement;h.dataset.look=SET.look;h.dataset.v=SET['v'+SET.look];h.classList.toggle('calm',SET.motion=='calm');paintBar();setDlim();
  if(!redraw)return;
  if(W){renderToday();renderHourly();renderDrone()}
- ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(rl)showF(fi);slide(1)}
+ ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(rl)showF(fi);if(typeof windL!='undefined'&&windL&&windL._map)windL._reset();slide(1)}
 function openSettings(){STG.querySelectorAll('input[type=radio]').forEach(i=>i.checked=SET[i.name]==i.value);
  if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();setDlim();STG.showModal()}
 function resetSet(){SET={...SDEF};store('set',SET);openSettings();applySet(1)}
