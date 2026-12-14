@@ -314,7 +314,7 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
 const $=id=>document.getElementById(id),LW='https://api.librewxr.net',r0=Math.round;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
-let loc=store('loc')||{lat:30.5083,lon:-97.6789,name:'Round Rock, Texas'};
+let loc=store('loc')||{lat:34.0522,lon:-118.2437,name:'Los Angeles, California'};
 let W,AQ,AL=[],SATS=null,KP=null,I=0,T=1,map,mk,rl,frames=[],fi=0,timer;
 
 const D=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dir=d=>D[r0(d/22.5)%16];
