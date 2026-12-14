@@ -348,11 +348,10 @@ html[data-look=sky] #stg .vg[data-for=sky],html[data-look=chart] #stg .vg[data-f
 .pv.sea{background:repeating-radial-gradient(circle at 100% 0,transparent 0 9px,rgba(40,110,160,.35) 9px 10px),linear-gradient(#f4f7f2,#d7e8f0);color:#10263a}.pv.sea i{background:#b51f72}
 .pv.night{background:radial-gradient(1px 1px at 30% 30%,#ff5c45,transparent),radial-gradient(1px 1px at 70% 60%,#ff5c45,transparent),#000;color:#ff5c45;box-shadow:inset 0 0 0 1px rgba(255,80,60,.3)}.pv.night i{background:#ff5c45}
 /* app icon picker: a grid of the icons as they look on the Home Screen */
-#stg .icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px 8px}
-#stg .icons legend{grid-column:1/-1}
-#stg .ic{position:relative;display:grid;justify-items:center;gap:5px;padding:6px 2px 8px;border-radius:14px;cursor:pointer;border:2px solid transparent;text-align:center}
+#stg .icg{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));grid-auto-rows:auto;gap:6px 8px;align-items:start}
+#stg .ic{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:98px;padding:6px 2px 8px;border-radius:14px;cursor:pointer;border:2px solid transparent;text-align:center}
 #stg .ic:has(:checked){border-color:var(--acc);background:var(--track)}
-#stg .ic img{width:58px;height:58px;border-radius:13px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+#stg .ic img{display:block;flex:none;width:58px;height:58px;aspect-ratio:1;object-fit:cover;border-radius:13px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 #stg .ic small{font-size:12px;line-height:1.2}
 #stg .icons:disabled .ic{opacity:.5;cursor:default}
 #stg .icnote{margin:8px 2px 0;font-size:14px;color:var(--mut)}
@@ -477,17 +476,17 @@ function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon
   <label class="vc"><input type="radio" name="vnight" value="dim"><span class="vs night" style="background:#000;color:#ee4b32;box-shadow:inset 0 0 0 1px rgba(238,75,50,0.3)"><i style="background:#ee4b32"></i></span><b>Dim red</b><small>Darkest red, for the darkest sites</small></label>
  </fieldset>
  <h3>App icon</h3><p>The icon on your Home Screen.</p>
- <fieldset class="icons" id="icFs"><legend>Pick an icon</legend>
-  <label class="ic"><input type="radio" name="icon" value="classic"><img src="apple-touch-icon.png?v=2" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Classic</small></label>
-  <label class="ic"><input type="radio" name="icon" value="sky"><img src="icons/sky-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Clear sky</small></label>
-  <label class="ic"><input type="radio" name="icon" value="golden"><img src="icons/golden-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Golden hour</small></label>
-  <label class="ic"><input type="radio" name="icon" value="aurora"><img src="icons/aurora-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Aurora</small></label>
-  <label class="ic"><input type="radio" name="icon" value="storm"><img src="icons/storm-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Storm</small></label>
-  <label class="ic"><input type="radio" name="icon" value="chart"><img src="icons/chart-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Flight chart</small></label>
-  <label class="ic"><input type="radio" name="icon" value="topo"><img src="icons/topo-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Topo map</small></label>
-  <label class="ic"><input type="radio" name="icon" value="sea"><img src="icons/sea-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Compass rose</small></label>
-  <label class="ic"><input type="radio" name="icon" value="night"><img src="icons/night-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Night vision</small></label>
- </fieldset>
+ <fieldset class="icons" id="icFs"><legend>Pick an icon</legend><div class="icg">
+  <label class="ic"><input type="radio" name="icon" value="classic"><img src="apple-touch-icon.png?v=2" alt="" width="58" height="58"><small>Classic</small></label>
+  <label class="ic"><input type="radio" name="icon" value="sky"><img src="icons/sky-180.png" alt="" width="58" height="58"><small>Clear sky</small></label>
+  <label class="ic"><input type="radio" name="icon" value="golden"><img src="icons/golden-180.png" alt="" width="58" height="58"><small>Golden hour</small></label>
+  <label class="ic"><input type="radio" name="icon" value="aurora"><img src="icons/aurora-180.png" alt="" width="58" height="58"><small>Aurora</small></label>
+  <label class="ic"><input type="radio" name="icon" value="storm"><img src="icons/storm-180.png" alt="" width="58" height="58"><small>Storm</small></label>
+  <label class="ic"><input type="radio" name="icon" value="chart"><img src="icons/chart-180.png" alt="" width="58" height="58"><small>Flight chart</small></label>
+  <label class="ic"><input type="radio" name="icon" value="topo"><img src="icons/topo-180.png" alt="" width="58" height="58"><small>Topo map</small></label>
+  <label class="ic"><input type="radio" name="icon" value="sea"><img src="icons/sea-180.png" alt="" width="58" height="58"><small>Compass rose</small></label>
+  <label class="ic"><input type="radio" name="icon" value="night"><img src="icons/night-180.png" alt="" width="58" height="58"><small>Night vision</small></label>
+ </div> </fieldset>
  <p class="icnote" id="icNote"></p>
  <h3>Offline forecasts</h3><p>Download the forecast for each of your saved places before you go out of range.</p>
  <div class="dl"><button id="dlb" onclick="dlAll()">Download forecasts for offline</button><p id="dls" role="status"></p><p id="svt"></p></div>
