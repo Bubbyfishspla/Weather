@@ -19,13 +19,20 @@
 <title>Weather</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
 <style>
+/* Type: Barlow (by Jeremy Tribby, SIL Open Font License, see fonts/OFL.txt), kept with the app so it works offline and loads from no other site.
+   Barlow Condensed sets the big numbers tall and narrow, like a flight instrument; Barlow carries everything else. */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600 700;font-display:swap;src:url(fonts/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500 700;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format("woff2")}
 /* Dialog tokens: the location dialog is a solid sheet that follows the system light/dark setting. */
-:root{color-scheme:light dark;--r:12px;
- --bg:#f3f4f2;--card:#fff;--ln:#dcdfdb;--track:#e2e5e1;--tx:#15191c;--mut:#59636a;--acc:#b07a00;
+:root{color-scheme:light dark;--r:16px;--disp:"Barlow Condensed",Barlow,system-ui,sans-serif;
+ --bg:#f3f4f2;--card:#fff;--ln:#dcdfdb;--track:#e2e5e1;--tx:#15191c;--mut:#59636a;--acc:#9a6a00;--onacc:#fff;--sun:#e0a100;--solid:#15191c;--onsolid:#fff;--hl:transparent;
  --sky1:#16233f;--sky2:#24385f}
-@media(prefers-color-scheme:dark){:root{--bg:#14171a;--card:#1e2226;--ln:#2e3439;--track:#343b41;--tx:#f2f4f5;--mut:#a3adb3;--acc:#f5c542}}
+@media(prefers-color-scheme:dark){:root{--bg:#14171a;--card:#1e2226;--ln:#2e3439;--track:#343b41;--tx:#f2f4f5;--mut:#a3adb3;--acc:#f5c542;--onacc:#1a1a1a;--solid:#f2f4f5;--onsolid:#14171a}}
 /* Sky tokens (every page): the page is the colour of the current sky, so text is white and panels are dark tints of it. */
-header,nav,main,footer{--card:rgba(6,12,26,.32);--nav:rgba(6,12,26,.62);--ln:rgba(255,255,255,.18);--track:rgba(255,255,255,.2);--tx:#fff;--mut:rgba(255,255,255,.86);--acc:#f5c542;--ok:#3ddc65;--warn:#ffc933;--bad:#ff5a4f;--lo:#6cbcff;color:var(--tx)}
+header,nav,main,footer{--card:rgba(6,12,26,.3);--nav:rgba(6,12,26,.62);--ln:rgba(255,255,255,.17);--track:rgba(255,255,255,.18);--tx:#fff;--mut:rgba(255,255,255,.86);--acc:#f5c542;--onacc:#1a1a1a;--sun:#f5c542;--ok:#3ddc65;--warn:#ffc933;--bad:#ff5a4f;--lo:#6cbcff;
+ --solid:#fff;--onsolid:#10151c;--st0:#1f5a31;--st1:#6b5a14;--st2:#6e2622;--onst:#fff;--hl:rgba(255,255,255,.08);color:var(--tx)}
 
 /* Room for the status bar. On an iPhone home screen app, recent iOS versions can report no status bar inset while still drawing a frosted strip over the top of the page,
    so there the app keeps at least the status bar's height clear, plus some extra room below it, and the place name and buttons never sit under the strip. */
@@ -33,17 +40,17 @@ header,nav,main,footer{--card:rgba(6,12,26,.32);--nav:rgba(6,12,26,.62);--ln:rgb
 html.ios-app{--top:max(env(safe-area-inset-top,0px),24px);--topgap:12px}
 @media(max-width:760px){html.ios-app{--top:max(env(safe-area-inset-top,0px),54px)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--sky1);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(var(--sky1),var(--sky2))}
+body{margin:0;background:var(--sky1);color:var(--tx);font:16px/1.45 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--page,linear-gradient(var(--sky1),var(--sky2)))}
 /* iPhone status bar: the installed app draws under it (black-translucent), so a strip of sky colour covers that area and nothing shows or blurs through behind the clock and icons. It is 0 px tall wherever there is no status bar inset (Android, desktop, Safari tabs). */
-body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--top);background:var(--sky1);z-index:1100;pointer-events:none}
+body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--top);background:var(--strip,var(--sky1));z-index:1100;pointer-events:none}
 button{font:inherit;color:inherit;border:0;background:none}
 button,summary,a{cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.5}
 button:active{transform:scale(.97)}
 a{color:inherit;text-underline-offset:2px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-small,.mut{color:var(--mut);font-size:13px}
+small,.mut{color:var(--mut);font-size:14px}
 svg{display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html{scroll-padding:calc(76px + var(--top)) 0;-webkit-text-size-adjust:100%;text-size-adjust:100%} /* keyboard focus never hides under the floating nav; iOS keeps text size when turned sideways */
@@ -51,17 +58,17 @@ html{scroll-padding:calc(76px + var(--top)) 0;-webkit-text-size-adjust:100%;text
 main:focus{outline:0} /* focused by the skip button only; it is not a control */
 
 header{display:flex;align-items:center;gap:8px;max-width:980px;margin:0 auto;padding:calc(var(--top) + var(--topgap) + 10px) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
-#locBtn{display:flex;gap:6px;align-items:center;min-width:0;min-height:44px;background:var(--card);border-radius:22px;padding:4px 10px 4px 16px;font-weight:600;line-height:1.2;text-align:left} /* a long place name wraps; it is never cut off */
+#locBtn{display:flex;gap:6px;align-items:center;min-width:0;min-height:44px;background:var(--card);border-radius:22px;padding:4px 10px 4px 16px;font-weight:600;font-size:17px;line-height:1.15;text-align:left;box-shadow:inset 0 1px 0 var(--hl),0 0 0 var(--bw,0px) var(--bd,transparent)} /* a long place name wraps; it is never cut off */
 .sp{flex:1}
-.ib{flex:none;width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+.ib{flex:none;width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;box-shadow:inset 0 1px 0 var(--hl),0 0 0 var(--bw,0px) var(--bd,transparent)}
 #locBtn:hover,.ib:hover{background:var(--track)}
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* The nav floats over scrolling content, so it is the one blurred, shadowed surface. */
-nav{position:fixed;z-index:21;top:calc(var(--top) + 10px);left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;background:var(--nav);border-radius:24px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+nav{position:fixed;z-index:21;top:calc(var(--top) + 10px);left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;background:var(--nav);border-radius:24px;box-shadow:0 4px 16px rgba(0,0,0,.18),0 0 0 var(--bw,0px) var(--bd,transparent)}
 nav{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-nav button{position:relative;height:36px;padding:0 18px;border-radius:18px;font-weight:500;transition:color .2s,background-color .2s} /* relative: the label paints above the sliding indicator */
+nav button{position:relative;height:36px;padding:0 18px;border-radius:18px;font-weight:500;font-size:16px;transition:color .2s,background-color .2s} /* relative: the label paints above the sliding indicator */
 nav button:hover{background:var(--track)}
-nav button.on{background:var(--acc);color:#1a1a1a;font-weight:600}
+nav button.on{background:var(--acc);color:var(--onacc);font-weight:600}
 /* Sliding selection: one pill (a bar on phones) glides to the chosen tab with a small overshoot. Until the script places it, the chosen tab keeps its own fill. */
 nav .ind{position:absolute;left:0;top:4px;height:36px;width:0;border-radius:18px;background:var(--acc);opacity:0;pointer-events:none}
 nav.slid .ind{opacity:1;transition:transform .34s cubic-bezier(.3,1.35,.45,1),width .34s cubic-bezier(.3,1.35,.45,1)}
@@ -74,15 +81,16 @@ nav.slid button.on,nav.slid button.on:hover{background:none;box-shadow:none}
 
 main,footer{max-width:980px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
 .page{display:none}.page.on{display:block}
-h2{font-size:15px;font-weight:650;margin:30px 2px 10px}
+h2{font:600 23px/1.15 var(--disp);letter-spacing:.005em;margin:34px 2px 10px}
+.p,.strip{box-shadow:inset 0 1px 0 var(--hl),0 0 0 var(--bw,0px) var(--bd,transparent)} /* a faint lit top edge on the sky; a printed outline on the paper looks */
 .p{background:var(--card);border-radius:var(--r);padding:6px 16px}
 .msg{padding:70px 20px;text-align:center}
-.btn{background:#fff;color:#10151c;border-radius:6px;padding:11px 18px;font-weight:600;margin-top:14px}.btn:hover{background:#e6e9ee}
+.btn{background:var(--solid);color:var(--onsolid);border-radius:22px;padding:11px 20px;font-weight:600;margin-top:14px}.btn:hover{opacity:.9}
 
 /* Today: the temperature and the sun's place in the sky are the focal point, set straight on the sky with no panel. */
 .hero{display:grid;grid-template-columns:1fr minmax(260px,400px);gap:24px;align-items:end;padding:22px 2px 4px}
-.t{font-size:clamp(96px,17vw,168px);font-weight:700;letter-spacing:-.05em;line-height:.86;margin-left:-.04em}
-.cond{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;margin-top:18px}
+.t{font:600 clamp(128px,34vw,236px)/.8 var(--disp);letter-spacing:-.015em;margin-left:-.03em} /* the temperature is the one big thing on the page, set tall like a gauge readout */
+.cond{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:500;margin-top:16px}
 .hero .s{margin-top:4px}
 .sunl{display:flex;justify-content:space-between;font-size:13px;margin-top:6px}
 .note{text-align:center;font-weight:600;margin:2px 0 0}
@@ -92,24 +100,25 @@ h2{font-size:15px;font-weight:650;margin:30px 2px 10px}
 .go .arc .body{animation:rise .9s cubic-bezier(.22,.8,.3,1) both}
 .go .arc .trail{animation:draw .9s cubic-bezier(.22,.8,.3,1) both}
 .go .sunl,.go .note{animation:pagein .4s .45s ease-out both}
+.go .t{animation:pagein .5s ease-out both} /* the readout settles as the sun rises: the page's one opening moment */
 .arc .glow{transform-box:fill-box;transform-origin:center;animation:glow 2.4s ease-in-out infinite alternate}
 @keyframes rise{from{transform:rotate(0deg)}}
 @keyframes draw{from{stroke-dashoffset:var(--L)}}
 @keyframes glow{to{transform:scale(1.35);opacity:.1}}
 .lead{font-size:18px;line-height:1.45;max-width:38em;margin:22px 2px 0}
-details.alert{background:#6e2622;color:#fff;border-radius:var(--r);padding:12px 16px;margin-top:10px}
-details.alert summary{font-weight:600}details.alert summary small{color:#f6d9d6;font-weight:400;margin-left:8px}
+details.alert{background:var(--st2);color:var(--onst);border-radius:var(--r);padding:12px 16px;margin-top:10px}
+details.alert summary{font-weight:600}details.alert summary small{color:inherit;opacity:.85;font-weight:400;margin-left:8px}
 details.alert p{margin:8px 0 0;white-space:pre-line;font-size:14px}
 /* Lightning: a card when strikes are within 30 miles (amber) or 10 miles (red), otherwise nothing. The bolt flickers once when the card appears or strikes come closer. */
 .ltg{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r);padding:12px 16px;margin-top:10px;background:var(--card)}
-.ltg.l2{background:#6e2622}.ltg.l1{background:#6b5a14}
+.ltg.l2{background:var(--st2);color:var(--onst)}.ltg.l1{background:var(--st1);color:var(--onst)}
 .ltg svg{flex:none;width:26px;height:26px;margin-top:1px}
-.ltg b{display:block;font-size:17px;font-weight:650}.ltg p{margin:2px 0 0;font-size:14px}.ltg small{display:block;margin-top:6px;color:rgba(255,255,255,.78)}
+.ltg b{display:block;font-size:17px;font-weight:650}.ltg p{margin:2px 0 0;font-size:14px}.ltg small{display:block;margin-top:6px;color:inherit;opacity:.82}
 .ltg.l0{padding:10px 16px;align-items:center}.ltg.l0 svg{width:20px;height:20px}.ltg.l0 p{margin:0;color:var(--mut)}
 .ltg.new svg{animation:zap .5s steps(1) both}
 @keyframes zap{0%,40%{opacity:1}20%,60%{opacity:.15}}
 /* the Today tab carries a dot while lightning is within 30 miles (amber) or 10 miles (red), so the warning reaches the other tabs too */
-nav button[data-lt]::after{content:"";position:absolute;top:5px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--sky1)}
+nav button[data-lt]::after{content:"";position:absolute;top:5px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--strip,var(--sky1))}
 nav button[data-lt="2"]::after{background:var(--bad)}
 
 .strip{position:relative;overflow-x:auto;background:var(--card);border-radius:var(--r)} /* relative, so its screen-reader text stays inside the scroller and cannot widen the page */
@@ -129,7 +138,7 @@ nav button[data-lt="2"]::after{background:var(--bad)}
 .rg{position:relative;height:6px;border-radius:3px;background:var(--track)}.rg i{position:absolute;top:0;bottom:0;border-radius:3px}
 .cols2{columns:2;column-gap:40px}
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;break-inside:avoid}
-.kv>span:first-child{color:var(--mut)}.kv .v{text-align:right}.kv b{font-weight:600;font-size:16px}
+.kv>span:first-child{color:var(--mut)}.kv .v{text-align:right}.kv b{font-weight:600;font-size:17px}
 
 .hr{display:grid;grid-template-columns:52px 76px 1fr 1.2fr 1.2fr 12px;gap:10px;align-items:center;padding:10px 0;font-size:14px}
 .hr.h{color:var(--mut);font-size:13px;padding:8px 0}
@@ -163,16 +172,16 @@ i.s0{background:var(--ok)}i.s1{background:var(--warn)}i.s2{background:var(--bad)
 i.si{background:var(--lo)}
 .gl{background:none;border:0;box-shadow:none;padding:0;font-weight:700;font-size:10px;color:#15191c;text-shadow:0 0 2px #fff,0 0 2px #fff}.gl::before{display:none}.gl.b{font-size:13px} /* white halo keeps the number readable on the sectional too */
 /* Drone: one status block. The status colour is the only large colour block on the page. */
-.status{border-radius:var(--r);padding:22px 20px;color:#fff;margin-top:12px}
-.status b{display:block;font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.status{border-radius:var(--r);padding:22px 20px;color:var(--onst);margin-top:12px}
+.status b{display:block;font:600 46px/1 var(--disp);letter-spacing:-.005em}
 .status span{display:block;margin-top:6px}
-.status.s0{background:#1f5a31}.status.s1{background:#6b5a14}.status.s2{background:#6e2622}
+.status.s0{background:var(--st0)}.status.s1{background:var(--st1)}.status.s2{background:var(--st2)}
 .win{display:flex;gap:2px;padding-top:10px}.win div{flex:1;text-align:center;font-size:11px;color:var(--mut);min-width:0}
 .win i{display:block;height:26px;border-radius:3px;margin-bottom:4px}.win .n i{opacity:.35}
 .win i.s1{height:17px;margin-top:9px}.win i.s2{height:8px;margin-top:18px} /* bar height repeats the rating, so colour is not the only cue */
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
 .compass{display:flex;align-items:center;gap:20px;padding:10px 0 14px}
-.big{font-size:40px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.big{font:600 48px/1 var(--disp)}
 .ab{display:grid;grid-template-columns:52px 1fr 64px;gap:10px;align-items:center;padding:9px 0}
 .ab span{color:var(--mut)}.ab b{text-align:right;font-weight:600}.ab .bar{margin:0;height:6px}
 
@@ -180,15 +189,15 @@ i.si{background:var(--lo)}
 .rc{display:flex;gap:12px;align-items:center;margin-top:12px}
 /* map layers: one toggle per layer under the loop controls, then a short key line for each layer that is on */
 .lyr{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.lyr button{display:flex;gap:6px;align-items:center;flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:var(--card);font-weight:600;color:var(--tx);transition:background-color .2s,color .2s}
-.lyr svg{width:16px;height:16px}.lyr button[aria-pressed=true]{background:var(--acc);color:#1a1a1a}
+.lyr button{display:flex;gap:6px;align-items:center;flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:var(--card);font-weight:600;color:var(--tx);box-shadow:0 0 0 var(--bw,0px) var(--bd,transparent);transition:background-color .2s,color .2s}
+.lyr svg{width:16px;height:16px}.lyr button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
 .lk{margin:8px 2px 0;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .lk:empty{display:none}
 /* map colour: a small segmented control under the layer toggles */
 .bm{display:inline-flex;align-items:center;gap:2px;margin-top:10px;padding:3px;border-radius:22px;background:var(--card)}
 .bm span{font-size:13px;color:var(--mut);padding:0 8px 0 10px}
 .bm button{min-height:38px;padding:0 12px;border-radius:19px;font-size:14px;font-weight:600;transition:background-color .2s,color .2s}
-.bm button:hover{background:var(--track)}.bm button[aria-checked=true]{background:#fff;color:#10151c}
+.bm button:hover{background:var(--track)}.bm button[aria-checked=true]{background:var(--solid);color:var(--onsolid)}
 #map[data-bm=dark],#map[data-bm=sat]{background:#0b0e12}.lk b{color:var(--tx);font-weight:600}
 .lk i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.5)}
 .lk i.sq{border-radius:2px}.lk i.ln{width:16px;height:3px;border:0;border-radius:2px;vertical-align:2px}
@@ -207,11 +216,11 @@ i.si{background:var(--lo)}
 @keyframes spin{to{transform:rotate(-360deg)}} /* counter-clockwise, like a northern hemisphere storm */
 .humk{filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
 .tnone{margin:12px 0 4px}.tout{margin:10px 0 0;color:var(--mut)}.tsrc{margin:10px 0 0;font-size:13px;color:var(--mut)}
-.rc button{flex:none;display:grid;place-items:center;background:#fff;color:#10151c;border-radius:50%;width:44px;height:44px}.rc button:hover{background:#e6e9ee}
+.rc button{flex:none;display:grid;place-items:center;background:var(--solid);color:var(--onsolid);border-radius:50%;width:44px;height:44px}.rc button:hover{opacity:.9}
 .rc svg{width:20px;height:20px;fill:currentColor}
 .rc input{flex:1;accent-color:var(--acc)}.rc span{font-size:13px;min-width:120px;text-align:right}
 .off{margin:12px 0 0;padding:10px 12px;border-radius:var(--r);background:var(--card);border:1px solid var(--warn);font-size:14px;line-height:1.4}.off b{color:var(--warn)}
-dialog h2{margin:0 0 4px;font-size:19px}dialog .lead2{margin:0 0 8px;font-size:14px;color:var(--mut)}
+dialog h2{margin:0 0 4px;font-size:26px}dialog .lead2{margin:0 0 8px;font-size:14px;color:var(--mut)}
 dialog .sv{display:flex;align-items:stretch;border-bottom:1px solid var(--ln)}dialog .sv .r{flex:1;border-bottom:0}
 dialog .r small{display:block;font-size:13px;color:var(--mut);margin-top:2px}
 dialog .rm{flex:none;min-width:72px;min-height:44px;padding:0 8px;font-weight:600;color:var(--tx);text-decoration:underline;text-underline-offset:2px}
@@ -249,9 +258,90 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
  main,footer{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}.p{padding:6px 12px} /* sides only, so the footer keeps the bottom room it needs above the tab bar */
  .two{grid-template-columns:1fr}
  .air2{grid-template-columns:1fr;grid-template-areas:"map" "air" "tools"}#amap{height:46vh;min-height:300px} /* advisories sit right under the map */}
+
+/* Looks, picked in Settings. Sky is the default: the page is the colour of the sky outside, and it needs nothing here.
+   The other four set the same colour names, so every part of the app follows them. On an iPhone home screen app the clock and icons
+   at the top are always white, so the light looks keep a band of their ink colour behind them (--strip). */
+html[data-look=chart],html[data-look=chart] :is(header,nav,main,footer,dialog){
+ --page:linear-gradient(rgba(26,90,166,.09) 1px,transparent 1px) 0 0/72px 72px,linear-gradient(90deg,rgba(26,90,166,.09) 1px,transparent 1px) 0 0/72px 72px,#eceee3;
+ --strip:#15233b;--card:#fbfbf6;--bg:#fff;--nav:rgba(251,251,246,.9);--ln:rgba(22,45,90,.2);--track:rgba(22,45,90,.1);--tx:#15233b;--mut:#4a5769;
+ --acc:#a3196f;--onacc:#fff;--sun:#de9800;--ok:#1d7a3a;--warn:#ad6800;--bad:#bf2530;--lo:#1a5aa6;--solid:#15233b;--onsolid:#fff;
+ --st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--hl:transparent;--bd:rgba(26,90,166,.45);--bw:1.5px;--r:6px;color-scheme:light}
+@media(prefers-color-scheme:dark){html[data-look=chart],html[data-look=chart] :is(header,nav,main,footer,dialog){
+ --page:linear-gradient(rgba(110,160,230,.08) 1px,transparent 1px) 0 0/72px 72px,linear-gradient(90deg,rgba(110,160,230,.08) 1px,transparent 1px) 0 0/72px 72px,#111a25;
+ --strip:#111a25;--card:#18222f;--bg:#111a25;--nav:rgba(24,34,47,.9);--ln:rgba(150,180,220,.2);--track:rgba(150,180,220,.13);--tx:#e7eef7;--mut:#a5b4c7;
+ --acc:#e65aab;--onacc:#170a12;--sun:#f2b51f;--ok:#4cc46d;--warn:#f0a63a;--bad:#ff6b6b;--lo:#6aa9ff;--solid:#e7eef7;--onsolid:#111a25;
+ --st0:#1d5a32;--st1:#6e4a0c;--st2:#7a1f25;--bd:rgba(106,169,255,.35);color-scheme:dark}}
+
+html[data-look=topo],html[data-look=topo] :is(header,nav,main,footer,dialog){
+ --page:#e3e8d6;--contour:rgba(138,90,43,.28);--strip:#212a1b;--card:rgba(248,249,242,.94);--bg:#fff;--nav:rgba(248,249,242,.92);--ln:rgba(96,70,36,.2);--track:rgba(96,70,36,.11);--tx:#212a1b;--mut:#4c5742;
+ --acc:#a24e19;--onacc:#fff;--sun:#d69200;--ok:#2d7a2a;--warn:#a46000;--bad:#b3261e;--lo:#2370b0;--solid:#212a1b;--onsolid:#fff;
+ --st0:#2d6a2a;--st1:#82500c;--st2:#9e2a1f;--onst:#fff;--hl:transparent;--bd:rgba(96,70,36,.2);--bw:1px;--r:14px;color-scheme:light}
+@media(prefers-color-scheme:dark){html[data-look=topo],html[data-look=topo] :is(header,nav,main,footer,dialog){
+ --page:#192017;--contour:rgba(205,160,104,.17);--strip:#192017;--card:rgba(35,43,32,.94);--bg:#192017;--nav:rgba(35,43,32,.92);--ln:rgba(220,200,160,.17);--track:rgba(220,200,160,.11);--tx:#eef0e5;--mut:#b2bba3;
+ --acc:#e88b4e;--onacc:#1a1208;--sun:#f0b429;--ok:#6cc25a;--warn:#f0a84a;--bad:#ff7a6b;--lo:#70b4ec;--solid:#eef0e5;--onsolid:#192017;
+ --st0:#2b5a27;--st1:#6b4710;--st2:#7c2a20;--bd:rgba(220,200,160,.15);color-scheme:dark}}
+/* the contour lines: one drawing, tinted by --contour, behind everything */
+html[data-look=topo]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--contour);-webkit-mask:url(contour.svg) 0 0/480px 480px repeat;mask:url(contour.svg) 0 0/480px 480px repeat}
+
+/* Night red: red on true black, so eyes stay adjusted to the dark at a night launch or under the stars. Every colour turns red;
+   the status marks already differ by shape (circle, triangle, square), and maps and colour keys are tinted to match. */
+html[data-look=night],html[data-look=night] :is(header,nav,main,footer,dialog){
+ --page:#000;--strip:#000;--card:#170604;--bg:#000;--nav:rgba(23,6,4,.94);--ln:rgba(255,80,60,.24);--track:rgba(255,80,60,.15);--tx:#ff5c45;--mut:#d8493a;
+ --acc:#ff5c45;--onacc:#000;--sun:#ff5c45;--ok:#ff5c45;--warn:#ff5c45;--bad:#ff5c45;--lo:#e0503d;--solid:#ff5c45;--onsolid:#000;
+ --st0:#1f0805;--st1:#300c07;--st2:#4d120a;--onst:#ff8470;--hl:transparent;--bd:rgba(255,80,60,.28);--bw:1px;color-scheme:dark}
+html[data-look=night] :is(.leaflet-container,.rg i,.lk i,.key i,.hb){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-38deg) brightness(.72)}
+
+/* Sunlight: black on white with heavier text and outlined panels, for reading the screen in bright sun at the field. */
+html[data-look=sun],html[data-look=sun] :is(header,nav,main,footer,dialog){
+ --page:#fff;--strip:#000;--card:#fff;--bg:#fff;--nav:rgba(255,255,255,.97);--ln:rgba(0,0,0,.32);--track:#dedede;--tx:#000;--mut:#262626;
+ --acc:#0036b3;--onacc:#fff;--sun:#c98400;--ok:#06702a;--warn:#9c5600;--bad:#bb101c;--lo:#0052cc;--solid:#000;--onsolid:#fff;
+ --st0:#06702a;--st1:#8a4c00;--st2:#b0101b;--onst:#fff;--hl:transparent;--bd:#000;--bw:2px;color-scheme:light}
+html[data-look=sun] body{font-weight:500}html[data-look=sun] .mut,html[data-look=sun] small{font-weight:500}
+
+/* Settings: one sheet with the look, the offline download, units and a few app choices. Every choice applies as soon as it is tapped. */
+#stg{width:94%;max-width:540px;max-height:calc(100dvh - 32px);padding:0;overflow:auto;overscroll-behavior:contain}
+#stg .sh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;background:var(--card);border-bottom:1px solid var(--ln)}
+#stg .sh h2{margin:0}
+#stg .done{min-height:44px;padding:0 18px;border-radius:22px;background:var(--solid);color:var(--onsolid);font-weight:600}
+#stg .sb{padding:4px 16px 20px}
+#stg h3{font:600 20px/1.2 var(--disp);margin:22px 0 2px}
+#stg h3+p{margin:0 0 4px;font-size:14px;color:var(--mut)}
+#stg fieldset{border:0;margin:0;padding:12px 0 0;min-width:0}
+#stg legend{padding:0;font-weight:600;margin-bottom:8px}
+#stg .opts{display:flex;gap:3px;padding:3px;border-radius:14px;background:var(--track)}
+#stg .opts label{flex:1;position:relative;display:grid;place-items:center;min-height:44px;padding:0 6px;border-radius:11px;font-weight:600;text-align:center;line-height:1.1;cursor:pointer}
+#stg input[type=radio]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#stg .opts label:has(:checked){background:var(--solid);color:var(--onsolid)}
+#stg label:has(:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+#stg .note2{margin:8px 2px 0;font-size:14px;color:var(--mut)}
+/* look picker: each choice is a small sample of that look, its name and what it is for */
+#stg .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#stg .looks legend{grid-column:1/-1}
+#stg .lc{position:relative;display:grid;gap:6px;padding:8px 8px 10px;border-radius:14px;cursor:pointer;border:2px solid transparent}
+#stg .lc:has(:checked){border-color:var(--acc);background:var(--track)}
+#stg .lc b{font-weight:600}#stg .lc small{font-size:13px;line-height:1.3}
+.pv{display:flex;align-items:flex-end;justify-content:space-between;height:64px;padding:6px 10px;border-radius:9px;font:600 40px/1 "Barlow Condensed",Barlow,sans-serif;overflow:hidden}
+.pv i{width:14px;height:14px;border-radius:50%;margin-bottom:auto}
+.pv.sky{background:linear-gradient(#12468c,#1f5ea6);color:#fff}.pv.sky i{background:#f5c542;box-shadow:0 0 0 5px rgba(245,197,66,.25)}
+.pv.chart{background:linear-gradient(rgba(26,90,166,.18) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,rgba(26,90,166,.18) 1px,transparent 1px) 0 0/16px 16px,#eceee3;color:#15233b;box-shadow:inset 0 0 0 1.5px rgba(26,90,166,.5)}.pv.chart i{border-radius:0;width:22px;height:3px;background:#a3196f}
+.pv.topo{background:repeating-radial-gradient(ellipse at 75% 30%,transparent 0 7px,rgba(138,90,43,.45) 7px 8px),#e3e8d6;color:#212a1b}.pv.topo i{background:#2370b0}
+.pv.night{background:#000;color:#ff5c45;box-shadow:inset 0 0 0 1px rgba(255,80,60,.3)}.pv.night i{background:#ff5c45}
+.pv.sun{background:#fff;color:#000;box-shadow:inset 0 0 0 2px #000}.pv.sun i{background:#c98400}
+#stg .dl{margin-top:10px}#stg .dl button{background:var(--solid);color:var(--onsolid);border:0;border-radius:22px}
+/* on the darker accents of the light looks the tick in a checked box is white */
+html[data-look=sun] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+@media not (prefers-color-scheme:dark){html:is([data-look=chart],[data-look=topo]) .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
+#stg .row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#stg .row2 button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--mut);font-weight:600}
+@media(max-width:380px){header{gap:4px}#locBtn{font-size:16px;padding-left:12px}} /* four round buttons and the place name fit across the smallest iPhones; a long name wraps */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}button:active{transform:none}}
+/* Motion set to Reduced in Settings: the same as the system setting */
+html.calm *,html.calm *::before,html.calm *::after{transition:none!important;animation:none!important}html.calm button:active{transform:none}
 </style>
-<script>if(navigator.standalone)document.documentElement.classList.add('ios-app') // iPhone or iPad home screen app</script>
+<script>if(navigator.standalone)document.documentElement.classList.add('ios-app') // iPhone or iPad home screen app
+// the look and motion from Settings are set before the page draws, so it never flashes the wrong colours
+try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentElement;if(['sky','chart','topo','night','sun'].includes(s.look))h.dataset.look=s.look;if(s.motion=='calm')h.classList.add('calm')}catch(e){}</script>
 </head><body>
 <button class="skip" onclick="$('main').focus()">Skip to the forecast</button>
 <header>
@@ -259,6 +349,7 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
  <div class="sp"></div>
  <button class="ib" id="bGps" aria-label="Use my location" title="Use my location"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></button>
  <button class="ib" id="bSv" aria-label="Saved places" title="Saved places"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4Z"/></svg></button>
+ <button class="ib" id="bSet" aria-label="Settings" title="Settings"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
  <button class="ib" id="bRef" aria-label="Refresh" title="Refresh"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15"/></svg></button>
 </header>
 <nav aria-label="Sections"><span class="ind" aria-hidden="true"></span><button data-t="today">Today</button><button data-t="hourly">Hourly</button><button data-t="drone">Drone</button><button data-t="radar">Radar</button></nav>
@@ -318,8 +409,34 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
  <div class="act"><button class="needsnet" onclick="gps()">Use my location</button><button onclick="dlg.close();openSaved()">Saved places</button><button onclick="dlg.close()">Close</button></div></dialog>
 <dialog id="sv" aria-labelledby="svh"><h2 id="svh">Saved places</h2><p class="lead2">These forecasts are kept on this phone, so they open when you have no signal. The place you're viewing is always saved.</p>
  <div id="svl"></div>
- <div class="dl"><button id="dlb" onclick="dlAll()">Download all for offline</button><p id="dls" role="status"></p><p id="svt"></p></div>
- <div class="act"><button onclick="sv.close();$('locBtn').click()">Add a place</button><button onclick="sv.close()">Close</button></div></dialog>
+ <div class="act"><button onclick="sv.close();$('locBtn').click()">Add a place</button><button onclick="sv.close();openSettings()">Download in Settings</button><button onclick="sv.close()">Close</button></div></dialog>
+<dialog id="stg" aria-labelledby="stgh"><div class="sh"><h2 id="stgh">Settings</h2><button class="done" onclick="stg.close()">Done</button></div><form class="sb" onsubmit="return false">
+ <fieldset class="looks"><legend>Look</legend>
+  <label class="lc"><input type="radio" name="look" value="sky"><span class="pv sky" aria-hidden="true">72°<i></i></span><b>Sky</b><small>The page takes the colour of the sky outside.</small></label>
+  <label class="lc"><input type="radio" name="look" value="chart"><span class="pv chart" aria-hidden="true">72°<i></i></span><b>Flight chart</b><small>Pale chart paper with airspace magenta and blue.</small></label>
+  <label class="lc"><input type="radio" name="look" value="topo"><span class="pv topo" aria-hidden="true">72°<i></i></span><b>Topo map</b><small>Contour lines and earth colours, like a hiking map.</small></label>
+  <label class="lc"><input type="radio" name="look" value="night"><span class="pv night" aria-hidden="true">72°<i></i></span><b>Night red</b><small>Red on black, so your eyes stay used to the dark.</small></label>
+  <label class="lc"><input type="radio" name="look" value="sun"><span class="pv sun" aria-hidden="true">72°<i></i></span><b>Sunlight</b><small>Black on white with heavier text, for bright sun.</small></label>
+ </fieldset>
+ <p class="note2">Flight chart and Topo map follow your phone's light or dark setting.</p>
+ <h3>Offline forecasts</h3><p>Download the forecast for each of your saved places before you go out of range.</p>
+ <div class="dl"><button id="dlb" onclick="dlAll()">Download forecasts for offline</button><p id="dls" role="status"></p><p id="svt"></p></div>
+ <div class="row2"><button type="button" onclick="stg.close();openSaved()">Saved places</button></div>
+ <h3>Units</h3>
+ <fieldset><legend>Temperature</legend><div class="opts"><label><input type="radio" name="temp" value="F">°F</label><label><input type="radio" name="temp" value="C">°C</label></div></fieldset>
+ <fieldset><legend>Wind speed</legend><div class="opts"><label><input type="radio" name="wind" value="mph">mph</label><label><input type="radio" name="wind" value="kmh">km/h</label><label><input type="radio" name="wind" value="kt">knots</label><label><input type="radio" name="wind" value="ms">m/s</label></div></fieldset>
+ <fieldset><legend>Rain</legend><div class="opts"><label><input type="radio" name="rain" value="in">inches</label><label><input type="radio" name="rain" value="mm">mm</label></div></fieldset>
+ <fieldset><legend>Pressure</legend><div class="opts"><label><input type="radio" name="pres" value="inHg">inHg</label><label><input type="radio" name="pres" value="hPa">hPa</label></div></fieldset>
+ <p class="note2">Distances and heights stay in miles and feet, the units of the FAA drone rules.</p>
+ <h3>App</h3>
+ <fieldset><legend>Clock</legend><div class="opts"><label><input type="radio" name="clock" value="12">12-hour</label><label><input type="radio" name="clock" value="24">24-hour</label></div></fieldset>
+ <fieldset><legend>Open the app on</legend><div class="opts"><label><input type="radio" name="tab" value="today">Today</label><label><input type="radio" name="tab" value="hourly">Hourly</label><label><input type="radio" name="tab" value="drone">Drone</label><label><input type="radio" name="tab" value="radar">Radar</label></div></fieldset>
+ <fieldset><legend>Motion</legend><div class="opts"><label><input type="radio" name="motion" value="full">Full</label><label><input type="radio" name="motion" value="calm">Reduced</label></div></fieldset>
+ <h3>Drone</h3>
+ <fieldset><legend>Wind limits for your drone</legend><div class="opts"><label><input type="radio" name="drone" value="small">Small</label><label><input type="radio" name="drone" value="mid">Mid-size</label><label><input type="radio" name="drone" value="large">Large</label></div></fieldset>
+ <p class="note2" id="dlim"></p>
+ <div class="row2"><button type="button" onclick="resetSet()">Restore default settings</button></div>
+</form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js" integrity="sha512-F6rjAEKNMtM0aODcc/MdnAvhGxn7FCbAkKJ5FKba/fnD3gnN+LBEok326WAMdOhKQKYNr+j/tJEuV1PKwIfhCA==" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@4.1.4/dist/satellite.min.js" integrity="sha384-iXS/X3cyp9vK+HE7+wcEFAdSTXLG+BWR5UnM6H2qvwYGcFvTodbPuUQ78FM3EC1e" crossorigin="anonymous"></script>
@@ -329,6 +446,15 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
 const $=id=>document.getElementById(id),LW='https://api.librewxr.net',r0=Math.round;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+// Settings: the look, units, clock, the tab the app opens on, motion and the drone's wind limits. Kept on the phone; each choice applies at once.
+const SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',drone:'mid'},
+ SOK={look:['sky','chart','topo','night','sun'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','hourly','drone','radar'],motion:['full','calm'],drone:['small','mid','large']};
+let SET=(s=>{const o={...SDEF};for(const k in SDEF)if(s&&SOK[k].includes(s[k]))o[k]=s[k];return o})(store('set'));
+// Units. The forecast always arrives in °F, mph and inches; these turn a value into the chosen unit only where it is shown, so the drone rules and every threshold keep working in one set of units.
+const WU={mph:[1,'mph'],kmh:[1.609344,'km/h'],kt:[.868976,'kn'],ms:[.44704,'m/s']};
+const deg=f=>r0(SET.temp=='C'?(f-32)*5/9:f)+'°',su=()=>WU[SET.wind][1],spd=m=>r0(m*WU[SET.wind][0]),spdU=m=>spd(m)+' '+su();
+const rainU=i=>SET.rain=='mm'?(i*25.4).toFixed(1)+' mm':i.toFixed(2)+' in',rainS=i=>SET.rain=='mm'?(i*25.4).toFixed(1)+'mm':i.toFixed(2)+'″';
+window.spdU=spdU; // the hurricane center in layers.js uses it too
 let loc=store('loc')||{lat:34.0522,lon:-118.2437,name:'Los Angeles, California'};
 let W,AQ,AL=[],SATS=null,KP=null,I=0,T=1,map,mk,rl,frames=[],fi=0,timer;
 
@@ -339,7 +465,7 @@ function WC(c,day=1){
  return [k,!day&&c==0?'Clear':tx]}
 // Weather icons are drawn here, not emoji, so they look the same on every phone and follow the page colours.
 const CLOUD='<path fill="currentColor" d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 9.1 4.5 4.5 0 0 1 17 18Z"/>',
- SUN='<g fill="var(--acc)" stroke="var(--acc)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.4" stroke="none"/>'+[0,45,90,135,180,225,270,315].map(a=>`<path d="M12 2.2v2.4" transform="rotate(${a} 12 12)"/>`).join('')+'</g>',
+ SUN='<g fill="var(--sun)" stroke="var(--sun)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.4" stroke="none"/>'+[0,45,90,135,180,225,270,315].map(a=>`<path d="M12 2.2v2.4" transform="rotate(${a} 12 12)"/>`).join('')+'</g>',
  MOON='<path fill="currentColor" d="M20 14.6A8.6 8.6 0 1 1 9.4 4 6.9 6.9 0 0 0 20 14.6Z"/>',
  UP='<g transform="translate(0 -3)">'+CLOUD+'</g>',
  ART={clear:d=>d?SUN:MOON,partly:d=>`<g transform="translate(-1.5 -2.5) scale(.66)">${d?SUN:MOON}</g><g transform="translate(4.4 5.2) scale(.8)">${CLOUD}</g>`,cloud:()=>CLOUD,
@@ -347,33 +473,38 @@ const CLOUD='<path fill="currentColor" d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 
   drizzle:()=>UP+'<path d="M9.5 18l-1 2.6M15 18l-1 2.6" fill="none" stroke="var(--lo)" stroke-width="2" stroke-linecap="round"/>',
   rain:()=>UP+'<path d="M8 17.8l-1.6 4M12.6 17.8l-1.6 4M17.2 17.8l-1.6 4" fill="none" stroke="var(--lo)" stroke-width="2" stroke-linecap="round"/>',
   snow:()=>UP+'<g fill="currentColor"><circle cx="7.6" cy="19.4" r="1.3"/><circle cx="12.3" cy="21.3" r="1.3"/><circle cx="17" cy="19.4" r="1.3"/></g>',
-  storm:()=>UP+'<path fill="var(--acc)" d="M13.2 14.4l-4 5h3L10.6 23.6l5-5.6h-3l1.6-3.6Z"/>'};
+  storm:()=>UP+'<path fill="var(--sun)" d="M13.2 14.4l-4 5h3L10.6 23.6l5-5.6h-3l1.6-3.6Z"/>'};
 // label given: the icon stands alone and is named; no label: text sits beside it and the icon is hidden from screen readers
 function wi(code,day,sz,label){const [k,tx]=WC(code,day);return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" ${label?`role="img" aria-label="${tx}"`:'aria-hidden="true"'} style="flex:none">${ART[k](day)}</svg>`}
 const DROP='<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path fill="var(--lo)" d="M12 2.5s7 7.4 7 12.3a7 7 0 0 1-14 0C5 9.9 12 2.5 12 2.5Z"/></svg>';
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7Z"/></svg>',PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
 
-const hf=t=>new Date(t).toLocaleTimeString([], {hour:'numeric'}).toLowerCase().replace(' ','');
-const tf=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toLowerCase();
-const tz=d=>d?d.toLocaleTimeString([], {timeZone:W.timezone,hour:'numeric',minute:'2-digit'}).toLowerCase():'not today';
+// clock: 12-hour (3pm, 3:05 pm) or 24-hour (15:00, 15:05), from Settings
+const H=()=>SET.clock=='24'?{hourCycle:'h23'}:{hour12:true};
+const hf=t=>SET.clock=='24'?new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):new Date(t).toLocaleTimeString([], {hour:'numeric',hour12:true}).toLowerCase().replace(' ','');
+const tf=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',...H()}).toLowerCase();
+const tz=d=>d?d.toLocaleTimeString([], {timeZone:W.timezone,hour:'numeric',minute:'2-digit',...H()}).toLowerCase():'not today';
+window.tf=tf;
 const dur=m=>Math.floor(m/36e5)+'h '+r0(m%36e5/6e4)+'m';
 const col=t=>`hsl(${Math.max(0,Math.min(220,(100-t)/70*220))},75%,52%)`;
 const kv=(k,v,note)=>`<div class="kv" role="listitem"><span>${k}</span><span class="v"><b>${v}</b>${note?` <small>${note}</small>`:''}</span></div>`;
 const FLY=['Good to fly','Use caution','Not recommended'];
 
-// Drone go/no-go. Units: mph, miles, inches, °F. Thresholds are the original Drone tab's.
-function fly(x){
+// Drone go/no-go. Units: mph, miles, inches, °F. Wind limits depend on the drone size picked in Settings; Mid-size is the original Drone tab's.
+// c: caution above, x: not recommended above, each as [wind at 33 ft, gusts, wind at 400 ft] in mph
+const LIMS={small:{c:[10,15,18],x:[15,20,25]},mid:{c:[15,20,25],x:[22,30,35]},large:{c:[20,27,32],x:[28,38,42]}};
+function fly(x,lim=LIMS[SET.drone]){
  let st=0;const why=[],up=n=>st=Math.max(st,n),base=Math.max(0,x.temp-x.dew)*227,ceil=x.lowC!=null&&x.lowC>=30;
  if(ceil&&base<900){up(1);why.push('Low cloud ceiling')}
- if(x.ws>22||x.g>30||x.w120>35){up(2);why.push('Winds above safe limits')}
- else if(x.ws>15||x.g>20||x.w120>25){up(1);why.push('Elevated winds')}
+ if(x.ws>lim.x[0]||x.g>lim.x[1]||x.w120>lim.x[2]){up(2);why.push('Winds above the limits for your drone')}
+ else if(x.ws>lim.c[0]||x.g>lim.c[1]||x.w120>lim.c[2]){up(1);why.push('Elevated winds for your drone')}
  if(x.vis<3){up(2);why.push('Visibility under the 3 mile Part 107 minimum')}
  if(x.precip>0.005||x.pop>=60){up(1);why.push('Precipitation risk')}
  if(!x.day)why.push('After sunset: night flying needs lighting or a waiver');
  if(x.dew>=x.temp-3)why.push('Fog or condensation risk');
  return {st,why,base,ceil}}
 {const ok={ws:5,g:8,w120:10,vis:10,precip:0,pop:0,temp:70,dew:50,lowC:0,day:1};
- console.assert(fly(ok).st==0&&fly({...ok,g:25}).st==1&&fly({...ok,ws:25}).st==2&&fly({...ok,vis:2.5}).st==2&&fly({...ok,pop:70}).st==1,'fly() self-check failed')}
+ const m=LIMS.mid;console.assert(fly(ok,m).st==0&&fly({...ok,g:25},m).st==1&&fly({...ok,ws:25},m).st==2&&fly({...ok,vis:2.5},m).st==2&&fly({...ok,pop:70},m).st==1&&fly({...ok,g:25},LIMS.small).st==2&&fly({...ok,g:25},LIMS.large).st==0,'fly() self-check failed')}
 function flyAt(k,over){const h=W.hourly;return fly({ws:h.wind_speed_10m[k],g:h.wind_gusts_10m[k],w120:h.wind_speed_120m[k],vis:h.visibility[k]/1609.34,precip:h.precipitation[k],pop:h.precipitation_probability[k],temp:h.temperature_2m[k],dew:h.dew_point_2m[k],lowC:h.cloud_cover_low[k],day:h.is_day[k],...over})}
 
 const waiting=()=>{$('today').innerHTML=`<div class="msg" role="status">Loading weather for ${esc(loc.name)}…</div>`;$('hourly').innerHTML=$('dw').innerHTML=''};
@@ -412,7 +543,7 @@ function net(){const off=!navigator.onLine||!!(SAVED&&!SAVED.trying),was=documen
  $('q').disabled=off;$('q').placeholder=off?'Search needs a connection':'For example, Denver';
  if(off&&$('radar').classList.contains('on'))show('today');else if(off!=was)slide(1);
  if(!dlBusy){$('dlb').disabled=off;if(off!=was||!$('dls').textContent)dlText(off)}}
-const dlText=off=>$('dls').textContent=off?'Downloading needs a connection.':'Updates the saved forecast for every place in this list.';
+const dlText=off=>$('dls').textContent=off?'Downloading needs a connection.':'Updates the saved forecast for each of your saved places.';
 // shows a saved forecast; false if there is none or it has run out
 function showSaved(l,trying){const s=fcGet(l);if(!s||!s.W||!s.W.hourly)return false;
  const w=rebase(s.W);if(!w)return false;
@@ -462,7 +593,7 @@ let droneSeen=false,sunAnim=true;
 // Lightning: flashes seen by NOAA's GOES lightning mapper in the last 30 minutes, checked every minute while the app is open.
 // Red: a strike within 10 miles in the last 30 minutes (the 30-minute rule: stay inside until 30 minutes after the last close one).
 // Amber: a strike within 30 miles in the last 10 minutes, so the card goes away once the storm is past 30 miles. Farther: no card.
-const BOLT='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--acc)" d="M13.5 2 5 13.5h5.6L9.2 22 19 9.6h-5.8L15.6 2Z"/></svg>';
+const BOLT='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--sun)" d="M13.5 2 5 13.5h5.6L9.2 22 19 9.6h-5.8L15.6 2Z"/></svg>';
 let LT={st:'wait',place:loc.name},ltBusy=0,ltLevel=-1,ltNear=1e9;
 const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'just now':m+' min ago'};
 const mi=d=>d<1?'under 1 mi':r0(d)+' mi';
@@ -538,7 +669,7 @@ function sky(){const c=W.current,d=W.daily,k=c.weather_code,n=+new Date(c.time),
 // Path of the sun (or moon) from rise to set, with the body drawn where it is now.
 function arc(a,b,now,sun){
  let aa=a?+a:0,bb=b?+b:0;if(a&&b&&bb<aa)bb+=864e5;
- const has=a&&b,p=has?Math.max(0,Math.min(1,(+now-aa)/(bb-aa))):0,t=Math.PI*(1-p),x=110+95*Math.cos(t),y=106-95*Math.sin(t),c=sun?'var(--acc)':'currentColor';
+ const has=a&&b,p=has?Math.max(0,Math.min(1,(+now-aa)/(bb-aa))):0,t=Math.PI*(1-p),x=110+95*Math.cos(t),y=106-95*Math.sin(t),c=sun?'var(--sun)':'currentColor';
  // the body is drawn at sunrise and turned about the arc's centre, so CSS can animate one angle; the trail's dash length lets it draw itself
  const L=(95*Math.PI*p).toFixed(1),deg=(180*p).toFixed(2);
  return `<svg class="arc" viewBox="0 0 220 122" aria-hidden="true" style="width:100%"><path d="M15 106A95 95 0 0 1 205 106" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>${p>0?`<path class="trail" d="M15 106A95 95 0 0 1 ${x} ${y}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${L} 999" style="--L:${L}px"/>`:''}<path d="M2 106h216" stroke="currentColor" stroke-opacity=".45" stroke-width="2"/>${has?`<g class="body" style="transform:rotate(${deg}deg)"><circle class="halo${sun?' glow':''}" cx="15" cy="106" r="14" fill="${c}" opacity=".25"/><circle cx="15" cy="106" r="7.5" fill="${c}"/></g>`:''}</svg>`}
@@ -548,10 +679,10 @@ const compass=(d,sz)=>`<svg viewBox="0 0 100 100" width="${sz}" height="${sz}" a
 
 function renderToday(){
  const c=W.current,h=W.hourly,d=W.daily,i=I,P=h.precipitation_probability,A=h.precipitation,now=new Date(c.time),[s1,s2]=sky();
- document.body.style.setProperty('--sky1',s1);document.body.style.setProperty('--sky2',s2);document.querySelector('meta[name=theme-color]').content=s1;
+ document.body.style.setProperty('--sky1',s1);document.body.style.setProperty('--sky2',s2);paintBar();
  // the sun animation plays on first load, a new place, a refresh tap or a return to this tab, not on the quiet 10-minute refresh while it is on screen
  $('today').classList.toggle('go',sunAnim||!$('today').classList.contains('on'));sunAnim=false;
- const al=AL.map(a=>`<details class="alert"><summary>${esc(a.event)}<small>${a.expires?'until '+new Date(a.expires).toLocaleString([], {timeZone:W.timezone,weekday:'short',hour:'numeric',minute:'2-digit'}):''}</small></summary><p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p></details>`).join('');
+ const al=AL.map(a=>`<details class="alert"><summary>${esc(a.event)}<small>${a.expires?'until '+new Date(a.expires).toLocaleString([], {timeZone:W.timezone,weekday:'short',hour:'numeric',minute:'2-digit',...H()}):''}</small></summary><p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p></details>`).join('');
  // forecast sentences
  const diff=r0(Math.min(...h.temperature_2m.slice(i,i+12))-d.temperature_2m_min[0]);
  const out1=`Tonight’s low will be ${Math.abs(diff)<=1?'about the same as':diff<0?'cooler than':'warmer than'} last night’s.`;
@@ -565,40 +696,40 @@ function renderToday(){
  // 24h strip
  const N=Math.min(24,h.time.length-i),temps=h.temperature_2m.slice(i,i+N),mn=Math.min(...temps),mx=Math.max(...temps),pts=temps.map((t,k)=>[k*64+32,96-(t-mn)/(mx-mn||1)*52]);
  let cols='',bars='',lab='';
- for(let k=0;k<N;k++){const j=i+k;cols+=`<div class="${k?'':'now'}">${k?hf(h.time[j]):'Now'}${wi(h.weather_code[j],h.is_day[j],26,1)}<span class="sr">${r0(temps[k])} degrees${P[j]>=20?', rain chance':''}</span><em>${P[j]>=20?P[j]+'%':''}</em></div>`;
-  bars+=`<div><span><i style="height:${Math.min(100,A[j]/.25*100)}%"></i></span></div>`;lab+=`<div>${A[j]>0.004?A[j].toFixed(2)+'″':''}</div>`}
+ for(let k=0;k<N;k++){const j=i+k;cols+=`<div class="${k?'':'now'}">${k?hf(h.time[j]):'Now'}${wi(h.weather_code[j],h.is_day[j],26,1)}<span class="sr">${deg(temps[k])}${P[j]>=20?', rain chance':''}</span><em>${P[j]>=20?P[j]+'%':''}</em></div>`;
+  bars+=`<div><span><i style="height:${Math.min(100,A[j]/.25*100)}%"></i></span></div>`;lab+=`<div>${A[j]>0.004?rainS(A[j]):''}</div>`}
  // daily rows
  const days=d.time.map((_,k)=>k).slice(T),all=days.flatMap(k=>[d.temperature_2m_min[k],d.temperature_2m_max[k]]),gmn=Math.min(...all),gs=(Math.max(...all)-gmn)||1;
  const rows=days.map(k=>{const l=d.temperature_2m_min[k],hh=d.temperature_2m_max[k],dn=new Date(d.time[k]+'T12:00');
-  return `<div class="dr" role="listitem"><span class="d">${k==T?'Today':dn.toLocaleDateString([], {weekday:'short'})+' '+dn.getDate()}</span><span class="pp" title="Chance of rain"><span class="sr">Rain chance</span>${DROP}${d.precipitation_probability_max[k]??0}%</span><span class="tx">${wi(d.weather_code[k],1,22,0)}<span>${WC(d.weather_code[k])[1]}</span></span><span class="l"><span class="sr">Low</span>${r0(l)}°</span><div class="rg"><i style="left:${(l-gmn)/gs*100}%;right:${100-(hh-gmn)/gs*100}%;background:linear-gradient(90deg,${col(l)},${col(hh)})"></i></div><span><span class="sr">High</span>${r0(hh)}°</span></div>`}).join('');
+  return `<div class="dr" role="listitem"><span class="d">${k==T?'Today':dn.toLocaleDateString([], {weekday:'short'})+' '+dn.getDate()}</span><span class="pp" title="Chance of rain"><span class="sr">Rain chance</span>${DROP}${d.precipitation_probability_max[k]??0}%</span><span class="tx">${wi(d.weather_code[k],1,22,0)}<span>${WC(d.weather_code[k])[1]}</span></span><span class="l"><span class="sr">Low</span>${deg(l)}</span><div class="rg"><i style="left:${(l-gmn)/gs*100}%;right:${100-(hh-gmn)/gs*100}%;background:linear-gradient(90deg,${col(l)},${col(hh)})"></i></div><span><span class="sr">High</span>${deg(hh)}</span></div>`}).join('');
  // right now
  const hum=c.relative_humidity_2m,uv=h.uv_index[i]||0,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,vis=c.visibility/1609.34,dew=c.dew_point_2m,pr=c.pressure_msl*.02953,pr3=h.pressure_msl[Math.max(0,i-3)]*.02953;
  const tot=A.slice(i,i+24).reduce((a,b)=>a+b,0);
- $('today').innerHTML=`<div class="hero"><div><div class="t">${r0(c.temperature_2m)}°</div><div class="cond">${wi(c.weather_code,c.is_day,34,0)}${WC(c.weather_code,c.is_day)[1]}</div><div class="s">Feels like ${r0(c.apparent_temperature)}°. High ${r0(d.temperature_2m_max[T])}°, low ${r0(d.temperature_2m_min[T])}°.</div></div><div>${sun}</div></div>
+ $('today').innerHTML=`<div class="hero"><div><div class="t">${deg(c.temperature_2m)}</div><div class="cond">${wi(c.weather_code,c.is_day,34,0)}${WC(c.weather_code,c.is_day)[1]}</div><div class="s">Feels like ${deg(c.apparent_temperature)}. High ${deg(d.temperature_2m_max[T])}, low ${deg(d.temperature_2m_min[T])}.</div></div><div>${sun}</div></div>
  <p class="lead">${out2} ${out1}</p>${al}<div id="ltg">${ltgHTML()}</div>
  <h2>Next 24 hours</h2>
- <div class="strip" tabindex="0" role="group" aria-label="Hourly temperature and rain, scrolls sideways"><div style="width:${N*64}px"><div class="cols">${cols}</div><svg width="${N*64}" height="112" aria-hidden="true"><path d="${pts.map((p,k)=>(k?'L':'M')+p[0]+' '+p[1]).join('')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--acc)"/><text x="${p[0]}" y="${p[1]-12}" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">${r0(temps[k])}°</text>`).join('')}</svg><div class="bars">${bars}</div><div class="lab">${lab}</div></div></div>
+ <div class="strip" tabindex="0" role="group" aria-label="Hourly temperature and rain, scrolls sideways"><div style="width:${N*64}px"><div class="cols">${cols}</div><svg width="${N*64}" height="112" aria-hidden="true"><path d="${pts.map((p,k)=>(k?'L':'M')+p[0]+' '+p[1]).join('')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--acc)"/><text x="${p[0]}" y="${p[1]-12}" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">${deg(temps[k])}</text>`).join('')}</svg><div class="bars">${bars}</div><div class="lab">${lab}</div></div></div>
  <h2>Next 10 days</h2><div class="p"><div class="list" role="list">${rows}</div></div>
  <h2>Right now</h2><div class="p"><div class="list cols2" role="list">
- ${kv('Wind',r0(c.wind_speed_10m)+' mph '+dir(c.wind_direction_10m),'gusts '+r0(c.wind_gusts_10m))}
+ ${kv('Wind',spdU(c.wind_speed_10m)+' '+dir(c.wind_direction_10m),'gusts '+spd(c.wind_gusts_10m))}
  ${kv('Humidity',hum+'%',hum<30?'Low':hum<60?'Comfortable':hum<80?'High':'Very high')}
- ${kv('Dew point',r0(dew)+'°',dew<55?'Dry':dew<65?'A bit humid':dew<70?'Muggy':'Oppressive')}
+ ${kv('Dew point',deg(dew),dew<55?'Dry':dew<65?'A bit humid':dew<70?'Muggy':'Oppressive')}
  ${kv('UV index',uv<1?'Under 1':r0(uv),uv<3?'Low':uv<6?'Moderate':uv<8?'High':uv<11?'Very high':'Extreme')}
  ${kv('Air quality',aq==null?'Unavailable':aq,aq==null?'':aq<=50?'Good':aq<=100?'Moderate':aq<=150?'Unhealthy for sensitive groups':'Unhealthy')}
- ${kv('Pressure',pr.toFixed(2)+' inHg',pr<pr3-.005?'falling':pr>pr3+.005?'rising':'steady')}
+ ${kv('Pressure',SET.pres=='hPa'?r0(c.pressure_msl)+' hPa':pr.toFixed(2)+' inHg',pr<pr3-.005?'falling':pr>pr3+.005?'rising':'steady')}
  ${kv('Visibility',(vis>=10?r0(vis):vis.toFixed(1))+' mi',vis>=6?'Clear':vis>=3?'Hazy':'Poor')}
- ${kv('Rain, next 24h',tot.toFixed(2)+' in','now '+c.precipitation.toFixed(2)+' in/h')}
+ ${kv('Rain, next 24h',rainU(tot),'now '+rainU(c.precipitation)+'/h')}
  ${m?kv('Moon',m.name,night?'':'rises '+tz(m.rise)):''}</div></div>`;
 }
 
 function renderHourly(){
  // each day is a table for screen readers: the header row is visible on the first and read-only on the rest
- const h=W.hourly,head=c=>`<div class="hr h${c}" role="row">${['Hour','Temp','Cloud','Wind, mph','Rain','<span class="sr">Drone rating</span>'].map(t=>`<span role="columnheader">${t}</span>`).join('')}</div>`,
+ const h=W.hourly,head=c=>`<div class="hr h${c}" role="row">${['Hour','Temp','Cloud','Wind, '+su(),'Rain','<span class="sr">Drone rating</span>'].map(t=>`<span role="columnheader">${t}</span>`).join('')}</div>`,
   open=(day,c)=>`<div class="p"><div class="list" role="table" aria-label="Hourly forecast, ${day}">${head(c)}`;
  let s='<h2>Next 48 hours</h2>'+open('next hours','');
  for(let k=I;k<I+48&&k<h.time.length;k++){const cc=h.cloud_cover[k],p=h.precipitation_probability[k]??0,f=flyAt(k);
   if(k>I&&h.time[k].endsWith('T00:00')){const day=new Date(h.time[k]).toLocaleDateString([], {weekday:'long'});s+=`</div></div><h2>${day}</h2>`+open(day,' sr')}
-  s+=`<div class="hr" role="row"><b role="cell">${hf(h.time[k])}</b><span class="tp" role="cell">${wi(h.weather_code[k],h.is_day[k],22,1)}${r0(h.temperature_2m[k])}°</span><div role="cell">${cc}%<div class="bar"><i style="width:${cc}%"></i></div></div><div role="cell">${r0(h.wind_speed_10m[k])} ${dir(h.wind_direction_10m[k])}<small>gusts ${r0(h.wind_gusts_10m[k])}</small></div><div role="cell">${p}%${h.precipitation[k]>0.004?' · '+h.precipitation[k].toFixed(2)+'″':''}<div class="bar rn"><i style="width:${p}%"></i></div></div><span role="cell"><i class="dot s${f.st}" role="img" aria-label="${FLY[f.st]}" title="Drone: ${FLY[f.st]}"></i></span></div>`}
+  s+=`<div class="hr" role="row"><b role="cell">${hf(h.time[k])}</b><span class="tp" role="cell">${wi(h.weather_code[k],h.is_day[k],22,1)}${deg(h.temperature_2m[k])}</span><div role="cell">${cc}%<div class="bar"><i style="width:${cc}%"></i></div></div><div role="cell">${spd(h.wind_speed_10m[k])} ${dir(h.wind_direction_10m[k])}<small>gusts ${spd(h.wind_gusts_10m[k])}</small></div><div role="cell">${p}%${h.precipitation[k]>0.004?' · '+rainS(h.precipitation[k]):''}<div class="bar rn"><i style="width:${p}%"></i></div></div><span role="cell"><i class="dot s${f.st}" role="img" aria-label="${FLY[f.st]}" title="Drone: ${FLY[f.st]}"></i></span></div>`}
  $('hourly').innerHTML=s+'</div></div><p class="mut" style="margin:12px 2px 0">The mark on each row is the drone rating for that hour: a green circle is good to fly, a yellow triangle is use caution, a red square is not recommended.</p>';
 }
 
@@ -617,8 +748,8 @@ function renderDrone(){
  const alt=[['33 ft',c.wind_speed_10m],['260 ft',h.wind_speed_80m[i]],['400 ft',h.wind_speed_120m[i]]],mxw=Math.max(30,...alt.map(x=>x[1]));
  $('dw').innerHTML=`<div class="status s${f.st}"><b>${FLY[f.st]}</b><span>${f.why.join('. ')||'Wind, visibility, cloud and rain are all within limits'}.</span></div>
  <h2>${winTxt}</h2><div class="p" style="padding-bottom:12px"><div class="win" role="img" aria-label="${winTxt}">${win}</div><small style="white-space:normal">One bar per hour. A tall green bar is good to fly, a medium yellow bar is use caution, a short red bar is not recommended. Faded bars are night.</small></div>
- <div class="two"><div><h2>Wind</h2><div class="p"><div class="compass">${compass(c.wind_direction_10m,112)}<div><div class="big">${r0(c.wind_speed_10m)} mph</div><div class="mut" style="margin-top:6px">From ${dir(c.wind_direction_10m)} (${r0(c.wind_direction_10m)}°), gusts ${r0(c.wind_gusts_10m)} mph</div></div></div>
- <div class="list" role="list">${alt.map(([l,v])=>`<div class="ab" role="listitem"><span>${l}</span><div class="bar"><i style="width:${v/mxw*100}%"></i></div><b>${r0(v)} mph</b></div>`).join('')}</div></div></div>
+ <div class="two"><div><h2>Wind</h2><div class="p"><div class="compass">${compass(c.wind_direction_10m,112)}<div><div class="big">${spdU(c.wind_speed_10m)}</div><div class="mut" style="margin-top:6px">From ${dir(c.wind_direction_10m)} (${r0(c.wind_direction_10m)}°), gusts ${spdU(c.wind_gusts_10m)}</div></div></div>
+ <div class="list" role="list">${alt.map(([l,v])=>`<div class="ab" role="listitem"><span>${l}</span><div class="bar"><i style="width:${v/mxw*100}%"></i></div><b>${spdU(v)}</b></div>`).join('')}</div></div></div>
  <div><h2>Part 107 weather limits</h2><div class="p"><div class="list" role="list">
  ${kv('Visibility, 3 mi minimum',tone(vis.toFixed(1)+' mi',vis<3?2:0),vis<3?'below minimum':'')}
  ${kv('Cloud, stay 500 ft below',tone(!f.ceil?'No low cloud':room>=400?'400 ft usable':room>0?'Stay below '+room+' ft':'Ceiling too low',!f.ceil||room>=400?0:room>0?1:2),f.ceil?'ceiling '+ceilTxt.toLowerCase()+', estimate':'')}
@@ -759,7 +890,7 @@ function lyInit(){if(!window.WXL)return;
  map.on('moveend',()=>{if(LY.wind||LY.aq)grids()});
  // a tap on the map reads the wind and air quality at that spot
  map.on('click',e=>{const t=[];
-  if(LY.wind&&WD){const w=WXL.windAt(map,WD,e.latlng);if(w)t.push(`<b>Wind</b> ${r0(w.mph)} mph from the ${dir(w.from)}${w.gust!=null?`, gusts ${r0(w.gust)} mph`:''}`)}
+  if(LY.wind&&WD){const w=WXL.windAt(map,WD,e.latlng);if(w)t.push(`<b>Wind</b> ${spdU(w.mph)} from the ${dir(w.from)}${w.gust!=null?`, gusts ${spdU(w.gust)}`:''}`)}
   if(LY.aq&&AQD){const a=WXL.aqAt(map,AQD,e.latlng);if(a!=null)t.push(`<b>Air quality</b> ${r0(a)}: ${WXL.aqBand(a)[1]}`)}
   if(t.length)L.popup({closeButton:false,autoPanPadding:[20,20]}).setLatLng(e.latlng).setContent(t.join('<br>')).openOn(map)});
  lyApply()}
@@ -837,7 +968,7 @@ if(window.ResizeObserver)new ResizeObserver(()=>slide(performance.now()-slidAt>4
 $('key').innerHTML=AIR.filter(a=>!/part-time/.test(a.n)).map(a=>a.c?`<span><i style="${a.o?'background:'+a.c:'border:2px solid '+a.c}"></i>${a.n}</span>`
  :`<span>LAANC ceiling, ft:${[0,50,100,200,300,400].map(v=>` <i style="background:${gridCol(v)}"></i>${v}`).join('')}</span>`).join('')+'<span><i style="background:#8a8a8a;border:1px solid #111"></i>TFR</span><span><i style="background:#c2185b;border-radius:50%"></i>Airport or heliport</span>';
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>location.hash=b.dataset.t);
-onhashchange=()=>show(location.hash.slice(1));show(location.hash.slice(1));
+onhashchange=()=>show(location.hash.slice(1));show(location.hash.slice(1)||SET.tab); // with no tab in the address, the app opens on the tab picked in Settings
 
 // location
 function setLoc(l){loc=l;W=null;SAVED=null;sunAnim=true;store('loc',l);store('locs',[l,...(store('locs')||[]).filter(x=>x.name!=l.name)].slice(0,FCMAX));dlg.close();load()}
@@ -858,6 +989,23 @@ function savedList(){const all=fcAll(),box=$('svl');box.innerHTML='';let tot=0;
  $('svt').textContent='Space used on this phone: '+kb(tot)+'.'}
 function openSaved(){if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();sv.showModal()}
 $('bSv').onclick=openSaved;
+// Settings sheet
+const STG=$('stg');
+function paintBar(){ // browser and Android status bar colour: the sky, or the page colour of the chosen look
+ const dk=matchMedia('(prefers-color-scheme: dark)').matches,c={chart:dk?'#111a25':'#eceee3',topo:dk?'#192017':'#e3e8d6',night:'#000000',sun:'#ffffff'}[SET.look];
+ document.querySelector('meta[name=theme-color]').content=c||document.body.style.getPropertyValue('--sky1')||'#12468c'}
+function setDlim(){const l=LIMS[SET.drone];$('dlim').textContent=`Use caution above ${spd(l.c[0])} ${su()} wind or ${spd(l.c[1])} ${su()} gusts. Not recommended above ${spd(l.x[0])} ${su()} wind or ${spd(l.x[1])} ${su()} gusts. Small suits drones under 250 g, Large suits heavy camera drones.`}
+function applySet(redraw){const h=document.documentElement;h.dataset.look=SET.look;h.classList.toggle('calm',SET.motion=='calm');paintBar();setDlim();
+ if(!redraw)return;
+ if(W){renderToday();renderHourly();renderDrone()}
+ ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(rl)showF(fi);slide(1)}
+function openSettings(){STG.querySelectorAll('input[type=radio]').forEach(i=>i.checked=SET[i.name]==i.value);
+ if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();setDlim();STG.showModal()}
+function resetSet(){SET={...SDEF};store('set',SET);openSettings();applySet(1)}
+STG.addEventListener('change',e=>{const i=e.target;if(i.type!='radio'||!SOK[i.name]||!SOK[i.name].includes(i.value))return;SET[i.name]=i.value;store('set',SET);applySet(1)});
+$('bSet').onclick=openSettings;
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paintBar);
+applySet();
 // downloads every listed place's forecast in turn, so they are all on the phone before going out of range
 let dlBusy=0;
 async function dlAll(){if(dlBusy)return;dlBusy=1;$('dlb').disabled=true;
