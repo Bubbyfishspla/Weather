@@ -6,14 +6,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Local weather, hourly forecast, rain radar and drone flying conditions with US airspace.">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" id="lnMan">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Drone WX">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<link rel="icon" href="icon-192.png" sizes="192x192">
-<link rel="icon" href="apple-touch-icon.png?v=2" sizes="180x180">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" id="lnTouch">
+<link rel="icon" href="icon-192.png" sizes="192x192" id="lnI192">
+<link rel="icon" href="apple-touch-icon.png?v=2" sizes="180x180" id="lnI180">
 <!-- one theme colour, set to the current sky by renderToday(), so the browser and Android status bar match the page -->
 <meta name="theme-color" content="#12468c">
 <title>Weather</title>
@@ -347,6 +347,15 @@ html[data-look=sky] #stg .vg[data-for=sky],html[data-look=chart] #stg .vg[data-f
 .pv.topo{background:repeating-radial-gradient(ellipse at 75% 30%,transparent 0 7px,rgba(138,90,43,.45) 7px 8px),#e3e8d6;color:#212a1b}.pv.topo i{background:#2370b0}
 .pv.sea{background:repeating-radial-gradient(circle at 100% 0,transparent 0 9px,rgba(40,110,160,.35) 9px 10px),linear-gradient(#f4f7f2,#d7e8f0);color:#10263a}.pv.sea i{background:#b51f72}
 .pv.night{background:radial-gradient(1px 1px at 30% 30%,#ff5c45,transparent),radial-gradient(1px 1px at 70% 60%,#ff5c45,transparent),#000;color:#ff5c45;box-shadow:inset 0 0 0 1px rgba(255,80,60,.3)}.pv.night i{background:#ff5c45}
+/* app icon picker: a grid of the icons as they look on the Home Screen */
+#stg .icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px 8px}
+#stg .icons legend{grid-column:1/-1}
+#stg .ic{position:relative;display:grid;justify-items:center;gap:5px;padding:6px 2px 8px;border-radius:14px;cursor:pointer;border:2px solid transparent;text-align:center}
+#stg .ic:has(:checked){border-color:var(--acc);background:var(--track)}
+#stg .ic img{width:58px;height:58px;border-radius:13px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+#stg .ic small{font-size:12px;line-height:1.2}
+#stg .icons:disabled .ic{opacity:.5;cursor:default}
+#stg .icnote{margin:8px 2px 0;font-size:14px;color:var(--mut)}
 #stg .dl{margin-top:10px}#stg .dl button{background:var(--solid);color:var(--onsolid);border:0;border-radius:22px}
 #stg .row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 #stg .row2 button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--mut);font-weight:600}
@@ -357,7 +366,10 @@ html.calm::after,html.calm *,html.calm *::before,html.calm *::after{transition:n
 </style>
 <script>if(navigator.standalone)document.documentElement.classList.add('ios-app') // iPhone or iPad home screen app
 // the look and motion from Settings are set before the page draws, so it never flashes the wrong colours
-try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentElement,V={'sky': ['live', 'golden', 'twilight', 'aurora'], 'chart': ['sectional', 'ifr', 'tac', 'nightops'], 'topo': ['quad', 'desert', 'alpine', 'forest'], 'sea': ['harbor', 'admiralty', 'deep', 'arctic'], 'night': ['red', 'amber', 'green', 'dim']};if(V[s.look]){h.dataset.look=s.look;h.dataset.v=V[s.look].includes(s['v'+s.look])?s['v'+s.look]:V[s.look][0]}else h.dataset.v='live';if(s.motion=='calm')h.classList.add('calm')}catch(e){}</script>
+try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentElement,V={'sky': ['live', 'golden', 'twilight', 'aurora'], 'chart': ['sectional', 'ifr', 'tac', 'nightops'], 'topo': ['quad', 'desert', 'alpine', 'forest'], 'sea': ['harbor', 'admiralty', 'deep', 'arctic'], 'night': ['red', 'amber', 'green', 'dim']};if(V[s.look]){h.dataset.look=s.look;h.dataset.v=V[s.look].includes(s['v'+s.look])?s['v'+s.look]:V[s.look][0]}else h.dataset.v='live';if(s.motion=='calm')h.classList.add('calm');if(/^(sky|golden|aurora|storm|chart|topo|sea|night)$/.test(s.icon))setIcon(s.icon)}catch(e){}
+// the Home Screen icon: Safari reads these links when Add to Home Screen is tapped, so they follow the icon picked in Settings
+function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon.png?v=2':p+'-180.png';
+ document.getElementById('lnTouch').href=t;document.getElementById('lnI180').href=t;document.getElementById('lnI192').href=c?'icon-192.png':p+'-192.png';document.getElementById('lnMan').href=c?'manifest.webmanifest':p+'.webmanifest'}</script>
 </head><body>
 <button class="skip" onclick="$('main').focus()">Skip to the forecast</button>
 <header>
@@ -464,6 +476,19 @@ try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentEle
   <label class="vc"><input type="radio" name="vnight" value="green"><span class="vs night" style="background:#000;color:#43ff7d;box-shadow:inset 0 0 0 1px rgba(67,255,125,0.3)"><i style="background:#43ff7d"></i></span><b>Green</b><small>Night-vision goggle green</small></label>
   <label class="vc"><input type="radio" name="vnight" value="dim"><span class="vs night" style="background:#000;color:#ee4b32;box-shadow:inset 0 0 0 1px rgba(238,75,50,0.3)"><i style="background:#ee4b32"></i></span><b>Dim red</b><small>Darkest red, for the darkest sites</small></label>
  </fieldset>
+ <h3>App icon</h3><p>The icon on your Home Screen.</p>
+ <fieldset class="icons" id="icFs"><legend>Pick an icon</legend>
+  <label class="ic"><input type="radio" name="icon" value="classic"><img src="apple-touch-icon.png?v=2" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Classic</small></label>
+  <label class="ic"><input type="radio" name="icon" value="sky"><img src="icons/sky-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Clear sky</small></label>
+  <label class="ic"><input type="radio" name="icon" value="golden"><img src="icons/golden-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Golden hour</small></label>
+  <label class="ic"><input type="radio" name="icon" value="aurora"><img src="icons/aurora-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Aurora</small></label>
+  <label class="ic"><input type="radio" name="icon" value="storm"><img src="icons/storm-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Storm</small></label>
+  <label class="ic"><input type="radio" name="icon" value="chart"><img src="icons/chart-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Flight chart</small></label>
+  <label class="ic"><input type="radio" name="icon" value="topo"><img src="icons/topo-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Topo map</small></label>
+  <label class="ic"><input type="radio" name="icon" value="sea"><img src="icons/sea-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Compass rose</small></label>
+  <label class="ic"><input type="radio" name="icon" value="night"><img src="icons/night-180.png" alt="" width="58" height="58" loading="lazy" decoding="async"><small>Night vision</small></label>
+ </fieldset>
+ <p class="icnote" id="icNote"></p>
  <h3>Offline forecasts</h3><p>Download the forecast for each of your saved places before you go out of range.</p>
  <div class="dl"><button id="dlb" onclick="dlAll()">Download forecasts for offline</button><p id="dls" role="status"></p><p id="svt"></p></div>
  <div class="row2"><button type="button" onclick="stg.close();openSaved()">Saved places</button></div>
@@ -493,8 +518,8 @@ const $=id=>document.getElementById(id),LW='https://api.librewxr.net',r0=Math.ro
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 // Settings: the look, units, clock, the tab the app opens on, motion and the drone's wind limits. Kept on the phone; each choice applies at once.
-const SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',drone:'mid',vsky:'live',vchart:'sectional',vtopo:'quad',vsea:'harbor',vnight:'red',windfx:'move'},
- SOK={look:['sky','chart','topo','sea','night'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','hourly','drone','radar'],motion:['full','calm'],drone:['small','mid','large']};
+const SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',drone:'mid',vsky:'live',vchart:'sectional',vtopo:'quad',vsea:'harbor',vnight:'red',windfx:'move',icon:'classic'},
+ SOK={look:['sky','chart','topo','sea','night'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],icon:['classic','sky','golden','aurora','storm','chart','topo','sea','night'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','hourly','drone','radar'],motion:['full','calm'],drone:['small','mid','large']};
 let SET=(s=>{const o={...SDEF};for(const k in SDEF)if(s&&SOK[k].includes(s[k]))o[k]=s[k];return o})(store('set'));
 // Units. The forecast always arrives in °F, mph and inches; these turn a value into the chosen unit only where it is shown, so the drone rules and every threshold keep working in one set of units.
 const WU={mph:[1,'mph'],kmh:[1.609344,'km/h'],kt:[.868976,'kn'],ms:[.44704,'m/s']};
@@ -1042,12 +1067,16 @@ function paintBar(){ // browser and Android status bar colour: the sky, or the t
  document.querySelector('meta[name=theme-color]').content=c||document.body.style.getPropertyValue('--sky1')||'#12468c'}
 function setDlim(){const l=LIMS[SET.drone];$('dlim').textContent=`Use caution above ${spd(l.c[0])} ${su()} wind or ${spd(l.c[1])} ${su()} gusts. Not recommended above ${spd(l.x[0])} ${su()} wind or ${spd(l.x[1])} ${su()} gusts. Small suits drones under 250 g, Large suits heavy camera drones.`}
 window.WINDSTILL=()=>SET.windfx=='still'; // the wind map's own choice: drifting streaks or still arrows
-function applySet(redraw){const h=document.documentElement;h.dataset.look=SET.look;h.dataset.v=SET['v'+SET.look];h.classList.toggle('calm',SET.motion=='calm');paintBar();setDlim();
+function applySet(redraw){const h=document.documentElement;h.dataset.look=SET.look;h.dataset.v=SET['v'+SET.look];h.classList.toggle('calm',SET.motion=='calm');setIcon(SET.icon);paintBar();setDlim();
  if(!redraw)return;
  if(W){renderToday();renderHourly();renderDrone()}
  ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(rl)showF(fi);if(typeof windL!='undefined'&&windL&&windL._map)windL._reset();slide(1)}
 function openSettings(){STG.querySelectorAll('input[type=radio]').forEach(i=>i.checked=SET[i.name]==i.value);
- if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();setDlim();STG.showModal()}
+ if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();setDlim();icText();STG.showModal()}
+function icText(){ // an iPhone keeps the icon it had when the app was added; the Home Screen app also keeps its own settings apart from Safari
+ const app=document.documentElement.classList.contains('ios-app');$('icFs').disabled=app;
+ $('icNote').textContent=app?'This Home Screen app can\'t change its own icon. Open the site in Safari, pick an icon in Settings there, then delete Drone WX from your Home Screen and add it again from Safari. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'
+  :'Your Home Screen keeps the icon the app had when you added it. To change it, pick one here in Safari, then delete Drone WX from your Home Screen and add it again from Safari with Share, then Add to Home Screen. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'}
 function resetSet(){SET={...SDEF};store('set',SET);openSettings();applySet(1)}
 STG.addEventListener('change',e=>{const i=e.target;if(i.type!='radio'||!SOK[i.name]||!SOK[i.name].includes(i.value))return;SET[i.name]=i.value;store('set',SET);applySet(1)});
 $('bSet').onclick=openSettings;

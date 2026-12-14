@@ -1,0 +1,37 @@
+{
+  "id": "./",
+  "name": "Drone WX",
+  "short_name": "Drone WX",
+  "description": "Local weather, hourly forecast, rain radar and drone flying conditions with US airspace.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#12468c",
+  "theme_color": "#12468c",
+  "categories": [
+    "weather",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "topo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "topo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "topo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
