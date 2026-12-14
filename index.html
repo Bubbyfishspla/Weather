@@ -24,11 +24,16 @@
 /* Sky tokens (every page): the page is the colour of the current sky, so text is white and panels are dark tints of it. */
 header,nav,main,footer{--card:rgba(6,12,26,.32);--nav:rgba(6,12,26,.62);--ln:rgba(255,255,255,.18);--track:rgba(255,255,255,.2);--tx:#fff;--mut:rgba(255,255,255,.86);--acc:#f5c542;--ok:#3ddc65;--warn:#ffc933;--bad:#ff5a4f;--lo:#6cbcff;color:var(--tx)}
 
+/* Room for the status bar. On an iPhone home screen app, recent iOS versions can report no status bar inset while still drawing a frosted strip over the top of the page,
+   so there the app keeps at least the status bar's height clear, plus some extra room below it, and the place name and buttons never sit under the strip. */
+:root{--top:env(safe-area-inset-top,0px);--topgap:0px}
+html.ios-app{--top:max(env(safe-area-inset-top,0px),24px);--topgap:12px}
+@media(max-width:760px){html.ios-app{--top:max(env(safe-area-inset-top,0px),54px)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--sky1);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(var(--sky1),var(--sky2))}
 /* iPhone status bar: the installed app draws under it (black-translucent), so a strip of sky colour covers that area and nothing shows or blurs through behind the clock and icons. It is 0 px tall wherever there is no status bar inset (Android, desktop, Safari tabs). */
-body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--sky1);z-index:1100;pointer-events:none}
+body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--top);background:var(--sky1);z-index:1100;pointer-events:none}
 button{font:inherit;color:inherit;border:0;background:none}
 button,summary,a{cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.5}
@@ -38,18 +43,18 @@ a{color:inherit;text-underline-offset:2px}
 small,.mut{color:var(--mut);font-size:13px}
 svg{display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-html{scroll-padding:calc(76px + env(safe-area-inset-top,0px)) 0;-webkit-text-size-adjust:100%;text-size-adjust:100%} /* keyboard focus never hides under the floating nav; iOS keeps text size when turned sideways */
-.skip{position:absolute;left:8px;top:-60px;z-index:30;background:#fff;color:#10151c;border-radius:6px;padding:10px 14px;font-weight:600}.skip:focus{top:calc(env(safe-area-inset-top,0px) + 8px);z-index:1101}
+html{scroll-padding:calc(76px + var(--top)) 0;-webkit-text-size-adjust:100%;text-size-adjust:100%} /* keyboard focus never hides under the floating nav; iOS keeps text size when turned sideways */
+.skip{position:absolute;left:8px;top:-60px;z-index:30;background:#fff;color:#10151c;border-radius:6px;padding:10px 14px;font-weight:600}.skip:focus{top:calc(var(--top) + 8px);z-index:1101}
 main:focus{outline:0} /* focused by the skip button only; it is not a control */
 
-header{display:flex;align-items:center;gap:8px;max-width:980px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;gap:8px;max-width:980px;margin:0 auto;padding:calc(var(--top) + var(--topgap) + 10px) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
 #locBtn{display:flex;gap:6px;align-items:center;min-width:0;min-height:44px;background:var(--card);border-radius:22px;padding:4px 10px 4px 16px;font-weight:600;line-height:1.2;text-align:left} /* a long place name wraps; it is never cut off */
 .sp{flex:1}
 .ib{flex:none;width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center}
 #locBtn:hover,.ib:hover{background:var(--track)}
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* The nav floats over scrolling content, so it is the one blurred, shadowed surface. */
-nav{position:fixed;z-index:21;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;background:var(--nav);border-radius:24px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+nav{position:fixed;z-index:21;top:calc(var(--top) + 10px);left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;background:var(--nav);border-radius:24px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
 nav{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 nav button{position:relative;height:36px;padding:0 18px;border-radius:18px;font-weight:500;transition:color .2s,background-color .2s} /* relative: the label paints above the sliding indicator */
 nav button:hover{background:var(--track)}
@@ -231,7 +236,9 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
  .two{grid-template-columns:1fr}
  .air2{grid-template-columns:1fr;grid-template-areas:"map" "air" "tools"}#amap{height:46vh;min-height:300px} /* advisories sit right under the map */}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}button:active{transform:none}}
-</style></head><body>
+</style>
+<script>if(navigator.standalone)document.documentElement.classList.add('ios-app') // iPhone or iPad home screen app</script>
+</head><body>
 <button class="skip" onclick="$('main').focus()">Skip to the forecast</button>
 <header>
  <button id="locBtn"><span class="sr">Change location, now </span><span id="locName">…</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
