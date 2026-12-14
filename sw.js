@@ -2,9 +2,9 @@
 // Weather data is never cached here. The page itself saves each place's forecast (see "Offline forecasts" in index.html) and labels it as saved when it shows it.
 // Change V with every release: an installed app checks this file each time it comes back on screen,
 // and a new V is what tells it to load the new version and drop the old copies.
-const V = 'wx-v10';
+const V = 'wx-v11';
 const SHELL = ['./', 'index.html', 'lightning.js', 'layers.js', 'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png',
-  'contour.svg', 'fonts/barlow-400.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-condensed-600.woff2'];
+  'contour.svg', 'rose.svg', 'sea.svg', 'stars.svg'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
@@ -53,7 +53,7 @@ self.addEventListener('fetch', e => {
   }
 
   // Versioned libraries and the app's own icons, fonts, contour drawing and manifest: saved copy first, network if missing.
-  const own = url.origin === location.origin && /\.(png|webmanifest|woff2|svg)$/.test(url.pathname);
+  const own = url.origin === location.origin && /\.(png|webmanifest|svg)$/.test(url.pathname);
   if (own || LIBS.includes(url.href)) {
     e.respondWith(caches.match(req).then(r => r || fetch(req)));
   }

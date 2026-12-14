@@ -84,7 +84,7 @@ function windLayer(){
    const a=m.latLngToContainerPoint(w.g.nw),b=m.latLngToContainerPoint(w.g.se),kx=w.g.cols/(b.x-a.x),ky=w.g.rows/(b.y-a.y);
    this.at=(px,py)=>{const gx=(px-a.x)*kx-.5,gy=(py-a.y)*ky-.5,u=sample(w.g,w.u,gx,gy),v=sample(w.g,w.v,gx,gy);return u==null||v==null?null:[u,-v]}; // screen y runs down
    this.W=s.x;this.H=s.y;
-   if(reduced())return this._arrows();
+   if(G.WINDSTILL?G.WINDSTILL():reduced())return this._arrows(); // Settings > Wind map decides; Motion: Reduced no longer stills the wind
    const n=Math.min(500,Math.max(70,r0(s.x*s.y/2400)));this.ps=Array.from({length:n},()=>this._seed({},1));this.last=0;this._tick()},
   _seed(p,any){p.h=[Math.random()*this.W,Math.random()*this.H];p.a=any?Math.random()*90|0:0;p.max=90+Math.random()*90|0;p.s=Math.random()*SHADES.length|0;return p},
   _tick(){
