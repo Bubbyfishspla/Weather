@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Drone WX",
-  "short_name": "Drone WX",
+  "name": "Weather DX",
+  "short_name": "Weather DX",
   "description": "Local weather, hourly forecast, rain radar and drone flying conditions with US airspace.",
   "lang": "en",
   "dir": "ltr",
