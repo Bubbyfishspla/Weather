@@ -12,7 +12,8 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const miles=(a,b,c,d)=>{const x=Math.sin((c-a)*RAD/2)**2+Math.cos(a*RAD)*Math.cos(c*RAD)*Math.sin((d-b)*RAD/2)**2;return 2*MI*Math.asin(Math.min(1,Math.sqrt(x)))};
 const bearing=(a,b,c,d)=>{const y=Math.sin((d-b)*RAD)*Math.cos(c*RAD),x=Math.cos(a*RAD)*Math.sin(c*RAD)-Math.sin(a*RAD)*Math.cos(c*RAD)*Math.cos((d-b)*RAD);return (Math.atan2(y,x)/RAD+360)%360};
 const fmtMi=m=>m<10?m.toFixed(1)+' mi':r0(m).toLocaleString()+' mi';
-const reduced=()=>G.matchMedia&&G.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced=()=>G.document.documentElement.classList.contains('calm')||G.matchMedia&&G.matchMedia('(prefers-reduced-motion: reduce)').matches; // the system setting or Motion: Reduced in Settings
+const sp=m=>G.spdU?G.spdU(m):m+' mph'; // wind speed in the unit picked in Settings
 
 // ---------- grid of points over the map ----------
 // Points are spaced evenly in screen pixels across the view plus a margin, so a stretched picture of the grid lines up with the map exactly.
@@ -165,15 +166,15 @@ const HU='<svg viewBox="-12 -12 24 24" aria-hidden="true"><g fill="currentColor"
 const spinS=lvl=>[3.2,2.4,1.6,1.1][lvl]+'s'; // stronger storms spin faster
 
 function tropHTML(d,place,lat,lon,err){
- const src=`<p class="tsrc">From the National Hurricane Center${d?', checked '+new Date(d.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toLowerCase():''}. <a href="https://www.nhc.noaa.gov/" target="_blank" rel="noopener">nhc.noaa.gov</a></p>`;
+ const src=`<p class="tsrc">From the National Hurricane Center${d?', checked '+(G.tf?G.tf(d.t):new Date(d.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toLowerCase()):''}. <a href="https://www.nhc.noaa.gov/" target="_blank" rel="noopener">nhc.noaa.gov</a></p>`;
  if(!d)return err?`<p class="tnone">Hurricane data did not load${navigator.onLine?'':' because you are offline'}. It will try again when you come back to this tab.</p>`+src:'<p class="tnone">Checking the tropics…</p>';
  let h='';
  for(const [i,s] of d.storms.entries()){
   const mph=kt2mph(s.now.kt),cl=closest(s,lat,lon),near=cl&&cl.mi<=300;
-  const what=(s.c?`Category ${s.c} · `:'')+`${mph} mph winds`+(s.move?` · moving ${s.move.dir} at ${s.move.mph} mph`:s.pts.length<2?'':' · nearly still');
+  const what=(s.c?`Category ${s.c} · `:'')+`${sp(mph)} winds`+(s.move?` · moving ${s.move.dir} at ${sp(s.move.mph)}`:s.pts.length<2?'':' · nearly still');
   const dist=miles(lat,lon,s.now.lat,s.now.lon),where=`${fmtMi(dist)} ${cmp(bearing(lat,lon,s.now.lat,s.now.lon))} of ${esc(place)}`;
-  let fc='';if(s.peak.kt>s.now.kt+4){const p=classify('',s.peak.kt);fc=`Forecast to strengthen to ${kt2mph(s.peak.kt)} mph${p.c?' (Category '+p.c+')':''} by ${esc(s.peak.lbl)}.`}
-  else if(s.last.kt<s.now.kt-4)fc=`Forecast to weaken to ${kt2mph(s.last.kt)} mph by ${esc(s.last.lbl)}.`;
+  let fc='';if(s.peak.kt>s.now.kt+4){const p=classify('',s.peak.kt);fc=`Forecast to strengthen to ${sp(kt2mph(s.peak.kt))}${p.c?' (Category '+p.c+')':''} by ${esc(s.peak.lbl)}.`}
+  else if(s.last.kt<s.now.kt-4)fc=`Forecast to weaken to ${sp(kt2mph(s.last.kt))} by ${esc(s.last.lbl)}.`;
   const close=near?`<span class="tnear">Forecast track passes within ${fmtMi(cl.mi)} of ${esc(place)}${cl.at.lbl?' around '+esc(cl.at.lbl):''}.</span>`:'';
   h+=`<button class="hu${near?' near':''}" data-s="${i}" aria-label="${esc(s.n+' '+s.name)}, show on the map"><span class="hb l${s.lvl}" style="--spin:${spinS(s.lvl)}">${HU}<i>${s.badge}</i></span>
    <span class="ht"><b>${esc(s.n)} ${esc(s.name)}</b><span>${what}</span>${close}<small>${where}${s.basin?' · '+s.basin:''}${fc?'<br>'+fc:''}<br>Advisory ${esc(s.adv)}${s.advAt?', '+esc(s.advAt):''}</small></span></button>`}
@@ -196,9 +197,9 @@ function tropDraw(group,d){
   s.track.forEach(f=>{L.geoJSON(f,{interactive:false,style:{color:'#10151c',weight:5,opacity:.6}}).addTo(group);L.geoJSON(f,{interactive:false,style:{color:'#fff',weight:2.5,dashArray:'7 6'}}).addTo(group)});
   if(!s.track.length&&s.pts.length>1)L.polyline(s.pts.map(q=>[q.lat,q.lon]),{interactive:false,color:'#fff',weight:2.5,dashArray:'7 6'}).addTo(group);
   s.pts.slice(1).forEach(q=>{const c=classify('',q.kt); // colour by forecast wind
-   L.circleMarker([q.lat,q.lon],{radius:6,weight:1.5,color:'#10151c',fillColor:LVLC[c.lvl],fillOpacity:1}).bindTooltip(`${tip}, ${esc(q.lbl)}: ${kt2mph(q.kt)} mph${c.c?' (Category '+c.c+')':''}`).addTo(group)});
+   L.circleMarker([q.lat,q.lon],{radius:6,weight:1.5,color:'#10151c',fillColor:LVLC[c.lvl],fillOpacity:1}).bindTooltip(`${tip}, ${esc(q.lbl)}: ${sp(kt2mph(q.kt))}${c.c?' (Category '+c.c+')':''}`).addTo(group)});
   L.marker([s.now.lat,s.now.lon],{keyboard:false,icon:L.divIcon({className:'humk',iconSize:[34,34],html:`<span class="hb l${s.lvl}" style="--spin:${spinS(s.lvl)}">${HU}<i>${s.badge}</i></span>`})})
-   .bindTooltip(`${tip}: ${kt2mph(s.now.kt)} mph now`).addTo(group)}}
+   .bindTooltip(`${tip}: ${sp(kt2mph(s.now.kt))} now`).addTo(group)}}
 function stormBounds(s){const b=L.latLngBounds(s.pts.map(q=>[q.lat,q.lon]));s.cone.forEach(f=>b.extend(L.geoJSON(f).getBounds()));return b.pad(.15)}
 
 G.WXL={gridFor,gridXY,sample,fetchGrid,windAt,aqAt,aqBand,AQB,aqImage,windLayer,tropics,tropHTML,tropDraw,stormBounds,closest,classify,kt2mph,advTime,miles,cmp};
