@@ -10,13 +10,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Drone WX">
+<meta name="apple-mobile-web-app-title" content="Weather DX">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" id="lnTouch">
 <link rel="icon" href="icon-192.png" sizes="192x192" id="lnI192">
 <link rel="icon" href="apple-touch-icon.png?v=2" sizes="180x180" id="lnI180">
 <!-- one theme colour, set to the current sky by renderToday(), so the browser and Android status bar match the page -->
 <meta name="theme-color" content="#12468c">
-<title>Weather</title>
+<title>Weather DX</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
 <style>
 /* Type: the phone's own system font (San Francisco on iPhone), so the app reads like a native Apple app and loads nothing extra. */
@@ -1081,8 +1081,8 @@ function openSettings(){STG.querySelectorAll('input[type=radio]').forEach(i=>i.c
 function icShow(){const i=STG.querySelector('input[name=icon]:checked');if(!i)return;const l=i.closest('label');$('icCur').src=l.querySelector('img').getAttribute('src');$('icName').textContent=l.textContent.trim()}
 function icText(){icShow(); // an iPhone keeps the icon it had when the app was added; the Home Screen app also keeps its own settings apart from Safari
  const app=document.documentElement.classList.contains('ios-app');$('icFs').disabled=app;
- $('icNote').textContent=app?'This Home Screen app can\'t change its own icon. Open the site in Safari, pick an icon in Settings there, then delete Drone WX from your Home Screen and add it again from Safari. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'
-  :'Your Home Screen keeps the icon the app had when you added it. To change it, pick one here in Safari, then delete Drone WX from your Home Screen and add it again from Safari with Share, then Add to Home Screen. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'}
+ $('icNote').textContent=app?'This Home Screen app can\'t change its own icon. Open the site in Safari, pick an icon in Settings there, then delete Weather DX from your Home Screen and add it again from Safari. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'
+  :'Your Home Screen keeps the icon the app had when you added it. To change it, pick one here in Safari, then delete Weather DX from your Home Screen and add it again from Safari with Share, then Add to Home Screen. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'}
 function resetSet(){SET={...SDEF};store('set',SET);openSettings();applySet(1)}
 STG.addEventListener('change',e=>{const i=e.target;if(i.type!='radio'||!SOK[i.name]||!SOK[i.name].includes(i.value))return;SET[i.name]=i.value;store('set',SET);applySet(1);if(i.name=='icon'){icShow();$('icDd').open=false}});
 $('bSet').onclick=openSettings;
