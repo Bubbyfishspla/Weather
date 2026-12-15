@@ -180,20 +180,139 @@ i.si{background:var(--lo)}
 .ab{display:grid;grid-template-columns:52px 1fr 64px;gap:10px;align-items:center;padding:9px 0}
 .ab span{color:var(--mut)}.ab b{text-align:right;font-weight:600}.ab .bar{margin:0;height:6px}
 
-#map{height:62vh;min-height:320px;border-radius:var(--r);overflow:hidden;margin-top:12px}
-.rc{display:flex;gap:12px;align-items:center;margin-top:12px}
-/* map layers: one toggle per layer under the loop controls, then a short key line for each layer that is on */
-.lyr{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.lyr button{display:flex;gap:6px;align-items:center;flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:var(--card);font-weight:600;color:var(--tx);box-shadow:0 0 0 var(--bw,0px) var(--bd,transparent);transition:background-color .2s,color .2s}
-.lyr svg{width:16px;height:16px}.lyr button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+/* Radar tab: the map fills the screen. A dock floats over it at the bottom (colour key, loop bar, forecast sheet), and the Layers and My place buttons float top right.
+   The header and footer step aside while it is open; every surface uses the look's own colours (--nav, --tx, --acc), so each theme carries over. */
+html.rx header,html.rx footer,html.rx .skip{display:none}
+html.rx body{overflow:hidden;overscroll-behavior:none}
+#radar.on{animation:none} /* a moving page would pin the fixed map to the page instead of the screen */
+#map{position:fixed;inset:0;z-index:0;background:var(--card)}
+#map[data-bm=dark],#map[data-bm=sat]{background:#0b0e12}
+html.rx .leaflet-top{top:var(--top)}
+html.rx .leaflet-control-attribution{font-size:10px;max-width:calc(100vw - 90px);background:rgba(255,255,255,.75)}
+.rxtop{position:fixed;z-index:22;top:calc(var(--top) + 10px);right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
+.rxb{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--tx)}
+.rxb .ic{width:22px;height:22px}
+.rxb,.rxlg,.rxlb,.rxs{background:var(--nav);box-shadow:0 4px 16px rgba(0,0,0,.22),0 0 0 var(--bw,0px) var(--bd,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.rxb:hover{background:var(--track)}
+.rxdock{position:fixed;z-index:22;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(54px + max(14px,env(safe-area-inset-bottom,0px)) + 8px);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.rxdock>*{pointer-events:auto}
+/* colour key for the loop: a bar with words under it */
+.rxlg{align-self:flex-start;padding:6px 10px 4px;width:min(260px,100%);border-radius:12px}
+.rxlg i.rxc{display:block;height:8px;border-radius:4px}
+.rxlg span{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--mut);margin-top:2px}.rxlg b{font-weight:600}
+/* loop bar: thumbnail, loop name and time, play; the scrubber runs along its bottom edge */
+.rxlb{display:grid;grid-template-columns:1fr 48px;align-items:center;gap:0 6px;padding:6px 6px 0;border-radius:var(--r);color:var(--tx)}
+.rxl{display:flex;align-items:center;gap:10px;min-height:48px;min-width:0;text-align:left;padding:0 6px 0 0;border-radius:12px}
+.rxl:hover{background:var(--track)}.rxl:active,.rxcard:active,.rxrow:active{transform:none}
+.rxth{position:relative;flex:none;display:block;width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--track)}
+.rxth img,.rxth i{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.rxth i{opacity:.8}
+.rxt{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
+.rxt b{font-weight:650;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rt{font-size:13px;color:var(--mut)}#rt.fc::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-right:5px;vertical-align:1px}
+.rxp{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--solid);color:var(--onsolid)}
+.rxp svg{width:22px;height:22px;fill:currentColor}
+.rxtk{grid-column:1/-1;position:relative;height:26px}
+.rxtk>i{position:absolute;left:8px;right:8px;top:11px;height:4px;border-radius:2px;background:var(--track);overflow:hidden}
+#rxpr{display:block;height:100%;width:0;background:var(--acc)}
+.rxtk input{position:absolute;inset:0;width:100%;height:26px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+.rxtk input::-webkit-slider-runnable-track{background:none;height:26px}
+.rxtk input::-moz-range-track{background:none}
+.rxtk input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:5px;border-radius:50%;background:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.rxtk input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--tx)}
+.rxtk input:disabled{opacity:.35;cursor:default}
+/* forecast sheet: a summary that pulls up into the full details */
+.rxs{position:relative;padding:0 12px 8px;border-radius:var(--r);color:var(--tx);touch-action:none}
+.rxgrip{display:block;width:100%;height:22px;border-radius:var(--r) var(--r) 0 0;touch-action:none}
+.rxgrip::before{content:"";display:block;width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:var(--mut);opacity:.6}
+.rxgrip:active{transform:none}
+html.rxopen .rxlg,html.rxopen .rxlb{display:none}
+html.rxopen .rxs{max-height:calc(100dvh - var(--top) - 76px - 54px - max(14px,env(safe-area-inset-bottom,0px)) - 8px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+html.rxopen .rxgrip{position:sticky;top:0;z-index:2}
+.rxs .strip{touch-action:pan-x}html.rxopen .rxs .strip{touch-action:auto}
+.rxhd{display:flex;align-items:center;gap:8px;min-width:0}
+.rxpl{display:flex;align-items:center;gap:4px;min-height:44px;min-width:0;font-weight:650;font-size:18px;line-height:1.15;text-align:left;padding:0 6px;margin-left:-6px;border-radius:10px}
+.rxpl:hover{background:var(--track)}
+.rxal{flex:none;max-width:48%;min-height:32px;padding:0 12px;border-radius:16px;background:var(--st2,#6e2622);color:var(--onst,#fff);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
+.rxs1{display:flex;align-items:center;gap:12px;padding:0 0 4px}
+.rxnow{flex:none}.rxring{width:78px;height:78px}
+.rxhl{display:flex;flex-direction:column;gap:6px}
+.rxpill{display:inline-flex;gap:5px;align-items:baseline;padding:3px 9px;border-radius:12px;background:var(--track);font-size:13px;white-space:nowrap}.rxpill b{font-size:15px;font-weight:650}
+.rxcn{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}.rxcn>span{display:flex;align-items:center;gap:3px}
+.rxday{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;margin-left:auto}.rxday+.rxday{margin-left:0}
+.rxday small{font-size:11px;font-weight:650;letter-spacing:.04em}.rxday span{white-space:nowrap}.rxday span b{font-weight:650}
+@media(max-width:374px){.rxday+.rxday{display:none}}
+#rxmore h3{font:600 17px/1.2 var(--disp);margin:18px 2px 8px}
+#rxmore details.alert{margin-top:8px}
+.rxaq{display:flex;align-items:baseline;gap:10px}.rxaq b{font:600 28px/1 var(--disp)}
+.rxbar{position:relative;height:8px;border-radius:4px;margin:10px 2px 4px}
+.rxbar i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--tx);box-shadow:0 0 0 2px var(--nav);transform:translateX(-2px)}
+.rxhr>div{display:flex}
+.rxhr>div>div{flex:none;width:58px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 0 8px;font-size:13px}
+.rxhr small{font-size:12px}.rxhr b{font-weight:600;font-size:15px}
+.rxw{display:flex;align-items:center;gap:2px;font-size:11px;color:var(--mut)}
+.rxch{padding:6px 0;color:var(--tx)}
+.rxdl{margin-top:8px}
+.rxdr{display:grid;grid-template-columns:52px 24px 44px 34px 1fr 34px;align-items:center;gap:8px;padding:10px 0;font-size:15px}
+.rxdr>span:first-child{font-weight:600}.rxdr>span.mut{display:flex;align-items:center;gap:3px;font-size:13px}.rxdr>span:last-child{text-align:right}
+.rxgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rxgrid>div{background:var(--card);border-radius:12px;padding:10px 12px;box-shadow:inset 0 1px 0 var(--hl),0 0 0 var(--bw,0px) var(--bd,transparent)}
+.rxgrid small{display:block;font-size:12px}.rxgrid b{display:block;font:600 20px/1.2 var(--disp);margin-top:2px}.rxgrid span{font-size:12px;color:var(--mut)}
+.rx2{padding:4px 14px 8px}.rx2 p{margin:6px 0 10px;font-size:15px}
+.rx2b{display:flex;align-items:flex-end;gap:4px;height:64px;margin-bottom:18px}
+.rx2b div{flex:1;position:relative;height:100%;display:flex;align-items:flex-end}
+.rx2b i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--lo)}
+.rx2b small{position:absolute;bottom:-17px;left:0;font-size:11px;white-space:nowrap}
+.rxafd{margin-top:14px;padding:2px 14px 12px}.rxafd h3{margin-top:12px!important}
+.rxnote{font-size:15px;line-height:1.45;margin:0}
+.rxmorenote summary{display:flex;align-items:center;min-height:44px;font-weight:600}.rxmorenote p{font-size:14px;line-height:1.45}
+#rxmore .lk{margin:4px 2px}#rxmore .trop{margin-top:4px}
+/* map labels and markers from radar.js */
+:is(.rxtp,.rxfc,.rxdot,.rxfire,.rxsat).leaflet-div-icon{background:none;border:0}
+.rxdot i{display:block;width:100%;height:100%;border-radius:50%;border:1.5px solid #10151c}
+.rxfire svg,.rxsat svg{width:100%;height:100%;filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
+.rxtp span{position:absolute;transform:translate(-50%,-50%);padding:2px 6px;border-radius:9px;font:700 12px/1.2 system-ui,-apple-system,sans-serif;color:#10151c;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap}
+.rxfc span{position:absolute;display:flex;align-items:center;gap:4px;transform:translate(-50%,-50%);padding:3px 8px 3px 4px;border-radius:14px;background:rgba(255,255,255,.93);color:#10151c;font:600 13px/1 system-ui,-apple-system,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;--sun:#e0a100;--lo:#1a6fd0}
+.rxfc small{color:#4a5560;font-size:12px}
+/* layer sheet: tabs for loops and map layers; each loop is a card with a picture, each layer a row with a switch */
+#rxd{width:94%;max-width:560px;padding:0;overflow:auto;overscroll-behavior:contain}
+#rxd .sh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;background:var(--card);border-bottom:1px solid var(--ln)}
+#rxd .sh h2{margin:0}
+#rxd .done{min-height:44px;padding:0 18px;border-radius:22px;background:var(--solid);color:var(--onsolid);font-weight:600}
+.rxbody{padding:12px 16px 20px}
+.rxtabs{display:flex;gap:3px;padding:3px;border-radius:14px;background:var(--track)}
+.rxtabs button{flex:1;min-height:44px;border-radius:11px;font-weight:600}
+.rxtabs [aria-selected=true]{background:var(--solid);color:var(--onsolid)}
+.rxcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.rxcard{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 8px 10px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--ln)}
+.rxcard:hover{background:var(--track)}
+.rxcard[aria-checked=true]{box-shadow:inset 0 0 0 2.5px var(--acc);background:var(--track)}
+.rxcard .rxth{width:100%;height:78px;border-radius:9px}
+.rxcard b{font-weight:650;font-size:15px;margin-top:5px}.rxcard small{font-size:12.5px;line-height:1.3}
+#rxd h3{font:600 15px/1.2 var(--disp);color:var(--mut);margin:20px 2px 8px}
+.rxrows{border-radius:14px;background:var(--track);overflow:hidden}
+.rxrow{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 12px;text-align:left;border-radius:0;border-top:1px solid var(--ln)}
+.rxrow:first-child{border-top:0}.rxrow:hover{background:var(--ln)}
+.rxic{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--card);color:var(--tx);box-shadow:inset 0 0 0 1px var(--ln)}
+.rxic svg{width:20px;height:20px}
+.rxrow[aria-checked=true] .rxic{background:var(--acc);color:var(--onacc);box-shadow:none}
+.rxrt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.rxrt b{font-weight:600}.rxrt small{font-size:13px}
+.rxst{color:var(--tx)!important;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rxst:empty{display:none}
+.rxsw{flex:none;position:relative;width:48px;height:28px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--mut);transition:background-color .2s}
+.rxsw::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:transform .2s,background-color .2s}
+.rxrow[aria-checked=true] .rxsw{background:var(--acc);box-shadow:none}.rxrow[aria-checked=true] .rxsw::after{transform:translateX(20px);background:var(--onacc)}
+.rxleft{font-size:13px;color:var(--mut);margin:14px 2px 0}
+@media(min-width:761px){
+ .rxdock{left:max(16px,env(safe-area-inset-left,0px));right:auto;width:420px;bottom:16px}
+ html.rxopen .rxs{max-height:calc(100dvh - var(--top) - 92px)}
+ html.rx .leaflet-top{top:calc(var(--top) + 4px)}}
+/* layer keys, listed under Map key in the radar tab's details */
 .lk{margin:8px 2px 0;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .lk:empty{display:none}
-/* map colour: a small segmented control under the layer toggles */
-.bm{display:inline-flex;align-items:center;gap:2px;margin-top:10px;padding:3px;border-radius:22px;background:var(--card)}
-.bm span{font-size:13px;color:var(--mut);padding:0 8px 0 10px}
-.bm button{min-height:38px;padding:0 12px;border-radius:19px;font-size:14px;font-weight:600;transition:background-color .2s,color .2s}
+/* map colour: a segmented control in the layer sheet */
+.bm{display:flex;align-items:center;gap:2px;padding:3px;border-radius:22px;background:var(--track)}
+.bm button{flex:1;min-height:44px;padding:0 8px;border-radius:19px;font-size:14px;font-weight:600;transition:background-color .2s,color .2s}
 .bm button:hover{background:var(--track)}.bm button[aria-checked=true]{background:var(--solid);color:var(--onsolid)}
-#map[data-bm=dark],#map[data-bm=sat]{background:#0b0e12}.lk b{color:var(--tx);font-weight:600}
+.lk b{color:var(--tx);font-weight:600}
 .lk i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.5)}
 .lk i.sq{border-radius:2px}.lk i.ln{width:16px;height:3px;border:0;border-radius:2px;vertical-align:2px}
 /* overlays fade in when they arrive; the wind streaks sit above the map and let taps through */
@@ -211,9 +330,6 @@ i.si{background:var(--lo)}
 @keyframes spin{to{transform:rotate(-360deg)}} /* counter-clockwise, like a northern hemisphere storm */
 .humk{filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
 .tnone{margin:12px 0 4px}.tout{margin:10px 0 0;color:var(--mut)}.tsrc{margin:10px 0 0;font-size:13px;color:var(--mut)}
-.rc button{flex:none;display:grid;place-items:center;background:var(--solid);color:var(--onsolid);border-radius:50%;width:44px;height:44px}.rc button:hover{opacity:.9}
-.rc svg{width:20px;height:20px;fill:currentColor}
-.rc input{flex:1;accent-color:var(--acc)}.rc span{font-size:13px;min-width:120px;text-align:right}
 .off{margin:12px 0 0;padding:10px 12px;border-radius:var(--r);background:var(--card);border:1px solid var(--warn);font-size:14px;line-height:1.4}.off b{color:var(--warn)}
 dialog h2{margin:0 0 4px;font-size:26px}dialog .lead2{margin:0 0 8px;font-size:14px;color:var(--mut)}
 dialog .sv{display:flex;align-items:stretch;border-bottom:1px solid var(--ln)}dialog .sv .r{flex:1;border-bottom:0}
@@ -293,13 +409,13 @@ html[data-look=sea][data-v=admiralty],html[data-look=sea][data-v=admiralty] :is(
 html[data-look=sea][data-v=deep],html[data-look=sea][data-v=deep] :is(header,nav,main,footer,dialog){--base:#052238;--strip:#052238;--card:rgba(8,44,68,0.94);--bg:#052238;--nav:rgba(8,44,68,0.92);--ln:rgba(215,246,246,0.2);--track:rgba(215,246,246,0.1);--tx:#d7f6f6;--mut:#8fb7bd;--acc:#3ee0c8;--onacc:#111111;--sun:#ffd166;--lo:#5ab8ff;--solid:#d7f6f6;--onsolid:#052238;--hl:transparent;--bd:rgba(215,246,246,0.2);--bw:1px;--r:14px;--pat:rgba(70,200,210,.14);--ok:#4cc46d;--warn:#f0a63a;--bad:#ff6b6b;--st0:#1d5a32;--st1:#6e4a0c;--st2:#7a1f25;--onst:#fff;--grad:linear-gradient(#052238,#010b14 85%);color-scheme:dark}
 html[data-look=sea][data-v=arctic],html[data-look=sea][data-v=arctic] :is(header,nav,main,footer,dialog){--base:#fbfdfe;--strip:#fbfdfe;--card:rgba(255,255,255,0.94);--bg:#ffffff;--nav:rgba(255,255,255,0.92);--ln:rgba(13,34,51,0.2);--track:rgba(13,34,51,0.1);--tx:#0d2233;--mut:#3f5a6c;--acc:#c8364a;--onacc:#ffffff;--sun:#d29600;--lo:#0077b6;--solid:#0d2233;--onsolid:#fbfdfe;--hl:transparent;--bd:rgba(13,34,51,0.2);--bw:1px;--r:14px;--pat:rgba(70,140,190,.22);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--grad:linear-gradient(#fbfdfe,#dceef7 85%);color-scheme:light}
 html[data-look=night][data-v=red],html[data-look=night][data-v=red] :is(header,nav,main,footer,dialog){--base:#000000;--strip:#000000;--page:#000;--card:#170806;--bg:#000;--nav:rgba(23,8,6,0.94);--ln:rgba(255,92,69,0.24);--track:rgba(255,92,69,0.15);--tx:#ff5c45;--mut:#e6533e;--acc:#ff5c45;--onacc:#000;--sun:#ff5c45;--ok:#ff5c45;--warn:#ff5c45;--bad:#ff5c45;--lo:#e0513d;--solid:#ff5c45;--onsolid:#000;--st0:#1f0b08;--st1:#2e110c;--st2:#471a13;--onst:#ff8574;--hl:transparent;--bd:rgba(255,92,69,0.28);--bw:1px;--pat:rgba(255,92,69,0.16);color-scheme:dark}
-html[data-look=night][data-v=red] :is(.leaflet-container,.rg i,.lk i,.key i,.hb){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-38deg) brightness(.72)}
+html[data-look=night][data-v=red] :is(.leaflet-container,.rg i,.lk i,.key i,.hb,.rxc){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-38deg) brightness(.72)}
 html[data-look=night][data-v=amber],html[data-look=night][data-v=amber] :is(header,nav,main,footer,dialog){--base:#000000;--strip:#000000;--page:#000;--card:#171000;--bg:#000;--nav:rgba(23,16,0,0.94);--ln:rgba(255,174,0,0.24);--track:rgba(255,174,0,0.15);--tx:#ffae00;--mut:#e69d00;--acc:#ffae00;--onacc:#000;--sun:#ffae00;--ok:#ffae00;--warn:#ffae00;--bad:#ffae00;--lo:#e09900;--solid:#ffae00;--onsolid:#000;--st0:#1f1500;--st1:#2e1f00;--st2:#473100;--onst:#ffc240;--hl:transparent;--bd:rgba(255,174,0,0.28);--bw:1px;--pat:rgba(255,174,0,0.16);color-scheme:dark}
-html[data-look=night][data-v=amber] :is(.leaflet-container,.rg i,.lk i,.key i,.hb){filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-8deg) brightness(.8)}
+html[data-look=night][data-v=amber] :is(.leaflet-container,.rg i,.lk i,.key i,.hb,.rxc){filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-8deg) brightness(.8)}
 html[data-look=night][data-v=green],html[data-look=night][data-v=green] :is(header,nav,main,footer,dialog){--base:#000000;--strip:#000000;--page:#000;--card:#06170b;--bg:#000;--nav:rgba(6,23,11,0.94);--ln:rgba(67,255,125,0.24);--track:rgba(67,255,125,0.15);--tx:#43ff7d;--mut:#3ce670;--acc:#43ff7d;--onacc:#000;--sun:#43ff7d;--ok:#43ff7d;--warn:#43ff7d;--bad:#43ff7d;--lo:#3be06e;--solid:#43ff7d;--onsolid:#000;--st0:#081f0f;--st1:#0c2e17;--st2:#134723;--onst:#72ff9e;--hl:transparent;--bd:rgba(67,255,125,0.28);--bw:1px;--pat:rgba(67,255,125,0.16);color-scheme:dark}
-html[data-look=night][data-v=green] :is(.leaflet-container,.rg i,.lk i,.key i,.hb){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(72deg) brightness(.75)}
+html[data-look=night][data-v=green] :is(.leaflet-container,.rg i,.lk i,.key i,.hb,.rxc){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(72deg) brightness(.75)}
 html[data-look=night][data-v=dim],html[data-look=night][data-v=dim] :is(header,nav,main,footer,dialog){--base:#000000;--strip:#000000;--page:#000;--card:#150704;--bg:#000;--nav:rgba(21,7,4,0.94);--ln:rgba(238,75,50,0.24);--track:rgba(238,75,50,0.15);--tx:#ee4b32;--mut:#d6442d;--acc:#ee4b32;--onacc:#000;--sun:#ee4b32;--ok:#ee4b32;--warn:#ee4b32;--bad:#ee4b32;--lo:#d1422c;--solid:#ee4b32;--onsolid:#000;--st0:#1d0906;--st1:#2b0e09;--st2:#43150e;--onst:#f27865;--hl:transparent;--bd:rgba(238,75,50,0.28);--bw:1px;--pat:rgba(238,75,50,0.16);color-scheme:dark}
-html[data-look=night][data-v=dim] :is(.leaflet-container,.rg i,.lk i,.key i,.hb){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-38deg) brightness(.5)}
+html[data-look=night][data-v=dim] :is(.leaflet-container,.rg i,.lk i,.key i,.hb,.rxc){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-38deg) brightness(.5)}
 @media not (prefers-color-scheme:dark){html[data-look=chart][data-v=sectional] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
 html[data-look=chart][data-v=ifr] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 html[data-look=chart][data-v=tac] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
@@ -424,20 +540,27 @@ function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon
    <button class="reset" type="reset">Clear checklist</button>
   </form>
   <p class="mut" style="margin:12px 2px 0;max-width:70em">The checklist follows 14 CFR 107.49 and the preflight lists in FAA Advisory Circular 107-2A. It is a memory aid, not legal advice, and your aircraft manual comes first.</p></section>
- <section class="page" id="radar"><div id="map" role="region" aria-label="Rain radar map"></div>
-  <div class="rc"><button id="play" aria-label="Play radar loop"></button><input type="range" id="rng" min="0" max="0" value="0" aria-label="Radar frame"><span id="rt">Loading radar…</span></div>
-  <div class="lyr" role="group" aria-label="Map layers"><button id="ltb" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2 5 13.5h5.6L9.2 22 19 9.6h-5.8L15.6 2Z"/></svg>Lightning</button>
-   <button data-l="cloud" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 9.1 4.5 4.5 0 0 1 17 18Z"/></svg>Clouds</button>
-   <button data-l="wind" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg>Wind</button>
-   <button data-l="aq" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="6" cy="7" r="2.2"/><circle cx="14" cy="6" r="3"/><circle cx="9.5" cy="14" r="3.2"/><circle cx="18" cy="13" r="2.4"/><circle cx="15" cy="19.5" r="2"/></g></svg>Air quality</button>
-   <button data-l="trop" aria-pressed="true"><svg viewBox="-12 -12 24 24" aria-hidden="true"><g fill="currentColor"><circle r="4.6"/><path d="M-.6-4.4C-.2-9.4 4.6-12 10-11.2 5.6-9.6 3.6-7.4 3.6-3.4Z"/><path d="M.6 4.4C.2 9.4-4.6 12-10 11.2-5.6 9.6-3.6 7.4-3.6 3.4Z"/></g></svg>Hurricanes</button></div>
-  <div class="bm" role="radiogroup" aria-label="Map colour"><span aria-hidden="true">Map</span><button role="radio" data-b="streets">Streets</button><button role="radio" data-b="light">Light</button><button role="radio" data-b="dark">Dark</button><button role="radio" data-b="sat">Satellite</button></div>
-  <p class="lk" id="lk" aria-live="polite"></p><div id="lkx" aria-live="polite"></div>
-  <h2 id="troph">Hurricane center</h2><div class="p trop" id="trop" role="region" aria-labelledby="troph"></div></section>
+ <section class="page" id="radar"><h2 class="sr">Weather map</h2><div id="map" role="region" aria-label="Weather map. Pinch or use the zoom buttons to zoom."></div>
+  <div class="rxtop"><button class="rxb" id="rxLay" aria-label="Map layers and loops" title="Layers"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 21.5 8 12 13 2.5 8Z"/><path d="M2.5 12 12 17l9.5-5M2.5 16 12 21l9.5-5"/></svg></button>
+   <button class="rxb" id="rxHome" aria-label="Show my place on the map" title="My place"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l7 2.9 2.9 7Z"/></svg></button></div>
+  <div class="rxdock" id="rxdock">
+   <div class="rxlg" id="rxlg" role="img" hidden></div>
+   <div class="rxlb"><button class="rxl" id="rxLoop" aria-haspopup="dialog"><span id="rxThumb"></span><span class="rxt"><b id="rxName">Radar</b><span id="rt">Loading…</span></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+    <button class="rxp" id="play" aria-label="Play radar loop"></button>
+    <div class="rxtk"><i aria-hidden="true"><i id="rxpr"></i></i><input type="range" id="rng" min="0" max="0" value="0" aria-label="Loop frame"></div></div>
+   <div class="rxs" id="rxs" role="region" aria-label="Forecast for your place">
+    <button class="rxgrip" id="rxGrip" aria-expanded="false" aria-controls="rxmore"><span class="sr">Show details</span></button>
+    <div id="rxsum"></div>
+    <div id="rxmore" hidden>
+     <div id="rxdet"></div>
+     <div class="p rxafd" id="rxafd" hidden></div>
+     <h3>Map key</h3><p class="lk" id="lk" aria-live="polite"></p><div id="lkx" aria-live="polite"></div>
+     <h3 id="troph">Hurricane center</h3><div class="p trop" id="trop" role="region" aria-labelledby="troph"></div>
+     <p class="tsrc" id="rxsrc"></p></div></div></div></section>
 </main>
 <footer>
  <p id="upd" role="status"></p><p class="sr" id="ltgsay" role="status"></p>
- <p>Weather from <a href="https://open-meteo.com">Open-Meteo</a>. Alerts from the US National Weather Service. Lightning from NOAA’s GOES satellite lightning mapper. Radar and satellite clouds (NOAA GMGSI) from <a href="https://github.com/JoshuaKimsey/LibreWXR">LibreWXR</a>. Wind and air quality maps from Open-Meteo (air quality: Copernicus CAMS model). Tropical storms from the <a href="https://www.nhc.noaa.gov/">National Hurricane Center</a>. Sectional chart, TFRs, airports and airspace from the <a href="https://www.faa.gov/uas">FAA</a>. Park boundaries from the National Park Service. Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and Esri.</p></footer>
+ <p>Weather from <a href="https://open-meteo.com">Open-Meteo</a>. Alerts from the US National Weather Service. Lightning from NOAA’s GOES satellite lightning mapper. Radar and satellite clouds (NOAA GMGSI) from <a href="https://github.com/JoshuaKimsey/LibreWXR">LibreWXR</a>. NWS radar mosaic, HRRR radar forecast and hail reports from the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>. Weather alerts, storm outlooks, fronts and forecaster notes from NOAA and the National Weather Service. Earthquakes from the USGS, wildfires from the National Interagency Fire Center, drought from the US Drought Monitor, avalanche danger from avalanche.org, space station orbits from CelesTrak. Wind and air quality maps from Open-Meteo (air quality: Copernicus CAMS model). Tropical storms from the <a href="https://www.nhc.noaa.gov/">National Hurricane Center</a>. Sectional chart, TFRs, airports and airspace from the <a href="https://www.faa.gov/uas">FAA</a>. Park boundaries from the National Park Service. Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and Esri.</p></footer>
 <dialog id="dlg" aria-label="Choose a location"><label for="q">Search for a city</label><input id="q" placeholder="For example, Denver" autocomplete="off"><div id="res" aria-live="polite"></div>
  <div class="act"><button class="needsnet" onclick="gps()">Use my location</button><button onclick="dlg.close();openSaved()">Saved places</button><button onclick="dlg.close()">Close</button></div></dialog>
 <dialog id="sv" aria-labelledby="svh"><h2 id="svh">Saved places</h2><p class="lead2">These forecasts are kept on this phone, so they open when you have no signal. The place you're viewing is always saved.</p>
@@ -513,11 +636,13 @@ function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon
  <p class="note2" id="dlim"></p>
  <div class="row2"><button type="button" onclick="resetSet()">Restore default settings</button></div>
 </form></dialog>
+<dialog id="rxd" aria-labelledby="rxdh"><div class="sh"><h2 id="rxdh">Layers</h2><button class="done" onclick="rxd.close()">Done</button></div><div class="rxbody"></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js" integrity="sha512-F6rjAEKNMtM0aODcc/MdnAvhGxn7FCbAkKJ5FKba/fnD3gnN+LBEok326WAMdOhKQKYNr+j/tJEuV1PKwIfhCA==" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@4.1.4/dist/satellite.min.js" integrity="sha384-iXS/X3cyp9vK+HE7+wcEFAdSTXLG+BWR5UnM6H2qvwYGcFvTodbPuUQ78FM3EC1e" crossorigin="anonymous"></script>
 <script src="lightning.js"></script>
 <script src="layers.js"></script>
+<script src="radar.js"></script>
 <script>
 const $=id=>document.getElementById(id),LW='https://api.librewxr.net',r0=Math.round;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -532,7 +657,7 @@ const deg=f=>r0(SET.temp=='C'?(f-32)*5/9:f)+'°',su=()=>WU[SET.wind][1],spd=m=>r
 const rainU=i=>SET.rain=='mm'?(i*25.4).toFixed(1)+' mm':i.toFixed(2)+' in',rainS=i=>SET.rain=='mm'?(i*25.4).toFixed(1)+'mm':i.toFixed(2)+'″';
 window.spdU=spdU; // the hurricane center in layers.js uses it too
 let loc=store('loc')||{lat:34.0522,lon:-118.2437,name:'Los Angeles, California'};
-let W,AQ,AL=[],SATS=null,KP=null,I=0,T=1,map,mk,rl,frames=[],fi=0,timer;
+let W,AQ,AL=[],SATS=null,KP=null,I=0,T=1,map,mk;
 
 const D=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dir=d=>D[r0(d/22.5)%16];
 // WMO weather code -> [icon kind, label]
@@ -660,8 +785,9 @@ async function load(){
  renderToday();renderHourly();renderDrone();
  if(droneSeen)droneData();
  $('h1').textContent='Weather for '+loc.name;$('upd').textContent='Updated '+tf(Date.now())+'.';
- if(map&&!mk.getLatLng().equals([loc.lat,loc.lon])){map.setView([loc.lat,loc.lon]);mk.setLatLng([loc.lat,loc.lon])} // recentre only when the place changed, not on every refresh
+ if(map&&!mk.getLatLng().equals([loc.lat,loc.lon])){RX.home();mk.setLatLng([loc.lat,loc.lon])} // recentre only when the place changed, not on every refresh
  if(map&&window.WXL){tropPanel();if($('radar').classList.contains('on'))lyApply()}
+ if(window.RX)RX.data()
 }
 // GPS satellites and the airspace pin are only for the Drone tab, so they load the first time it opens, then on every refresh
 let droneSeen=false,sunAnim=true;
@@ -714,7 +840,8 @@ function drawStrikes(){if(!map||!window.L)return;
   L.circleMarker([p[i],p[i+1]],{renderer:r,interactive:false,radius:a<=5?4.5:3.5,weight:1,color:'#1a1a1a',opacity:o,fillColor:c,fillOpacity:o}).addTo(LG);n++}
  const b=LT.now.best||LT.all.best;
  const c30=LT.all.n30;k.innerHTML=`<span>${c30?c30+' strike'+(c30==1?'':'s'):'No strikes'} within 30 mi in the last 30 min${b?`; nearest ${mi(b.mi)} ${dir(b.bearing)}`:''}.</span>`+(n?AGE.map(([m,c],j)=>`<span><i style="background:${c}"></i>${j?AGE[j-1][0]+'–'+m:'Under '+m} min</span>`).join('')+'<span>Rings: 10 and 30 mi</span>':'')}
-$('ltb').onclick=()=>{ltOn=!ltOn;store('ltOn',ltOn);$('ltb').setAttribute('aria-pressed',ltOn);drawStrikes()};$('ltb').setAttribute('aria-pressed',ltOn);
+RX.init(); // builds the radar tab's layer sheet, whose switches the lines below wire up
+$('ltb').onclick=()=>{ltOn=!ltOn;store('ltOn',ltOn);$('ltb').setAttribute('aria-checked',ltOn);drawStrikes();RX.status()};$('ltb').setAttribute('aria-checked',ltOn);
 async function lightning(){
  if(ltBusy||document.hidden)return;
  const l=loc,set=x=>{if(l===loc)LT={place:l.name,...x}};
@@ -918,24 +1045,16 @@ function initAir(){
  amap.on('click',e=>checkPin(e.latlng));
 }
 
-async function initRadar(){
+// Radar tab: the map fills the screen; radar.js runs the loop, the extra layers and the forecast sheet
+function initRadar(){
  if(map){map.invalidateSize();lyApply();return}
- map=L.map('map',{fadeAnimation:false,markerZoomAnimation:false}).setView([loc.lat,loc.lon],8);
+ const touch=matchMedia('(pointer:coarse)').matches; // phones zoom with two fingers, so they get no zoom buttons
+ map=L.map('map',{fadeAnimation:false,markerZoomAnimation:false,zoomControl:!touch,attributionControl:false}).setView([loc.lat,loc.lon],8);
+ L.control.attribution({position:innerWidth>760?'bottomright':'topleft',prefix:false}).addTo(map);
  setBase(bmKey);
  mk=L.marker([loc.lat,loc.lon],{alt:'Your location',keyboard:false}).addTo(map);drawStrikes();lyInit();
- try{const j=await fetch(LW+'/public/weather-maps.json').then(r=>r.json()),host=j.host||LW;
-  satFrames(j);
-  frames=[...(j.radar.past||[]),...(j.radar.nowcast||[])];frames.forEach(f=>f.u=host+f.path+'/256/{z}/{x}/{y}/4/1_1.png');
-  fi=Math.max(0,(j.radar.past||[]).length-1);rl=L.tileLayer(frames[fi].u,{opacity:.75,maxNativeZoom:10,maxZoom:18,zIndex:5,keepBuffer:0,updateWhenZooming:false,updateWhenIdle:true}).addTo(map);
-  map.on('zoomstart',()=>{if(timer)$('play').click()});$('rng').max=frames.length-1;showF(fi);
- }catch(e){$('rt').textContent='Radar did not load';$('play').disabled=$('rng').disabled=true;if(!SATF)SATF=[]}
- clouds();lyKeys();
+ RX.start();RX.home(8);lyKeys();
 }
-function showF(n){if(!rl)return;fi=n;rl.setUrl(frames[n].u);$('rng').value=n;$('rt').textContent=tf(frames[n].time*1000)+(frames[n].time>Date.now()/1000?' (forecast)':'');$('rng').setAttribute('aria-valuetext',$('rt').textContent)}
-function playing(on){$('play').innerHTML=on?PAUSE:PLAY;$('play').setAttribute('aria-label',on?'Pause radar loop':'Play radar loop')}
-$('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;playing(0)}else if(rl){playing(1);timer=setInterval(()=>showF((fi+1)%frames.length),600)}};
-$('rng').oninput=e=>showF(+e.target.value);playing(0);
-
 // Map colour: four base maps, remembered. Grey and satellite maps get their place names on a layer above the radar, so towns stay readable through rain.
 const esriT=(p,o)=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/'+p+'/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,zIndex:1,...o});
 let bmKey=store('bm')||'streets',bmL=[];
@@ -957,9 +1076,9 @@ document.querySelectorAll('.bm button').forEach(b=>b.onclick=()=>setBase(b.datas
 // Each toggle is remembered. Data loads only while its layer is on and the map is open; the hurricane center loads whenever the map opens.
 const LY=Object.assign({cloud:false,wind:false,aq:false,trop:true},store('lyr')||{}),lyKey={},gBusy={},gErr={};
 let SATF=null,satHost=LW,satAt=0,satL,windL,aqL,tropG,WD=null,AQD=null,TROP=null,tropErr=0,tropBusy=0,gridT;
-document.querySelectorAll('.lyr button[data-l]').forEach(b=>{const k=b.dataset.l;b.setAttribute('aria-pressed',LY[k]);
- b.onclick=()=>{LY[k]=!LY[k];store('lyr',LY);b.setAttribute('aria-pressed',LY[k]);lyApply(k)}});
-const lyKeys=()=>{$('lkx').innerHTML=['cloud','wind','aq','trop'].filter(k=>LY[k]&&lyKey[k]).map(k=>`<p class="lk">${lyKey[k]}</p>`).join('')};
+document.querySelectorAll('#rxd [data-l]').forEach(b=>{const k=b.dataset.l;b.setAttribute('aria-checked',LY[k]);
+ b.onclick=()=>{LY[k]=!LY[k];store('lyr',LY);b.setAttribute('aria-checked',LY[k]);lyApply(k)}});
+const lyKeys=()=>{$('lkx').innerHTML=[...['cloud','wind','aq','trop'].filter(k=>LY[k]&&lyKey[k]).map(k=>lyKey[k]),...RX.keys()].map(t=>`<p class="lk">${t}</p>`).join('');RX.status()};
 function lyApply(only){if(!map||!window.WXL)return;const on=k=>!only||only==k;
  if(on('cloud'))clouds();if(on('wind')||on('aq'))grids();if(on('trop'))trop();lyKeys()}
 function lyInit(){if(!window.WXL)return;
@@ -968,7 +1087,7 @@ function lyInit(){if(!window.WXL)return;
  map.on('click',e=>{const t=[];
   if(LY.wind&&WD){const w=WXL.windAt(map,WD,e.latlng);if(w)t.push(`<b>Wind</b> ${spdU(w.mph)} from the ${dir(w.from)}${w.gust!=null?`, gusts ${spdU(w.gust)}`:''}`)}
   if(LY.aq&&AQD){const a=WXL.aqAt(map,AQD,e.latlng);if(a!=null)t.push(`<b>Air quality</b> ${r0(a)}: ${WXL.aqBand(a)[1]}`)}
-  if(t.length)L.popup({closeButton:false,autoPanPadding:[20,20]}).setLatLng(e.latlng).setContent(t.join('<br>')).openOn(map)});
+  RX.tap(e.latlng,t)});
  lyApply()}
 // clouds: the newest picture from the satellite mosaic that the radar server also lists; it changes about once an hour
 function satFrames(j){SATF=(j&&j.satellite&&j.satellite.infrared)||[];satHost=j&&j.host||LW;satAt=Date.now()}
@@ -1019,8 +1138,8 @@ async function trop(){
 function tropPanel(){
  $('trop').innerHTML=WXL.tropHTML(TROP,loc.name.replace(/ \(approx\.\)$/,''),loc.lat,loc.lon,tropErr);
  $('trop').querySelectorAll('.hu').forEach(b=>b.onclick=()=>{const s=TROP.storms[+b.dataset.s];
-  if(!LY.trop)document.querySelector('.lyr [data-l=trop]').click();
-  map.fitBounds(WXL.stormBounds(s));$('map').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+  if(!LY.trop)document.querySelector('#rxd [data-l=trop]').click();
+  RX.expand(false);map.fitBounds(WXL.stormBounds(s))});
  const n=TROP?TROP.storms.length:0,o=TROP?TROP.outlook.length:0;
  lyKey.trop=!TROP?(tropErr?'<b>Hurricanes</b> did not load.':'<b>Hurricanes</b>: loading…')
   :n?`<b>Hurricanes</b>: ${n} active. White areas are forecast cones; dots are forecast positions:`+['Depression','Tropical storm','Hurricane','Major hurricane'].map((x,i)=>`<span><i style="background:${['#6cbcff','#3ddc65','#ffc933','#ff5a4f'][i]}"></i>${x}</span>`).join('')+'<span>Tap a storm below to see it.</span>'
@@ -1031,7 +1150,7 @@ const TABS=['today','hourly','drone','radar'];
 function show(t){if(!TABS.includes(t)||t=='radar'&&document.documentElement.classList.contains('offline'))t='today';
  document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t==t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(on)document.title=b.textContent+' | Weather'});
  if(t=='today'&&!$('today').classList.contains('on'))$('today').classList.add('go');
- TABS.forEach(x=>$(x).classList.toggle('on',x==t));slide();if(t=='drone'&&!droneSeen){droneSeen=true;if(W)droneData()}if(window.L){if(t=='radar')initRadar();if(t=='drone')initAir()}/* without the map library the forecast still loads */window.scrollTo(0,0)}
+ TABS.forEach(x=>$(x).classList.toggle('on',x==t));RX.shown(t=='radar');slide();if(t=='drone'&&!droneSeen){droneSeen=true;if(W)droneData()}if(window.L){if(t=='radar')initRadar();if(t=='drone')initAir()}/* without the map library the forecast still loads */window.scrollTo(0,0)}
 // tab indicator: placed at once the first time and on resize, glides when the tab changes
 const NAV=document.querySelector('nav'),IND=NAV.querySelector('.ind');let slidAt=0;
 function slide(now){const b=NAV.querySelector('button.on');if(!b)return;
@@ -1075,7 +1194,7 @@ window.WINDSTILL=()=>SET.windfx=='still'; // the wind map's own choice: drifting
 function applySet(redraw){const h=document.documentElement;h.dataset.look=SET.look;h.dataset.v=SET['v'+SET.look];h.classList.toggle('calm',SET.motion=='calm');setIcon(SET.icon);paintBar();setDlim();
  if(!redraw)return;
  if(W){renderToday();renderHourly();renderDrone()}
- ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(rl)showF(fi);if(typeof windL!='undefined'&&windL&&windL._map)windL._reset();slide(1)}
+ ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(map)RX.redraw();if(typeof windL!='undefined'&&windL&&windL._map)windL._reset();slide(1)}
 function openSettings(){STG.querySelectorAll('input[type=radio]').forEach(i=>i.checked=SET[i.name]==i.value);
  if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();setDlim();$('icDd').open=false;icText();STG.showModal()}
 function icShow(){const i=STG.querySelector('input[name=icon]:checked');if(!i)return;const l=i.closest('label');$('icCur').src=l.querySelector('img').getAttribute('src');$('icName').textContent=l.textContent.trim()}
