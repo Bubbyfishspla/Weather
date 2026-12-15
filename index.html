@@ -387,6 +387,7 @@ html:is([data-look=chart],[data-look=topo],[data-look=sea]){--page:var(--grad)}
 html[data-look=chart]{--page:linear-gradient(var(--pat) 1px,transparent 1px) -1px -1px/72px 72px,linear-gradient(90deg,var(--pat) 1px,transparent 1px) -1px -1px/72px 72px,var(--grad);
  --mask:url(rose.svg) right -120px bottom 90px/460px 460px no-repeat}
 html[data-look=topo]{--mask:url(contour.svg) 0 0/480px 480px repeat}
+@media(min-width:761px){html[data-look=topo]{--mask:url(contour-wide.svg) 50% 50%/cover no-repeat}} /* wide screens: one contour sheet the size of the page, so no line ever meets a tile edge */
 html[data-look=sea]{--mask:url(sea.svg) 0 0/520px 520px repeat,url(rose.svg) right -130px top 150px/480px 480px no-repeat}
 html[data-look=night]{--mask:url(stars.svg) 0 0/420px 420px repeat}
 /* the drawing behind each paper look (VOR rose, contours, soundings and rose, stars), one shape tinted by the variant's --pat */
@@ -424,6 +425,35 @@ html[data-look=night][data-v=green],html[data-look=night][data-v=green] :is(head
 html[data-look=night][data-v=green] :is(.leaflet-container,.rg i,.lk i,.key i,.hb,.rxc){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(72deg) brightness(.75)}
 html[data-look=night][data-v=dim],html[data-look=night][data-v=dim] :is(header,nav,main,footer,dialog){--base:#000000;--strip:#000000;--page:#000;--card:#150704;--bg:#000;--nav:rgba(21,7,4,0.94);--ln:rgba(238,75,50,0.24);--track:rgba(238,75,50,0.15);--tx:#ee4b32;--mut:#d6442d;--acc:#ee4b32;--onacc:#000;--sun:#ee4b32;--ok:#ee4b32;--warn:#ee4b32;--bad:#ee4b32;--lo:#d1422c;--solid:#ee4b32;--onsolid:#000;--st0:#1d0906;--st1:#2b0e09;--st2:#43150e;--onst:#f27865;--hl:transparent;--bd:rgba(238,75,50,0.28);--bw:1px;--pat:rgba(238,75,50,0.16);color-scheme:dark}
 html[data-look=night][data-v=dim] :is(.leaflet-container,.rg i,.lk i,.key i,.hb,.rxc){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-38deg) brightness(.5)}
+/* Flyway: ducks and geese crossing a pastel sky. Sunrise, Daytime and Night are fixed; Follows the sun picks one of them from the sun at the place shown
+   (data-sky, set by flyPhase), so the page is the sunrise colours within 45 minutes of sunrise or sunset, day colours while the sun is up, night colours after dark. */
+html[data-look=fly]:is([data-v=dawn],[data-v=auto][data-sky=dawn]),html[data-look=fly]:is([data-v=dawn],[data-v=auto][data-sky=dawn]) :is(header,nav,main,footer,dialog){--base:#cfc7ec;--strip:#cfc7ec;--page:radial-gradient(70% 42% at 76% 100%,rgba(255,228,176,.9),transparent 70%),linear-gradient(#cfc7ec,#ebc7e0 40%,#ffd2c4 72%,#ffe8c6);--card:rgba(255,248,246,0.76);--bg:#ffffff;--nav:rgba(255,246,244,0.88);--ln:rgba(58,38,72,0.17);--track:rgba(58,38,72,0.09);--tx:#2c1f3a;--mut:#584666;--acc:#a33a68;--onacc:#ffffff;--sun:#d98a1c;--lo:#3a6aa8;--solid:#2c1f3a;--onsolid:#fff6f2;--hl:transparent;--bd:rgba(58,38,72,0.17);--bw:1px;--r:18px;--pat:rgba(109,90,131,.2);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--bird:#6d5a83;--cloud:rgba(255,242,246,.75);color-scheme:light}
+html[data-look=fly]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:not([data-sky])),html[data-look=fly]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:not([data-sky])) :is(header,nav,main,footer,dialog){--base:#b7daf2;--strip:#b7daf2;--page:radial-gradient(38% 28% at 82% 10%,rgba(255,252,228,.9),transparent 70%),linear-gradient(#b7daf2,#d2eaf8 48%,#e8f5f1 82%,#f3f8e6);--card:rgba(250,253,255,0.76);--bg:#ffffff;--nav:rgba(248,252,255,0.88);--ln:rgba(20,48,72,0.16);--track:rgba(20,48,72,0.08);--tx:#14304a;--mut:#41586e;--acc:#b2435a;--onacc:#ffffff;--sun:#de9612;--lo:#2a6fb0;--solid:#14304a;--onsolid:#f4fbff;--hl:transparent;--bd:rgba(20,48,72,0.16);--bw:1px;--r:18px;--pat:rgba(77,102,128,.2);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--bird:#4d6680;--cloud:rgba(255,255,255,.85);color-scheme:light}
+html[data-look=fly]:is([data-v=night],[data-v=auto][data-sky=night]),html[data-look=fly]:is([data-v=night],[data-v=auto][data-sky=night]) :is(header,nav,main,footer,dialog){--base:#2a2b5a;--strip:#2a2b5a;--page:radial-gradient(30% 22% at 20% 16%,rgba(238,228,255,.26),transparent 70%),linear-gradient(#2a2b5a,#3c3b77 48%,#5c5592 80%,#7868a2);--card:rgba(26,25,62,0.64);--bg:#1e1d48;--nav:rgba(24,23,58,0.88);--ln:rgba(240,236,255,0.18);--track:rgba(240,236,255,0.1);--tx:#f4f1ff;--mut:#cbc4e8;--acc:#ffc2dc;--onacc:#1d1838;--sun:#ffe2a1;--lo:#9cc8ff;--solid:#f4f1ff;--onsolid:#24234f;--hl:transparent;--bd:rgba(240,236,255,0.18);--bw:1px;--r:18px;--pat:rgba(240,236,255,.12);--ok:#4cc46d;--warn:#f0a63a;--bad:#ff6b6b;--st0:#1d5a32;--st1:#6e4a0c;--st2:#7a1f25;--onst:#fff;--bird:#1a1940;--cloud:rgba(206,196,244,.16);color-scheme:dark}
+html[data-look=fly]:is([data-v=dawn],[data-v=auto][data-sky=dawn]) .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html[data-look=fly]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:not([data-sky])) .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+/* the scene behind the page: a sun or moon, a few drifting clouds, stars at night, and flocks built by flyBuild(). Only transforms move, and nothing moves with Reduced motion. */
+#fly{display:none}
+html[data-look=fly] #fly{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
+html.rx #fly{display:none} /* the radar map covers the page, so the birds rest */
+#fly .orb{position:absolute;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
+#fly .st{position:absolute;inset:0 0 40%;display:none;background:linear-gradient(#fff,rgba(255,255,255,.15));-webkit-mask:url(stars.svg) 0 0/420px 420px repeat;mask:url(stars.svg) 0 0/420px 420px repeat;opacity:.6;animation:twinkle 7s ease-in-out infinite alternate}
+#fly .cl{position:absolute;left:0;width:var(--cw);height:calc(var(--cw)*.2);border-radius:50%;background:radial-gradient(closest-side,var(--cloud),transparent);transform:translate3d(var(--x),0,0);animation:drift var(--t) linear var(--dl) infinite}
+#fly .fk{position:absolute;left:0;top:var(--y);transform:translate3d(var(--x),0,0);animation:fk var(--t) linear var(--dl) infinite}
+#fly .fk.rev{animation-name:fkr}#fly .fk.rev svg{transform:scaleX(-1)}
+#fly .fk>i{display:block;animation:bob 6s ease-in-out infinite alternate}
+#fly svg{display:block;width:min(var(--w),62vw);height:auto;overflow:visible}
+#fly .b{fill:var(--bird)}
+#fly .w{transform-box:fill-box;transform-origin:50% 100%;animation:flap var(--f) ease-in-out var(--fd) infinite}
+html[data-look=fly]:is([data-v=dawn],[data-v=auto][data-sky=dawn]) .orb{left:76%;top:84%;width:min(60vw,520px);background:radial-gradient(circle,rgba(255,240,204,.95) 0 14%,rgba(255,216,178,.5) 26%,transparent 66%)}
+html[data-look=fly]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:not([data-sky])) .orb{left:82%;top:9%;width:min(40vw,300px);background:radial-gradient(circle,#fffef4 0 13%,rgba(255,250,214,.55) 23%,transparent 64%)}
+html[data-look=fly]:is([data-v=night],[data-v=auto][data-sky=night]) .orb{left:20%;top:15%;width:min(36vw,260px);background:radial-gradient(circle,#f7f0d8 0 12%,rgba(236,228,255,.28) 20%,transparent 60%)}
+html[data-look=fly]:is([data-v=night],[data-v=auto][data-sky=night]) #fly .st{display:block}
+@keyframes fk{from{transform:translate3d(-48vw,0,0)}to{transform:translate3d(112vw,var(--dy),0)}}
+@keyframes fkr{from{transform:translate3d(112vw,0,0)}to{transform:translate3d(-48vw,var(--dy),0)}}
+@keyframes drift{from{transform:translate3d(-60vw,0,0)}to{transform:translate3d(110vw,0,0)}}
+@keyframes bob{from{transform:translateY(-5px)}to{transform:translateY(7px)}}
+@keyframes flap{0%,100%{transform:scaleY(1)}50%{transform:scaleY(-.6)}}
 @media not (prefers-color-scheme:dark){html[data-look=chart][data-v=sectional] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
 html[data-look=chart][data-v=ifr] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 html[data-look=chart][data-v=tac] .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
@@ -457,7 +487,7 @@ html[data-look=sea][data-v=arctic] .chk input:checked{background-image:url("data
 #stg .lc:has(:checked){border-color:var(--acc);background:var(--track)}
 /* colour variants: only the chosen look's set shows */
 #stg .vg{display:none;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
-html[data-look=sky] #stg .vg[data-for=sky],html[data-look=chart] #stg .vg[data-for=chart],html[data-look=topo] #stg .vg[data-for=topo],html[data-look=sea] #stg .vg[data-for=sea],html[data-look=night] #stg .vg[data-for=night]{display:grid}
+html[data-look=sky] #stg .vg[data-for=sky],html[data-look=chart] #stg .vg[data-for=chart],html[data-look=topo] #stg .vg[data-for=topo],html[data-look=sea] #stg .vg[data-for=sea],html[data-look=night] #stg .vg[data-for=night],html[data-look=fly] #stg .vg[data-for=fly]{display:grid}
 #stg .vg legend{grid-column:1/-1}
 #stg .vc{position:relative;display:grid;gap:4px;padding:6px 6px 8px;border-radius:12px;cursor:pointer;border:2px solid transparent}
 #stg .vc:has(:checked){border-color:var(--acc);background:var(--track)}
@@ -470,6 +500,7 @@ html[data-look=sky] #stg .vg[data-for=sky],html[data-look=chart] #stg .vg[data-f
 .pv.chart{background:linear-gradient(rgba(26,90,166,.18) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,rgba(26,90,166,.18) 1px,transparent 1px) 0 0/16px 16px,#eceee3;color:#15233b;box-shadow:inset 0 0 0 1.5px rgba(26,90,166,.5)}.pv.chart i{border-radius:0;width:22px;height:3px;background:#a3196f}
 .pv.topo{background:repeating-radial-gradient(ellipse at 75% 30%,transparent 0 7px,rgba(138,90,43,.45) 7px 8px),#e3e8d6;color:#212a1b}.pv.topo i{background:#2370b0}
 .pv.sea{background:repeating-radial-gradient(circle at 100% 0,transparent 0 9px,rgba(40,110,160,.35) 9px 10px),linear-gradient(#f4f7f2,#d7e8f0);color:#10263a}.pv.sea i{background:#b51f72}
+.pv.fly{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 36'%3E%3Cpath d='M30 9l3 2 3-2M22 13l3 2 3-2M38 13l3 2 3-2M14 17l3 2 3-2' fill='none' stroke='%236d5a83' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0/100% auto no-repeat,radial-gradient(60% 50% at 80% 100%,rgba(255,232,180,.9),transparent 70%),linear-gradient(#cfc7ec,#efc9df 55%,#ffd8c2);color:#2c1f3a}.pv.fly i{background:#fff1cf;box-shadow:0 0 0 5px rgba(255,241,207,.5)}
 .pv.night{background:radial-gradient(1px 1px at 30% 30%,#ff5c45,transparent),radial-gradient(1px 1px at 70% 60%,#ff5c45,transparent),#000;color:#ff5c45;box-shadow:inset 0 0 0 1px rgba(255,80,60,.3)}.pv.night i{background:#ff5c45}
 /* app icon picker: a grid of the icons as they look on the Home Screen */
 /* app icon: a drop-down that shows the current icon, and opens to a list of the others */
@@ -495,11 +526,12 @@ html.calm::after,html.calm *,html.calm *::before,html.calm *::after{transition:n
 </style>
 <script>if(navigator.standalone)document.documentElement.classList.add('ios-app') // iPhone or iPad home screen app
 // the look and motion from Settings are set before the page draws, so it never flashes the wrong colours
-try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentElement,V={'sky': ['live', 'golden', 'twilight', 'aurora'], 'chart': ['sectional', 'ifr', 'tac', 'nightops'], 'topo': ['quad', 'desert', 'alpine', 'forest'], 'sea': ['harbor', 'admiralty', 'deep', 'arctic'], 'night': ['red', 'amber', 'green', 'dim']};if(V[s.look]){h.dataset.look=s.look;h.dataset.v=V[s.look].includes(s['v'+s.look])?s['v'+s.look]:V[s.look][0]}else h.dataset.v='live';if(s.motion=='calm')h.classList.add('calm');if(/^(sky|golden|aurora|storm|chart|topo|sea|night)$/.test(s.icon))setIcon(s.icon)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentElement,V={'sky': ['live', 'golden', 'twilight', 'aurora'], 'chart': ['sectional', 'ifr', 'tac', 'nightops'], 'topo': ['quad', 'desert', 'alpine', 'forest'], 'sea': ['harbor', 'admiralty', 'deep', 'arctic'], 'night': ['red', 'amber', 'green', 'dim'], 'fly': ['auto', 'dawn', 'day', 'night']};{let p=localStorage.getItem('fp');if(!/^(dawn|day|night)$/.test(p)){const r=new Date().getHours();p=r>=6&&r<8||r>=17&&r<19?'dawn':r>=8&&r<17?'day':'night'}h.dataset.sky=p}if(V[s.look]){h.dataset.look=s.look;h.dataset.v=V[s.look].includes(s['v'+s.look])?s['v'+s.look]:V[s.look][0]}else h.dataset.v='live';if(s.motion=='calm')h.classList.add('calm');if(/^(sky|golden|aurora|storm|chart|topo|sea|night)$/.test(s.icon))setIcon(s.icon)}catch(e){}
 // the Home Screen icon: Safari reads these links when Add to Home Screen is tapped, so they follow the icon picked in Settings
 function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon.png?v=2':p+'-180.png';
  document.getElementById('lnTouch').href=t;document.getElementById('lnI180').href=t;document.getElementById('lnI192').href=c?'icon-192.png':p+'-192.png';document.getElementById('lnMan').href=c?'manifest.webmanifest':p+'.webmanifest'}</script>
 </head><body>
+<div id="fly" aria-hidden="true"></div>
 <button class="skip" onclick="$('main').focus()">Skip to the forecast</button>
 <header>
  <button id="locBtn"><span class="sr">Change location, now </span><span id="locName">…</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
@@ -581,6 +613,7 @@ function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon
   <label class="lc"><input type="radio" name="look" value="topo"><span class="pv topo" aria-hidden="true">72°<i></i></span><b>Topo map</b><small>Contour lines and earth colours.</small></label>
   <label class="lc"><input type="radio" name="look" value="sea"><span class="pv sea" aria-hidden="true">72°<i></i></span><b>Nautical chart</b><small>Soundings, depth lines and a compass rose.</small></label>
   <label class="lc"><input type="radio" name="look" value="night"><span class="pv night" aria-hidden="true">72°<i></i></span><b>Night vision</b><small>One colour on black, so your eyes stay used to the dark.</small></label>
+  <label class="lc"><input type="radio" name="look" value="fly"><span class="pv fly" aria-hidden="true">72°<i></i></span><b>Flyway</b><small>Ducks and geese crossing a pastel sky.</small></label>
  </fieldset>
  <fieldset class="vg" data-for="sky"><legend>Sky colours</legend>
   <label class="vc"><input type="radio" name="vsky" value="live"><span class="vs sky" style="background:linear-gradient(#12468c,#1f5ea6);color:#fff;box-shadow:none"><i style="background:#f5c542"></i></span><b>Live sky</b><small>Follows the weather and the time of day</small></label>
@@ -605,6 +638,12 @@ function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon
   <label class="vc"><input type="radio" name="vsea" value="admiralty"><span class="vs sea" style="background:linear-gradient(#f0e5c8,#dcc79c);color:#2a1d10;box-shadow:inset 0 0 0 1px rgba(42,29,16,0.25)"><i style="background:#8e2a1c"></i></span><b>Admiralty</b><small>Old sea chart paper in sepia</small></label>
   <label class="vc"><input type="radio" name="vsea" value="deep"><span class="vs sea" style="background:linear-gradient(#052238,#010b14);color:#d7f6f6;box-shadow:inset 0 0 0 1px rgba(215,246,246,0.25)"><i style="background:#3ee0c8"></i></span><b>Deep water</b><small>Ocean night with teal soundings</small></label>
   <label class="vc"><input type="radio" name="vsea" value="arctic"><span class="vs sea" style="background:linear-gradient(#fbfdfe,#dceef7);color:#0d2233;box-shadow:inset 0 0 0 1px rgba(13,34,51,0.25)"><i style="background:#c8364a"></i></span><b>Arctic</b><small>Pack ice white and cold blue</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="fly"><legend>Flyway sky</legend>
+  <label class="vc"><input type="radio" name="vfly" value="auto"><span class="vs" style="background:linear-gradient(90deg,#ffd2c4 33%,#c6e3f5 33% 66%,#3c3b77 66%);box-shadow:none"><i style="background:#fff1cf"></i></span><b>Follows the sun</b><small>Sunrise, day or night colours, from the sun where you are</small></label>
+  <label class="vc"><input type="radio" name="vfly" value="dawn"><span class="vs" style="background:linear-gradient(#cfc7ec,#efc9df 55%,#ffd8c2);box-shadow:none"><i style="background:#ffe6b0"></i></span><b>Sunrise</b><small>Lavender, pink and peach with a low sun</small></label>
+  <label class="vc"><input type="radio" name="vfly" value="day"><span class="vs" style="background:linear-gradient(#b7daf2,#e8f5f1);box-shadow:none"><i style="background:#fffbe0"></i></span><b>Daytime</b><small>Pale blue with soft clouds</small></label>
+  <label class="vc"><input type="radio" name="vfly" value="night"><span class="vs" style="background:linear-gradient(#2a2b5a,#5c5592);box-shadow:none"><i style="background:#f7f0d8"></i></span><b>Night</b><small>Dusky violet, a moon and stars</small></label>
  </fieldset>
  <fieldset class="vg" data-for="night"><legend>Night vision colours</legend>
   <label class="vc"><input type="radio" name="vnight" value="red"><span class="vs night" style="background:#000;color:#ff5c45;box-shadow:inset 0 0 0 1px rgba(255,92,69,0.3)"><i style="background:#ff5c45"></i></span><b>Red</b><small>Red light, best for keeping night vision</small></label>
@@ -658,8 +697,8 @@ const $=id=>document.getElementById(id),LW='https://api.librewxr.net',r0=Math.ro
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 // Settings: the look, units, clock, the tab the app opens on, motion and the drone's wind limits. Kept on the phone; each choice applies at once.
-const SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',drone:'mid',vsky:'live',vchart:'sectional',vtopo:'quad',vsea:'harbor',vnight:'red',windfx:'move',icon:'classic',follow:'off'},
- SOK={look:['sky','chart','topo','sea','night'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],follow:['off','on'],icon:['classic','sky','golden','aurora','storm','chart','topo','sea','night'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','hourly','drone','radar'],motion:['full','calm'],drone:['small','mid','large']};
+const SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',drone:'mid',vsky:'live',vchart:'sectional',vtopo:'quad',vsea:'harbor',vnight:'red',vfly:'auto',windfx:'move',icon:'classic',follow:'off'},
+ SOK={look:['sky','chart','topo','sea','night','fly'],vfly:['auto','dawn','day','night'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],follow:['off','on'],icon:['classic','sky','golden','aurora','storm','chart','topo','sea','night'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','hourly','drone','radar'],motion:['full','calm'],drone:['small','mid','large']};
 let SET=(s=>{const o={...SDEF};for(const k in SDEF)if(s&&SOK[k].includes(s[k]))o[k]=s[k];return o})(store('set'));
 // Units. The forecast always arrives in °F, mph and inches; these turn a value into the chosen unit only where it is shown, so the drone rules and every threshold keep working in one set of units.
 const WU={mph:[1,'mph'],kmh:[1.609344,'km/h'],kt:[.868976,'kn'],ms:[.44704,'m/s']};
@@ -892,7 +931,7 @@ const compass=(d,sz)=>`<svg viewBox="0 0 100 100" width="${sz}" height="${sz}" a
 
 function renderToday(){
  const c=W.current,h=W.hourly,d=W.daily,i=I,P=h.precipitation_probability,A=h.precipitation,now=new Date(c.time),[s1,s2]=sky();
- document.body.style.setProperty('--sky1',s1);document.body.style.setProperty('--sky2',s2);paintBar();
+ document.body.style.setProperty('--sky1',s1);document.body.style.setProperty('--sky2',s2);flyPhase();paintBar();
  // the sun animation plays on first load, a new place, a refresh tap or a return to this tab, not on the quiet 10-minute refresh while it is on screen
  $('today').classList.toggle('go',sunAnim||!$('today').classList.contains('on'));sunAnim=false;
  const al=AL.map(a=>`<details class="alert"><summary>${esc(a.event)}<small>${a.expires?'until '+new Date(a.expires).toLocaleString([], {timeZone:W.timezone,weekday:'short',hour:'numeric',minute:'2-digit',...H()}):''}</small></summary><p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p></details>`).join('');
@@ -1204,7 +1243,26 @@ function paintBar(){ // browser and Android status bar colour: the sky, or the t
  document.querySelector('meta[name=theme-color]').content=c||document.body.style.getPropertyValue('--sky1')||'#12468c'}
 function setDlim(){const l=LIMS[SET.drone];$('dlim').textContent=`Use caution above ${spd(l.c[0])} ${su()} wind or ${spd(l.c[1])} ${su()} gusts. Not recommended above ${spd(l.x[0])} ${su()} wind or ${spd(l.x[1])} ${su()} gusts. Small suits drones under 250 g, Large suits heavy camera drones.`}
 window.WINDSTILL=()=>SET.windfx=='still'; // the wind map's own choice: drifting streaks or still arrows
-function applySet(redraw){const h=document.documentElement;h.dataset.look=SET.look;h.dataset.v=SET['v'+SET.look];h.classList.toggle('calm',SET.motion=='calm');setIcon(SET.icon);paintBar();setDlim();
+// Flyway: which sky "Follows the sun" shows, from the same sun times as the Sky look (sunrise colours within 45 minutes of sunrise or sunset)
+function flyPhase(){if(!W)return;const c=W.current,d=W.daily,n=+new Date(c.time),
+ p=[d.sunrise[T],d.sunset[T]].some(t=>Math.abs(n-new Date(t))<27e5)?'dawn':c.is_day?'day':'night';
+ document.documentElement.dataset.sky=p;try{localStorage.setItem('fp',p)}catch(e){}}
+// Flyway scene, built once the first time the look is chosen: geese in V lines and a few ducks, each bird a body, neck, head and one wing that flaps.
+// Every flock has a resting place (--x) where it stays with Reduced motion, and its own speed, height and drift so the sky never repeats in step.
+function flyBuild(){const box=$('fly');if(!box||box.childElementCount)return;let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const G={body:'M-13 0C-13-3.4-6-4.6 0-4.4S11-2.6 12-1.2 12 2.4 6 3.6-13 3.4-13 0Z',neck:'M9-2.6Q17-4.6 24-5L24.6-2.4Q17-1.8 10 1.4Z',head:[25.6,-3.8,2.6],bill:'M27.8-4.4 31.4-3.3 27.8-2.6Z',tail:'M-12-2-17.5-.4-12 2Z',wing:'M-6 0C-6-8-2-16 4-21 5-14 7-6 7 0Z',f:1.05},
+  D={body:'M-9 0C-9-3-4-4 0-3.9S8-2.4 8.6-1 8 2.4 4 3.2-9 3-9 0Z',neck:'M6-1.8Q10-3 13-3.2L13.4-.8Q10-.6 7 1.1Z',head:[14.6,-2.2,2.7],bill:'M16.8-2.6 20.2-1.5 17-.9Z',tail:'M-8.5-1.6-12.5-.2-8.5 1.6Z',wing:'M-4 0C-4-6-1-12 3-15 4-10 5-5 5 0Z',f:.48};
+ const bird=(K,x,y,s)=>{const[hx,hy,hr]=K.head;return`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})" style="--f:${(K.f*(.9+rnd()*.25)).toFixed(2)}s;--fd:-${(rnd()*2).toFixed(2)}s"><path class="b" d="${K.tail}"/><path class="b" d="${K.body}"/><path class="b" d="${K.neck}"/><circle class="b" cx="${hx}" cy="${hy}" r="${hr}"/><path class="b" d="${K.bill}"/><path class="b w" d="${K.wing}"/></g>`};
+ // kind, birds, height on the page, seconds to cross, start offset, width, drift, resting place, distance (smaller and fainter is further away), flying right to left
+ const F=[['g',9,'14%',64,-20,300,'-5vh','10vw',1,0],['g',7,'34%',82,-58,240,'4vh','58vw',.8,0],['d',3,'56%',36,-9,130,'-3vh','30vw',1,1],['g',5,'72%',96,-35,190,'-6vh','68vw',.65,0],['d',2,'86%',44,-30,90,'2vh','14vw',.85,0]];
+ let h='<div class="orb"></div><div class="st"></div>';
+ [['8%',150,-40,'20vw',380],['26%',190,-120,'60vw',520],['48%',230,-60,'5vw',300]].forEach(([y,t,dl,x,w])=>h+=`<div class="cl" style="top:${y};--t:${t}s;--dl:${dl}s;--x:${x};--cw:${w}px"></div>`);
+ for(const[k,n,y,t,dl,w,dy,x,dist,rev]of F){const K=k=='g'?G:D,sp=k=='g'?34:28,lift=k=='g'?15:4;let b='',mx=0,my=0;
+  for(let i=0;i<n;i++){const a=Math.ceil(i/2),sd=i%2?-1:1,bx=-a*sp+(rnd()-.5)*6,by=sd*a*lift+(k=='d'?(rnd()-.5)*10:0)+(rnd()-.5)*4;mx=Math.max(mx,-bx);my=Math.max(my,Math.abs(by));b+=bird(K,bx,by,.95+rnd()*.15)}
+  const vw=mx+70,vh=2*my+60;
+  h+=`<div class="fk${rev?' rev':''}" style="--y:${y};--t:${t}s;--dl:${dl}s;--dy:${dy};--x:${x};--w:${w}px;opacity:${(.5+dist*.4).toFixed(2)}"><i><svg viewBox="${-mx-40} ${-my-30} ${vw} ${vh}">${b}</svg></i></div>`}
+ box.innerHTML=h}
+function applySet(redraw){const h=document.documentElement;h.dataset.look=SET.look;h.dataset.v=SET['v'+SET.look];if(SET.look=='fly'){flyPhase();flyBuild()}h.classList.toggle('calm',SET.motion=='calm');setIcon(SET.icon);paintBar();setDlim();
  if(!redraw)return;
  if(W){renderToday();renderHourly();renderDrone()}
  ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(map)RX.redraw();if(typeof windL!='undefined'&&windL&&windL._map)windL._reset();slide(1)}
