@@ -190,9 +190,12 @@ html.rx.ios-app,html.rx.ios-app body{height:100vh}
 #radar.on{animation:none} /* a moving page would pin the fixed map to the page instead of the screen */
 #map{position:fixed;inset:0;z-index:0;background:var(--card)}
 #map[data-bm=dark],#map[data-bm=sat]{background:#0b0e12}
-html.rx .leaflet-top{top:var(--top)}
+/* iPhone Home Screen app: iOS softens the page a little below the status bar. On the other tabs only the sky colour sits there; on the radar the map would show blurred, so the strip reaches a bit lower and the map's own text and buttons start below it. */
+html.rx{--rxt:var(--top)}html.rx.ios-app{--rxt:calc(var(--top) + 16px)}
+html.rx body::after{height:var(--rxt)}
+html.rx .leaflet-top{top:var(--rxt)}
 html.rx .leaflet-control-attribution{font-size:10px;max-width:calc(100vw - 90px);background:rgba(255,255,255,.75)}
-.rxtop{position:fixed;z-index:22;top:calc(var(--top) + 10px);right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
+.rxtop{position:fixed;z-index:22;top:calc(var(--rxt,var(--top)) + 10px);right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
 .rxb{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--tx)}
 .rxb .ic{width:22px;height:22px}
 .rxx{position:fixed;z-index:1;left:50%;width:28px;height:28px;margin:-14px 0 0 -14px;pointer-events:none}
@@ -231,7 +234,7 @@ html.rx .leaflet-control-attribution{font-size:10px;max-width:calc(100vw - 90px)
 .rxgrip::before{content:"";display:block;width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:var(--mut);opacity:.6}
 .rxgrip:active{transform:none}
 html.rxopen .rxlg,html.rxopen .rxlb{display:none}
-html.rxopen .rxs{max-height:calc(100dvh - var(--top) - 76px - 54px - max(14px,env(safe-area-inset-bottom,0px)) - 8px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+html.rxopen .rxs{max-height:calc(100dvh - var(--rxt) - 76px - 54px - max(14px,env(safe-area-inset-bottom,0px)) - 8px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 html.rxopen .rxgrip{position:sticky;top:0;z-index:2}
 .rxs .strip{touch-action:pan-x}html.rxopen .rxs .strip{touch-action:auto}
 .rxhd{display:flex;align-items:center;gap:8px;min-width:0}
@@ -308,8 +311,8 @@ html.rxopen .rxgrip{position:sticky;top:0;z-index:2}
 .rxleft{font-size:13px;color:var(--mut);margin:14px 2px 0}
 @media(min-width:761px){
  .rxdock{left:max(16px,env(safe-area-inset-left,0px));right:auto;width:420px;bottom:16px}
- html.rxopen .rxs{max-height:calc(100dvh - var(--top) - 92px)}
- html.rx .leaflet-top{top:calc(var(--top) + 4px)}}
+ html.rxopen .rxs{max-height:calc(100dvh - var(--rxt) - 92px)}
+ html.rx .leaflet-top{top:calc(var(--rxt) + 4px)}}
 /* layer keys, listed under Map key in the radar tab's details */
 .lk{margin:8px 2px 0;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .lk:empty{display:none}
