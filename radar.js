@@ -416,7 +416,7 @@ async function next2(){const box=$('rxnext');if(!box||!W||$('rxmore').hidden)ret
  b.innerHTML=`<h3>Next 2 hours</h3><div class="p rx2"><p>${any?(x.v[0]>=.004?'Rain now, ':'Rain starting around '+esc(tf(x.tt[x.v.findIndex(v=>v>=.004)]*1e3))+', ')+'up to '+esc(rainU(Math.max(...x.v)*4))+' an hour.':'No rain expected in the next 2 hours.'}</p>
   <div class="rx2b" aria-hidden="true">${x.v.map((v,k)=>`<div><i style="height:${Math.max(2,v/mx*100)}%"></i><small>${k%2?'':esc(hf(x.tt[k]*1e3))}</small></div>`).join('')}</div></div>`}
 function srcs(){const b=$('rxsrc');if(b)b.innerHTML=`Forecast from Open-Meteo. Alerts and forecaster notes from the US National Weather Service. Loop: ${esc(cur?cur.attr||'Open-Meteo forecast model':'')}. Each map layer names its source in the key above.`}
-function expand(x){const s=$('rxs'),m=$('rxmore'),g=$('rxGrip');if(x==null)x=m.hidden;m.hidden=!x;g.setAttribute('aria-expanded',x);g.querySelector('.sr').textContent=x?'Hide details':'Show details';
+function expand(x){const s=$('rxs'),m=$('rxmore'),g=$('rxGrip');if(x==null)x=m.hidden;m.hidden=!x;setTimeout(cross,0);g.setAttribute('aria-expanded',x);g.querySelector('.sr').textContent=x?'Hide details':'Show details';
  d.documentElement.classList.toggle('rxopen',x);if(x){details();afd();srcs();s.scrollTop=0}}
 // pull the sheet up or down by its handle or its summary; a short tap on the handle toggles it
 function drag(){const s=$('rxs');let y0=null,moved=0;
@@ -444,14 +444,31 @@ function init(){
  drag();play(false);
  const k=store('loop');cur=LOOPS[k]||LOOPS.radar;bar()}
 // called by the page once the map exists
+// Follow the map (a setting): after the person drags the map, the place becomes the spot under the cross
+let fT,fDrag=0,fSeq=0;
+const fOn=()=>typeof SET!='undefined'&&SET.follow=='on';
+function fPoint(){const dk=$('rxdock'),m=map.getContainer().getBoundingClientRect();
+ return [m.width/2,dk&&innerWidth<=760?Math.max(80,dk.getBoundingClientRect().top/2):m.height/2]}
+function cross(){const x=$('rxX');if(!x||!map)return;const v=fOn()&&on();x.toggleAttribute('hidden',!v);if(v)x.style.top=r0(fPoint()[1])+'px'}
+const ll=(v,p,n)=>Math.abs(v).toFixed(2)+'°'+(v>=0?p:n);
+async function follow(){if(!fOn()||!map||!on())return;
+ const c=map.containerPointToLatLng(fPoint());if(G.WXL&&WXL.miles(loc.lat,loc.lon,c.lat,c.lng)<1)return;
+ const l={lat:+c.lat.toFixed(4),lon:+c.lng.toFixed(4),name:ll(c.lat,'N','S')+', '+ll(c.lng,'E','W'),f:1},n=++fSeq;
+ G.followLoc(l);
+ try{const g=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&lat='+l.lat+'&lon='+l.lon).then(r=>r.json()),a=g.address||{};
+  const nm=[a.city||a.town||a.village||a.hamlet||a.suburb||a.municipality||a.county,a.state||a.country].filter(Boolean).join(', ');
+  if(!nm||n!=fSeq||loc!==l)return;l.name=nm;store('loc',l);$('locName').textContent=nm;$('h1').textContent='Weather for '+nm;summary()}catch(e){}}
 function start(){init();
  map.on('zoomstart',()=>{if(playing)play(false)});
+ map.on('dragstart',()=>{fDrag=1;clearTimeout(fT)});
+ map.on('moveend',()=>{if(!fDrag)return;fDrag=0;clearTimeout(fT);fT=setTimeout(follow,600)});
+ addEventListener('resize',cross);cross();
  map.on('moveend',()=>{clearTimeout(mvT);mvT=setTimeout(()=>{if(!on())return;grids();if(OV.fire)fires();if(OV.avi)avi()},400)});
  wxMaps().catch(()=>{}).then(()=>{bar();setLoop(store('loop')||'radar');G.clouds&&G.clouds()}); /* the cloud layer uses the same list of pictures */apply();summary()}
 // the page's forecast changed (new place or refresh)
 function data(){summary();if(!$('rxmore').hidden){details();afd()}if(map&&on()){bar();if(OV.afd)afd()}}
-function shown(v){d.documentElement.classList.toggle('rx',v);if(!v){play(false);d.documentElement.classList.remove('rxopen')}else if(map){map.invalidateSize();apply()}}
-function redraw(){bar();if(F.length)showF(fi);summary();if(!$('rxmore').hidden)details();apply()}
+function shown(v){d.documentElement.classList.toggle('rx',v);cross();if(!v){play(false);d.documentElement.classList.remove('rxopen')}else if(map){map.invalidateSize();apply()}}
+function redraw(){cross();bar();if(F.length)showF(fi);summary();if(!$('rxmore').hidden)details();apply()}
 // the keys of this file's layers that are on, for the page's key list
 function keys(){return Object.keys(OK).filter(k=>OV[k]&&OK[k]).map(k=>OK[k])}
 // the place in the middle of the part of the map that the sheet leaves showing

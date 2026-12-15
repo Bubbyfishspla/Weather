@@ -184,6 +184,9 @@ i.si{background:var(--lo)}
    The header and footer step aside while it is open; every surface uses the look's own colours (--nav, --tx, --acc), so each theme carries over. */
 html.rx header,html.rx footer,html.rx .skip{display:none}
 html.rx body{overflow:hidden;overscroll-behavior:none}
+/* iPhone Home Screen app: a page that can't scroll can open one status bar short, leaving an empty band under the tabs. A full-height page (100vh, not 100dvh) makes iOS give the app the whole screen. */
+html.rx.ios-app,html.rx.ios-app body{height:100vh}
+@media (display-mode:standalone),(display-mode:fullscreen){html.rx,html.rx body{height:100vh}}
 #radar.on{animation:none} /* a moving page would pin the fixed map to the page instead of the screen */
 #map{position:fixed;inset:0;z-index:0;background:var(--card)}
 #map[data-bm=dark],#map[data-bm=sat]{background:#0b0e12}
@@ -192,6 +195,8 @@ html.rx .leaflet-control-attribution{font-size:10px;max-width:calc(100vw - 90px)
 .rxtop{position:fixed;z-index:22;top:calc(var(--top) + 10px);right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
 .rxb{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--tx)}
 .rxb .ic{width:22px;height:22px}
+.rxx{position:fixed;z-index:1;left:50%;width:28px;height:28px;margin:-14px 0 0 -14px;pointer-events:none}
+.rxx[hidden]{display:none}
 .rxb,.rxlg,.rxlb,.rxs{background:var(--nav);box-shadow:0 4px 16px rgba(0,0,0,.22),0 0 0 var(--bw,0px) var(--bd,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .rxb:hover{background:var(--track)}
 .rxdock{position:fixed;z-index:22;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(54px + max(14px,env(safe-area-inset-bottom,0px)) + 8px);display:flex;flex-direction:column;gap:6px;pointer-events:none}
@@ -540,7 +545,7 @@ function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon
    <button class="reset" type="reset">Clear checklist</button>
   </form>
   <p class="mut" style="margin:12px 2px 0;max-width:70em">The checklist follows 14 CFR 107.49 and the preflight lists in FAA Advisory Circular 107-2A. It is a memory aid, not legal advice, and your aircraft manual comes first.</p></section>
- <section class="page" id="radar"><h2 class="sr">Weather map</h2><div id="map" role="region" aria-label="Weather map. Pinch or use the zoom buttons to zoom."></div>
+ <section class="page" id="radar"><h2 class="sr">Weather map</h2><div id="map" role="region" aria-label="Weather map. Pinch or use the zoom buttons to zoom."></div><svg id="rxX" class="rxx" hidden aria-hidden="true" viewBox="0 0 28 28"><g stroke-linecap="round" fill="none"><path d="M14 3v8M14 17v8M3 14h8M17 14h8" stroke="var(--solid,#000)" stroke-width="5" opacity=".55"/><path d="M14 3v8M14 17v8M3 14h8M17 14h8" stroke="var(--onsolid,#fff)" stroke-width="2.2"/></g><circle cx="14" cy="14" r="2.6" fill="var(--onsolid,#fff)" stroke="var(--solid,#000)" stroke-width="1.2"/></svg>
   <div class="rxtop"><button class="rxb" id="rxLay" aria-label="Map layers and loops" title="Layers"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 21.5 8 12 13 2.5 8Z"/><path d="M2.5 12 12 17l9.5-5M2.5 16 12 21l9.5-5"/></svg></button>
    <button class="rxb" id="rxHome" aria-label="Show my place on the map" title="My place"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l7 2.9 2.9 7Z"/></svg></button></div>
   <div class="rxdock" id="rxdock">
@@ -630,6 +635,8 @@ function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon
  <fieldset><legend>Clock</legend><div class="opts"><label><input type="radio" name="clock" value="12">12-hour</label><label><input type="radio" name="clock" value="24">24-hour</label></div></fieldset>
  <fieldset><legend>Open the app on</legend><div class="opts"><label><input type="radio" name="tab" value="today">Today</label><label><input type="radio" name="tab" value="hourly">Hourly</label><label><input type="radio" name="tab" value="drone">Drone</label><label><input type="radio" name="tab" value="radar">Radar</label></div></fieldset>
  <fieldset><legend>Motion</legend><div class="opts"><label><input type="radio" name="motion" value="full">Full</label><label><input type="radio" name="motion" value="calm">Reduced</label></div></fieldset>
+ <fieldset><legend>Radar map</legend><div class="opts"><label><input type="radio" name="follow" value="off">Stay on my place</label><label><input type="radio" name="follow" value="on">Follow the map</label></div></fieldset>
+ <p class="note2">With Follow the map, dragging the radar map loads the weather for the spot under the cross in the middle. Search and Saved places still work as before.</p>
  <fieldset><legend>Wind map</legend><div class="opts"><label><input type="radio" name="windfx" value="move">Moving streaks</label><label><input type="radio" name="windfx" value="still">Still arrows</label></div></fieldset>
  <h3>Drone</h3>
  <fieldset><legend>Wind limits for your drone</legend><div class="opts"><label><input type="radio" name="drone" value="small">Small</label><label><input type="radio" name="drone" value="mid">Mid-size</label><label><input type="radio" name="drone" value="large">Large</label></div></fieldset>
@@ -648,8 +655,8 @@ const $=id=>document.getElementById(id),LW='https://api.librewxr.net',r0=Math.ro
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 // Settings: the look, units, clock, the tab the app opens on, motion and the drone's wind limits. Kept on the phone; each choice applies at once.
-const SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',drone:'mid',vsky:'live',vchart:'sectional',vtopo:'quad',vsea:'harbor',vnight:'red',windfx:'move',icon:'classic'},
- SOK={look:['sky','chart','topo','sea','night'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],icon:['classic','sky','golden','aurora','storm','chart','topo','sea','night'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','hourly','drone','radar'],motion:['full','calm'],drone:['small','mid','large']};
+const SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',drone:'mid',vsky:'live',vchart:'sectional',vtopo:'quad',vsea:'harbor',vnight:'red',windfx:'move',icon:'classic',follow:'off'},
+ SOK={look:['sky','chart','topo','sea','night'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],follow:['off','on'],icon:['classic','sky','golden','aurora','storm','chart','topo','sea','night'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','hourly','drone','radar'],motion:['full','calm'],drone:['small','mid','large']};
 let SET=(s=>{const o={...SDEF};for(const k in SDEF)if(s&&SOK[k].includes(s[k]))o[k]=s[k];return o})(store('set'));
 // Units. The forecast always arrives in °F, mph and inches; these turn a value into the chosen unit only where it is shown, so the drone rules and every threshold keep working in one set of units.
 const WU={mph:[1,'mph'],kmh:[1.609344,'km/h'],kt:[.868976,'kn'],ms:[.44704,'m/s']};
@@ -719,7 +726,7 @@ const fcAll=()=>store('fc')||{},fcGet=l=>fcAll()[fkey(l)]||null;
 function fcPlaces(){const a=[loc,...(store('locs')||[])],seen=new Set();return a.filter(l=>!seen.has(fkey(l))&&seen.add(fkey(l))).slice(0,FCMAX)}
 function fcSave(l,d){
  // the place you are viewing joins the location list, so its saved forecast is kept and listed
- const locs=store('locs')||[];if(!locs.some(x=>fkey(x)==fkey(l)))store('locs',[{lat:l.lat,lon:l.lon,name:l.name},...locs].slice(0,FCMAX));
+ const locs=store('locs')||[];if(!l.f&&!locs.some(x=>fkey(x)==fkey(l)))store('locs',[{lat:l.lat,lon:l.lon,name:l.name},...locs].slice(0,FCMAX));
  const all=fcAll(),keep=new Set(fcPlaces().map(fkey));all[fkey(l)]={loc:{lat:l.lat,lon:l.lon,name:l.name},t:Date.now(),W:d.W,AQ:d.AQ,AL:d.AL,KP:d.KP};
  // newest first; if the phone's storage is full, the oldest saved places are dropped until the rest fit
  const me=fkey(l),ks=Object.keys(all).filter(k=>keep.has(k)).sort((a,b)=>(b==me)-(a==me)||all[b].t-all[a].t);
@@ -1166,6 +1173,9 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>location.hash=b
 onhashchange=()=>show(location.hash.slice(1));show(location.hash.slice(1)||SET.tab); // with no tab in the address, the app opens on the tab picked in Settings
 
 // location
+// Follow the map: the place becomes the spot under the cross after a drag. It is not added to Saved places.
+function followLoc(l){loc=l;W=null;SAVED=null;store('loc',l);if(map)mk.setLatLng([l.lat,l.lon]);load()}
+window.followLoc=followLoc;
 function setLoc(l){loc=l;W=null;SAVED=null;sunAnim=true;store('loc',l);store('locs',[l,...(store('locs')||[]).filter(x=>x.name!=l.name)].slice(0,FCMAX));dlg.close();load()}
 function listLocs(a,empty){$('res').innerHTML=a.length?'':`<p class="mut">${empty}</p>`;
  a.forEach(l=>{const el=document.createElement('button');el.className='r';el.textContent=l.label||l.name;el.onclick=()=>setLoc({lat:l.lat,lon:l.lon,name:l.name});$('res').appendChild(el)})}
