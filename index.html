@@ -446,6 +446,7 @@ html.rx #fly{display:none} /* the radar map covers the page, so the birds rest *
 #fly .b{fill:var(--bird)}
 /* the land along the bottom: far hills, a tree line, a marsh and reeds, in the colours of the sky phase. The picture is wider than any screen and keeps its bottom edge, so phones see the middle and wide screens see more of it. */
 #fly svg.ld{position:absolute;left:0;bottom:0;width:100%;height:clamp(120px,26vh,270px)}
+@media(max-width:760px){html[data-look=fly] #fly{--nh:calc(55px + max(14px,env(safe-area-inset-bottom,0px)));background:linear-gradient(transparent calc(100% - var(--nh)),var(--lw) 0)}#fly svg.ld{bottom:var(--nh)}} /* on phones the tab bar sits along the bottom, so the land sits on top of it and the marsh runs on beneath it */
 #fly .l1{fill:var(--l1)}#fly .l2{fill:var(--l2)}#fly .lw{fill:var(--lw)}#fly .l3{fill:var(--l3)}
 #fly .ls{fill:none;stroke:var(--ls);stroke-width:2;stroke-linecap:round;opacity:.8;animation:shim 5s ease-in-out infinite alternate}
 @keyframes shim{from{opacity:.35}to{opacity:.85}}
