@@ -447,8 +447,10 @@ function init(){
 // Follow the map (a setting): after the person drags the map, the place becomes the spot under the cross
 let fT,fDrag=0,fSeq=0;
 const fOn=()=>typeof SET!='undefined'&&SET.follow=='on';
-function fPoint(){const dk=$('rxdock'),m=map.getContainer().getBoundingClientRect();
- return [m.width/2,dk&&innerWidth<=760?Math.max(80,dk.getBoundingClientRect().top/2):m.height/2]}
+// the middle of the part of the map you can see: below the status bar strip and, on phones, above the dock
+function fPoint(){const dk=$('rxdock'),m=map.getContainer().getBoundingClientRect(),t=parseFloat(getComputedStyle(document.body,'::after').height)||0,
+ b=dk&&innerWidth<=760?dk.getBoundingClientRect().top:m.height;
+ return [m.width/2,b-t>40?(t+b)/2:m.height/2]}
 function cross(){const x=$('rxX');if(!x||!map)return;const v=fOn()&&on();x.toggleAttribute('hidden',!v);if(v)x.style.top=r0(fPoint()[1])+'px'}
 const ll=(v,p,n)=>Math.abs(v).toFixed(2)+'°'+(v>=0?p:n);
 async function follow(){if(!fOn()||!map||!on())return;
@@ -462,7 +464,7 @@ function start(){init();
  map.on('zoomstart',()=>{if(playing)play(false)});
  map.on('dragstart',()=>{fDrag=1;clearTimeout(fT)});
  map.on('moveend',()=>{if(!fDrag)return;fDrag=0;clearTimeout(fT);fT=setTimeout(follow,600)});
- addEventListener('resize',cross);cross();
+ addEventListener('resize',cross);if(G.ResizeObserver&&$('rxdock'))new ResizeObserver(()=>cross()).observe($('rxdock'));cross();
  map.on('moveend',()=>{clearTimeout(mvT);mvT=setTimeout(()=>{if(!on())return;grids();if(OV.fire)fires();if(OV.avi)avi()},400)});
  wxMaps().catch(()=>{}).then(()=>{bar();setLoop(store('loop')||'radar');G.clouds&&G.clouds()}); /* the cloud layer uses the same list of pictures */apply();summary()}
 // the page's forecast changed (new place or refresh)
@@ -472,7 +474,7 @@ function redraw(){cross();bar();if(F.length)showF(fi);summary();if(!$('rxmore').
 // the keys of this file's layers that are on, for the page's key list
 function keys(){return Object.keys(OK).filter(k=>OV[k]&&OK[k]).map(k=>OK[k])}
 // the place in the middle of the part of the map that the sheet leaves showing
-function home(z){if(!map)return;map.setView([loc.lat,loc.lon],z||map.getZoom(),{animate:false});const dk=$('rxdock');
- if(dk&&on()&&innerWidth<=760){const off=(innerHeight-dk.getBoundingClientRect().top)/2;if(off>0)map.panBy([0,r0(off)],{animate:false})}}
+function home(z){if(!map)return;map.setView([loc.lat,loc.lon],z||map.getZoom(),{animate:false});
+ if(on()){const off=map.getSize().y/2-fPoint()[1];if(Math.abs(off)>1)map.panBy([0,r0(off)],{animate:false})}cross()} // the place sits in the middle of the visible map, under the cross
 G.RX={init,keys,home,start,data,shown,redraw,tap,status,expand,setLoop,openSheet,LOOPS,OV};
 })(typeof window!='undefined'?window:globalThis);
