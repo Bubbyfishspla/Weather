@@ -454,9 +454,9 @@ html[data-look=fly]:is([data-v=dawn],[data-v=auto][data-sky=dawn]) .orb{left:76%
 html[data-look=fly]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:not([data-sky])) .orb{left:82%;top:9%;width:min(40vw,300px);background:radial-gradient(circle,#fffef4 0 13%,rgba(255,250,214,.55) 23%,transparent 64%)}
 html[data-look=fly]:is([data-v=night],[data-v=auto][data-sky=night]) .orb{left:20%;top:15%;width:min(36vw,260px);background:radial-gradient(circle,#f7f0d8 0 12%,rgba(236,228,255,.28) 20%,transparent 60%)}
 html[data-look=fly]:is([data-v=night],[data-v=auto][data-sky=night]) #fly .st{display:block}
-html[data-look=fly]:is([data-v=dawn],[data-v=auto][data-sky=dawn]) #today{--card:rgba(255,248,246,0.5)}
-html[data-look=fly]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:not([data-sky])) #today{--card:rgba(250,253,255,0.5)}
-html[data-look=fly]:is([data-v=night],[data-v=auto][data-sky=night]) #today{--card:rgba(26,25,62,0.42)} /* the Today panels are more see-through in Flyway so the sky, birds and land show through; other pages and dialogs keep the fuller panels */
+html[data-look=fly]:is([data-v=dawn],[data-v=auto][data-sky=dawn]) :is(#today,#hourly,#drone){--card:rgba(255,248,246,0.5)}
+html[data-look=fly]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:not([data-sky])) :is(#today,#hourly,#drone){--card:rgba(250,253,255,0.5)}
+html[data-look=fly]:is([data-v=night],[data-v=auto][data-sky=night]) :is(#today,#hourly,#drone){--card:rgba(26,25,62,0.42)} /* the Today, Hourly and Drone panels are more see-through in Flyway so the sky, birds and land show through; other pages and dialogs keep the fuller panels */
 @keyframes fk{from{transform:translate3d(-48vw,0,0)}to{transform:translate3d(112vw,var(--dy),0)}}
 @keyframes fkr{from{transform:translate3d(112vw,0,0)}to{transform:translate3d(-48vw,var(--dy),0)}}
 @keyframes drift{from{transform:translate3d(-60vw,0,0)}to{transform:translate3d(110vw,0,0)}}
