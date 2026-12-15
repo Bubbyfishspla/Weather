@@ -89,8 +89,9 @@ function windLayer(){
   _seed(p,any){p.h=[Math.random()*this.W,Math.random()*this.H];p.a=any?Math.random()*90|0:0;p.max=90+Math.random()*90|0;p.s=Math.random()*SHADES.length|0;return p},
   _tick(){
    const m=this._map;if(!m)return;
-   // asleep while the map is out of sight (another tab, or the app in the background); checks again in a second
-   if(document.hidden||!m.getContainer().offsetParent){this.to=setTimeout(()=>this._tick(),1000);return}
+   // asleep while the map is out of sight (another tab, or the app in the background); checks again in a second.
+   // getClientRects, not offsetParent: the radar map is position:fixed, and a fixed element never has an offsetParent
+   if(document.hidden||!m.getContainer().getClientRects().length){this.to=setTimeout(()=>this._tick(),1000);return}
    this.raf=requestAnimationFrame(t=>{
     if(t-this.last>=30){this.last=t;const x=this.x,W=this.W,H=this.H,K=.14,live=[];
      for(const p of this.ps){const h=p.h,n=h.length,v=this.at(h[n-2],h[n-1]);
