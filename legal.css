@@ -33,7 +33,8 @@ footer p{margin:6px 0}
 /* phones: each row becomes a small block (name, then what it is for, then terms) instead of a table that scrolls sideways */
 @media(max-width:600px){
  table{min-width:0}
- thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ thead,th{display:none}
+ tr:has(>th){display:none}
  tr,td{display:block}
  tr{border-top:1px solid var(--ln);padding:10px 0}
  td{border:0;padding:2px 0}
