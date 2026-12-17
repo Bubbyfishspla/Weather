@@ -574,6 +574,7 @@ html[data-look=sky] #stg .vg[data-for=sky],html[data-look=chart] #stg .vg[data-f
 #stg .dl{margin-top:10px}#stg .dl button{background:var(--solid);color:var(--onsolid);border:0;border-radius:22px}
 #stg .row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 #stg .row2 button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--mut);font-weight:600}
+#stg .row2.legal a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--mut);font-weight:600;color:inherit;text-decoration:none}
 @media(max-width:380px){header{gap:4px}#locBtn{font-size:16px;padding-left:12px}} /* four round buttons and the place name fit across the smallest iPhones; a long name wraps */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}button:active{transform:none}}
 /* Motion set to Reduced in Settings: the same as the system setting */
@@ -659,7 +660,8 @@ function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon
 </main>
 <footer>
  <p id="upd" role="status"></p><p class="sr" id="ltgsay" role="status"></p>
- <p>Weather from <a href="https://open-meteo.com">Open-Meteo</a>. Alerts from the US National Weather Service. Lightning from NOAA’s GOES satellite lightning mapper. Radar and satellite clouds (NOAA GMGSI) from <a href="https://github.com/JoshuaKimsey/LibreWXR">LibreWXR</a>. NWS radar mosaic, HRRR radar forecast and hail reports from the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>. Weather alerts, storm outlooks, fronts and forecaster notes from NOAA and the National Weather Service. Earthquakes from the USGS, wildfires from the National Interagency Fire Center, drought from the US Drought Monitor, avalanche danger from avalanche.org, space station orbits from CelesTrak. Wind and air quality maps from Open-Meteo (air quality: Copernicus CAMS model). Tropical storms from the <a href="https://www.nhc.noaa.gov/">National Hurricane Center</a>. Sectional chart, TFRs, airports and airspace from the <a href="https://www.faa.gov/uas">FAA</a>. Park boundaries from the National Park Service. Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and Esri.</p></footer>
+ <p>Weather from <a href="https://open-meteo.com">Open-Meteo</a>. Alerts from the US National Weather Service. Lightning from NOAA’s GOES satellite lightning mapper. Radar and satellite clouds (NOAA GMGSI) from <a href="https://github.com/JoshuaKimsey/LibreWXR">LibreWXR</a>. NWS radar mosaic, HRRR radar forecast and hail reports from the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>. Weather alerts, storm outlooks, fronts and forecaster notes from NOAA and the National Weather Service. Earthquakes from the USGS, wildfires from the National Interagency Fire Center, drought from the US Drought Monitor, avalanche danger from avalanche.org, space station orbits from CelesTrak. Wind and air quality maps from Open-Meteo (air quality: Copernicus CAMS model). Tropical storms from the <a href="https://www.nhc.noaa.gov/">National Hurricane Center</a>. Sectional chart, TFRs, airports and airspace from the <a href="https://www.faa.gov/uas">FAA</a>. Park boundaries from the National Park Service. Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors and Esri. Full credits and licences are on the <a href="sources.html">data sources</a> page.</p>
+ <p><a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms of use</a> · <a href="sources.html">Data sources</a></p></footer>
 <dialog id="dlg" aria-label="Choose a location"><label for="q">Search for a city</label><input id="q" placeholder="For example, Denver" autocomplete="off"><div id="res" aria-live="polite"></div>
  <div class="act"><button class="needsnet" onclick="gps()">Use my location</button><button onclick="dlg.close();openSaved()">Saved places</button><button onclick="dlg.close()">Close</button></div></dialog>
 <dialog id="sv" aria-labelledby="svh"><h2 id="svh">Saved places</h2><p class="lead2">These forecasts are kept on this phone, so they open when you have no signal. The place you're viewing is always saved.</p>
@@ -751,6 +753,9 @@ function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon
  <fieldset><legend>Wind limits for your drone</legend><div class="opts"><label><input type="radio" name="drone" value="small">Small</label><label><input type="radio" name="drone" value="mid">Mid-size</label><label><input type="radio" name="drone" value="large">Large</label></div></fieldset>
  <p class="note2" id="dlim"></p>
  <div class="row2"><button type="button" onclick="resetSet()">Restore default settings</button></div>
+ <h3>About and legal</h3>
+ <p class="note2">No accounts, ads, tracking or cookies. Your settings and saved places stay on this device.</p>
+ <div class="row2 legal"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms of use</a><a href="sources.html">Data sources</a></div>
 </form></dialog>
 <dialog id="rxd" aria-labelledby="rxdh"><div class="sh"><h2 id="rxdh">Layers</h2><button class="done" onclick="rxd.close()">Done</button></div><div class="rxbody"></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
@@ -1180,7 +1185,7 @@ function setBase(k){
  if(!map)return;bmL.forEach(l=>map.removeLayer(l));
  if(!map.getPane('wxlabels')){const p=map.createPane('wxlabels');p.style.zIndex=350;p.style.pointerEvents='none'}
  const lab=p=>esriT(p,{pane:'wxlabels',maxNativeZoom:16,zIndex:1});
- if(k=='streets'){const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,zIndex:1,referrerPolicy:'origin',attribution:'© OpenStreetMap'});let er=0;
+ if(k=='streets'){const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,zIndex:1,referrerPolicy:'origin',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});let er=0;
   // if OpenStreetMap turns the app away, Esri's street map takes its place
   osm.on('tileerror',()=>{if(++er==3&&map.hasLayer(osm)){map.removeLayer(osm);const e=esriT('World_Street_Map',{attribution:'Street map: Esri'});bmL=[e];e.addTo(map)}});bmL=[osm]}
  else if(k=='sat')bmL=[esriT('World_Imagery',{maxNativeZoom:18,attribution:'Imagery: Esri, Maxar, Earthstar Geographics'}),lab('Reference/World_Boundaries_and_Places')];

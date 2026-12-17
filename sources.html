@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="Where every forecast, map, radar and safety layer in Weather DX comes from, with credits and licences.">
+<meta name="theme-color" content="#16233f">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="legal.css">
+<title>Data sources and credits · Weather DX</title>
+</head><body>
+<header><a class="back" href="./">&#8592; Weather DX</a><nav aria-label="About and legal"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms of use</a><a href="sources.html" aria-current="page">Data sources</a></nav></header>
+<main>
+<h1>Data sources and credits</h1>
+<p class="upd">Updated December 17, 2026</p>
+<p class="lead">Weather DX shows data from the organizations below. Thank you to each of them. Data is used under the terms and licences linked here, and works of the US federal government are generally in the public domain under <a href="https://www.law.cornell.edu/uscode/text/17/105">17 U.S.C. § 105</a>.</p>
+
+<section>
+<h2>Forecast and air quality</h2>
+<div class="tbl"><table>
+<tr><th>Source</th><th>Used for</th><th>Terms and credit</th></tr>
+<tr><td><a href="https://open-meteo.com/">Open-Meteo</a></td><td>Current conditions, hourly and daily forecast, wind and air quality maps, city search</td><td>Data under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, see the <a href="https://open-meteo.com/en/licence">Open-Meteo licence</a> and <a href="https://open-meteo.com/en/terms">terms</a>. Free for non-commercial use.</td></tr>
+<tr><td><a href="https://atmosphere.copernicus.eu/">Copernicus Atmosphere Monitoring Service (CAMS)</a></td><td>Air quality model behind the Open-Meteo air quality data</td><td>Generated using Copernicus Atmosphere Monitoring Service information, see the <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo air quality page</a>.</td></tr>
+<tr><td><a href="https://www.weather.gov/documentation/services-web-api">National Weather Service API</a></td><td>Weather alerts and forecaster notes</td><td>US government data, see the <a href="https://www.weather.gov/disclaimer">NWS disclaimer</a>.</td></tr>
+<tr><td><a href="https://www.swpc.noaa.gov/">NOAA Space Weather Prediction Center</a></td><td>Planetary Kp index for flying</td><td>US government data.</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>Radar, satellite and lightning</h2>
+<div class="tbl"><table>
+<tr><th>Source</th><th>Used for</th><th>Terms and credit</th></tr>
+<tr><td><a href="https://github.com/JoshuaKimsey/LibreWXR">LibreWXR</a></td><td>Rain radar and satellite clouds (NOAA GMGSI)</td><td>Data from the public LibreWXR server under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, built from national weather services' radar. Best effort, with no uptime guarantee.</td></tr>
+<tr><td><a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>, Iowa State University</td><td>NWS radar mosaic, HRRR radar forecast and hail reports</td><td>See the <a href="https://mesonet.agron.iastate.edu/disclaimer.php">IEM disclaimer</a>.</td></tr>
+<tr><td><a href="https://registry.opendata.aws/noaa-goes/">NOAA GOES Geostationary Lightning Mapper</a>, via the NOAA Open Data Dissemination program on AWS</td><td>Lightning flashes</td><td>US government data.</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>Storms, hazards and outlooks</h2>
+<div class="tbl"><table>
+<tr><th>Source</th><th>Used for</th><th>Terms and credit</th></tr>
+<tr><td><a href="https://mapservices.weather.noaa.gov/">NOAA / NWS map services</a></td><td>Warning areas, <a href="https://www.spc.noaa.gov/">Storm Prediction Center</a> outlooks, <a href="https://www.wpc.ncep.noaa.gov/">Weather Prediction Center</a> fronts</td><td>US government data.</td></tr>
+<tr><td><a href="https://www.nhc.noaa.gov/">National Hurricane Center</a></td><td>Tropical storm tracks and cones</td><td>US government data.</td></tr>
+<tr><td><a href="https://earthquake.usgs.gov/earthquakes/feed/">USGS Earthquake Hazards Program</a></td><td>Recent earthquakes</td><td>US government data, see <a href="https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits">USGS copyrights and credits</a>.</td></tr>
+<tr><td><a href="https://data-nifc.opendata.arcgis.com/">National Interagency Fire Center (WFIGS)</a></td><td>Active wildfire locations and perimeters</td><td>US government data.</td></tr>
+<tr><td><a href="https://droughtmonitor.unl.edu/">US Drought Monitor</a></td><td>Drought map</td><td>The U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the United States Department of Agriculture and the National Oceanic and Atmospheric Administration. Map courtesy of NDMC.</td></tr>
+<tr><td><a href="https://avalanche.org/">Avalanche.org</a> (American Avalanche Association and avalanche centers)</td><td>Avalanche danger by forecast zone</td><td>Forecasts belong to each avalanche center. Read the full forecast on avalanche.org.</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>Flying and airspace</h2>
+<div class="tbl"><table>
+<tr><th>Source</th><th>Used for</th><th>Terms and credit</th></tr>
+<tr><td><a href="https://adds-faa.opendata.arcgis.com/">FAA aeronautical data</a></td><td>Controlled airspace, airports and heliports</td><td>US government data.</td></tr>
+<tr><td><a href="https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/vfr/">FAA VFR sectional charts</a></td><td>Sectional chart layer</td><td>US government data. Not for navigation.</td></tr>
+<tr><td><a href="https://tfr.faa.gov/">FAA temporary flight restrictions</a></td><td>TFR areas</td><td>US government data. Always confirm on tfr.faa.gov.</td></tr>
+<tr><td><a href="https://www.nps.gov/">National Park Service</a></td><td>Park boundaries, where drones are generally not allowed</td><td>US government data.</td></tr>
+<tr><td><a href="https://celestrak.org/">CelesTrak</a></td><td>Satellite orbit data for GPS and space station passes</td><td>Orbit data from CelesTrak.</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>Maps and places</h2>
+<div class="tbl"><table>
+<tr><th>Source</th><th>Used for</th><th>Terms and credit</th></tr>
+<tr><td><a href="https://www.openstreetmap.org/">OpenStreetMap</a></td><td>Street map tiles</td><td>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, data under the <a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>. Tiles used under the <a href="https://operations.osmfoundation.org/policies/tiles/">tile usage policy</a>. Spot a mistake? <a href="https://www.openstreetmap.org/fixthemap">Report a map issue</a>.</td></tr>
+<tr><td><a href="https://nominatim.org/">Nominatim</a></td><td>Naming your place when you use your location</td><td>© OpenStreetMap contributors, under the <a href="https://operations.osmfoundation.org/policies/nominatim/">Nominatim usage policy</a>.</td></tr>
+<tr><td><a href="https://www.esri.com/">Esri</a> ArcGIS basemaps</td><td>Grey and dark base maps, satellite imagery and place labels</td><td>Grey canvas maps: Esri, DeLorme, HERE, MapmyIndia. Imagery: Esri, DigitalGlobe, GeoEye, i-cubed, USDA FSA, USGS, AEX, Getmapping, Aerogrid, IGN, IGP, swisstopo and the GIS user community, as listed in <a href="https://support.esri.com/en-us/knowledge-base/what-is-the-correct-way-to-cite-an-arcgis-online-basema-000012040">Esri's basemap credits</a>. See <a href="https://www.esri.com/en-us/legal/terms/web-site-service">Esri's terms</a>.</td></tr>
+<tr><td><a href="https://ipwhois.io/">ipwhois.io</a></td><td>An approximate city when your device cannot give a position</td><td>See the <a href="https://ipwhois.io/terms">ipwhois.io terms</a>.</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>Open-source software</h2>
+<div class="tbl"><table>
+<tr><th>Library</th><th>Used for</th><th>Licence</th></tr>
+<tr><td><a href="https://leafletjs.com/">Leaflet</a> 1.9.4</td><td>Interactive maps</td><td>BSD 2-Clause</td></tr>
+<tr><td><a href="https://github.com/mourner/suncalc">SunCalc</a> 1.9.0</td><td>Sun and moon times</td><td>BSD 2-Clause</td></tr>
+<tr><td><a href="https://github.com/shashwatak/satellite-js">satellite.js</a> 4.1.4</td><td>Satellite positions</td><td>MIT</td></tr>
+</table></div>
+<p>The libraries are delivered by <a href="https://cdnjs.com/">cdnjs</a> and <a href="https://www.jsdelivr.com/">jsDelivr</a>. Weather DX uses the system font of your device and loads no outside fonts.</p>
+</section>
+
+</main>
+<footer><p>Weather DX is an independent app. It is not made by, affiliated with or endorsed by NOAA, the National Weather Service, the FAA or any other data provider or weather app named on these pages.</p></footer>
+</body></html>
