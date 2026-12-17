@@ -2,7 +2,7 @@
 // Weather data is never cached here. The page itself saves each place's forecast (see "Offline forecasts" in index.html) and labels it as saved when it shows it.
 // Change V with every release: an installed app checks this file each time it comes back on screen,
 // and a new V is what tells it to load the new version and drop the old copies.
-const V = 'wx-v26';
+const V = 'wx-v27';
 const SHELL = ['./', 'index.html', 'lightning.js', 'layers.js', 'radar.js', 'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png',
   'contour.svg', 'contour-wide.svg', 'rose.svg', 'sea.svg', 'stars.svg',
   // the small app icon pictures, so Settings shows them with no signal
@@ -51,6 +51,16 @@ self.addEventListener('fetch', e => {
       if (res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true })));
+    return;
+  }
+
+  // Background photos (the Cloud frog look): saved copy first; the first time one loads it is kept, so the look still shows with no signal.
+  // They are not in SHELL, so nobody downloads a photo for a look they never pick.
+  if (url.origin === location.origin && /\.(webp|avif)$/.test(url.pathname)) {
+    e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); }
+      return res;
+    })));
     return;
   }
 
