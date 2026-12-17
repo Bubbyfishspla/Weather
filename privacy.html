@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="What Weather DX keeps on your device, what it sends to weather and map services, and why it has no cookie banner.">
+<meta name="theme-color" content="#16233f">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="legal.css">
+<title>Privacy policy · Weather DX</title>
+</head><body>
+<header><a class="back" href="./">&#8592; Weather DX</a><nav aria-label="About and legal"><a href="about.html">About</a><a href="privacy.html" aria-current="page">Privacy</a><a href="terms.html">Terms of use</a><a href="sources.html">Data sources</a></nav></header>
+<main>
+<h1>Privacy policy</h1>
+<p class="upd">Effective December 17, 2026</p>
+<p class="lead">Weather DX has no accounts, no ads, no analytics and no cookies. Your settings and saved places stay on your device. To show you weather, your device asks outside services for data, and those requests tell them roughly where you are looking.</p>
+
+<section>
+<h2>The short version</h2>
+<ul>
+<li>We do not collect, sell or share your personal information, because Weather DX has no server of its own that receives it.</li>
+<li>Your settings, saved places and saved forecasts are stored only in your browser on your device.</li>
+<li>Weather, map and government services receive the coordinates of the places you look at, along with your IP address, as any website you visit does.</li>
+<li>There is no cookie banner because there are no cookies or tracking. <a href="#cookies">Read why</a>.</li>
+</ul>
+</section>
+
+<section>
+<h2>What is personal information here</h2>
+<p>Personal information is anything that identifies you or could reasonably be linked to you. For Weather DX, the pieces that can count are your precise location (if you choose to use it), the places you save, and your IP address, which any server you connect to can see.</p>
+</section>
+
+<section>
+<h2>What stays on your device</h2>
+<p>Weather DX saves these in your browser's local storage and cache. They never leave your device unless you copy them yourself, and the app does not read them for any other purpose.</p>
+<div class="tbl"><table>
+<tr><th>What</th><th>Why</th></tr>
+<tr><td>Settings (units, look, clock, map layers and the radar loop)</td><td>So the app opens the way you set it.</td></tr>
+<tr><td>The place you are viewing and your saved places (names and coordinates)</td><td>So your places are there next time. You add and remove them yourself.</td></tr>
+<tr><td>Recent forecasts for those places</td><td>So the forecast opens quickly and works with no signal. Each one shows when it was fetched.</td></tr>
+<tr><td>Recent lightning and satellite orbit data</td><td>To avoid downloading the same data again within a few minutes or hours.</td></tr>
+<tr><td>The app's own files and map libraries (service worker cache)</td><td>So the app starts offline and loads fast.</td></tr>
+</table></div>
+<p>If you download forecasts for offline use, the app also asks your browser to keep its storage from being cleared automatically. To remove everything, clear this site's data in your browser settings or remove the app from your home screen. Restoring default settings in the app resets your settings.</p>
+</section>
+
+<section>
+<h2>Your location</h2>
+<p>The app only asks for your location when you tap <strong>Use my location</strong>, and your browser or phone asks your permission first. You can always search for a city instead.</p>
+<ul>
+<li>With your permission, your device's position is used to name the place through <a href="https://nominatim.org/">Nominatim</a> (OpenStreetMap) and to fetch its forecast.</li>
+<li>If your device cannot give a position, the app looks up an approximate city from your IP address through <a href="https://ipwhois.io/">ipwho.is</a>, and labels the place as approximate.</li>
+<li>Searching for a city sends what you type to the <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo geocoding service</a>.</li>
+</ul>
+<p>The coordinates of the place you are viewing are sent at full precision, so that its forecast is exact. If you would rather not share your exact position, search for your town instead.</p>
+</section>
+
+<section>
+<h2>Services your device talks to</h2>
+<p>When you use the app, your browser connects straight to the services below. Each one receives your IP address, basic browser details and the address of this site, plus what is listed here. Their own privacy policies apply to what they do with it. The full list of sources, with credits, is on the <a href="sources.html">Data sources</a> page.</p>
+<div class="tbl"><table>
+<tr><th>Service</th><th>What it receives</th><th>Its policy</th></tr>
+<tr><td>Vercel and GitHub Pages (hosting)</td><td>Requests for the app's own pages and files</td><td><a href="https://vercel.com/legal/privacy-policy">Vercel</a>, <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></td></tr>
+<tr><td>Open-Meteo (forecast, air quality, city search)</td><td>Coordinates of the places you view, and city searches</td><td><a href="https://open-meteo.com/en/terms">Terms and privacy</a></td></tr>
+<tr><td>US government services: National Weather Service, NOAA, NHC, USGS, FAA, National Park Service, US Drought Monitor</td><td>Coordinates or map areas you view</td><td><a href="https://www.weather.gov/privacy">NWS</a>, <a href="https://www.noaa.gov/protecting-your-privacy">NOAA</a>, <a href="https://www.faa.gov/privacy">FAA</a></td></tr>
+<tr><td>Map tiles: OpenStreetMap and Esri (ArcGIS)</td><td>The map area and zoom you view</td><td><a href="https://osmfoundation.org/wiki/Privacy_Policy">OSM Foundation</a>, <a href="https://www.esri.com/en-us/privacy/overview">Esri</a></td></tr>
+<tr><td>Radar and satellite: LibreWXR and the Iowa Environmental Mesonet</td><td>The map area you view</td><td><a href="https://github.com/JoshuaKimsey/LibreWXR">LibreWXR</a>, <a href="https://mesonet.agron.iastate.edu/disclaimer.php">IEM</a></td></tr>
+<tr><td>Lightning (NOAA data on Amazon Web Services)</td><td>Requests for the latest lightning files</td><td><a href="https://aws.amazon.com/privacy/">AWS</a></td></tr>
+<tr><td>Avalanche.org, CelesTrak</td><td>Requests for avalanche zones and satellite orbits</td><td><a href="https://avalanche.org/">Avalanche.org</a>, <a href="https://celestrak.org/">CelesTrak</a></td></tr>
+<tr><td>Nominatim, ipwho.is</td><td>Only when you tap Use my location, as described above</td><td><a href="https://osmfoundation.org/wiki/Privacy_Policy">OSM Foundation</a>, <a href="https://ipwhois.io/privacy">ipwhois.io</a></td></tr>
+<tr><td>cdnjs (Cloudflare) and jsDelivr</td><td>Requests for the open-source map and astronomy libraries</td><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>, <a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net">jsDelivr</a></td></tr>
+</table></div>
+<p>Some of these services keep request logs for a time. For example, Open-Meteo says its logs can include coordinates and are deleted after 90 days. None of them receive your name, email or contacts from Weather DX, because the app never has them.</p>
+</section>
+
+<section id="cookies">
+<h2>Cookies and the cookie banner</h2>
+<p>Weather DX sets no cookies and uses no analytics, advertising, fingerprinting or tracking of any kind, so it shows no cookie banner.</p>
+<p>European rules on device storage, under Article 5(3) of the ePrivacy Directive, cover local storage as well as cookies. They allow storage without asking when it is strictly necessary to give you a service you asked for, such as remembering the settings and places you chose. That is the only storage Weather DX uses. See the European Data Protection Board's <a href="https://www.edpb.europa.eu/system/files/documents/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf">Guidelines 2/2023 on the technical scope of Article 5(3)</a> and the Article 29 Working Party's <a href="https://ec.europa.eu/justice/article-29/documentation/opinion-recommendation/files/2012/wp194_en.pdf">Opinion 04/2012 on the cookie consent exemption</a>.</p>
+<p>If Weather DX ever adds analytics, ads or anything else that is not strictly needed, this policy will change first and the app will ask for your consent where the law requires it.</p>
+</section>
+
+<section>
+<h2>Do Not Track and Global Privacy Control</h2>
+<p>Weather DX does not track you across websites or over time, and it lets no third party do so through the app, so it behaves the same whether or not your browser sends a Do Not Track or Global Privacy Control signal.</p>
+</section>
+
+<section>
+<h2>Selling and sharing</h2>
+<p>Weather DX does not sell or share personal information for advertising, and has none to sell. It does not use your data to make decisions about you or to build a profile of you.</p>
+</section>
+
+<section>
+<h2>Your choices and rights</h2>
+<ul>
+<li>You can use the app without ever sharing your location, by searching for a city.</li>
+<li>You can turn off location permission for this site at any time in your browser or phone settings.</li>
+<li>You can delete everything the app stored by clearing this site's data or removing the app.</li>
+</ul>
+<p>Depending on where you live, laws such as the EU and UK GDPR or California's privacy laws give you rights to access, correct or delete your personal information. Because Weather DX holds no personal information about you, the data that exists is on your own device and in the services above, which you can contact through their policies.</p>
+</section>
+
+<section>
+<h2>Children</h2>
+<p>Weather DX is a general weather app and is not aimed at children. It collects no personal information from anyone, including children under 13.</p>
+</section>
+
+<section>
+<h2>Security</h2>
+<p>The app is served only over HTTPS and runs code only from its own files and two pinned open-source library sites. No method of sending or storing data is perfectly secure, so keep your device and browser up to date.</p>
+</section>
+
+<section>
+<h2>Changes to this policy</h2>
+<p>If this policy changes, the new version will be posted on this page with a new effective date. If a change affects what the app stores or sends, the app will also point to it.</p>
+</section>
+
+</main>
+<footer><p>Weather DX is an independent app. It is not made by, affiliated with or endorsed by NOAA, the National Weather Service, the FAA or any other data provider or weather app named on these pages.</p></footer>
+</body></html>

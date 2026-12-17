@@ -1,0 +1,43 @@
+/* Shared look for the About, Privacy, Terms and Data sources pages: the app's default sky, white text, dark panels. No outside fonts or scripts. */
+:root{color-scheme:dark;--tx:#fff;--mut:rgba(255,255,255,.86);--card:rgba(6,12,26,.32);--ln:rgba(255,255,255,.17);--acc:#f5c542}
+*{box-sizing:border-box}
+html{background:#16233f}
+body{margin:0;min-height:100vh;background:linear-gradient(#16233f,#24385f) fixed;color:var(--tx);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+ padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(16px,env(safe-area-inset-left,0px))}
+main,header,footer{max-width:760px;margin:0 auto}
+a{color:var(--acc);text-underline-offset:2px}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:18px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);color:var(--tx);text-decoration:none;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:18px;color:var(--tx);text-decoration:none;font-size:15px}
+nav a[aria-current]{background:var(--acc);color:#1a1a1a;font-weight:600}
+h1{font-size:32px;line-height:1.15;margin:6px 0 4px}
+.upd{color:var(--mut);font-size:15px;margin:0 0 18px}
+.lead{font-size:19px}
+section{background:var(--card);border-radius:16px;padding:6px 18px 10px;margin:12px 0}
+h2{font-size:20px;margin:14px 0 6px}
+h3{font-size:17px;margin:14px 0 4px}
+p,li{color:var(--mut)}
+strong{color:var(--tx)}
+ul{padding-left:20px;margin:6px 0 12px}
+li{margin:4px 0}
+.tbl{overflow-x:auto;margin:8px 0 12px}
+table{border-collapse:collapse;width:100%;font-size:15px;min-width:520px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-top:1px solid var(--ln)}
+th{color:var(--tx);font-weight:600}
+td{color:var(--mut)}
+code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(255,255,255,.1);padding:1px 5px;border-radius:5px;color:var(--tx)}
+footer{margin-top:22px;font-size:14px;color:var(--mut)}
+footer p{margin:6px 0}
+/* phones: each row becomes a small block (name, then what it is for, then terms) instead of a table that scrolls sideways */
+@media(max-width:600px){
+ table{min-width:0}
+ thead,th{display:none}
+ tr:has(>th){display:none}
+ tr,td{display:block}
+ tr{border-top:1px solid var(--ln);padding:10px 0}
+ td{border:0;padding:2px 0}
+ td:first-child{color:var(--tx);font-weight:600}
+}
+@media(min-width:900px){h1{font-size:38px}}
