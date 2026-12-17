@@ -30,4 +30,13 @@ td{color:var(--mut)}
 code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(255,255,255,.1);padding:1px 5px;border-radius:5px;color:var(--tx)}
 footer{margin-top:22px;font-size:14px;color:var(--mut)}
 footer p{margin:6px 0}
+/* phones: each row becomes a small block (name, then what it is for, then terms) instead of a table that scrolls sideways */
+@media(max-width:600px){
+ table{min-width:0}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ tr,td{display:block}
+ tr{border-top:1px solid var(--ln);padding:10px 0}
+ td{border:0;padding:2px 0}
+ td:first-child{color:var(--tx);font-weight:600}
+}
 @media(min-width:900px){h1{font-size:38px}}
