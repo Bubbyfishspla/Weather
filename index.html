@@ -471,7 +471,7 @@ html.rx #frv{display:none}
 @keyframes fbob{from{transform:translateY(-6px)}to{transform:translateY(8px)}}
 /* Cloud frog: a photo of a frog-shaped cloud over a forested river valley. Phones get the tall photo (the frog sits right of centre, so it is anchored there);
    wide screens get a crop from just above the frog's eyes down to the treeline, held so the frog stays in view. AVIF where the browser takes it, WebP otherwise.
-   Panels are frosted glass tinted to the photo, so text stays readable over the trees. It is now the "Your photo" choice under Frog valley sky (stored as look frogd, vfrogd photo), shown as data-look=frog and graded to sunrise, day or night by the sun. */
+   Panels are frosted glass tinted to the photo, so text stays readable over the trees. It is now the "Realistic" choice under Frog valley sky (stored as look frogd, vfrogd photo), shown as data-look=frog and graded to sunrise, day or night by the sun. */
 html[data-look=frog]{--fimg:url(bg/frog-tall.webp);--fpos:66% 0;--page:var(--fscrim),var(--fimg) var(--fpos)/cover no-repeat,#3b66ad}
 @supports (background-image:image-set(url(x.avif) type("image/avif"))){html[data-look=frog]{--fimg:image-set(url(bg/frog-tall.avif) type("image/avif"),url(bg/frog-tall.webp) type("image/webp"))}}
 @media(min-width:761px){html[data-look=frog]{--fimg:url(bg/frog-wide.webp);--fpos:50% 32%}
@@ -673,7 +673,7 @@ function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon
   <label class="lc"><input type="radio" name="look" value="sea"><span class="pv sea" aria-hidden="true">72°<i></i></span><b>Nautical chart</b><small>Soundings, depth lines and a compass rose.</small></label>
   <label class="lc"><input type="radio" name="look" value="night"><span class="pv night" aria-hidden="true">72°<i></i></span><b>Night vision</b><small>One colour on black, so your eyes stay used to the dark.</small></label>
   <label class="lc"><input type="radio" name="look" value="fly"><span class="pv fly" aria-hidden="true">72°<i></i></span><b>Flyway</b><small>Ducks and geese crossing a pastel sky over mountains and meadow.</small></label>
-  <label class="lc"><input type="radio" name="look" value="frogd"><span class="pv frogd" aria-hidden="true">72°<i></i></span><b>Frog valley</b><small>The cloud frog over a green river gorge, drawn flat or as your photo.</small></label>
+  <label class="lc"><input type="radio" name="look" value="frogd"><span class="pv frogd" aria-hidden="true">72°<i></i></span><b>Frog valley</b><small>The cloud frog over a green river gorge, drawn flat or realistic.</small></label>
  </fieldset>
  <fieldset class="vg" data-for="sky"><legend>Sky colours</legend>
   <label class="vc"><input type="radio" name="vsky" value="live"><span class="vs sky" style="background:linear-gradient(#12468c,#1f5ea6);color:#fff;box-shadow:none"><i style="background:#f5c542"></i></span><b>Live sky</b><small>Follows the weather and the time of day</small></label>
@@ -710,7 +710,7 @@ function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon
   <label class="vc"><input type="radio" name="vfrogd" value="dawn"><span class="vs" style="background:linear-gradient(#cfc0e6,#f2c8d2 55%,#ffe2c4);box-shadow:none"><i style="background:#fff4ee"></i></span><b>Sunrise</b><small>Lavender and peach, a rosy frog</small></label>
   <label class="vc"><input type="radio" name="vfrogd" value="day"><span class="vs" style="background:linear-gradient(#9fd0f2,#eaf6ee);box-shadow:none"><i style="background:#fff"></i></span><b>Daytime</b><small>Blue sky, a white frog, green hills</small></label>
   <label class="vc"><input type="radio" name="vfrogd" value="night"><span class="vs" style="background:linear-gradient(#1b2647,#3e5584);box-shadow:none"><i style="background:#6a78a8"></i></span><b>Night</b><small>Deep blue, a moonlit frog</small></label>
-  <label class="vc"><input type="radio" name="vfrogd" value="photo"><span class="vs" style="background:url(bg/frog-tall.webp) 66% 12%/cover;box-shadow:none"><i style="background:#fff"></i></span><b>Your photo</b><small>The real frog cloud, as sunrise, day or night from the sun</small></label>
+  <label class="vc"><input type="radio" name="vfrogd" value="photo"><span class="vs" style="background:url(bg/frog-tall.webp) 66% 12%/cover;box-shadow:none"><i style="background:#fff"></i></span><b>Realistic</b><small>The real frog cloud, as sunrise, day or night from the sun</small></label>
  </fieldset>
  <fieldset class="vg" data-for="night"><legend>Night vision colours</legend>
   <label class="vc"><input type="radio" name="vnight" value="red"><span class="vs night" style="background:#000;color:#ff5c45;box-shadow:inset 0 0 0 1px rgba(255,92,69,0.3)"><i style="background:#ff5c45"></i></span><b>Red</b><small>Red light, best for keeping night vision</small></label>
