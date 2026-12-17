@@ -2,7 +2,7 @@
 // Weather data is never cached here. The page itself saves each place's forecast (see "Offline forecasts" in index.html) and labels it as saved when it shows it.
 // Change V with every release: an installed app checks this file each time it comes back on screen,
 // and a new V is what tells it to load the new version and drop the old copies.
-const V = 'wx-v28';
+const V = 'wx-v29';
 const SHELL = ['./', 'index.html', 'lightning.js', 'layers.js', 'radar.js', 'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png',
   'contour.svg', 'contour-wide.svg', 'rose.svg', 'sea.svg', 'stars.svg',
   // the small app icon pictures, so Settings shows them with no signal
