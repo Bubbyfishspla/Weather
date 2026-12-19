@@ -132,6 +132,12 @@ nav button[data-lt="2"]::after{background:var(--bad)}
 .dr .d{font-weight:600}.dr .pp,.dr .tx{display:flex;align-items:center;gap:6px}.dr .l{text-align:right;color:var(--mut)}
 .rg{position:relative;height:6px;border-radius:3px;background:var(--track)}.rg i{position:absolute;top:0;bottom:0;border-radius:3px}
 .cols2{columns:2;column-gap:40px}
+/* Sunrise and sunset, next 7 days: each day's daylight is drawn on a midnight-to-midnight bar between its sunrise and sunset */
+.sun7{display:grid;grid-template-columns:76px 74px 1fr 74px 72px;align-items:center;gap:10px;padding:12px 0;white-space:nowrap}
+.sun7.h{color:var(--mut);font-size:13px;padding:8px 0}
+.sun7 .d{font-weight:600}.sun7 .e,.sun7 .l{text-align:right}.sun7 .l{color:var(--mut)}
+.sun7 .rg i{background:var(--sun)}.sun7 .rg b{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:var(--tx)}
+.sun7n{margin:0;padding:10px 0 12px;border-top:1px solid var(--ln);font-size:14px;color:var(--mut)} /* inside the panel, so it reads over photo looks too */
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;break-inside:avoid}
 .kv>span:first-child{color:var(--mut)}.kv .v{text-align:right}.kv b{font-weight:600;font-size:17px}
 
@@ -375,6 +381,7 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
  .lead{font-size:17px}
  .dr{grid-template-columns:64px 54px 26px 34px 1fr 34px;gap:8px}.dr .tx span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* hidden from view, still read aloud */
  .cols2{columns:1}
+ .sun7{grid-template-columns:56px 66px 1fr 66px 58px;gap:8px;font-size:15px}.sun7.h{font-size:12px}
  .hr{grid-template-columns:42px 62px 1fr 1.3fr 1.2fr 10px;gap:8px}
  main,footer{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}.p{padding:6px 12px} /* sides only, so the footer keeps the bottom room it needs above the tab bar */
  .two{grid-template-columns:1fr}
@@ -579,6 +586,7 @@ html[data-look=sky] #stg .vg[data-for=sky],html[data-look=chart] #stg .vg[data-f
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}button:active{transform:none}}
 /* Motion set to Reduced in Settings: the same as the system setting */
 html.calm::after,html.calm *,html.calm *::before,html.calm *::after{transition:none!important;animation:none!important}html.calm button:active{transform:none}
+@media(max-width:400px){.sun7{grid-template-columns:52px 62px 1fr 62px;font-size:14px}.sun7 .l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}} /* small phones: daylight length is read aloud but not shown */
 </style>
 <script>if(navigator.standalone)document.documentElement.classList.add('ios-app') // iPhone or iPad home screen app
 // the look and motion from Settings are set before the page draws, so it never flashes the wrong colours
@@ -879,7 +887,7 @@ async function fetchWx(l,withKp){
  const u='https://api.open-meteo.com/v1/forecast?latitude='+l.lat+'&longitude='+l.lon+
  '&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,cloud_cover,visibility,weather_code,is_day,pressure_msl'+
  '&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,is_day,uv_index,visibility,pressure_msl,cloud_cover,cloud_cover_low,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_speed_120m'+
- '&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code'+
+ '&daily=sunrise,sunset,daylight_duration,temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code'+
  '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=10&past_days=1';
  const j=u=>fetch(u).then(r=>r.json());
  const [a,b,c,k]=await Promise.allSettled([j(u),
@@ -1026,6 +1034,15 @@ function renderToday(){
  const days=d.time.map((_,k)=>k).slice(T),all=days.flatMap(k=>[d.temperature_2m_min[k],d.temperature_2m_max[k]]),gmn=Math.min(...all),gs=(Math.max(...all)-gmn)||1;
  const rows=days.map(k=>{const l=d.temperature_2m_min[k],hh=d.temperature_2m_max[k],dn=new Date(d.time[k]+'T12:00');
   return `<div class="dr" role="listitem"><span class="d">${k==T?'Today':dn.toLocaleDateString([], {weekday:'short'})+' '+dn.getDate()}</span><span class="pp" title="Chance of rain"><span class="sr">Rain chance</span>${DROP}${d.precipitation_probability_max[k]??0}%</span><span class="tx">${wi(d.weather_code[k],1,22,0)}<span>${WC(d.weather_code[k])[1]}</span></span><span class="l"><span class="sr">Low</span>${deg(l)}</span><div class="rg"><i style="left:${(l-gmn)/gs*100}%;right:${100-(hh-gmn)/gs*100}%;background:linear-gradient(90deg,${col(l)},${col(hh)})"></i></div><span><span class="sr">High</span>${deg(hh)}</span></div>`}).join('');
+ // sunrise and sunset for the next 7 days, in the place's own time, with a mark for now on today's bar
+ const pc=t=>t?(+t.slice(11,13)*60+ +t.slice(14,16))/14.4:null,hm=ms=>{const t=Math.round(ms/6e4);return Math.floor(t/60)+'h '+t%60+'m'};
+ const len=k=>d.daylight_duration&&d.daylight_duration[k]!=null?d.daylight_duration[k]*1e3:d.sunrise[k]&&d.sunset[k]?new Date(d.sunset[k])-new Date(d.sunrise[k]):null;
+ const wk=d.time.map((_,k)=>k).slice(T,T+7);
+ const suns=wk.map(k=>{const r=d.sunrise[k],s=d.sunset[k],a=pc(r),b=pc(s),L=len(k),dn=new Date(d.time[k]+'T12:00');
+  const fill=L!=null&&L>=86e6?'left:0;right:0':a!=null&&b!=null&&b>a&&L!==0?`left:${a}%;right:${100-b}%`:'';
+  return `<div class="sun7" role="listitem"><span class="d">${k==T?'Today':dn.toLocaleDateString([], {weekday:'short'})+' '+dn.getDate()}</span><span><span class="sr">Sunrise </span>${r&&L!==0?tf(r):'none'}</span><div class="rg" aria-hidden="true">${fill?`<i style="${fill}"></i>`:''}${k==T?`<b style="left:${pc(c.time)}%"></b>`:''}</div><span class="e"><span class="sr">Sunset </span>${s&&L!==0?tf(s):'none'}</span><span class="l"><span class="sr">Daylight </span>${L==null?'':hm(L)}</span></div>`}).join('');
+ const L0=len(wk[0]),L1=len(wk[wk.length-1]),per=L0!=null&&L1!=null&&wk.length>1?(L1-L0)/(wk.length-1)/1e3:null;
+ const snNote=per==null?'':Math.abs(per)<30?'Daylight stays about the same all week.':`Days get ${per>0?'longer':'shorter'} by about ${Math.abs(per)<90?r0(Math.abs(per))+' seconds':r0(Math.abs(per)/60)+' minutes'} a day this week.`;
  // right now
  const hum=c.relative_humidity_2m,uv=h.uv_index[i]||0,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,vis=c.visibility/1609.34,dew=c.dew_point_2m,pr=c.pressure_msl*.02953,pr3=h.pressure_msl[Math.max(0,i-3)]*.02953;
  const tot=A.slice(i,i+24).reduce((a,b)=>a+b,0);
@@ -1034,6 +1051,7 @@ function renderToday(){
  <h2>Next 24 hours</h2>
  <div class="strip" tabindex="0" role="group" aria-label="Hourly temperature and rain, scrolls sideways"><div style="width:${N*64}px"><div class="cols">${cols}</div><svg width="${N*64}" height="112" aria-hidden="true"><path d="${pts.map((p,k)=>(k?'L':'M')+p[0]+' '+p[1]).join('')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--acc)"/><text x="${p[0]}" y="${p[1]-12}" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">${deg(temps[k])}</text>`).join('')}</svg><div class="bars">${bars}</div><div class="lab">${lab}</div></div></div>
  <h2>Next 10 days</h2><div class="p"><div class="list" role="list">${rows}</div></div>
+ <h2>Sunrise and sunset</h2><div class="p"><div class="list" role="list"><div class="sun7 h" aria-hidden="true"><span></span><span>Sunrise</span><span></span><span class="e">Sunset</span><span class="l">Daylight</span></div>${suns}</div>${snNote?`<p class="sun7n">${snNote}</p>`:''}</div>
  <h2>Right now</h2><div class="p"><div class="list cols2" role="list">
  ${kv('Wind',spdU(c.wind_speed_10m)+' '+dir(c.wind_direction_10m),'gusts '+spd(c.wind_gusts_10m))}
  ${kv('Humidity',hum+'%',hum<30?'Low':hum<60?'Comfortable':hum<80?'High':'Very high')}
