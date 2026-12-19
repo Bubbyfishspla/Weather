@@ -137,7 +137,7 @@ nav button[data-lt="2"]::after{background:var(--bad)}
 .sun7.h{color:var(--mut);font-size:13px;padding:8px 0}
 .sun7 .d{font-weight:600}.sun7 .e,.sun7 .l{text-align:right}.sun7 .l{color:var(--mut)}
 .sun7 .rg i{background:var(--sun)}.sun7 .rg b{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:var(--tx)}
-.sun7n{margin:8px 2px 0;font-size:14px;color:var(--mut)}
+.sun7n{margin:0;padding:10px 0 12px;border-top:1px solid var(--ln);font-size:14px;color:var(--mut)} /* inside the panel, so it reads over photo looks too */
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;break-inside:avoid}
 .kv>span:first-child{color:var(--mut)}.kv .v{text-align:right}.kv b{font-weight:600;font-size:17px}
 
@@ -1051,7 +1051,7 @@ function renderToday(){
  <h2>Next 24 hours</h2>
  <div class="strip" tabindex="0" role="group" aria-label="Hourly temperature and rain, scrolls sideways"><div style="width:${N*64}px"><div class="cols">${cols}</div><svg width="${N*64}" height="112" aria-hidden="true"><path d="${pts.map((p,k)=>(k?'L':'M')+p[0]+' '+p[1]).join('')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--acc)"/><text x="${p[0]}" y="${p[1]-12}" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">${deg(temps[k])}</text>`).join('')}</svg><div class="bars">${bars}</div><div class="lab">${lab}</div></div></div>
  <h2>Next 10 days</h2><div class="p"><div class="list" role="list">${rows}</div></div>
- <h2>Sunrise and sunset</h2><div class="p"><div class="list" role="list"><div class="sun7 h" aria-hidden="true"><span></span><span>Sunrise</span><span></span><span class="e">Sunset</span><span class="l">Daylight</span></div>${suns}</div></div>${snNote?`<p class="sun7n">${snNote}</p>`:''}
+ <h2>Sunrise and sunset</h2><div class="p"><div class="list" role="list"><div class="sun7 h" aria-hidden="true"><span></span><span>Sunrise</span><span></span><span class="e">Sunset</span><span class="l">Daylight</span></div>${suns}</div>${snNote?`<p class="sun7n">${snNote}</p>`:''}</div>
  <h2>Right now</h2><div class="p"><div class="list cols2" role="list">
  ${kv('Wind',spdU(c.wind_speed_10m)+' '+dir(c.wind_direction_10m),'gusts '+spd(c.wind_gusts_10m))}
  ${kv('Humidity',hum+'%',hum<30?'Low':hum<60?'Comfortable':hum<80?'High':'Very high')}
