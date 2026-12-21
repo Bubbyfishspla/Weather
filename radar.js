@@ -408,7 +408,7 @@ function details(){const box=$('rxdet');if(!box||!W)return;
 // the next 2 hours of rain, every 15 minutes: a separate small request, only while the details are open
 async function next2(){const box=$('rxnext');if(!box||!W||$('rxmore').hidden)return;const key=(+loc.lat).toFixed(2)+','+(+loc.lon).toFixed(2);
  if(!OD.m15||OD.m15.key!=key||Date.now()-OD.m15.t>10*6e4){
-  try{const j=await json('https://api.open-meteo.com/v1/forecast?latitude='+loc.lat+'&longitude='+loc.lon+'&minutely_15=precipitation&forecast_minutely_15=8&precipitation_unit=inch&timezone=auto&timeformat=unixtime');
+  try{const j=await json('https://api.open-meteo.com/v1/forecast?latitude='+(+loc.lat).toFixed(3)+'&longitude='+(+loc.lon).toFixed(3)+'&minutely_15=precipitation&forecast_minutely_15=8&precipitation_unit=inch&timezone=auto&timeformat=unixtime');
    const m=j.minutely_15;if(!m||!m.time)throw 0;const now=Date.now()/1e3-900;const k=Math.max(0,m.time.findIndex(t=>t>=now));
    OD.m15={key,t:Date.now(),v:m.precipitation.slice(k,k+8),tt:m.time.slice(k,k+8)}}catch(e){OD.m15={key,t:Date.now(),err:1}}}
  const x=OD.m15,b=$('rxnext');if(!b)return;if(x.err||!x.v.length){b.innerHTML='';return}
@@ -457,7 +457,7 @@ async function follow(){if(!fOn()||!map||!on())return;
  const c=map.containerPointToLatLng(fPoint());if(G.WXL&&WXL.miles(loc.lat,loc.lon,c.lat,c.lng)<1)return;
  const l={lat:+c.lat.toFixed(4),lon:+c.lng.toFixed(4),name:ll(c.lat,'N','S')+', '+ll(c.lng,'E','W'),f:1},n=++fSeq;
  G.followLoc(l);
- try{const g=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&lat='+l.lat+'&lon='+l.lon).then(r=>r.json()),a=g.address||{};
+ try{const g=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&lat='+(+l.lat).toFixed(3)+'&lon='+(+l.lon).toFixed(3)).then(r=>r.json()),a=g.address||{};
   const nm=[a.city||a.town||a.village||a.hamlet||a.suburb||a.municipality||a.county,a.state||a.country].filter(Boolean).join(', ');
   if(!nm||n!=fSeq||loc!==l)return;l.name=nm;store('loc',l);showName(nm);$('h1').textContent='Weather for '+nm;summary()}catch(e){}}
 function start(){init();

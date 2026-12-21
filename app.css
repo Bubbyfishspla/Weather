@@ -704,4 +704,4 @@ html:is([data-look=frogd],[data-look=frog]) main .asub{width:fit-content;backgro
 /* the place button: the town, with its state or country small under it */
 #locName{display:grid;line-height:1.12;min-width:0}#locName b{font-weight:600;overflow-wrap:anywhere}#locName small{font-size:12.5px;font-weight:500;color:var(--mut)}
 .status b{overflow-wrap:break-word}
-@media(max-width:360px){.wt thead td{width:88px}.wt tbody th button{font-size:12px;letter-spacing:-.01em}.wt thead th{font-size:11.5px}.wt td small{font-size:10.5px}.status b{font-size:29px}}
+@media(max-width:360px){.wt thead td{width:93px}.wt tbody th button{font-size:12px;letter-spacing:-.01em}.wt thead th{font-size:11.5px}.wt td small{font-size:10.5px}.status b{font-size:29px}}

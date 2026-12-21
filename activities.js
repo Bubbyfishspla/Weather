@@ -233,8 +233,8 @@ const doy=d=>Math.round((Date.parse(d+'T00:00Z')-Date.parse(d.slice(0,4)+'-01-01
 function seasons(lat,lon){const c=(a,b,v)=>Math.max(a,Math.min(b,v)),n=lat-30;
  const tr={a:c(20,125,28+n*6),p0:c(40,140,50+n*5.6),p1:c(75,160,85+n*4.6),b:c(120,185,130+n*3.4)},gr={a:c(60,150,80+n*4.4),p0:c(100,165,115+n*3.2),p1:c(165,200,190-n*.6),b:c(215,320,310-n*6)},we={a:c(213,235,235-n*1.3),p0:c(235,262,258-n*1.4),p1:c(255,290,283-n*1.9),b:c(275,335,325-n*3.4)};
  const S1={tree:[tr],grass:[gr],weed:[we]};
- // mountain cedar in central Texas and Oklahoma sheds from mid December to mid February
- if(lat>28&&lat<35.5&&lon>-103&&lon<-96)S1.tree.push({a:345,p0:365,p1:386,b:415,cedar:1});return S1}
+ // mountain cedar in central Texas starts in mid December, peaks in mid January and tapers off by early March (Texas A&M Forest Service)
+ if(lat>28&&lat<35.5&&lon>-103&&lon<-96)S1.tree.push({a:347,p0:365,p1:392,b:424,cedar:1});return S1}
 function pollen(X,d,l){const o={};const h=X.aq&&X.aq.h;
  if(h&&(h.grass_pollen||[]).some(v=>v!=null)){const js=h.time.map((t,j)=>t.startsWith(d)?j:-1).filter(j=>j>=0),mx=ns=>{let m=null;js.forEach(j=>{let s=null;ns.forEach(n=>{const v=h[n]&&h[n][j];if(v!=null)s=(s||0)+v});if(s!=null&&(m==null||s>m))m=s});return m};
   for(const [k,ns] of [['tree',['alder_pollen','birch_pollen','olive_pollen']],['grass',['grass_pollen']],['weed',['mugwort_pollen','ragweed_pollen']]]){const v=mx(ns);o[k]=v==null?null:{lv:PCUT[k].filter(c=>v>=c).length,v:Math.round(v)}}

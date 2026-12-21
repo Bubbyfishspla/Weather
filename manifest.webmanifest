@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Weather DX",
   "short_name": "Weather DX",
-  "description": "Local weather, hourly forecast, rain radar and drone flying conditions with US airspace.",
+  "description": "Local weather, the best hours for your sports and plans, allergies, rain radar and drone flying conditions with US airspace.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./",
@@ -10,10 +10,33 @@
   "display": "standalone",
   "background_color": "#12468c",
   "theme_color": "#12468c",
-  "categories": ["weather", "utilities"],
+  "categories": [
+    "weather",
+    "utilities"
+  ],
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Activities", "url": "./#acts" },
+    { "name": "Radar", "url": "./#radar" },
+    { "name": "Drone", "url": "./#drone" }
   ]
 }

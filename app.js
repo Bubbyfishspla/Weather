@@ -147,7 +147,7 @@ async function fetchWx(l,withKp){const at='latitude='+(+l.lat).toFixed(3)+'&long
  const j=u=>fetch(u).then(r=>r.json());
  const [a,b,c,k]=await Promise.allSettled([j(u),
   j('https://air-quality-api.open-meteo.com/v1/air-quality?'+at+'&current=us_aqi&hourly=us_aqi,pm2_5,ozone,dust,alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=5&timezone=auto'),
-  j('https://api.weather.gov/alerts/active?point='+(+l.lat).toFixed(4)+','+(+l.lon).toFixed(4)),
+  j('https://api.weather.gov/alerts/active?point='+(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3)),
   withKp?j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'):Promise.reject(0)]);
  const w=a.status=='fulfilled'?tidy(a.value):null;fxBusy=a.status=='fulfilled'&&a.value&&a.value.error&&/limit/i.test(a.value.reason);if(!w)return null;
  // NOAA serves rows as objects ({Kp}) now; older responses were arrays ([time,Kp])
@@ -665,8 +665,8 @@ async function dlAll(){if(dlBusy)return;dlBusy=1;$('dlb').disabled=true;
  if(SAVED&&ok)load()}
 async function ipLoc(){try{const j=await fetch('https://ipwho.is/').then(r=>r.json());if(!j.success)throw 0;setLoc({lat:j.latitude,lon:j.longitude,name:[j.city,j.region].filter(Boolean).join(', ')+' (approx.)'})}catch(x){alert('Your location could not be found. Search for a city instead.')}}
 function gps(){!navigator.geolocation?ipLoc():navigator.geolocation.getCurrentPosition(async p=>{let name='My location';
- try{const g=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat='+p.coords.latitude+'&lon='+p.coords.longitude).then(r=>r.json()),a=g.address||{};name=[a.city||a.town||a.village||a.hamlet||a.suburb||a.municipality||a.county,a.state].filter(Boolean).join(', ')||name}catch(e){}
- setLoc({lat:p.coords.latitude,lon:p.coords.longitude,name})},ipLoc,{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
+ try{const g=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat='+p.coords.latitude.toFixed(3)+'&lon='+p.coords.longitude.toFixed(3)).then(r=>r.json()),a=g.address||{};name=[a.city||a.town||a.village||a.hamlet||a.suburb||a.municipality||a.county,a.state].filter(Boolean).join(', ')||name}catch(e){}
+ setLoc({lat:p.coords.latitude,lon:p.coords.longitude,name})},e=>e&&e.code==1?alert('Location is off for Weather DX. Turn it on in your settings, or search for a city.'):ipLoc(),{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
 $('bGps').onclick=gps;$('bRef').onclick=()=>{sunAnim=true;load()};
 $('locBtn').onclick=()=>{$('q').value='';recent();dlg.showModal()};
 let st;$('q').oninput=e=>{clearTimeout(st);st=setTimeout(async()=>{const v=e.target.value.trim();if(!v)return recent();if(v.length<2)return;

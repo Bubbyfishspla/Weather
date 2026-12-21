@@ -4,7 +4,9 @@
 // Updates: an installed app on a phone stays open in the background for days, so each time it comes back on screen it asks for a new service worker.
 // When one has taken over, the page reloads once to show the new version. The first install doesn't reload.
 if('serviceWorker' in navigator&&location.protocol=='https:'){const SW=navigator.serviceWorker;let had=!!SW.controller,reloading=0,checked=0;
- SW.addEventListener('controllerchange',()=>{if(had&&!reloading){reloading=1;location.reload()}had=true});
+ // a plan or setting being filled in is never lost to an update: the reload waits until the sheet is closed
+ const go=()=>document.querySelector('dialog[open]')?setTimeout(go,2000):location.reload();
+ SW.addEventListener('controllerchange',()=>{if(had&&!reloading){reloading=1;go()}had=true});
  addEventListener('load',()=>SW.register('sw.js',{updateViaCache:'none'}).then(r=>{
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>6e4){checked=Date.now();r.update().catch(()=>{})}})}).catch(()=>{}))}
 setInterval(lightning,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lightning()});addEventListener('online',lightning);

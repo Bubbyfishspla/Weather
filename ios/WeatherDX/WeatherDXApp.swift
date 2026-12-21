@@ -1,6 +1,7 @@
 import SwiftUI
 import WebKit
 import CoreLocation
+import EventKit
 import WidgetKit
 
 // Weather DX as an iPhone and iPad app: the same web app, bundled inside and served from the app itself,
@@ -40,12 +41,19 @@ final class BundleScheme: NSObject, WKURLSchemeHandler {
         "txt": "text/plain", "xml": "application/xml", "woff2": "font/woff2",
     ]
 
-    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
-        guard let url = task.request.url else { return }
+    /// The bundled file for a page address, or nil when the address points anywhere outside the web app's own folder.
+    private func file(for url: URL) -> URL? {
+        guard url.host == "localhost" else { return nil }
         var path = url.path
         if path.isEmpty || path.hasSuffix("/") { path += "index.html" }
-        let file = root.appendingPathComponent(String(path.drop { $0 == "/" })).standardizedFileURL
-        guard file.path.hasPrefix(root.standardizedFileURL.path), let data = try? Data(contentsOf: file) else {
+        let base = root.standardizedFileURL.resolvingSymlinksInPath()
+        let file = base.appendingPathComponent(String(path.drop { $0 == "/" })).standardizedFileURL.resolvingSymlinksInPath()
+        return file.path.hasPrefix(base.path + "/") ? file : nil
+    }
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url else { return task.didFailWithError(URLError(.badURL)) }
+        guard let file = file(for: url), let data = try? Data(contentsOf: file, options: .mappedIfSafe) else {
             let r = HTTPURLResponse(url: url, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "text/plain"])!
             task.didReceive(r)
             task.didReceive(Data("Not found".utf8))
@@ -54,7 +62,7 @@ final class BundleScheme: NSObject, WKURLSchemeHandler {
         }
         let type = Self.types[file.pathExtension.lowercased()] ?? "application/octet-stream"
         let r = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
-                                headerFields: ["Content-Type": type, "Content-Length": "\(data.count)", "Cache-Control": "no-cache", "Access-Control-Allow-Origin": "*"])!
+                                headerFields: ["Content-Type": type, "Content-Length": "\(data.count)", "Cache-Control": "no-cache", "Access-Control-Allow-Origin": "*", "X-Content-Type-Options": "nosniff"])!
         task.didReceive(r)
         task.didReceive(data)
         task.didFinish()
@@ -63,7 +71,7 @@ final class BundleScheme: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
-final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply {
     weak var web: WKWebView?
 
     // Tells the page it runs as a home screen app, and hands its location requests to the phone.
@@ -89,6 +97,7 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         cfg.allowsInlineMediaPlayback = true
         cfg.userContentController.addUserScript(WKUserScript(source: Self.bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController.add(self, name: "geo")
+        cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "cal")
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.navigationDelegate = self
         w.uiDelegate = self
@@ -97,35 +106,49 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         w.scrollView.contentInsetAdjustmentBehavior = .never
         w.scrollView.bounces = false
         w.allowsBackForwardNavigationGestures = true
-        if #available(iOS 16.4, *) { w.isInspectable = true }
+        #if DEBUG
+        w.isInspectable = true // only in builds made for development, so nobody can read the page's storage through a cable
+        #endif
         w.load(URLRequest(url: URL(string: BundleScheme.scheme + "://localhost/index.html")!))
         web = w
         Geo.shared.reply = { [weak w] js in w?.evaluateJavaScript(js) }
         return w
     }
 
+    /// Only the app's own page may ask for the phone's location or calendar, never a frame or another site.
+    private func isOwnPage(_ message: WKScriptMessage) -> Bool {
+        let f = message.frameInfo
+        return f.isMainFrame && f.securityOrigin.protocol == BundleScheme.scheme && f.securityOrigin.host == "localhost"
+    }
+
     // Location requests from the page.
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let b = message.body as? [String: Any] else { return }
+        guard message.name == "geo", isOwnPage(message), let b = message.body as? [String: Any] else { return }
         if let c = b["clear"] as? Int { Geo.shared.clear(c); return }
         guard let id = b["id"] as? Int else { return }
         Geo.shared.request(id: id, watch: b["watch"] as? Bool ?? false, high: b["high"] as? Bool ?? false)
     }
 
-    // The app's own pages open inside it; any other site opens in Safari.
+    // Calendar requests from the page: the events of the next days, after iOS has asked the person.
+    func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
+        guard message.name == "cal", isOwnPage(message) else { return replyHandler(nil, "not allowed") }
+        let days = (message.body as? [String: Any])?["days"] as? Int ?? 180
+        Calendars.shared.read(days: days) { replyHandler($0, nil) }
+    }
+
+    private static let outside: Set<String> = ["http", "https", "mailto", "tel", "sms", "maps"]
+
+    // The app's own pages open inside it. A link the person taps to any other site opens in Safari; nothing else can leave the app or load in it.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        guard let url = action.request.url else { return decisionHandler(.cancel) }
-        if url.scheme == BundleScheme.scheme || url.scheme == "about" || url.scheme == "blob" || url.scheme == "data" { return decisionHandler(.allow) }
-        if action.targetFrame?.isMainFrame ?? true, ["http", "https", "mailto", "tel", "sms", "maps"].contains(url.scheme ?? "") {
-            UIApplication.shared.open(url)
-            return decisionHandler(.cancel)
-        }
-        decisionHandler(.allow)
+        guard let url = action.request.url, let scheme = url.scheme?.lowercased() else { return decisionHandler(.cancel) }
+        if scheme == BundleScheme.scheme { return decisionHandler(url.host == "localhost" ? .allow : .cancel) }
+        if action.navigationType == .linkActivated, Self.outside.contains(scheme) { UIApplication.shared.open(url) }
+        decisionHandler(.cancel)
     }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = action.request.url {
-            if url.scheme == BundleScheme.scheme { webView.load(action.request) } else { UIApplication.shared.open(url) }
+        if let url = action.request.url, let scheme = url.scheme?.lowercased() {
+            if scheme == BundleScheme.scheme { webView.load(action.request) } else if Self.outside.contains(scheme) { UIApplication.shared.open(url) }
         }
         return nil
     }
@@ -227,5 +250,62 @@ final class Geo: NSObject, CLLocationManagerDelegate {
         let ids = Array(once) + (watchersToo ? Array(watches) : [])
         once.removeAll()
         for id in ids { reply?("window.__wxGeo(\(id),\(result))") }
+    }
+}
+
+/// The phone's own calendar for the Activities page. It is read only when the person links it, and the events stay on the phone.
+final class Calendars {
+    static let shared = Calendars()
+    private let store = EKEventStore()
+
+    func read(days: Int, done: @escaping ([String: Any]) -> Void) {
+        let finish: ([String: Any]) -> Void = { r in DispatchQueue.main.async { done(r) } }
+        switch EKEventStore.authorizationStatus(for: .event) {
+        case .fullAccess: load(days, finish)
+        case .notDetermined:
+            store.requestFullAccessToEvents { ok, _ in
+                if ok { self.load(days, finish) } else { finish(["ok": false, "why": "denied"]) }
+            }
+        default: finish(["ok": false, "why": "denied"])
+        }
+    }
+
+    private func load(_ days: Int, _ finish: @escaping ([String: Any]) -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let cal = Calendar(identifier: .gregorian), from = cal.startOfDay(for: Date())
+            let to = from.addingTimeInterval(Double(min(max(days, 1), 366)) * 86_400)
+            // Birthdays and public holidays are not plans.
+            let calendars = self.store.calendars(for: .event).filter {
+                $0.type != .birthday && !($0.type == .subscription && $0.title.localizedCaseInsensitiveContains("holiday"))
+            }
+            guard !calendars.isEmpty else { return finish(["ok": true, "events": [[String: Any]]()]) }
+            let day = DateFormatter()
+            day.calendar = cal
+            day.locale = Locale(identifier: "en_US_POSIX")
+            day.dateFormat = "yyyy-MM-dd"
+            let found = self.store.events(matching: self.store.predicateForEvents(withStart: from, end: to, calendars: calendars))
+                .filter { $0.status != .canceled }
+                .sorted { $0.startDate < $1.startDate }
+                .prefix(400)
+            let events: [[String: Any]] = found.map { e in
+                let start: Date = e.startDate, end: Date = max(e.endDate, e.startDate)
+                let place = (e.location ?? "").split(separator: "\n").first.map(String.init) ?? ""
+                var o: [String: Any] = [
+                    "id": "\(e.calendarItemIdentifier)-\(Int(start.timeIntervalSince1970))",
+                    "t": String((e.title ?? "").prefix(120)),
+                    "loc": String(place.prefix(120)),
+                    "all": e.isAllDay ? 1 : 0,
+                ]
+                if e.isAllDay {
+                    o["s"] = day.string(from: start)
+                    o["e"] = day.string(from: max(start, end.addingTimeInterval(-1)))
+                } else {
+                    o["s"] = Int(start.timeIntervalSince1970 * 1000)
+                    o["e"] = Int(end.timeIntervalSince1970 * 1000)
+                }
+                return o
+            }
+            finish(["ok": true, "events": events])
+        }
     }
 }
