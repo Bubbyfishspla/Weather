@@ -588,12 +588,12 @@ html[data-look=night] :is(.mt,.aqb){background:linear-gradient(90deg,var(--track
  .d10 .dr{grid-template-columns:70px 52px 28px 38px 1fr 38px}.d10 .dr .tx span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* every hour, in the sheet */
 .hdays{display:flex;gap:6px;overflow-x:auto;margin:8px -16px 10px;padding:2px 16px;scrollbar-width:none}.hdays::-webkit-scrollbar{display:none}dialog .hdays button{background:var(--track)}dialog .hdays [aria-pressed=true]{background:var(--solid)}
-.ht{width:100%;border-collapse:collapse;font-size:15px}
-.ht th,.ht td{text-align:left;padding:8px 6px 8px 0;border-top:1px solid var(--ln);font-weight:400;vertical-align:middle}.ht thead th{border:0;font-size:13px;color:var(--mut);vertical-align:bottom}.ht tbody th{font-weight:600;white-space:nowrap}
-.ht small{display:block;font-size:12.5px}.ht .ti{display:grid;grid-template-columns:26px auto;align-items:center;gap:0 6px}.ht .ti svg{grid-row:span 2}.ht .ti b{font-weight:600}
-.ht tr.n{background:var(--track)}.ht td:last-child,.ht th:last-child{padding-right:4px;text-align:right}.ht thead .ic{display:inline-block;width:18px;height:18px}
+.htb{width:100%;border-collapse:collapse;font-size:15px}
+.htb th,.htb td{text-align:left;padding:8px 6px 8px 0;border-top:1px solid var(--ln);font-weight:400;vertical-align:middle}.htb thead th{border:0;font-size:13px;color:var(--mut);vertical-align:bottom}.htb tbody th{font-weight:600;white-space:nowrap}
+.htb small{display:block;font-size:12.5px}.htb .ti{display:grid;grid-template-columns:26px auto;align-items:center;gap:0 6px}.htb .ti svg{grid-row:span 2}.htb .ti b{font-weight:600}
+.htb tr.n{background:var(--track)}.htb td:last-child,.htb th:last-child{padding-right:4px;text-align:right}.htb thead .ic{display:inline-block;width:18px;height:18px}
 .key3{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px!important}.key3 .dot{margin-right:6px}
-@media(max-width:560px){.ht .wide{display:none}}
+@media(max-width:560px){.htb .wide{display:none}}
 
 /* ---------- Activities ---------- */
 /* pick a day: 16 of them, with a mark when your sports look good and a number for plans */
