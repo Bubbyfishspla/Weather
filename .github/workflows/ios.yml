@@ -1,0 +1,49 @@
+# Builds Weather DX for iPhone and iPad as an unsigned .ipa, to sign and install with a sideloading tool (AltStore, Sideloadly) or your own Apple ID.
+name: iOS app
+on:
+  push:
+    paths: ['ios/**', '.github/workflows/ios.yml', 'index.html', '*.js', 'bg/**', 'icons/**']
+  workflow_dispatch:
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          brew install xcodegen
+          xcodebuild -version
+      - name: Build
+        working-directory: ios
+        run: |
+          xcodegen generate
+          set -o pipefail
+          xcodebuild -project WeatherDX.xcodeproj -scheme WeatherDX -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log
+      - name: Show compile errors
+        if: failure()
+        working-directory: ios
+        run: |
+          grep -E "error:|fatal error" build.log | sort -u | head -60 | while IFS= read -r l; do echo "::error::$l"; done
+      - name: Package the .ipa
+        working-directory: ios
+        run: |
+          APP=build/Build/Products/Release-iphoneos/WeatherDX.app
+          test -d "$APP/PlugIns/WeatherDXWidget.appex"
+          test -f "$APP/www/index.html"
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          (cd out && zip -qry WeatherDX.ipa Payload)
+          ls -l out/WeatherDX.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WeatherDX-ipa
+          path: ios/out/WeatherDX.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: ios/build.log
+          if-no-files-found: ignore
