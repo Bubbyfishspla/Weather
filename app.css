@@ -160,7 +160,7 @@ i.si{background:var(--lo)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two>div{display:flex;flex-direction:column;min-width:0}.two>div>.p{flex:1}
 .compass{display:flex;align-items:center;gap:20px;padding:10px 0 14px}
 .big{font:600 42px/1.05 var(--disp);letter-spacing:-.02em}
-.ab{display:grid;grid-template-columns:52px 1fr 64px;gap:10px;align-items:center;padding:9px 0}
+.ab{display:grid;grid-template-columns:52px 1fr 76px;gap:10px;align-items:center;padding:9px 0}
 .ab span{color:var(--mut)}.ab b{text-align:right;font-weight:600}.ab .bar{margin:0;height:6px}
 
 /* Radar tab: the map fills the screen. A dock floats over it at the bottom (colour key, loop bar, forecast sheet), and the Layers and My place buttons float top right.
