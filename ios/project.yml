@@ -36,6 +36,8 @@ targets:
       path: WeatherDX/Info.plist
       properties:
         CFBundleDisplayName: Weather DX
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: LaunchBG
@@ -59,6 +61,8 @@ targets:
       path: WeatherDXWidget/Info.plist
       properties:
         CFBundleDisplayName: Weather DX
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSWidgetWantsLocation: true
