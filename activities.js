@@ -122,7 +122,7 @@ function readAll(){
  PLANS=(Array.isArray(store('plans'))?store('plans'):[]).filter(p=>p&&typeof p.t=='string'&&okD(p.d)).slice(0,300).map(p=>({id:String(p.id||p.d+p.t).slice(0,40),t:p.t.slice(0,80),d:p.d,a:okT(p.a)?p.a:'',b:okT(p.b)?p.b:'',rep:p.rep=='week'?'week':'',k:typeof p.k=='string'?p.k.slice(0,44):'',
   at:p.at&&isFinite(p.at.lat)&&isFinite(p.at.lon)?{lat:+p.at.lat,lon:+p.at.lon,name:String(p.at.name||'').slice(0,80)}:null}));
  const c=store('cal')||{};CAL={hide:(Array.isArray(c.hide)?c.hide:[]).map(x=>String(x).slice(0,120)).slice(0,200),list:(Array.isArray(c.list)?c.list:[]).filter(x=>x&&Array.isArray(x.ev)).slice(0,8).map(x=>({id:String(x.id).slice(0,20),name:String(x.name||'Calendar').slice(0,60),src:x.src=='ios'?'ios':'file',at:+x.at||0,
-  ev:x.ev.filter(e=>e&&typeof e.t=='string'&&(e.all?okD(e.s)&&okD(e.e):isFinite(e.s)&&isFinite(e.e))).slice(0,400).map(e=>({id:String(e.id||'').slice(0,240),t:e.t.slice(0,120),loc:String(e.loc||'').slice(0,120),all:e.all?1:0,s:e.s,e:e.e}))}))}}
+  ev:x.ev.filter(e=>e&&typeof e.t=='string'&&(e.all?okD(e.s)&&okD(e.e):isFinite(e.s)&&isFinite(e.e))).slice(0,400).map(e=>({id:String(e.id||'').slice(0,240),t:e.t.slice(0,120).trim()||'Busy',loc:String(e.loc||'').slice(0,120),all:e.all?1:0,s:e.s,e:e.e}))}))}}
 const save=k=>store(k,k=='act'?ACT:k=='plans'?PLANS:CAL);
 const spec=id=>id.startsWith('own:')?{...S.out,d:1,n:id.slice(4),k:''}:S[id]||S.out;
 const icon=(id,sz)=>ic(id.startsWith('own:')?'own':id,sz);
@@ -353,7 +353,7 @@ function read(h){const X=here(),el=$('acts'),i=ix(X,sel);if(i<0)return;cur=h=Mat
 function week(X){if(!ACT.sp.length)return '';const ds=X.w.daily.time.filter(t=>t>=today()&&has(X,t)).slice(0,7);let pick=null;
  const rows=ACT.sp.map(x=>{let top=null;const cells=ds.map(t=>{if(!x.d.includes(wd(t)))return `<td class="nop"><span class="sr">Not a day you play</span></td>`;const r=best(x.id,X,t,x.t);if(!r||r.over)return '<td class="nop"><span class="sr">Over</span></td>';
    if(r.s==0&&(!top||r.b-r.a>top.r.b-top.r.a))top={t,r};
-   return `<td class="${t==sel?'on':''}">${btn('act day '+t,mark(r.s)+`<small>${r.s<2?hh(r.a):''}</small>`,'',`data-k="w${esc(x.id)}${t}" aria-label="${esc(spec(x.id).n)}, ${dname(t,1)}: ${WORD[r.s]}, ${esc(tell(r,x.t))}"`)}</td>`}).join('');
+   return `<td class="${t==sel?'on':''}">${btn('act day '+t,mark(r.s)+`<small>${r.s<2?hh(r.a).replace(':00','h'):''}</small>`,'',`data-k="w${esc(x.id)}${t}" aria-label="${esc(spec(x.id).n)}, ${dname(t,1)}: ${WORD[r.s]}, ${esc(tell(r,x.t))}"`)}</td>`}).join('');
   if(top&&(!pick||top.r.b-top.r.a>pick.r.b-pick.r.a))pick={...top,x};
   return `<tr><th scope="row">${btn('act sport '+encodeURIComponent(x.id),icon(x.id,20)+`<span>${esc(spec(x.id).n)}</span>`,'','aria-label="'+esc(spec(x.id).n)+' details"')}</th>${cells}</tr>`}).join('');
  return `<section class="ac wk"><h2>Your week</h2>${pick?`<p class="asub">Best day: ${esc(spec(pick.x.id).n.toLowerCase())} ${dname(pick.t).split(',')[0].toLowerCase()==='today'?'today':esc(dname(pick.t).split(',')[0]=='Tomorrow'?'tomorrow':dayDate(pick.t).toLocaleDateString([], {weekday:'long'}))}, ${tell(pick.r,pick.x.t).toLowerCase()}.</p>`:''}<div class="p"><table class="wt"><thead><tr><td></td>${ds.map(t=>`<th scope="col" class="${t==sel?'on':''}">${(w=>t==today()?`<span class="w1">Today</span><span class="w2">${w}</span>`:w)(dayDate(t).toLocaleDateString([], {weekday:'short'}))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`}
@@ -481,6 +481,8 @@ FORM.plan=f=>{const v=n=>f.elements[n].value,t=v('t').trim();if(!t||!/^\d{4}-\d\
  const p={id,t:t.slice(0,80),d:v('d'),a:v('a'),b:v('a')?v('b'):'',k:v('k'),rep:f.elements.rep.checked?'week':'',at:l?{lat:l.lat,lon:l.lon,name:l.name}:null};
  PLANS=PLANS.filter(x=>x.id!=id);PLANS.push(p);save('plans');$('sht').close();if(W.daily.time.includes(p.d)&&p.d>=today()){sel=p.d;cur=null}render()};
 document.addEventListener('change',e=>{if(e.target.id=='calF')addFile(e.target.files[0])});
-function start(){readAll();if(CAL.list.some(c=>c.src=='ios'))ios()}
+function start(){readAll();if(CAL.list.some(c=>c.src=='ios'))ios();
+ // the app can stay open for days, so a linked phone calendar is read again when it comes back on screen
+ document.addEventListener('visibilitychange',()=>{const c=!document.hidden&&CAL.list.find(x=>x.src=='ios');if(c&&Date.now()-c.at>6e5)ios()})}
 G.ACT={render,start,rate,best,guess,items,pollen,seasons,readAll,summary:()=>{if(!ACT)readAll();return {sports:ACT.sp.map(x=>spec(x.id).n),al:ACT.al.map(k=>ALS[k]),cal:CAL.list.length}},S,P,GROUPS,ic};
 })(typeof window!='undefined'?window:globalThis);
