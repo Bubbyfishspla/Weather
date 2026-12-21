@@ -13,8 +13,10 @@
 'use strict';
 const d=document,$=id=>d.getElementById(id),r0=Math.round,LWX='https://api.librewxr.net',IEM='https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/',NOAA='https://mapservices.weather.noaa.gov/';
 const reduced=()=>d.documentElement.classList.contains('calm')||G.matchMedia&&G.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const on=()=>$('radar')&&$('radar').classList.contains('on')&&!d.hidden;
+// the radar server names the host and the path of its own pictures; both are only used when they look like that server's
+const okHost=h=>/^https:\/\/([a-z0-9-]+\.)*librewxr\.net$/.test(String(h||''))?h:LWX,okPath=f=>f&&/^\/[\w./-]+$/.test(f.path)&&isFinite(f.time);
 const okUrl=u=>/^https:\/\/[^\s"<>]+$/.test(String(u||''))?String(u):'';
 const json=(u,o)=>fetch(u,o).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 const ago=t=>{const m=(Date.now()-t)/6e4;return m<60?r0(Math.max(1,m))+' min ago':m<48*60?r0(m/60)+' h ago':r0(m/1440)+' days ago'};
@@ -66,7 +68,7 @@ const gAt=(arr,ll)=>{if(!GD)return null;const [x,y]=WXL.gridXY(map,GD.g,ll);retu
 
 // ---------- loops ----------
 let maps=null,mapsAt=0;
-async function wxMaps(){if(!maps||Date.now()-mapsAt>5*6e4){try{maps=await json(LWX+'/public/weather-maps.json');mapsAt=Date.now();G.satFrames&&G.satFrames(maps)}catch(e){if(!maps){G.satFrames&&G.satFrames(null);throw e}}}return maps}
+async function wxMaps(){if(!maps||Date.now()-mapsAt>5*6e4){try{const j=await json(LWX+'/public/weather-maps.json'),ok=a=>Array.isArray(a)?a.filter(okPath):[];maps={host:okHost(j.host),radar:{past:ok(j.radar&&j.radar.past),nowcast:ok(j.radar&&j.radar.nowcast)},satellite:{infrared:ok(j.satellite&&j.satellite.infrared)}};mapsAt=Date.now();G.satFrames&&G.satFrames(maps)}catch(e){if(!maps){G.satFrames&&G.satFrames(null);throw e}}}return maps}
 const nowFrame=F=>{const n=Date.now();let b=0;F.forEach((f,i)=>{if(f.t<=n)b=i});return b};
 const minus=m=>m?m+' min before latest':'Latest';
 const LOOPS={
@@ -224,7 +226,7 @@ async function drought(){if(!vec('drought'))return;const g=grp('drought');
   try{const j=await json('https://services5.arcgis.com/0OTVzJS4K09zlixn/arcgis/rest/services/USDM_current/FeatureServer/0/query?where=1%3D1&outFields=DM&returnGeometry=true&outSR=4326&geometryPrecision=2&maxAllowableOffset=0.04&resultRecordCount=2000&f=geojson');if(!j.features)throw 0;OD.dr=j}
   catch(e){oKey('drought','<b>Drought</b> did not load.');return}
   L.geoJSON(OD.dr,{renderer:cnv(),style:f=>{const v=+f.properties.DM;return {stroke:false,fillColor:DMC[v]||'#ffff00',fillOpacity:.45}},
-   onEachFeature:(f,l)=>l.bindTooltip('D'+f.properties.DM+': '+(DMN[+f.properties.DM]||''),{sticky:true})}).addTo(g)}
+   onEachFeature:(f,l)=>l.bindTooltip(DMN[+f.properties.DM]||'Drought',{sticky:true})}).addTo(g)}
  oKey('drought',KEYS.drought())}
 
 async function avy(){if(!vec('avy'))return;const g=grp('avy');
@@ -276,7 +278,7 @@ async function afd(){const box=$('rxafd');if(!box)return;
   if(!OD.afd||OD.afd.key!=key){box.hidden=false;box.innerHTML='<h3>Forecaster notes</h3><p class="mut">Loading…</p>'}
   try{const p=await json('https://api.weather.gov/points/'+key);const cwa=p.properties&&p.properties.cwa;if(!cwa)throw 0;
    const l=await json('https://api.weather.gov/products/types/AFD/locations/'+encodeURIComponent(cwa)),it=(l['@graph']||[])[0];if(!it)throw 0;
-   const t=await json(it['@id']||'https://api.weather.gov/products/'+encodeURIComponent(it.id));OD.afd={key,t:Date.now(),cwa,txt:String(t.productText||''),at:Date.parse(t.issuanceTime||it.issuanceTime)}}
+   const t=await json('https://api.weather.gov/products/'+encodeURIComponent(it.id));OD.afd={key,t:Date.now(),cwa,txt:String(t.productText||''),at:Date.parse(t.issuanceTime||it.issuanceTime)}}
   catch(e){OD.afd={key,t:Date.now(),err:1}}}
  const a=OD.afd;
  if(a.err){box.hidden=false;box.innerHTML='<h3>Forecaster notes</h3><p class="mut">Forecaster notes come from the US National Weather Service, so they are only for US places'+(navigator.onLine?'.':', and they need a connection.')+'</p>';return}
@@ -348,11 +350,9 @@ function ltOnGet(){try{return ltOn}catch(e){return false}}
 function rowStatus(k){let t='';try{t=k=='ltb'?$('lk').textContent:isOld(k)?lyKey[k]||'':OK[k]||''}catch(e){}return String(t).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()}
 function sheetHTML(){
  return `<div class="rxtabs" role="tablist"><button role="tab" id="rxtL" aria-controls="rxLoops">Loops</button><button role="tab" id="rxtM" aria-controls="rxMap">Map layers</button></div>
- <div id="rxLoops" role="tabpanel" aria-labelledby="rxtL"><div class="rxcards" role="radiogroup" aria-label="Loop">${LK.map(k=>`<button class="rxcard" role="radio" data-k="${k}"><span class="rxcth"></span><b>${esc(LOOPS[k].name)}</b><small>${esc(LOOPS[k].desc)}</small></button>`).join('')}</div>
-  <p class="rxleft">Not here because there is no free public feed for them: historical radar, single-satellite views and radar products such as precipitation type, echo tops and storm-total rain.</p></div>
+ <div id="rxLoops" role="tabpanel" aria-labelledby="rxtL"><div class="rxcards" role="radiogroup" aria-label="Loop">${LK.map(k=>`<button class="rxcard" role="radio" data-k="${k}"><span class="rxcth"></span><b>${esc(LOOPS[k].name)}</b><small>${esc(LOOPS[k].desc)}</small></button>`).join('')}</div></div>
  <div id="rxMap" role="tabpanel" aria-labelledby="rxtM">${ROWS.map(([h,rs])=>`<h3>${h}</h3><div class="rxrows">${rs.map(([k,n,ds])=>`<button class="rxrow" role="switch" ${k=='ltb'?'id="ltb"':isOld(k)?`data-l="${k}"`:`data-o="${k}"`} data-r="${k}"><span class="rxic"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg></span><span class="rxrt"><b>${n}</b><small>${ds}</small><small class="rxst" data-st="${k}"></small></span><span class="rxsw" aria-hidden="true"></span></button>`).join('')}</div>`).join('')}
-  <h3>Map style</h3><div class="bm" role="radiogroup" aria-label="Map colour"><button role="radio" data-b="streets">Streets</button><button role="radio" data-b="light">Light</button><button role="radio" data-b="dark">Dark</button><button role="radio" data-b="sat">Satellite</button></div>
-  <p class="rxleft">Not here because there is no free public feed for them: photos, live cameras, power outages and road conditions.</p></div>`}
+  <h3>Map style</h3><div class="bm" role="radiogroup" aria-label="Map colour"><button role="radio" data-b="streets">Streets</button><button role="radio" data-b="light">Light</button><button role="radio" data-b="dark">Dark</button><button role="radio" data-b="sat">Satellite</button></div></div>`}
 function status(){d.querySelectorAll('#rxd [data-r]').forEach(b=>{const k=b.dataset.r,o=isOn(k);b.setAttribute('aria-checked',o);const s=b.querySelector('.rxst');s.textContent=o?rowStatus(k):''})}
 function tab(m){const L1=m!='map';$('rxtL').setAttribute('aria-selected',L1);$('rxtM').setAttribute('aria-selected',!L1);$('rxLoops').hidden=!L1;$('rxMap').hidden=L1;$('rxtL').tabIndex=L1?0:-1;$('rxtM').tabIndex=L1?-1:0}
 function openSheet(m){const dl=$('rxd');tab(m);d.querySelectorAll('#rxLoops [data-k]').forEach(b=>{b.querySelector('.rxcth').innerHTML=thumb(b.dataset.k);b.setAttribute('aria-checked',LOOPS[b.dataset.k]===cur)});status();if(!dl.open)dl.showModal()}
@@ -379,7 +379,7 @@ function summary(){const box=$('rxsum');if(!box)return;
   <div class="rxcn">${wi(c.weather_code,c.is_day,30,1)}<span>${DROP}${pp}%<span class="sr"> chance of rain in the next 12 hours</span></span></div>
   ${T+1<dd.time.length?day(T+1):''}${T+2<dd.time.length?day(T+2):''}</div>`}
 function details(){const box=$('rxdet');if(!box||!W)return;
- const c=W.current,h=W.hourly,dd=W.daily,i=I,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,uv=h.uv_index[i]||0,vis=c.visibility/1609.34,m=moon(),pr=c.pressure_msl*.02953;
+ const c=W.current,h=W.hourly,dd=W.daily,i=I,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,uv=h.uv_index[i]||0,vis=(c.visibility??0)/1609.34,m=moon(),pr=c.pressure_msl*.02953;
  // alerts
  const al=AL.map(a=>`<details class="alert"><summary>${esc(a.event)}<small>${a.expires?'until '+esc(new Date(a.expires).toLocaleString([], {timeZone:W.timezone,weekday:'short',hour:'numeric',minute:'2-digit',...(SET.clock=='24'?{hourCycle:'h23'}:{hour12:true})})):''}</small></summary><p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p></details>`).join('');
  // air quality on the EPA scale, 0 to 300
@@ -387,7 +387,7 @@ function details(){const box=$('rxdet');if(!box||!W)return;
  // next 24 hours
  const N=Math.min(24,h.time.length-i);let hr='';for(let k=0;k<N;k++){const j=i+k;hr+=`<div><small>${k?hf(h.time[j]):'Now'}</small>${wi(h.weather_code[j],h.is_day[j],26,1)}<b>${deg(h.temperature_2m[j])}</b><span class="mut">${(h.precipitation_probability[j]||0)>=20?h.precipitation_probability[j]+'%':'&nbsp;'}</span><span class="rxw">${arrow(h.wind_direction_10m[j],14)}${spd(h.wind_speed_10m[j])}</span></div>`}
  // 10 days: a line chart of highs and lows, then the list
- const ks=dd.time.map((_,k)=>k).slice(T),hs=ks.map(k=>dd.temperature_2m_max[k]),ls=ks.map(k=>dd.temperature_2m_min[k]),mx=Math.max(...hs),mn=Math.min(...ls),cw=44,H0=110,y=v=>14+(mx-v)/((mx-mn)||1)*(H0-34);
+ const ks=dd.time.map((_,k)=>k).slice(T,T+10).filter(k=>dd.temperature_2m_max[k]!=null),hs=ks.map(k=>dd.temperature_2m_max[k]),ls=ks.map(k=>dd.temperature_2m_min[k]),mx=Math.max(...hs),mn=Math.min(...ls),cw=44,H0=110,y=v=>14+(mx-v)/((mx-mn)||1)*(H0-34);
  const line=(a,cl)=>`<path d="${a.map((v,k)=>(k?'L':'M')+(k*cw+cw/2)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="${cl}" stroke-width="2.5" stroke-linejoin="round"/>`+a.map((v,k)=>`<circle cx="${k*cw+cw/2}" cy="${y(v).toFixed(1)}" r="3" fill="${cl}"/><text x="${k*cw+cw/2}" y="${(y(v)+(cl=='var(--lo)'?15:-7)).toFixed(1)}" text-anchor="middle" font-size="11" fill="currentColor">${deg(v)}</text>`).join('');
  const chart=`<div class="strip rxch" tabindex="0" role="img" aria-label="Highs and lows for the next ${ks.length} days"><svg width="${ks.length*cw}" height="${H0+18}" viewBox="0 0 ${ks.length*cw} ${H0+18}" aria-hidden="true">${line(hs,'var(--warn)')}${line(ls,'var(--lo)')}${ks.map((k,j)=>`<text x="${j*cw+cw/2}" y="${H0+14}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".8">${j?new Date(dd.time[k]+'T12:00').toLocaleDateString([], {weekday:'short'}):'Today'}</text>`).join('')}</svg></div>`;
  const gl=Math.min(...ls),gs=(Math.max(...hs)-gl)||1;
