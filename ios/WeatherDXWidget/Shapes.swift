@@ -185,7 +185,12 @@ func scene(_ i: Int, _ R: Reading?, _ W: Double, _ H: Double, _ L: Look, _ hour:
     }
     if i == 3 {
         let r = 0.27 * m, cx = W * 0.8, cy = H * 0.68
-        let dots = (0..<14).flatMap { j in ring(W * rnd(Double(j + 3)), H * (0.3 + 0.65 * rnd(Double(j + 40))), 1.5) }
+        var dots: [Cmd] = []
+        for j in 0..<14 {
+            let x: Double = W * rnd(Double(j + 3))
+            let y: Double = H * (0.3 + 0.65 * rnd(Double(j + 40)))
+            dots += ring(x, y, 1.5)
+        }
         line(wave(H * 0.6, 7, 0.4, W) + wave(H * 0.88, 6, 2.2, W), alpha(L.lo, "1E"), 1.5)
         line(wave(H * 0.74, 7, 1.3, W), alpha(L.lo, "1E"), 1.5, dash: [4, 4])
         line(dots, alpha(L.lo, "1E"), 1.5)
@@ -228,13 +233,20 @@ func scene(_ i: Int, _ R: Reading?, _ W: Double, _ H: Double, _ L: Look, _ hour:
     }
     if k != .clear {
         let big = k != .partly, n = big ? 3 : 2
-        let d = (0..<n).flatMap { j in
-            cloudShape(W * (0.18 + Double(j) * 0.36 + 0.1 * rnd(Double(j + 7))), H * (0.14 + 0.1 * rnd(Double(j + 9))), m * (big ? 0.17 : 0.13))
+        let size: Double = m * (big ? 0.17 : 0.13)
+        var d: [Cmd] = []
+        for j in 0..<n {
+            let fj = Double(j)
+            let cx: Double = W * (0.18 + fj * 0.36 + 0.1 * rnd(fj + 7))
+            let cy: Double = H * (0.14 + 0.1 * rnd(fj + 9))
+            d += cloudShape(cx, cy, size)
         }
         out.append(AnyView(fillView(d, big ? "#00000024" : "#FFFFFF14", W, H).offset(x: Double(hour % 5 - 2) * W * 0.05)))
     }
     if k == .fog {
-        line([0.35, 0.5, 0.65, 0.8, 0.95].enumerated().flatMap { j, y in wave(H * y, 4, Double(j + hour), W) }, "#FFFFFF1E", 4)
+        var mist: [Cmd] = []
+        for (j, y) in [0.35, 0.5, 0.65, 0.8, 0.95].enumerated() { mist += wave(H * y, 4, Double(j + hour), W) }
+        line(mist, "#FFFFFF1E", 4)
     }
     if k == .drizzle || k == .rain || k == .storm {
         let n = k == .drizzle ? 12 : 26, len: Double = k == .drizzle ? 8 : 16
@@ -244,7 +256,13 @@ func scene(_ i: Int, _ R: Reading?, _ W: Double, _ H: Double, _ L: Look, _ hour:
         }, "#9CC8FF1E", 2.5)
     }
     if k == .snow {
-        line((0..<20).flatMap { j in ring(W * rnd(Double(j + hour * 31)), H * (0.28 + 0.7 * rnd(Double(j * 3 + hour * 17))), 2) }, "#FFFFFF1E", 2)
+        var flakes: [Cmd] = []
+        for j in 0..<20 {
+            let x: Double = W * rnd(Double(j + hour * 31))
+            let y: Double = H * (0.28 + 0.7 * rnd(Double(j * 3 + hour * 17)))
+            flakes += ring(x, y, 2)
+        }
+        line(flakes, "#FFFFFF1E", 2)
     }
     if k == .storm {
         let x = W * (0.55 + 0.25 * rnd(Double(hour))), y = H * 0.22, s = m * 0.12
