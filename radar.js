@@ -459,7 +459,7 @@ async function follow(){if(!fOn()||!map||!on())return;
  G.followLoc(l);
  try{const g=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&lat='+l.lat+'&lon='+l.lon).then(r=>r.json()),a=g.address||{};
   const nm=[a.city||a.town||a.village||a.hamlet||a.suburb||a.municipality||a.county,a.state||a.country].filter(Boolean).join(', ');
-  if(!nm||n!=fSeq||loc!==l)return;l.name=nm;store('loc',l);$('locName').textContent=nm;$('h1').textContent='Weather for '+nm;summary()}catch(e){}}
+  if(!nm||n!=fSeq||loc!==l)return;l.name=nm;store('loc',l);showName(nm);$('h1').textContent='Weather for '+nm;summary()}catch(e){}}
 function start(){init();
  map.on('zoomstart',()=>{if(playing)play(false)});
  map.on('dragstart',()=>{fDrag=1;clearTimeout(fT)});

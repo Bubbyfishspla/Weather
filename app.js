@@ -18,6 +18,8 @@ const deg=f=>r0(SET.temp=='C'?(f-32)*5/9:f)+'°',su=()=>WU[SET.wind][1],spd=m=>r
 const rainU=i=>SET.rain=='mm'?(i*25.4).toFixed(1)+' mm':i.toFixed(2)+' in',rainS=i=>SET.rain=='mm'?(i*25.4).toFixed(1)+'mm':i.toFixed(2)+'″';
 window.spdU=spdU; // the hurricane center in layers.js uses it too
 // a place read back from storage or from a search: only a latitude, a longitude and a name
+// the place button: the town in bold, the state or country small under it
+function showName(n){const e=$('locName'),c=String(n).indexOf(','),b=document.createElement('b'),m=document.createElement('small'),q=document.createElement('span');b.textContent=c>0?n.slice(0,c):n;q.className='sr';q.textContent=', ';m.textContent=c>0?n.slice(c+1).trim():'';e.replaceChildren(b,...(c>0?[q,m]:[]))}
 function place(l){return l&&typeof l=='object'&&isFinite(l.lat)&&isFinite(l.lon)&&Math.abs(l.lat)<=90&&Math.abs(l.lon)<=180?{lat:+l.lat,lon:+l.lon,name:String(l.name||'Your place').slice(0,120),...(l.f?{f:1}:{})}:null}
 const savedLocs=()=>{const a=store('locs');return Array.isArray(a)?a.map(place).filter(Boolean):[]};
 let loc=place(store('loc'))||{lat:34.0522,lon:-118.2437,name:'Los Angeles, California'};
@@ -152,7 +154,7 @@ async function fetchWx(l,withKp){const at='latitude='+(+l.lat).toFixed(3)+'&long
  let KP=null;if(k.status=='fulfilled'&&Array.isArray(k.value)&&k.value.length){const r=k.value[k.value.length-1],v=parseFloat(Array.isArray(r)?r[1]:r.Kp);if(!isNaN(v))KP=v}
  return {W:w,AQ:b.status=='fulfilled'?tidyAQ(b.value):null,AL:c.status=='fulfilled'&&Array.isArray(c.value.features)?c.value.features.slice(0,20).map(f=>f.properties||{}).map(x=>({event:x.event,expires:x.expires,headline:x.headline,description:x.description,instruction:x.instruction})):[],KP}}
 async function load(){
- const l=loc;lastTry=Date.now();$('locName').textContent=loc.name;if(l.name!=LT.place){LT={st:'wait',place:l.name};ltLevel=-1;ltgDraw()}lightning();
+ const l=loc;lastTry=Date.now();showName(loc.name);if(l.name!=LT.place){LT={st:'wait',place:l.name};ltLevel=-1;ltgDraw()}lightning();
  // a saved forecast shows at once while the latest loads, so the app opens instantly and works with no signal
  if(!W&&!showSaved(l,true))waiting();
  const r=await fetchWx(l,1);
