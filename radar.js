@@ -96,7 +96,7 @@ const LOOPS={
 const LK=Object.keys(LOOPS);
 
 let cur=null,F=[],fi=0,A=null,B=null,IMG=null,playT=null,playing=false,lseq=0,sseq=0;
-function tl(u){return L.tileLayer(u,{opacity:0,maxNativeZoom:cur.mz||10,maxZoom:18,zIndex:5,keepBuffer:0,updateWhenZooming:false,updateWhenIdle:true,attribution:cur.attr})}
+function tl(u){return L.tileLayer(u,G.WXLIVE({opacity:0,maxNativeZoom:cur.mz||10,maxZoom:18,zIndex:5,keepBuffer:0,updateWhenZooming:false,updateWhenIdle:true,attribution:cur.attr},400))} // the app loads the loop while the map moves (see WXLIVE in index.html)
 function clearLoop(){[A,B,IMG].forEach(l=>{if(l&&map.hasLayer(l))map.removeLayer(l)});A=B=IMG=null}
 // two picture layers take turns: the next frame loads hidden, then swaps in, so the loop never flashes blank
 function swap(u){const me=++sseq;return new Promise(res=>{
@@ -149,7 +149,7 @@ const SPCN={TSTM:'General thunderstorms',MRGL:'Marginal risk (1 of 5)',SLGT:'Sli
 const SPCC=[['TSTM','#c1e9c1'],['MRGL','#66a366'],['SLGT','#ffe066'],['ENH','#ffa366'],['MDT','#e06666'],['HIGH','#ee99ee']];
 const DMN=['Abnormally dry','Moderate drought','Severe drought','Extreme drought','Exceptional drought'],DMC=['#ffff00','#fcd37f','#ffaa00','#e60000','#730000'];
 const sq=(c,t)=>`<span><i class="sq" style="background:${c}"></i>${esc(t)}</span>`,dt=(c,t)=>`<span><i style="background:${c}"></i>${esc(t)}</span>`;
-function img(k){const s=SVC[k];if(!OL[k])OL[k]=new(AGS())(s.u,{show:s.show,tileSize:512,zoomOffset:-1,opacity:s.op,zIndex:s.z,maxZoom:18,keepBuffer:0,updateWhenIdle:true,attribution:s.attr});
+function img(k){const s=SVC[k];if(!OL[k])OL[k]=new(AGS())(s.u,G.WXLIVE({show:s.show,tileSize:512,zoomOffset:-1,opacity:s.op,zIndex:s.z,maxZoom:18,keepBuffer:0,updateWhenIdle:true,attribution:s.attr},500));
  if(OV[k]&&!map.hasLayer(OL[k]))OL[k].addTo(map);if(!OV[k]&&map.hasLayer(OL[k]))map.removeLayer(OL[k])}
 const KEYS={
  alerts:()=>'<b>Weather alerts</b> from the National Weather Service: warnings, watches and advisories, shaded in the NWS colours. Tap a shaded area to see which.',
