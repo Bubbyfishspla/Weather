@@ -72,8 +72,10 @@ function windLayer(){
   setData(w){this.w=w;if(this._map)this._reset()},
   onAdd(m){let p=m.getPane('wxwind');if(!p){p=m.createPane('wxwind');p.style.zIndex=450;p.style.pointerEvents='none'}
    this.c=L.DomUtil.create('canvas','wxw',p);this.c.setAttribute('aria-hidden','true');
-   m.on('movestart zoomstart',this._hide,this);m.on('moveend resize',this._reset,this);this._reset()},
-  onRemove(m){this._stop();L.DomUtil.remove(this.c);m.off('movestart zoomstart',this._hide,this);m.off('moveend resize',this._reset,this)},
+   // in the app the streaks ride along with a drag and are redrawn for the new view when it stops; a pinch still hides them
+   this.hideOn=G.WXAPP?'zoomstart':'movestart zoomstart';
+   m.on(this.hideOn,this._hide,this);m.on('moveend resize',this._reset,this);this._reset()},
+  onRemove(m){this._stop();L.DomUtil.remove(this.c);m.off(this.hideOn,this._hide,this);m.off('moveend resize',this._reset,this)},
   _hide(){if(this.c)this.c.style.visibility='hidden';this._stop()},
   _stop(){cancelAnimationFrame(this.raf);clearTimeout(this.to);this.raf=this.to=0},
   _reset(){const m=this._map;if(!m)return;this._stop();

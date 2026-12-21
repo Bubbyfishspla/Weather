@@ -589,6 +589,13 @@ html.calm::after,html.calm *,html.calm *::before,html.calm *::after{transition:n
 @media(max-width:400px){.sun7{grid-template-columns:52px 62px 1fr 62px;font-size:14px}.sun7 .l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}} /* small phones: daylight length is read aloud but not shown */
 </style>
 <script>if(navigator.standalone)document.documentElement.classList.add('ios-app') // iPhone or iPad home screen app
+// The iPhone app (its pages come from wxapp://) keeps loading map tiles while the map is dragged or pinched, a few times a second.
+// The website waits until the map stops, because loading while moving crashed Safari. WXLIVE(options, ms) leaves the website's options as they are.
+// pan: tiles also load during a drag; zoom: they also load at each new zoom level during a pinch (base maps only, the overlays wait for the pinch to end).
+window.WXAPP=location.protocol=='wxapp:';
+window.WXLIVE=(o,ms,zoom)=>WXAPP?Object.assign({},o,{updateWhenIdle:false,updateInterval:ms||250,keepBuffer:Math.min(o.keepBuffer??1,1)},zoom?{updateWhenZooming:true}:{}):o;
+// While a pinch is under way Leaflet keeps every zoom level's tiles until the fingers lift; in the app that is many levels, so the ones no longer needed go twice a second.
+window.WXPRUNE=m=>{if(WXAPP)m.on('zoom',L.Util.throttle(()=>m.eachLayer(l=>{if(l instanceof L.GridLayer&&l._tileZoom!=null&&l._pruneTiles)l._pruneTiles()}),500))};
 // the look and motion from Settings are set before the page draws, so it never flashes the wrong colours
 try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentElement,V={'sky': ['live', 'golden', 'twilight', 'aurora'], 'chart': ['sectional', 'ifr', 'tac', 'nightops'], 'topo': ['quad', 'desert', 'alpine', 'forest'], 'sea': ['harbor', 'admiralty', 'deep', 'arctic'], 'night': ['red', 'amber', 'green', 'dim'], 'fly': ['auto', 'dawn', 'day', 'night'], 'frog': ['auto', 'dawn', 'day', 'night'], 'frogd': ['auto', 'dawn', 'day', 'night', 'photo']};if(s.look=='frog'){s.look='frogd';s.vfrogd='photo'}{let p=localStorage.getItem('fp');if(!/^(dawn|day|night)$/.test(p)){const r=new Date().getHours();p=r>=6&&r<8||r>=17&&r<19?'dawn':r>=8&&r<17?'day':'night'}h.dataset.sky=p}if(V[s.look]){h.dataset.look=s.look;h.dataset.v=V[s.look].includes(s['v'+s.look])?s['v'+s.look]:V[s.look][0];if(h.dataset.v=='photo'){h.dataset.look='frog';h.dataset.v='auto'}}else h.dataset.v='live';if(s.motion=='calm')h.classList.add('calm');if(/^(sky|golden|aurora|storm|chart|topo|sea|night)$/.test(s.icon))setIcon(s.icon)}catch(e){}
 // the Home Screen icon: Safari reads these links when Add to Home Screen is tapped, so they follow the icon picked in Settings
@@ -1156,13 +1163,13 @@ async function checkPin(p){
 }
 function initAir(){
  if(amap){amap.invalidateSize();return}
- amap=L.map('amap',{fadeAnimation:false,markerZoomAnimation:false}).setView(pin||[loc.lat,loc.lon],11);
+ amap=L.map('amap',{fadeAnimation:false,markerZoomAnimation:false}).setView(pin||[loc.lat,loc.lon],11);WXPRUNE(amap);
  // plain grey base so the airspace colours carry the map; place names are a second tile layer drawn above it
- const esri=n=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_'+n+'/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:18,attribution:'Base map: Esri'});
+ const esri=n=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_'+n+'/MapServer/tile/{z}/{y}/{x}',WXLIVE({maxNativeZoom:16,maxZoom:18,attribution:'Base map: Esri'},250,1));
  const light=L.layerGroup([esri('Base'),esri('Reference')]).addTo(amap);
  // The FAA publishes the sectional for zoom 8 to 12. TFRs come as images because the FAA server does not allow data requests from other sites.
- const sect=L.tileLayer('https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Sectional/MapServer/tile/{z}/{y}/{x}',{minZoom:6,minNativeZoom:8,maxNativeZoom:12,maxZoom:18,keepBuffer:1,attribution:'Sectional chart: FAA'});
- const tfr=L.tileLayer.wms('https://tfr.faa.gov/geoserver/TFR/wms',{layers:'TFR:V_TFR_LOC',format:'image/png',transparent:true,opacity:.45,zIndex:6,attribution:'TFRs: FAA'}).addTo(amap);
+ const sect=L.tileLayer('https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Sectional/MapServer/tile/{z}/{y}/{x}',WXLIVE({minZoom:6,minNativeZoom:8,maxNativeZoom:12,maxZoom:18,keepBuffer:1,attribution:'Sectional chart: FAA'},250,1));
+ const tfr=L.tileLayer.wms('https://tfr.faa.gov/geoserver/TFR/wms',WXLIVE({layers:'TFR:V_TFR_LOC',format:'image/png',transparent:true,opacity:.45,zIndex:6,attribution:'TFRs: FAA'},400)).addTo(amap);
  APT.layer=L.geoJSON(null,{pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:f.properties.TYPE_CODE=='AD'?6:4,color:'#fff',weight:1.5,fillColor:'#c2185b',fillOpacity:1}),
   onEachFeature:(f,l)=>l.bindPopup(`<b>${esc(f.properties.NAME)}</b> (${esc(f.properties.IDENT)})<br>${f.properties.TYPE_CODE=='HP'?'Heliport':f.properties.TYPE_CODE=='AD'?'Airport':'Landing site'}, elevation ${r0(f.properties.ELEVATION)} ft`)}).addTo(amap);
  const over={'TFRs':tfr,'Airports and heliports':APT.layer};
@@ -1188,14 +1195,14 @@ function initAir(){
 function initRadar(){
  if(map){map.invalidateSize();lyApply();return}
  const touch=matchMedia('(pointer:coarse)').matches; // phones zoom with two fingers, so they get no zoom buttons
- map=L.map('map',{fadeAnimation:false,markerZoomAnimation:false,zoomControl:!touch,attributionControl:false}).setView([loc.lat,loc.lon],8);
+ map=L.map('map',{fadeAnimation:false,markerZoomAnimation:false,zoomControl:!touch,attributionControl:false}).setView([loc.lat,loc.lon],8);WXPRUNE(map);
  L.control.attribution({position:innerWidth>760?'bottomright':'topleft',prefix:false}).addTo(map);
  setBase(bmKey);
  mk=L.marker([loc.lat,loc.lon],{alt:'Your location',keyboard:false}).addTo(map);drawStrikes();lyInit();
  RX.start();RX.home(8);lyKeys();
 }
 // Map colour: four base maps, remembered. Grey and satellite maps get their place names on a layer above the radar, so towns stay readable through rain.
-const esriT=(p,o)=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/'+p+'/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,zIndex:1,...o});
+const esriT=(p,o)=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/'+p+'/MapServer/tile/{z}/{y}/{x}',WXLIVE({maxZoom:18,keepBuffer:1,updateWhenZooming:false,zIndex:1,...o},250,1));
 let bmKey=store('bm')||'streets',bmL=[];
 function setBase(k){
  if(!['streets','light','dark','sat'].includes(k))k='streets';bmKey=k;store('bm',k);
@@ -1203,7 +1210,7 @@ function setBase(k){
  if(!map)return;bmL.forEach(l=>map.removeLayer(l));
  if(!map.getPane('wxlabels')){const p=map.createPane('wxlabels');p.style.zIndex=350;p.style.pointerEvents='none'}
  const lab=p=>esriT(p,{pane:'wxlabels',maxNativeZoom:16,zIndex:1});
- if(k=='streets'){const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,keepBuffer:1,updateWhenZooming:false,zIndex:1,referrerPolicy:'origin',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});let er=0;
+ if(k=='streets'){const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',WXLIVE({maxZoom:18,keepBuffer:1,updateWhenZooming:false,zIndex:1,referrerPolicy:'origin',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'},250,1));let er=0;
   // if OpenStreetMap turns the app away, Esri's street map takes its place
   osm.on('tileerror',()=>{if(++er==3&&map.hasLayer(osm)){map.removeLayer(osm);const e=esriT('World_Street_Map',{attribution:'Street map: Esri'});bmL=[e];e.addTo(map)}});bmL=[osm]}
  else if(k=='sat')bmL=[esriT('World_Imagery',{maxNativeZoom:18,attribution:'Imagery: Esri, Maxar, Earthstar Geographics'}),lab('Reference/World_Boundaries_and_Places')];
@@ -1236,7 +1243,7 @@ async function clouds(){
  const f=SATF&&SATF[SATF.length-1];
  if(!f){lyKey.cloud=SATF?'<b>Clouds</b> did not load. Try again later.':'<b>Clouds</b>: loading…';return lyKeys()}
  const u=satHost+f.path+'/256/{z}/{x}/{y}/0/0_0.png';
- if(!satL)satL=L.tileLayer(u,{opacity:.7,maxNativeZoom:7,maxZoom:18,zIndex:4,keepBuffer:0,updateWhenZooming:false,updateWhenIdle:true,className:'wxsat',attribution:'Clouds: NOAA GMGSI'});else if(satL._url!=u)satL.setUrl(u);
+ if(!satL)satL=L.tileLayer(u,WXLIVE({opacity:.7,maxNativeZoom:7,maxZoom:18,zIndex:4,keepBuffer:0,updateWhenZooming:false,updateWhenIdle:true,className:'wxsat',attribution:'Clouds: NOAA GMGSI'},400));else if(satL._url!=u)satL.setUrl(u);
  if(!map.hasLayer(satL))satL.addTo(map);
  lyKey.cloud=`<b>Clouds</b> from weather satellites at ${tf(f.time*1000)}. Brighter means thicker or higher cloud.`;lyKeys()}
 // wind and air quality: one request each for a grid of points over the visible map, kept for 20 minutes while the view stays inside it
