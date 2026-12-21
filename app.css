@@ -643,7 +643,7 @@ button.lnb:hover{background:var(--track)}
 .wt tbody tr{border-top:1px solid var(--ln)}.wt tbody th button{display:flex;align-items:center;gap:8px;min-height:50px;width:100%;text-align:left;font-weight:600;font-size:15px;line-height:1.1;border-radius:8px;overflow-wrap:anywhere}
 .wt td button{display:grid;justify-items:center;align-content:center;gap:4px;width:100%;min-height:50px;border-radius:8px}.wt td button:hover,.wt th button:hover{background:var(--track)}.wt td.on{background:var(--track)}.wt td small{font-size:11.5px;line-height:1}
 .wt .nop::before{content:"";display:block;width:4px;height:4px;margin:auto;border-radius:50%;background:var(--track)}
-@media(max-width:560px){.wt tbody th svg{display:none}.wt thead td{width:94px}.wt .w1{display:none}.wt .w2{display:inline}.wt tbody th button{font-size:13.5px}.wt td small{font-size:11px}}
+@media(max-width:560px){.wt tbody th svg{display:none}.wt thead td{width:101px}.wt .w1{display:none}.wt .w2{display:inline}.wt tbody th button{font-size:13.5px}.wt td small{font-size:11px}}
 .pd h3{margin:12px 0 2px;font:600 14px/1.2 var(--disp);color:var(--mut)}.pd+.pd{border-top:1px solid var(--ln)}
 .pr2{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 0;text-align:left;border-radius:8px}.pr2:hover{background:var(--track)}
 .pn{display:grid;gap:1px;min-width:0}.pn b{font-weight:600;line-height:1.25;overflow-wrap:anywhere}.pn small{font-size:13.5px;line-height:1.3}.pn .fa{color:var(--tx)}.pn .dot{margin-right:6px;vertical-align:-1px}
