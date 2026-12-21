@@ -62,7 +62,7 @@ const P={
  soccer:'<circle cx="12" cy="12" r="9"/><path d="m12 8 3.8 2.8-1.5 4.4H9.7l-1.5-4.4ZM12 8V3.2M15.8 10.8l4.7-1.4M14.3 15.2l2.8 4.1M9.7 15.2l-2.8 4.1M8.2 10.8 3.5 9.4"/>',
  basket:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6c3.6 3.4 3.6 9.4 0 12.8M18.4 5.6c-3.6 3.4-3.6 9.4 0 12.8"/>',
  tennis:'<ellipse cx="9.6" cy="8.8" rx="5.7" ry="6.6" transform="rotate(-38 9.6 8.8)"/><path d="m13.8 13.8 6.4 6.6M5.7 11.6l8-6.3M8.4 13.7l6-5M6.6 4.7l6.9 8.7M4.7 7.9l5.4 6.7"/><circle cx="18.6" cy="6" r="2"/>',
- pickle:'<path d="M5.2 4.6a3 3 0 0 1 4.2 0l5 5a3 3 0 0 1 0 4.2 2.6 2.6 0 0 1-3.7.1L5.1 8.700a3 3 0 0 1 .1-4.100Z"/><path d="m13.600 13.800 6 6"/><circle cx="18" cy="6.800" r="3"/><path d="M17 6.300h.01M19 6.300h.01M18 8h.01"/>',
+ pickle:'<rect x="4" y="2.800" width="9.500" height="12" rx="3.400" transform="rotate(-40 8.700 8.800)"/><path d="m12.700 13.500 6 7"/><circle cx="18.500" cy="7" r="3"/><path d="M17.600 6.100h.01M19.400 6.100h.01M17.600 7.900h.01M19.400 7.900h.01"/>',
  football:'<path d="M4 20c-1.200-7.500 1-12.500 5-14.600C12.300 3.700 16.500 3.400 20 4c.6 3.500.3 7.700-1.400 11C16.500 19 11.500 21.200 4 20Z"/><path d="m8.800 15.200 6.400-6.400M9.900 11.900l2.200 2.200M12 9.800l2.200 2.200M4.200 14.800l5 5M14.800 4.200l5 5"/>',
  baseball:'<circle cx="12" cy="12" r="9"/><path d="M6 5.400c2.900 3.700 2.900 9.500 0 13.200M18 5.400c-2.900 3.700-2.900 9.500 0 13.200M6.300 9.300l2.500-.6M6.300 14.700l2.500.6M17.700 9.300l-2.500-.6M17.700 14.700l-2.500.6"/>',
  softball:'<path d="M20.200 3.800c1.100 1.100.8 2.600-.4 3.800l-9 8.200-2.600-2.600 8.200-9c1.200-1.200 2.700-1.500 3.800-.4Z"/><path d="m9.300 14.700-5 5M3.500 19l1.500 1.500"/><circle cx="17.200" cy="17.400" r="3.300"/>',
@@ -78,7 +78,7 @@ const P={
  paddle:'<path d="M2.500 14.500c5.500 1.300 13.500 1.300 19 0-1.700 3-4.900 4.500-9.500 4.500s-7.800-1.500-9.500-4.500Z"/><path d="M6.300 10.700 17.700 5.300"/><path d="M4 9.900c1.300-.6 2.400-.4 2.700.3.300.7-.4 1.600-1.700 2.200s-2.400.4-2.700-.3.400-1.600 1.700-2.200ZM19 3.600c1.300-.6 2.400-.4 2.700.3s-.4 1.600-1.700 2.200-2.400.4-2.700-.3.400-1.600 1.700-2.200Z"/>',
  sail:'<path d="M11.500 3v12.500M11.500 3c4.500 3 7 7 7.500 12.500h-7.500M9 7c-2 2.200-3.700 5-4.500 8.500H9ZM3 18.500h18c-1 1.800-2.500 2.500-4.500 2.500h-9C5.500 21 4 20.300 3 18.500Z"/>',
  fish:'<path d="M3 12c2.600-4 6-5.500 9.500-5.500 3.300 0 5.700 1.700 7.500 3.500l1.500-2v8L20 14c-1.800 1.800-4.200 3.500-7.500 3.500C9 17.500 5.600 16 3 12Z"/><path d="M7.300 11h.01M11 8.700c1.500 2 1.500 4.600 0 6.600"/>',
- board:'<path d="M5.300 18.700c-1.600-1.600-1.500-3.600 0-5.100l8.300-8.300c1.500-1.500 3.500-1.600 5.100 0s1.500 3.600 0 5.100l-8.300 8.300c-1.500 1.500-3.500 1.600-5.100 0Z"/><path d="m7.800 12.200 4 4M12.200 7.800l4 4"/>',
+ board:'<path d="M3.900 20.100c-1.300-1.300-1-3 .3-4.300L15.800 4.200c1.300-1.300 3-1.600 4.300-.3s1 3-.3 4.300L8.200 19.800c-1.300 1.300-3 1.600-4.300.3Z"/><path d="m7 11 6 6M11 7l6 6"/>',
  ski:'<path d="m4 3.500 14 15.300c.9 1 2 1.200 3 .7M20 3.500 6 18.800c-.9 1-2 1.200-3 .7"/><path d="m9.500 13 2.500 2.700 2.500-2.700"/>',
  xc:'<path d="M2.500 19.500h16c1.500 0 2.500-.8 3-2M5 16.500h12"/><path d="M8.500 16.500 13 4M15.500 16.500 19 5M11.800 3.700l2.500.8M17.800 4.700l2.400.7"/>',
  horse:'<path d="M7 20.500c-2.500-2.700-3.500-5.700-3.500-9A8.500 8.500 0 0 1 12 3a8.500 8.500 0 0 1 8.500 8.500c0 3.300-1 6.300-3.500 9l-3.300-1.600c1.700-2.200 2.600-4.500 2.600-7A4.300 4.300 0 0 0 12 7.500a4.300 4.300 0 0 0-4.300 4.400c0 2.500.9 4.800 2.600 7Z"/><path d="M6 11h.01M18 11h.01M7.600 6.800h.01M16.400 6.800h.01M7.100 15.500h.01M16.900 15.500h.01"/>',
@@ -102,7 +102,9 @@ const P={
  cal:'<rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>',
  tree:'<path d="M12 3a5 5 0 0 1 4.800 6.300A4.300 4.300 0 0 1 15.500 17h-7a4.300 4.300 0 0 1-1.300-7.700A5 5 0 0 1 12 3ZM12 11v10M12 15l2.500-2"/>',
+ smoke:'<path d="M4 8.500h9a2.500 2.500 0 1 0-2.300-3.500M4 12.500h13.500a2.500 2.500 0 1 1-2.300 3.500M4 16.500h6.500M3 20.500h12"/>',
  weed:'<path d="M12 21V8M12 8c0-2 .8-4 2.500-5M12 11c-2-.4-3.500-1.800-4-4M12 14c2.300-.3 4-1.700 4.800-4M12 17.500c-2.700-.3-4.700-1.800-5.500-4.500M9 21h6"/>'};
+P.grass=P.mow;
 const ic=(k,sz=22)=>`<svg class="si" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true">${P[k]||P.own}</svg>`;
 
 // ---------- saved choices ----------
@@ -144,7 +146,7 @@ const has=(X,d)=>{const i=ix(X,d);return i>=0&&X.w.hourly.temperature_2m[i+12]!=
 
 // ---------- rating one hour ----------
 // returns [0 good, 1 fair, 2 poor, reasons with the worst first]
-function rate(id,X,k){
+function rate(id,X,k,lit){ // lit: they play in the evening, so a field with lights is taken as given
  const sp=spec(id),h=X.w.hourly,v=(n,j=k)=>h[n]?h[n][j]:null,why=[];let s=0;
  const hit=(n,t)=>{s=Math.max(s,n);why.push([n,t])};
  const f=v('apparent_temperature'),T0=v('temperature_2m'),ws=v('wind_speed_10m')??0,g=v('wind_gusts_10m')??0,p=v('precipitation_probability')??0,mm=v('precipitation')??0,c=v('weather_code')??0,day=v('is_day'),sd=(v('snow_depth')??0)*39.37;
@@ -166,13 +168,13 @@ function rate(id,X,k){
  if(sp.sn==2){if(sd<1)hit(2,'No natural snow here');else if(sd<6)hit(1,'Thin natural snow')}
  if(sp.ice&&T0<=33){let q=0;for(let j=Math.max(0,k-8);j<=k;j++)q+=v('precipitation',j)??0;if(q>.01)hit(1,'Ice possible')}
  if(sp.fog&&(v('visibility')??16093)<1609)hit(1,'Fog');
- if(!day&&sp.d)hit(sp.d==2?2:1,'After dark');
+ if(!day&&sp.d&&!(lit&&sp.d==1))hit(sp.d==2?2:1,'After dark');
  why.sort((x,y)=>y[0]-x[0]);return [s,why]}
 // the best stretch of a day inside the time of day picked, from now on: {s, a, b, why}
 function best(id,X,d,t='any'){
  const i=ix(X,d);if(i<0||!has(X,d))return null;
  let [,a,b]=TIMES[t]||TIMES.any;const wall=X.w===W&&d==today()?Math.floor(nowH()):0;if(d==today()&&X.w===W)a=Math.max(a,wall);
- const R=[];for(let h=a;h<b;h++)R.push([h,rate(id,X,i+h)]);if(!R.length)return {s:3,over:1};
+ const R=[];for(let h=a;h<b;h++)R.push([h,rate(id,X,i+h,t=='eve')]);if(!R.length)return {s:3,over:1};
  const run=m=>{let q=null,o=null;for(const [h,r] of R){if(r&&r[0]<=m){if(!o)o={a:h,b:h+1};else o.b=h+1;if(!q||o.b-o.a>q.b-q.a)q={...o}}else o=null}return q};
  const top=(m,x)=>{const c={};R.forEach(([h,r])=>{if(r&&(!x||h>=x.a&&h<x.b))r[1].filter(w=>w[0]>=m).slice(0,1).forEach(w=>{const k=w[1].split(',')[0].replace(/\d+/g,'');(c[k]=c[k]||[0,w[1]])[0]++})});return (Object.values(c).sort((p,q)=>q[0]-p[0])[0]||[0,''])[1]};
  const g=run(0),need=Math.min(2,R.length);if(g&&g.b-g.a>=need)return {s:0,...g,all:g.b-g.a==R.length};
@@ -205,7 +207,8 @@ function wxFor(it,d){const X=ctx(it.at);if(!X)return {wait:1};if(!has(X,d))retur
  const i=ix(X,d),h=X.w.hourly;let a=Math.floor(it.m0/60),b=Math.ceil(it.m1/60);if(it.all){a=8;b=21}b=Math.min(24,Math.max(a+1,b));
  const g=(n,f)=>f(...h[n].slice(i+a,i+b).map(x=>x??0)),mid=i+Math.min(23,Math.floor((a+b-1)/2)),codes=h.weather_code.slice(i+a,i+b),wet=Math.max(...codes);
  const id=it.k&&(S[it.k]||it.k.startsWith('own:'))?it.k:'out',R=[];for(let q=a;q<b;q++){const r=rate(id,X,i+q);if(r)R.push(r)}
- const s=R.length?Math.max(...R.map(r=>r[0])):0,w=R.flatMap(r=>r[1]).filter(x=>x[0]==s&&s&&!(id=='out'&&/dark/.test(x[1])))[0];
+ // the time is already set, so being after dark is no news, except for a drone
+ const Y=R.flatMap(r=>r[1]).filter(x=>id=='drone'||x[1]!='After dark'),s=Math.max(0,...Y.map(x=>x[0])),w=Y.find(x=>x[0]==s);
  return {X,lo:g('temperature_2m',Math.min),hi:g('temperature_2m',Math.max),fe:h.apparent_temperature[mid],p:g('precipitation_probability',Math.max),g:g('wind_gusts_10m',Math.max),c:wet>=51?wet:h.weather_code[mid],day:h.is_day[mid],s,why:w?w[1]:'',id}}
 
 // usual temperatures for a date beyond the forecast: the week around it in each of the last 5 years, kept on the device
@@ -224,7 +227,7 @@ function normal(at,d){const l=at||loc,key=(+l.lat).toFixed(1)+','+(+l.lon).toFix
 // Europe has a real pollen forecast (Copernicus, through Open-Meteo). The US and southern Canada have no free one, so there the app shows an estimate:
 // where each season stands on this date at this latitude, moved up or down by the day's rain, wind and warmth. Season timing: Lo and others 2019.
 const PN=['None','Low','Moderate','High','Very high'];
-// grains per cubic metre where each level starts
+// grains per cubic meter where each level starts
 const PCUT={tree:[1,15,90,500],grass:[1,5,20,100],weed:[1,10,50,200]};
 const doy=d=>Math.round((Date.parse(d+'T00:00Z')-Date.parse(d.slice(0,4)+'-01-01T00:00Z'))/864e5)+1,fromDoy=(y,n)=>new Date(Date.UTC(y,0,n)).toISOString().slice(0,10);
 function seasons(lat,lon){const c=(a,b,v)=>Math.max(a,Math.min(b,v)),n=lat-30;
@@ -313,23 +316,23 @@ function head(X){const sp=todays(sel),o=best('out',X,sel);let t,s='';
  else if(!o||o.over)t='The day is nearly over';else if(o.s==0)t=o.all?'Good outside all day':`Best outside ${span(o.a,o.b)}`;else if(o.s==1){t=o.all?'A fair day outside':`Fair outside ${span(o.a,o.b)}`;s=o.why+'.'}else{t='A rough day outside';s=o.why+'.'}
  const it=items(sel).filter(x=>!x.all&&(sel!=today()||x.m1/60>nowH())),w=it.map(x=>[x,wxFor(x,sel)]).find(([,w])=>w.s==2||w.p>=60);
  if(w)s+=` ${esc(w[0].t)} at ${at2(sel,w[0].m0)}: ${w[1].why||w[1].p+'% chance of rain'}.`;
- return `<div class="ah"><h2>${dname(sel,1)}</h2><p class="av">${esc(t)}</p>${s?`<p class="as">${s.trim()}</p>`:''}<ul class="wr" aria-label="What to wear">${wear(X,sel).map(([k,a,b])=>`<li>${ic(k,20)}<span><b>${a}</b> <small>${b}</small></span></li>`).join('')}</ul></div>`}
+ return `<div class="ah"><div class="hh"><h2>${dname(sel,1)}</h2>${inf('board')}</div><p class="av">${esc(t)}</p>${s?`<p class="as">${s.trim()}</p>`:''}<ul class="wr" aria-label="What to wear">${wear(X,sel).map(([k,a,b])=>`<li>${ic(k,20)}<span><b>${a}</b> <small>${b}</small></span></li>`).join('')}</ul></div>`}
 
 // the day board: temperature, rain, wind, your sports and your plans on one time line. The left column reads out the hour under the line.
 function board(X){const i=ix(X,sel),h=X.w.hourly,D=X.w.daily,k=dIx(X,sel),H=Array.from({length:NH},(_,j)=>A0+j),v=(n,q)=>h[n][i+q],isT=sel==today(),nw=isT?nowH():-1;
  const sr=D.sunrise[k],ss=D.sunset[k],hr=t=>+t.slice(11,13)+ +t.slice(14,16)/60,a=sr?Math.max(0,Math.min(100,px(hr(sr)))):0,b=ss?Math.max(0,Math.min(100,px(hr(ss)))):100;
- const Tm=H.map(q=>v('temperature_2m',q)),mx=Math.max(...Tm),mn=Math.min(...Tm),y=t=>8+(mx-t)/((mx-mn)||1)*34,c=j=>(j+.5)/NH*180;
+ const Tm=H.map(q=>v('temperature_2m',q)),mx=Math.max(...Tm),mn=Math.min(...Tm),y=t=>14+(mx-t)/((mx-mn)||1)*20,c=j=>(j+.5)/NH*180;
  const line=Tm.map((t,j)=>(j?'L':'M')+c(j).toFixed(1)+' '+y(t).toFixed(1)).join(''),hiJ=Tm.indexOf(mx),loJ=Tm.indexOf(mn),tag=(j,t,cl)=>`<span class="tg ${cl}" style="left:${Math.max(6,Math.min(94,(j+.5)/NH*100))}%;top:${y(t)/50*100}%">${deg(t)}</span>`;
  const Rn=H.map(q=>v('precipitation_probability',q)??0),wet=Rn.some(p=>p>=10),Wn=H.map(q=>v('wind_speed_10m',q)??0),Gn=H.map(q=>v('wind_gusts_10m',q)??0),wm=Math.max(20,...Gn);
  const rows=[];let r=1;const row=(cl,g,p,ex='')=>{rows.push(`<div class="bg ${cl}" style="grid-row:${r}" ${ex}>${g}</div><div class="bp ${cl}" style="grid-row:${r}">${p}</div>`);r++};
- row('hrs','<b data-g="time"></b>',H.map((q,j)=>(q-A0)%3==1?`<span style="left:${(j+.5)/NH*100}%">${hh(q)}</span>`:'').join(''));
+ row('hrs','<b data-g="time"></b>',H.map((q,j)=>(q-A0)%3==1?`<span style="left:${(j+.5)/NH*100}%">${SET.clock=='24'?pad(q):q==6?'6am':q==12?'12pm':q%12}</span>`:'').join(''));
  row('sky','<span data-g="sky"></span>',H.map((q,j)=>(q-A0)%3==1?`<span style="left:${(j+.5)/NH*100}%">${wi(v('weather_code',q),v('is_day',q),24,0)}</span>`:'').join(''));
  row('tmp','<small>Temp</small><b data-g="t"></b><small data-g="f"></small>',`<svg viewBox="0 0 180 50" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${line}L${c(NH-1)} 50L${c(0)} 50Z"/><path class="ln" d="${line}"/></svg>${tag(hiJ,mx,'hi')}${loJ!=hiJ?tag(loJ,mn,'lo'):''}`);
  row('rn',`<small>Rain</small><b data-g="p"></b><small data-g="mm"></small>`,wet?H.map((q,j)=>`<i style="height:${Math.max(0,Rn[j])}%"></i>`).join(''):'<span class="no">No rain expected</span>');
  row('wn',`<small>Wind</small><b data-g="w"></b><small data-g="gu"></small>`,H.map((q,j)=>`<i style="height:${Gn[j]/wm*100}%"><b style="height:${Gn[j]?Math.min(100,Wn[j]/Gn[j]*100):0}%"></b></i>`).join(''));
  const L=ACT.sp.length?todays(sel):[{id:'out',t:'any'}];
- L.forEach(x=>{const R=H.map(q=>rate(x.id,X,i+q)),[,ta,tb]=TIMES[x.t],o=best(x.id,X,sel,x.t),runs=[];R.forEach((q,j)=>{const s=q?q[0]:2,m=runs[runs.length-1],inn=H[j]>=ta&&H[j]<tb&&(!isT||H[j]>=Math.floor(nw));if(m&&m.s==s&&m.in==inn)m.b=j+1;else runs.push({s,a:j,b:j+1,in:inn})});
-  row('ln2',btn('act sport '+x.id,icon(x.id,22)+`<span>${esc(spec(x.id).n)}</span>`,'lnb',`data-g="s" data-id="${esc(x.id)}" aria-label="${esc(spec(x.id).n)}: ${esc(tell(o,x.t))}. Details"`),
+ L.forEach(x=>{const R=H.map(q=>rate(x.id,X,i+q,x.t=='eve')),[,ta,tb]=TIMES[x.t],o=best(x.id,X,sel,x.t),runs=[];R.forEach((q,j)=>{const s=q?q[0]:2,m=runs[runs.length-1],inn=H[j]>=ta&&H[j]<tb&&(!isT||H[j]>=Math.floor(nw));if(m&&m.s==s&&m.in==inn)m.b=j+1;else runs.push({s,a:j,b:j+1,in:inn})});
+  row('ln2',btn('act sport '+x.id,icon(x.id,22)+`<span>${esc(spec(x.id).n)}</span>`,'lnb',`data-g="s" data-id="${esc(x.id)}" data-t2="${x.t}" aria-label="${esc(spec(x.id).n)}: ${esc(tell(o,x.t))}. Details"`),
    `<span class="vt">${o&&!o.over&&o.s<3?mark(o.s,WORD[o.s]):''}${esc(tell(o,x.t))}</span><div class="tk" aria-hidden="true">${runs.map(m=>`<i class="s${m.s}${m.in?'':' dim'}" style="left:${m.a/NH*100}%;width:${(m.b-m.a)/NH*100}%"></i>`).join('')}</div>`)});
  const it=items(sel),tm=it.filter(x=>!x.all);
  if(it.length)row('ln2 pls',`<span class="lnb">${ic('cal',22)}<span>Plans</span></span>`,`<span class="vt">${esc(it.length==1?it[0].t+(it[0].all?', all day':', '+at2(sel,it[0].m0)):it.length+' plans, first '+(tm[0]?at2(sel,tm[0].m0):'all day'))}</span><div class="tk" aria-hidden="true">${tm.map(x=>{const p=Math.max(0,px(x.m0/60)),q=Math.min(100,px(x.m1/60));return q<=0||p>=100?'':`<i class="pe" style="left:${p}%;width:${Math.max(2.500,q-p)}%"></i>`}).join('')}</div>`);
@@ -338,21 +341,21 @@ function board(X){const i=ix(X,sel),h=X.w.hourly,D=X.w.daily,k=dIx(X,sel),H=Arra
   <div class="bh" style="grid-row:1/span ${r-1}"></div></div>
   <label class="sr" for="actR">Hour of the day</label><input class="sr" type="range" id="actR" min="${A0}" max="${A1-1}" step="1">
   ${ACT.sp.length?'':`<div class="empt"><div class="ei">${['soccer','tennis','run','bike','golf','board','fish','drone'].map(k=>ic(k,26)).join('')}</div><p>Pick what you play and when. Only those sports will show, each with its best hours.</p>${btn('act sports',"Choose your sports",'btn')}</div>`}
-  <div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Fair</span><span class="lg"><i class="s2"></i>Poor</span><span class="sp"></span>${ACT.sp.length?btn('act sports','Edit sports','lk2'):''}${inf('board')}</div></div>`}
+  <div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Fair</span><span class="lg"><i class="s2"></i>Poor</span><span class="sp"></span>${ACT.sp.length?btn('act sports','Edit sports','lk2'):''}</div></div>`}
 // moves the reading line and fills the left column; nothing else is redrawn
 function read(h){const X=here(),el=$('acts'),i=ix(X,sel);if(i<0)return;cur=h=Math.max(A0,Math.min(A1-1,h));const w=X.w.hourly,v=n=>w[n]?w[n][i+h]:null,g=(k,t)=>{const e=el.querySelector(`[data-g="${k}"]`);if(e)e.textContent=t},c=el.querySelector('.cu');if(!c)return;
  c.style.left=(h-A0+.5)/NH*100+'%';g('time',hh(h));g('sky',WC(v('weather_code'),v('is_day'))[1]);g('t',deg(v('temperature_2m')));g('f','feels '+deg(v('apparent_temperature')));g('p',(v('precipitation_probability')??0)+'%');g('mm',(v('precipitation')??0)>.004?rainS(v('precipitation')):'');g('w',spdU(v('wind_speed_10m')??0));g('gu','gusts '+spd(v('wind_gusts_10m')??0));
- el.querySelectorAll('[data-g="s"]').forEach(b=>{const r=rate(b.dataset.id,X,i+h);b.dataset.s=r?r[0]:2});
+ el.querySelectorAll('[data-g="s"]').forEach(b=>{const r=rate(b.dataset.id,X,i+h,b.dataset.t2=='eve');b.dataset.s=r?r[0]:2});
  const r=$('actR');if(r){r.value=h;r.setAttribute('aria-valuetext',`${hh(h)}: ${deg(v('temperature_2m'))}, ${WC(v('weather_code'),v('is_day'))[1]}, ${v('precipitation_probability')??0}% chance of rain, wind ${spdU(v('wind_speed_10m')??0)}`)}}
 
 // your week: one mark per sport and day, so the best day stands out
 function week(X){if(!ACT.sp.length)return '';const ds=X.w.daily.time.filter(t=>t>=today()&&has(X,t)).slice(0,7);let pick=null;
- const rows=ACT.sp.map(x=>{let top=null;const cells=ds.map(t=>{if(!x.d.includes(wd(t)))return `<td class="off"><span class="sr">Not a day you play</span></td>`;const r=best(x.id,X,t,x.t);if(!r||r.over)return '<td class="off"><span class="sr">Over</span></td>';
+ const rows=ACT.sp.map(x=>{let top=null;const cells=ds.map(t=>{if(!x.d.includes(wd(t)))return `<td class="nop"><span class="sr">Not a day you play</span></td>`;const r=best(x.id,X,t,x.t);if(!r||r.over)return '<td class="nop"><span class="sr">Over</span></td>';
    if(r.s==0&&(!top||r.b-r.a>top.r.b-top.r.a))top={t,r};
-   return `<td class="${t==sel?'on':''}">${btn('act day '+t,mark(r.s)+`<small>${r.s<2?hh(r.a):'–'}</small>`,'',`data-k="w${x.id}${t}" aria-label="${esc(spec(x.id).n)}, ${dname(t,1)}: ${WORD[r.s]}, ${esc(tell(r,x.t))}"`)}</td>`}).join('');
+   return `<td class="${t==sel?'on':''}">${btn('act day '+t,mark(r.s)+`<small>${r.s<2?hh(r.a):''}</small>`,'',`data-k="w${x.id}${t}" aria-label="${esc(spec(x.id).n)}, ${dname(t,1)}: ${WORD[r.s]}, ${esc(tell(r,x.t))}"`)}</td>`}).join('');
   if(top&&(!pick||top.r.b-top.r.a>pick.r.b-pick.r.a))pick={...top,x};
   return `<tr><th scope="row">${btn('act sport '+x.id,icon(x.id,20)+`<span>${esc(spec(x.id).n)}</span>`,'','aria-label="'+esc(spec(x.id).n)+' details"')}</th>${cells}</tr>`}).join('');
- return `<section class="ac wk"><h2>Your week</h2>${pick?`<p class="asub">Best day: ${esc(spec(pick.x.id).n.toLowerCase())} ${dname(pick.t).split(',')[0].toLowerCase()==='today'?'today':esc(dname(pick.t).split(',')[0]=='Tomorrow'?'tomorrow':dayDate(pick.t).toLocaleDateString([], {weekday:'long'}))}, ${tell(pick.r,pick.x.t).toLowerCase()}.</p>`:''}<div class="p"><table class="wt"><thead><tr><td></td>${ds.map(t=>`<th scope="col" class="${t==sel?'on':''}">${t==today()?'<span>Today</span>':dayDate(t).toLocaleDateString([], {weekday:'short'})}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`}
+ return `<section class="ac wk"><h2>Your week</h2>${pick?`<p class="asub">Best day: ${esc(spec(pick.x.id).n.toLowerCase())} ${dname(pick.t).split(',')[0].toLowerCase()==='today'?'today':esc(dname(pick.t).split(',')[0]=='Tomorrow'?'tomorrow':dayDate(pick.t).toLocaleDateString([], {weekday:'long'}))}, ${tell(pick.r,pick.x.t).toLowerCase()}.</p>`:''}<div class="p"><table class="wt"><thead><tr><td></td>${ds.map(t=>`<th scope="col" class="${t==sel?'on':''}">${(w=>t==today()?`<span class="w1">Today</span><span class="w2">${w}</span>`:w)(dayDate(t).toLocaleDateString([], {weekday:'short'}))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`}
 
 function planRow(it,d){const w=wxFor(it,d),place=it.at&&fkey(it.at)!=fkey(loc)?it.at.name:it.loc;let r='',ad='';
  if(w.wait)r='<small>Loading its forecast…</small>';
@@ -373,12 +376,12 @@ function air(X){const p=pollen(X,sel,loc),a=X.aq&&X.aq.h,js=a?a.time.map((t,j)=>
   if(!x){continue}
   lvl(p[k].cedar?'Cedar':n,k,x.lv,PN[x.lv],x.v!=null?x.v+' grains/m³':x.lv?'':x.nx?'starts '+dayDate(x.nx).toLocaleDateString([], {month:'short',day:'numeric'}):'');if(x.lv>=3)tips.push(n.toLowerCase())}
  const o3=oz==null?null:oz<100?1:oz<140?2:oz<180?3:4,dl=du==null?null:du<50?0:du<100?1:du<200?2:du<400?3:4,pl=pm==null?null:pm<9.1?1:pm<35.5?2:pm<55.5?3:4;
- if(w('smoke')&&pl!=null)lvl('Fine particles','own',pl,['','Low','Moderate','High','Very high'][pl],pm.toFixed(0)+' µg/m³');
+ if(w('smoke')&&pl!=null)lvl('Smoke and haze','smoke',pl,['','Low','Moderate','High','Very high'][pl],pm.toFixed(0)+' µg/m³');
  if(w('smoke')&&o3!=null)lvl('Ozone','sunny',o3,['','Low','Moderate','High','Very high'][o3],Math.round(oz)+' µg/m³');
  if(ACT.al.includes('dust')&&dl!=null||dl>=2)lvl('Dust','window',dl,PN[dl],Math.round(du)+' µg/m³');
  const q=aq==null?null:AQW(aq);
  return `<section class="ac air"><div class="hh"><h2>Allergies and air</h2>${inf(p.kind=='real'?'pollen':p.kind=='est'?'season':'nopollen')}</div><div class="p">
-  <div class="aq">${aq==null?`<p class="pe0">${sel>addD(today(),4)?'The air quality forecast reaches 5 days ahead.':'Air quality did not load.'}</p>`:`<div><b class="big">${Math.round(aq)}</b><span>${mark(q[1])}${q[0]} air</span></div><div class="aqb" aria-hidden="true"><i style="left:${Math.min(100,aq/300*100)}%"></i></div>`}</div>
+  <div class="aq">${aq==null?`<p class="pe0">${sel>addD(today(),4)?'The air quality forecast reaches 5 days ahead.':'Air quality did not load.'}</p>`:`<div><b class="big">${Math.round(aq)}</b><span>${q[1]?mark(q[1]):''}${q[0]} air<small>highest of the day</small></span></div><div class="aqb" aria-hidden="true"><i style="left:${Math.min(100,aq/300*100)}%"></i></div>`}</div>
   <div class="list" role="list">${rows.join('')}</div>
   <p class="af">${p.kind=='est'?'Pollen is a season estimate, not a count. ':p.kind=='no'?'No free pollen data for this place. ':p.none?'Pollen reaches 4 days ahead. ':''}${tips.length?'Shower and change after being out, and keep windows shut at midday.':''}</p>
   <div class="pa">${btn('act allergy',ACT.al.length?'Change what you track':'Pick what bothers you','lk2')}</div></div></section>`}
@@ -401,10 +404,10 @@ function light(X){const D=X.w.daily,k=dIx(X,sel),i=ix(X,sel),h=X.w.hourly,ks=D.t
  const L0=len(ks[0]),L1=len(ks[ks.length-1]),per=L0!=null&&L1!=null&&ks.length>1?(L1-L0)/(ks.length-1)/1e3:null,note=per==null?'':Math.abs(per)<30?'Daylight stays about the same all week.':`Days get ${per>0?'longer':'shorter'} by about ${Math.abs(per)<90?Math.round(Math.abs(per))+' seconds':Math.round(Math.abs(per)/60)+' minutes'} a day this week.`;
  return `<section class="ac li"><h2>Daylight and night sky</h2><div class="tiles t3">${gold}${star}</div><div class="p sunp"><div class="list" role="list"><div class="sun7 h" aria-hidden="true"><span></span><span>Sunrise</span><span></span><span class="e">Sunset</span><span class="l">Daylight</span></div>${rows}</div>${note?`<p class="sun7n">${note}</p>`:''}</div></section>`}
 
-function render(){const el=$('acts');if(!el)return;if(!W||!W.hourly){el.innerHTML='';return}if(!ACT)readAll();
+function render(){const el=$('acts');if(!el)return;if(!W||!W.hourly)return;if(!ACT)readAll();
  const X=here(),ds=W.daily.time;if(!sel||sel<today()||!ds.includes(sel)||!has(X,sel)){sel=today();cur=null;if(nowH()>=22&&has(X,addD(sel,1)))sel=addD(sel,1)}
  const f=document.activeElement,fk=f&&el.contains(f)?f.dataset.k||f.dataset.do||f.id:'',old=el.querySelector('.ds'),sx=old?old.scrollLeft:null;
- el.innerHTML=strip(X)+head(X)+board(X)+`<div class="acols"><div class="acol">${week(X)}${every(X)}</div><div class="acol">${plans()}${air(X)}${light(X)}</div></div>`;
+ el.innerHTML=strip(X)+head(X)+board(X)+`<div class="acols"><div class="acol">${week(X)}${every(X)}${light(X)}</div><div class="acol">${plans()}${air(X)}</div></div>`;
  if(cur==null)cur=sel==today()?Math.floor(nowH()):(b=>b&&b.a!=null?b.a:12)(best(ACT.sp.length&&todays(sel)[0]?todays(sel)[0].id:'out',X,sel));
  read(cur);wire();
  const nd=el.querySelector('.ds'),on=nd.querySelector('[aria-pressed=true]');if(sx!=null)nd.scrollLeft=sx;if(on&&(on.offsetLeft<nd.scrollLeft||on.offsetLeft+on.offsetWidth>nd.scrollLeft+nd.clientWidth))nd.scrollLeft=on.offsetLeft-16;
@@ -425,11 +428,11 @@ function sports(){const mine=ACT.sp.map(x=>`<div class="ms"><div class="mh">${ic
 function change(f){f();save('act');sports();render();if(G.actSet)G.actSet()}
 
 function sport(id){const X=here(),i=ix(X,sel),x=ACT.sp.find(y=>y.id==id)||{id,t:'any',d:[]},sp=spec(id),r=best(id,X,sel,x.t),[,a,b]=TIMES[x.t],rows=[];
- for(let q=a;q<b;q++){const y=rate(id,X,i+q);if(y&&!(sel==today()&&q<Math.floor(nowH())))rows.push([q,y])}
+ for(let q=a;q<b;q++){const y=rate(id,X,i+q,x.t=='eve');if(y&&!(sel==today()&&q<Math.floor(nowH())))rows.push([q,y])}
  // hours with the same rating and reason become one line
  const G2=[];rows.forEach(([q,y])=>{const w=y[1].map(z=>z[1].split(',')[0]).slice(0,2).join(', ')||'Nothing in the way',m=G2[G2.length-1];if(m&&m.s==y[0]&&m.w==w)m.b=q+1;else G2.push({a:q,b:q+1,s:y[0],w})});
  const lim=sp.fly?`Uses your ${SET.drone=='mid'?'mid-size':SET.drone} drone limits from Settings and the 3 mile visibility rule.`:`Good when it feels like ${deg(sp.t[1])} to ${deg(sp.t[2])}, with wind under ${spdU(sp.w[0])} and gusts under ${spdU(sp.g[0])}${sp.lo?', and at least '+spdU(sp.lo)+' of wind':''}.${sp.wet?' Allows time for the ground to dry.':''}${sp.sn==2?' Counts natural snow only, so check your resort: most make their own.':''}${id=='swim'?' Water temperature isn\'t included.':''}`;
- sheet(sp.n,`<p class="sv1">${r&&!r.over&&r.s<3?mark(r.s,WORD[r.s]):''}<b>${dname(sel)}: ${esc(tell(r,x.t))}</b></p><div class="list gl">${G2.map(m=>`<div class="gr">${mark(m.s,WORD[m.s])}<b>${span(m.a,m.b)}</b><span>${esc(m.w)}</span></div>`).join('')||'<p class="pe0">No hours left in the time you picked.</p>'}</div>
+ sheet(sp.n,`<p class="sv1">${r&&!r.over&&r.s<3?mark(r.s,WORD[r.s]):''}<b>${dname(sel)}: ${esc(tell(r,x.t))}</b></p><div class="list hrl">${G2.map(m=>`<div class="gr">${mark(m.s,WORD[m.s])}<b>${span(m.a,m.b)}</b><span>${esc(m.w)}</span></div>`).join('')||'<p class="pe0">No hours left in the time you picked.</p>'}</div>
   <p class="lead2">${lim} These are common-sense limits, not league rules.</p><div class="pa">${r&&r.s<2?btn(`act planit ${encodeURIComponent(id)}`,ic('plus',18)+'Plan it for '+span(r.a,Math.min(r.b,r.a+2)),'bt2'):''}${btn('act sports','Edit sports','lk2')}</div>`)}
 
 function editPlan(p,isNew){const ps=[loc,...fcPlaces().filter(l=>fkey(l)!=fkey(loc))],atk=p.at?fkey(p.at):fkey(loc);if(p.at&&!ps.some(l=>fkey(l)==atk))ps.push(p.at);const mine=ACT.sp.map(x=>x.id),rest=Object.keys(S).filter(k=>k!='out'&&!mine.includes(k)),o=(k)=>`<option value="${esc(k)}" ${p.k==k?'selected':''}>${esc(spec(k).n)}</option>`;
@@ -438,7 +441,7 @@ function editPlan(p,isNew){const ps=[loc,...fcPlaces().filter(l=>fkey(l)!=fkey(l
   <label>Where<select name="at">${ps.map((l,q)=>`<option value="${q}" ${fkey(l)==atk?'selected':''}>${esc(l.name)}</option>`).join('')}</select></label>
   <label>Rate the weather for<select name="k"><option value="">Match it to the name</option>${mine.length?`<optgroup label="Your sports">${mine.map(o).join('')}</optgroup>`:''}<optgroup label="All sports">${rest.map(o).join('')}</optgroup></select></label>
   <label class="ck"><input type="checkbox" name="rep" ${p.rep?'checked':''}>Repeat every week</label>
-  <div class="pa">${`<button class="btn">${isNew?'Add plan':'Save'}</button>`}${isNew?'':btn('act del '+encodeURIComponent(p.id),'Delete','lk2')}</div></form>`);planPlaces=ps}
+  <div class="pa">${`<button class="btn">${isNew?'Add plan':'Save'}</button>`}${isNew?'':btn('act del '+encodeURIComponent(p.id),'Delete','lk2')}</div></form>`,'','Cancel');planPlaces=ps}
 let planPlaces=[];
 function item(src,d,id){if(src=='plan'){const p=PLANS.find(x=>x.id==id);if(p)editPlan(p);return}
  const it=items(d).find(x=>x.src=='cal'&&x.id==id);if(!it)return;const w=wxFor(it,d);
