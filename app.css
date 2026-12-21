@@ -710,3 +710,6 @@ html:is([data-look=frogd],[data-look=frog]) main .asub{width:fit-content;backgro
 :is(html[data-look=fly],html[data-look=frogd],html[data-look=frog]) footer p{width:fit-content;background:var(--card);border-radius:14px;padding:6px 14px;-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
 :is(html[data-look=fly],html[data-look=frogd],html[data-look=frog]) footer p:empty{display:none}
 :is(html[data-look=fly],html[data-look=frogd],html[data-look=frog]) footer .fl{padding:0 14px}
+html:is([data-look=frogd],[data-look=frog]) #today .hero :is(.cond,.s){width:fit-content;background:var(--card);border-radius:14px;padding:3px 12px;margin-left:-6px;-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
+html:is([data-look=frogd],[data-look=frog]) #today .hero .s{margin-top:6px}
+html:is([data-look=frogd],[data-look=frog]) main .hh .lk2{background:var(--card);border-radius:22px;padding:0 14px;min-height:36px}
