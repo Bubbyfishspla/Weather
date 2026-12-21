@@ -432,7 +432,7 @@ function sport(id){const X=here(),i=ix(X,sel),x=ACT.sp.find(y=>y.id==id)||{id,t:
  // hours with the same rating and reason become one line
  const G2=[];rows.forEach(([q,y])=>{const w=y[1].map(z=>z[1].split(',')[0]).slice(0,2).join(', ')||'Nothing in the way',m=G2[G2.length-1];if(m&&m.s==y[0]&&m.w==w)m.b=q+1;else G2.push({a:q,b:q+1,s:y[0],w})});
  const lim=sp.fly?`Uses your ${SET.drone=='mid'?'mid-size':SET.drone} drone limits from Settings and the 3 mile visibility rule.`:`Good when it feels like ${deg(sp.t[1])} to ${deg(sp.t[2])}, with wind under ${spdU(sp.w[0])} and gusts under ${spdU(sp.g[0])}${sp.lo?', and at least '+spdU(sp.lo)+' of wind':''}.${sp.wet?' Allows time for the ground to dry.':''}${sp.sn==2?' Counts natural snow only, so check your resort: most make their own.':''}${id=='swim'?' Water temperature isn\'t included.':''}`;
- sheet(sp.n,`<p class="sv1">${r&&!r.over&&r.s<3?mark(r.s,WORD[r.s]):''}<b>${dname(sel)}: ${esc(tell(r,x.t))}</b></p><div class="list gl">${G2.map(m=>`<div class="gr">${mark(m.s,WORD[m.s])}<b>${span(m.a,m.b)}</b><span>${esc(m.w)}</span></div>`).join('')||'<p class="pe0">No hours left in the time you picked.</p>'}</div>
+ sheet(sp.n,`<p class="sv1">${r&&!r.over&&r.s<3?mark(r.s,WORD[r.s]):''}<b>${dname(sel)}: ${esc(tell(r,x.t))}</b></p><div class="list hrl">${G2.map(m=>`<div class="gr">${mark(m.s,WORD[m.s])}<b>${span(m.a,m.b)}</b><span>${esc(m.w)}</span></div>`).join('')||'<p class="pe0">No hours left in the time you picked.</p>'}</div>
   <p class="lead2">${lim} These are common-sense limits, not league rules.</p><div class="pa">${r&&r.s<2?btn(`act planit ${encodeURIComponent(id)}`,ic('plus',18)+'Plan it for '+span(r.a,Math.min(r.b,r.a+2)),'bt2'):''}${btn('act sports','Edit sports','lk2')}</div>`)}
 
 function editPlan(p,isNew){const ps=[loc,...fcPlaces().filter(l=>fkey(l)!=fkey(loc))],atk=p.at?fkey(p.at):fkey(loc);if(p.at&&!ps.some(l=>fkey(l)==atk))ps.push(p.at);const mine=ACT.sp.map(x=>x.id),rest=Object.keys(S).filter(k=>k!='out'&&!mine.includes(k)),o=(k)=>`<option value="${esc(k)}" ${p.k==k?'selected':''}>${esc(spec(k).n)}</option>`;
@@ -441,7 +441,7 @@ function editPlan(p,isNew){const ps=[loc,...fcPlaces().filter(l=>fkey(l)!=fkey(l
   <label>Where<select name="at">${ps.map((l,q)=>`<option value="${q}" ${fkey(l)==atk?'selected':''}>${esc(l.name)}</option>`).join('')}</select></label>
   <label>Rate the weather for<select name="k"><option value="">Match it to the name</option>${mine.length?`<optgroup label="Your sports">${mine.map(o).join('')}</optgroup>`:''}<optgroup label="All sports">${rest.map(o).join('')}</optgroup></select></label>
   <label class="ck"><input type="checkbox" name="rep" ${p.rep?'checked':''}>Repeat every week</label>
-  <div class="pa">${`<button class="btn">${isNew?'Add plan':'Save'}</button>`}${isNew?'':btn('act del '+encodeURIComponent(p.id),'Delete','lk2')}</div></form>`);planPlaces=ps}
+  <div class="pa">${`<button class="btn">${isNew?'Add plan':'Save'}</button>`}${isNew?'':btn('act del '+encodeURIComponent(p.id),'Delete','lk2')}</div></form>`,'','Cancel');planPlaces=ps}
 let planPlaces=[];
 function item(src,d,id){if(src=='plan'){const p=PLANS.find(x=>x.id==id);if(p)editPlan(p);return}
  const it=items(d).find(x=>x.src=='cal'&&x.id==id);if(!it)return;const w=wxFor(it,d);

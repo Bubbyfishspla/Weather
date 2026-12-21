@@ -548,7 +548,7 @@ html[data-look=sky] #stg .vg[data-for=sky],html[data-look=chart] #stg .vg[data-f
 #stg .row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 #stg .row2 button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--mut);font-weight:600}
 #stg .row2.legal a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--mut);font-weight:600;color:inherit;text-decoration:none}
-@media(max-width:380px){header{gap:4px}#locBtn{font-size:16px;padding-left:12px}} /* four round buttons and the place name fit across the smallest iPhones; a long name wraps */
+@media(max-width:480px){header{gap:6px}header #bSv{display:none}#locBtn{font-size:16px;padding-left:14px}} /* phones: saved places are one tap away in the place list, so the place name gets that room; a long name wraps */
 /* ---------- shared pieces ---------- */
 /* a heading with an (i) button or a link beside it */
 .hh{display:flex;align-items:center;gap:2px;min-height:44px;margin:24px 2px 2px}.hh h2{margin:0}.hh .lk2{margin-left:auto}
@@ -665,13 +665,13 @@ button.lnb:hover{background:var(--track)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px 0 11px;border-radius:22px;background:var(--track);font-weight:550;font-size:15px}.chip:hover{box-shadow:inset 0 0 0 1.5px var(--mut)}.chip[aria-pressed=true]{background:var(--solid);color:var(--onsolid)}
 .ms{padding:12px 0 14px;border-top:1px solid var(--ln)}.mh{display:flex;align-items:center;gap:10px}.mh b{flex:1;font-size:18px;font-weight:600}
 .rmv{min-height:44px;padding:0 4px;font-size:14px;font-weight:600;color:var(--mut);text-decoration:underline;text-underline-offset:3px}
-.dy{display:flex;gap:6px;margin:4px 0 10px}.dy button{flex:1;max-width:56px;height:44px;border-radius:22px;font-weight:600;box-shadow:inset 0 0 0 1.5px var(--ln)}.dy [aria-pressed=true]{background:var(--acc);color:var(--onacc);box-shadow:none}
+.dy{display:flex;gap:6px;margin:4px 0 10px}.dy button{flex:1;max-width:56px;height:44px;border-radius:22px;font-weight:600;box-shadow:inset 0 0 0 1.5px var(--ln)}.dy [aria-pressed=true]{background:var(--solid);color:var(--onsolid);box-shadow:none}
 .opts{display:flex;gap:3px;padding:3px;border-radius:14px;background:var(--track)}.ms .opts button{flex:1;min-height:44px;padding:0 4px;border-radius:11px;font-size:14.5px;font-weight:600}.ms .opts [aria-pressed=true]{background:var(--solid);color:var(--onsolid)}
 .own{display:flex;gap:8px}.own input{flex:1;min-width:0}
 .sv1{margin:4px 0 8px;font-size:18px}.sv1 b{font-weight:600}.sv1 .dot{margin-right:8px}.gr{display:grid;grid-template-columns:14px 118px 1fr;align-items:baseline;gap:10px;padding:10px 0}.gr b{font-weight:600;white-space:nowrap}.gr span{color:var(--mut);font-size:15px}
-.gl{margin-bottom:12px}
+.hrl{margin-bottom:12px}
 .pf{display:grid;gap:14px;padding-top:4px}.pf label{margin:0;font-size:15px}.pf :is(input:not([type=checkbox]),select){display:block;width:100%;min-height:48px;margin-top:6px;padding:0 12px;font:inherit;font-size:16px;font-weight:400;border:1px solid var(--mut);border-radius:10px;background:var(--bg);color:var(--tx);-webkit-appearance:none;appearance:none}
-.pf select{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808a93' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") right 10px center/22px no-repeat;padding-right:38px}
+.pf label select{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808a93' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") right 10px center/22px no-repeat;padding-right:38px}
 .two2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pf .lead2{margin:-6px 0 0}.ck{display:flex!important;align-items:center;gap:12px;min-height:44px}.ck input,.pf .ck input{width:24px;height:24px;margin:0;padding:0;accent-color:var(--acc)}
 .flb{position:relative;overflow:hidden}.flb input{position:absolute;inset:0;opacity:0;cursor:pointer;padding:0}.flb:has(:focus-visible){outline:2px solid var(--acc);outline-offset:2px}dialog label.bt2{display:flex;margin:0}
 .w{width:100%}.cm{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--track);font-size:15px}.cr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--ln)}.cr small{display:block}
