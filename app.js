@@ -72,7 +72,7 @@ function fly(x,lim=LIMS[SET.drone]){
  const m=LIMS.mid;console.assert(fly(ok,m).st==0&&fly({...ok,g:25},m).st==1&&fly({...ok,ws:25},m).st==2&&fly({...ok,vis:2.5},m).st==2&&fly({...ok,pop:70},m).st==1&&fly({...ok,g:25},LIMS.small).st==2&&fly({...ok,g:25},LIMS.large).st==0,'fly() self-check failed')}
 function flyAt(k,over){const h=W.hourly;return fly({ws:h.wind_speed_10m[k],g:h.wind_gusts_10m[k],w120:h.wind_speed_120m[k],vis:h.visibility[k]/1609.34,precip:h.precipitation[k],pop:h.precipitation_probability[k],temp:h.temperature_2m[k],dew:h.dew_point_2m[k],lowC:h.cloud_cover_low[k],day:h.is_day[k],...over})}
 
-const waiting=()=>{$('today').innerHTML=`<div class="msg" role="status">Loading weather for ${esc(loc.name)}…</div>`;$('acts').innerHTML=$('dw').innerHTML=''};
+const waiting=()=>{$('today').innerHTML=$('acts').innerHTML=$('dw').innerHTML=`<div class="msg" role="status">Loading weather for ${esc(loc.name)}…</div>`};
 // Offline forecasts. Each forecast that loads is saved on the phone for its place (the places in the location list, up to 8),
 // and the location list has a button that downloads them all at once before going out of range.
 // With no signal the app shows the saved forecast moved on to the current hour, under a banner that says when it was downloaded.
@@ -134,6 +134,7 @@ function tidy(w){if(!w||!w.current||!ISO.test(w.current.time))return null;const 
  let zone='UTC';try{new Intl.DateTimeFormat('en',{timeZone:w.timezone});zone=String(w.timezone)}catch(e){}
  return {timezone:zone,utc_offset_seconds:num(w.utc_offset_seconds)||0,current:c,hourly,daily}} // the units are left out, so a saved forecast is never converted twice
 function tidyAQ(a){if(!a)return null;const h=a.h||table(a.hourly);return {us_aqi:num(a.current?a.current.us_aqi:a.us_aqi),h:h&&h.time&&h.us_aqi?h:null}}
+let fxBusy=false; // the free forecast service has turned this network away until midnight UTC
 function renderAll(){renderToday();ACT.render();renderDrone()}
 async function fetchWx(l,withKp){const at='latitude='+(+l.lat).toFixed(3)+'&longitude='+(+l.lon).toFixed(3); // about 100 metres: close enough for a forecast, and no closer than it needs to be
  const u='https://api.open-meteo.com/v1/forecast?'+at+
@@ -146,7 +147,7 @@ async function fetchWx(l,withKp){const at='latitude='+(+l.lat).toFixed(3)+'&long
   j('https://air-quality-api.open-meteo.com/v1/air-quality?'+at+'&current=us_aqi&hourly=us_aqi,pm2_5,ozone,dust,alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=5&timezone=auto'),
   j('https://api.weather.gov/alerts/active?point='+(+l.lat).toFixed(4)+','+(+l.lon).toFixed(4)),
   withKp?j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'):Promise.reject(0)]);
- const w=a.status=='fulfilled'?tidy(a.value):null;if(!w)return null;
+ const w=a.status=='fulfilled'?tidy(a.value):null;fxBusy=a.status=='fulfilled'&&a.value&&a.value.error&&/limit/i.test(a.value.reason);if(!w)return null;
  // NOAA serves rows as objects ({Kp}) now; older responses were arrays ([time,Kp])
  let KP=null;if(k.status=='fulfilled'&&Array.isArray(k.value)&&k.value.length){const r=k.value[k.value.length-1],v=parseFloat(Array.isArray(r)?r[1]:r.Kp);if(!isNaN(v))KP=v}
  return {W:w,AQ:b.status=='fulfilled'?tidyAQ(b.value):null,AL:c.status=='fulfilled'&&Array.isArray(c.value.features)?c.value.features.slice(0,20).map(f=>f.properties||{}).map(x=>({event:x.event,expires:x.expires,headline:x.headline,description:x.description,instruction:x.instruction})):[],KP}}
@@ -159,7 +160,7 @@ async function load(){
  if(!r){
   if(showSaved(l,false))return;
   if(W&&!SAVED)$('upd').textContent='Could not refresh. Showing the forecast from the last update.';
-  else{W=null;SAVED=null;offBanner();$('today').innerHTML=`<div class="msg" role="alert">${fcGet(l)?`The saved forecast for ${esc(loc.name)} has run out, and the latest did not load.`:`The forecast for ${esc(loc.name)} did not load.`} Check your connection, then try again.<br><button class="btn" data-do="reload">Reload forecast</button></div>`;$('acts').innerHTML=$('dw').innerHTML=''}
+  else{W=null;SAVED=null;offBanner();$('today').innerHTML=$('acts').innerHTML=$('dw').innerHTML=`<div class="msg" role="alert">${fcGet(l)?`The saved forecast for ${esc(loc.name)} has run out, and the latest did not load.`:`The forecast for ${esc(loc.name)} did not load.`} ${fxBusy?'The free forecast service is over its daily limit for your network. Try another network, or again after midnight UTC.':'Check your connection, then try again.'}<br><button class="btn" data-do="reload">Reload forecast</button></div>`}
   return}
  ({W,AQ,AL,KP}=r);SAVED=null;offBanner();fcSave(l,r);
  setIdx();

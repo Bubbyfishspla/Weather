@@ -401,7 +401,7 @@ function light(X){const D=X.w.daily,k=dIx(X,sel),i=ix(X,sel),h=X.w.hourly,ks=D.t
  const L0=len(ks[0]),L1=len(ks[ks.length-1]),per=L0!=null&&L1!=null&&ks.length>1?(L1-L0)/(ks.length-1)/1e3:null,note=per==null?'':Math.abs(per)<30?'Daylight stays about the same all week.':`Days get ${per>0?'longer':'shorter'} by about ${Math.abs(per)<90?Math.round(Math.abs(per))+' seconds':Math.round(Math.abs(per)/60)+' minutes'} a day this week.`;
  return `<section class="ac li"><h2>Daylight and night sky</h2><div class="tiles t3">${gold}${star}</div><div class="p sunp"><div class="list" role="list"><div class="sun7 h" aria-hidden="true"><span></span><span>Sunrise</span><span></span><span class="e">Sunset</span><span class="l">Daylight</span></div>${rows}</div>${note?`<p class="sun7n">${note}</p>`:''}</div></section>`}
 
-function render(){const el=$('acts');if(!el)return;if(!W||!W.hourly){el.innerHTML='';return}if(!ACT)readAll();
+function render(){const el=$('acts');if(!el)return;if(!W||!W.hourly)return;if(!ACT)readAll();
  const X=here(),ds=W.daily.time;if(!sel||sel<today()||!ds.includes(sel)||!has(X,sel)){sel=today();cur=null;if(nowH()>=22&&has(X,addD(sel,1)))sel=addD(sel,1)}
  const f=document.activeElement,fk=f&&el.contains(f)?f.dataset.k||f.dataset.do||f.id:'',old=el.querySelector('.ds'),sx=old?old.scrollLeft:null;
  el.innerHTML=strip(X)+head(X)+board(X)+`<div class="acols"><div class="acol">${week(X)}${every(X)}</div><div class="acol">${plans()}${air(X)}${light(X)}</div></div>`;
