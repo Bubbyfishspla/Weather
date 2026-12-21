@@ -1,0 +1,73 @@
+# Weather DX for iPhone and iPad. Generate the Xcode project with `xcodegen generate` in this folder.
+name: WeatherDX
+options:
+  bundleIdPrefix: com.weatherdx
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  WeatherDX:
+    type: application
+    platform: iOS
+    sources:
+      - path: WeatherDX
+    dependencies:
+      - target: WeatherDXWidget
+    postCompileScripts:
+      # The web app itself (index.html, its scripts, pictures and pages) goes into the app as it is in the repository.
+      - name: Bundle the web app
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          DST="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/www"
+          rm -rf "$DST"
+          mkdir -p "$DST"
+          rsync -a --exclude '.*' --exclude 'ios' --exclude '*.md' "${PROJECT_DIR}/../" "$DST/"
+          test -f "$DST/index.html"
+    info:
+      path: WeatherDX/Info.plist
+      properties:
+        CFBundleDisplayName: Weather DX
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBG
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSLocationWhenInUseUsageDescription: Weather DX uses your location to show the weather, radar and flying conditions where you are, in the app and in its widgets.
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.weatherdx.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    scheme: {}
+  WeatherDXWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: WeatherDXWidget
+    info:
+      path: WeatherDXWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Weather DX
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        NSWidgetWantsLocation: true
+        NSLocationWhenInUseUsageDescription: The Weather DX widget shows the weather where you are.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.weatherdx.app.widget
+        SKIP_INSTALL: YES
