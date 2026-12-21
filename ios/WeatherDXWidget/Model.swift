@@ -74,26 +74,30 @@ enum Forecast {
             + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=10&timezone=auto&timeformat=unixtime"
             + "&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch"
         guard let url = URL(string: q) else { throw Failed(why: "bad address") }
-        let (data, resp) = try await URLSession.shared.data(from: url)
-        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw Failed(why: "HTTP error") }
+        let (data, resp) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 20))
+        guard (resp as? HTTPURLResponse)?.statusCode == 200, data.count < 2_000_000 else { throw Failed(why: "HTTP error") }
         guard let j = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw Failed(why: "not JSON") }
+        // With rain in inches, Open-Meteo sends visibility in feet; it says which unit it used.
+        let perMile = ((j["hourly_units"] as? [String: Any])?["visibility"] as? String) == "ft" ? 5280.0 : 1609.34
         let h = j["hourly"] as? [String: Any] ?? [:], c = j["current"] as? [String: Any] ?? [:], y = j["daily"] as? [String: Any] ?? [:]
 
         func arr(_ o: [String: Any], _ k: String) -> [Double?] { (o[k] as? [Any])?.map { ($0 as? NSNumber)?.doubleValue } ?? [] }
         func num(_ o: [String: Any], _ k: String) -> Double { (o[k] as? NSNumber)?.doubleValue ?? 0 }
         func at(_ a: [Double?], _ k: Int) -> Double? { k < a.count ? a[k] : nil }
+        // Whole numbers from the forecast, kept within a range so that a bad reply can never crash the widget.
+        func whole(_ v: Double?, _ d: Int, _ top: Int) -> Int { v.flatMap { $0.isFinite ? Int(min(max($0, 0), Double(top))) : nil } ?? d }
 
         let ht = arr(h, "time").map { ($0 ?? 0) * 1000 }
         let hT = arr(h, "temperature_2m"), hC = arr(h, "weather_code"), hD = arr(h, "is_day"), hPop = arr(h, "precipitation_probability"),
             hP = arr(h, "precipitation"), hWs = arr(h, "wind_speed_10m"), hG = arr(h, "wind_gusts_10m"), hW120 = arr(h, "wind_speed_120m"),
             hVis = arr(h, "visibility"), hDew = arr(h, "dew_point_2m"), hLow = arr(h, "cloud_cover_low")
         func raw(_ k: Int) -> Raw {
-            Raw(ws: at(hWs, k) ?? 0, g: at(hG, k) ?? 0, w120: at(hW120, k), vis: at(hVis, k).map { $0 / 1609.34 }, precip: at(hP, k),
+            Raw(ws: at(hWs, k) ?? 0, g: at(hG, k) ?? 0, w120: at(hW120, k), vis: at(hVis, k).map { $0 / perMile }, precip: at(hP, k),
                 pop: at(hPop, k), temp: at(hT, k) ?? 0, dew: at(hDew, k), lowC: at(hLow, k))
         }
         func hourAt(_ k: Int) -> Hour {
             let x = raw(k)
-            return Hour(at: ht[k], temp: x.temp, code: Int(at(hC, k) ?? 3), day: (at(hD, k) ?? 1) == 1, pop: Int(x.pop ?? 0), ws: x.ws, g: x.g, st: fly(x))
+            return Hour(at: ht[k], temp: x.temp, code: whole(at(hC, k), 3, 99), day: (at(hD, k) ?? 1) == 1, pop: whole(x.pop, 0, 100), ws: x.ws, g: x.g, st: fly(x))
         }
         guard !ht.isEmpty else { throw Failed(why: "no hours") }
         let first = max(0, (ht.firstIndex { $0 > now } ?? -1) - 1)
@@ -107,12 +111,12 @@ enum Forecast {
             yPop = arr(y, "precipitation_probability_max"), yRise = arr(y, "sunrise"), ySet = arr(y, "sunset")
         var days: [Day] = []
         for k in 0..<yt.count {
-            days.append(Day(at: (yt[k] ?? 0) * 1000, hi: at(yHi, k) ?? 0, lo: at(yLo, k) ?? 0, code: Int(at(yC, k) ?? 3), pop: Int(at(yPop, k) ?? 0),
+            days.append(Day(at: (yt[k] ?? 0) * 1000, hi: at(yHi, k) ?? 0, lo: at(yLo, k) ?? 0, code: whole(at(yC, k), 3, 99), pop: whole(at(yPop, k), 0, 100),
                             rise: (at(yRise, k) ?? 0) * 1000, set: (at(ySet, k) ?? 0) * 1000))
         }
         guard !days.isEmpty else { throw Failed(why: "no days") }
         return WX(at: now, zone: j["timezone"] as? String ?? TimeZone.current.identifier, temp: num(c, "temperature_2m"), feel: num(c, "apparent_temperature"),
-                  code: Int(num(c, "weather_code")), ws: num(c, "wind_speed_10m"), g: num(c, "wind_gusts_10m"), st: fly(nowRaw), hours: hours, days: days)
+                  code: whole(num(c, "weather_code"), 3, 99), ws: num(c, "wind_speed_10m"), g: num(c, "wind_gusts_10m"), st: fly(nowRaw), hours: hours, days: days)
     }
 }
 
