@@ -110,6 +110,7 @@ const ic=(k,sz=22)=>`<svg class="si" width="${sz}" height="${sz}" viewBox="0 0 2
 // ---------- saved choices ----------
 const TIMES={any:['Any time',6,22],am:['Morning',6,12],pm:['Afternoon',12,17],eve:['Evening',17,22]};
 const ALS={tree:'Tree pollen',grass:'Grass pollen',weed:'Weed pollen',dust:'Dust',smoke:'Smoke and smog'};
+[S,TIMES,ALS].forEach(o=>Object.setPrototypeOf(o,null)); // looked up by saved text, so nothing but their own entries may answer
 let ACT,PLANS,CAL;
 // everything read back from storage is checked, so a damaged or edited value can't break the page
 function readAll(){
@@ -233,8 +234,8 @@ const doy=d=>Math.round((Date.parse(d+'T00:00Z')-Date.parse(d.slice(0,4)+'-01-01
 function seasons(lat,lon){const c=(a,b,v)=>Math.max(a,Math.min(b,v)),n=lat-30;
  const tr={a:c(20,125,28+n*6),p0:c(40,140,50+n*5.6),p1:c(75,160,85+n*4.6),b:c(120,185,130+n*3.4)},gr={a:c(60,150,80+n*4.4),p0:c(100,165,115+n*3.2),p1:c(165,200,190-n*.6),b:c(215,320,310-n*6)},we={a:c(213,235,235-n*1.3),p0:c(235,262,258-n*1.4),p1:c(255,290,283-n*1.9),b:c(275,335,325-n*3.4)};
  const S1={tree:[tr],grass:[gr],weed:[we]};
- // mountain cedar in central Texas and Oklahoma sheds from mid December to mid February
- if(lat>28&&lat<35.5&&lon>-103&&lon<-96)S1.tree.push({a:345,p0:365,p1:386,b:415,cedar:1});return S1}
+ // mountain cedar in central Texas starts in mid December, peaks in mid January and tapers off by early March (Texas A&M Forest Service)
+ if(lat>28&&lat<35.5&&lon>-103&&lon<-96)S1.tree.push({a:347,p0:365,p1:392,b:424,cedar:1});return S1}
 function pollen(X,d,l){const o={};const h=X.aq&&X.aq.h;
  if(h&&(h.grass_pollen||[]).some(v=>v!=null)){const js=h.time.map((t,j)=>t.startsWith(d)?j:-1).filter(j=>j>=0),mx=ns=>{let m=null;js.forEach(j=>{let s=null;ns.forEach(n=>{const v=h[n]&&h[n][j];if(v!=null)s=(s||0)+v});if(s!=null&&(m==null||s>m))m=s});return m};
   for(const [k,ns] of [['tree',['alder_pollen','birch_pollen','olive_pollen']],['grass',['grass_pollen']],['weed',['mugwort_pollen','ragweed_pollen']]]){const v=mx(ns);o[k]=v==null?null:{lv:PCUT[k].filter(c=>v>=c).length,v:Math.round(v)}}
@@ -299,7 +300,7 @@ const A0=5,A1=23,NH=A1-A0;// the hours on the day board
 const px=h=>(h-A0)/NH*100;
 const todays=d=>ACT.sp.filter(x=>x.d.includes(wd(d)));
 const mark=(s,t)=>`<i class="dot s${s}" ${t?`role="img" aria-label="${t}"`:'aria-hidden="true"'}></i>`;
-const btn=(act,html,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${act}" ${extra}>${html}</button>`;
+const btn=(act,html,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${esc(act)}" ${extra}>${html}</button>`;
 const inf=k=>`<button type="button" class="inf" data-do="info ${k}" aria-label="About this"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500h.01"/></svg></button>`;
 
 function strip(X){const D=X.w.daily,ds=D.time.map((t,k)=>[t,k]).filter(([t])=>t>=today());
@@ -332,7 +333,7 @@ function board(X){const i=ix(X,sel),h=X.w.hourly,D=X.w.daily,k=dIx(X,sel),H=Arra
  row('wn',`<small>Wind</small><b data-g="w"></b><small data-g="gu"></small>`,H.map((q,j)=>`<i style="height:${Gn[j]/wm*100}%"><b style="height:${Gn[j]?Math.min(100,Wn[j]/Gn[j]*100):0}%"></b></i>`).join(''));
  const L=ACT.sp.length?todays(sel):[{id:'out',t:'any'}];
  L.forEach(x=>{const R=H.map(q=>rate(x.id,X,i+q,x.t=='eve')),[,ta,tb]=TIMES[x.t],o=best(x.id,X,sel,x.t),runs=[];R.forEach((q,j)=>{const s=q?q[0]:2,m=runs[runs.length-1],inn=H[j]>=ta&&H[j]<tb&&(!isT||H[j]>=Math.floor(nw));if(m&&m.s==s&&m.in==inn)m.b=j+1;else runs.push({s,a:j,b:j+1,in:inn})});
-  row('ln2',btn('act sport '+x.id,icon(x.id,22)+`<span>${esc(spec(x.id).n)}</span>`,'lnb',`data-g="s" data-id="${esc(x.id)}" data-t2="${x.t}" aria-label="${esc(spec(x.id).n)}: ${esc(tell(o,x.t))}. Details"`),
+  row('ln2',btn('act sport '+encodeURIComponent(x.id),icon(x.id,22)+`<span>${esc(spec(x.id).n)}</span>`,'lnb',`data-g="s" data-id="${esc(x.id)}" data-t2="${x.t}" aria-label="${esc(spec(x.id).n)}: ${esc(tell(o,x.t))}. Details"`),
    `<span class="vt">${o&&!o.over&&o.s<3?mark(o.s,WORD[o.s]):''}${esc(tell(o,x.t))}</span><div class="tk" aria-hidden="true">${runs.map(m=>`<i class="s${m.s}${m.in?'':' dim'}" style="left:${m.a/NH*100}%;width:${(m.b-m.a)/NH*100}%"></i>`).join('')}</div>`)});
  const it=items(sel),tm=it.filter(x=>!x.all);
  if(it.length)row('ln2 pls',`<span class="lnb">${ic('cal',22)}<span>Plans</span></span>`,`<span class="vt">${esc(it.length==1?it[0].t+(it[0].all?', all day':', '+at2(sel,it[0].m0)):it.length+' plans, first '+(tm[0]?at2(sel,tm[0].m0):'all day'))}</span><div class="tk" aria-hidden="true">${tm.map(x=>{const p=Math.max(0,px(x.m0/60)),q=Math.min(100,px(x.m1/60));return q<=0||p>=100?'':`<i class="pe" style="left:${p}%;width:${Math.max(2.500,q-p)}%"></i>`}).join('')}</div>`);
@@ -352,14 +353,14 @@ function read(h){const X=here(),el=$('acts'),i=ix(X,sel);if(i<0)return;cur=h=Mat
 function week(X){if(!ACT.sp.length)return '';const ds=X.w.daily.time.filter(t=>t>=today()&&has(X,t)).slice(0,7);let pick=null;
  const rows=ACT.sp.map(x=>{let top=null;const cells=ds.map(t=>{if(!x.d.includes(wd(t)))return `<td class="nop"><span class="sr">Not a day you play</span></td>`;const r=best(x.id,X,t,x.t);if(!r||r.over)return '<td class="nop"><span class="sr">Over</span></td>';
    if(r.s==0&&(!top||r.b-r.a>top.r.b-top.r.a))top={t,r};
-   return `<td class="${t==sel?'on':''}">${btn('act day '+t,mark(r.s)+`<small>${r.s<2?hh(r.a):''}</small>`,'',`data-k="w${x.id}${t}" aria-label="${esc(spec(x.id).n)}, ${dname(t,1)}: ${WORD[r.s]}, ${esc(tell(r,x.t))}"`)}</td>`}).join('');
+   return `<td class="${t==sel?'on':''}">${btn('act day '+t,mark(r.s)+`<small>${r.s<2?hh(r.a):''}</small>`,'',`data-k="w${esc(x.id)}${t}" aria-label="${esc(spec(x.id).n)}, ${dname(t,1)}: ${WORD[r.s]}, ${esc(tell(r,x.t))}"`)}</td>`}).join('');
   if(top&&(!pick||top.r.b-top.r.a>pick.r.b-pick.r.a))pick={...top,x};
-  return `<tr><th scope="row">${btn('act sport '+x.id,icon(x.id,20)+`<span>${esc(spec(x.id).n)}</span>`,'','aria-label="'+esc(spec(x.id).n)+' details"')}</th>${cells}</tr>`}).join('');
+  return `<tr><th scope="row">${btn('act sport '+encodeURIComponent(x.id),icon(x.id,20)+`<span>${esc(spec(x.id).n)}</span>`,'','aria-label="'+esc(spec(x.id).n)+' details"')}</th>${cells}</tr>`}).join('');
  return `<section class="ac wk"><h2>Your week</h2>${pick?`<p class="asub">Best day: ${esc(spec(pick.x.id).n.toLowerCase())} ${dname(pick.t).split(',')[0].toLowerCase()==='today'?'today':esc(dname(pick.t).split(',')[0]=='Tomorrow'?'tomorrow':dayDate(pick.t).toLocaleDateString([], {weekday:'long'}))}, ${tell(pick.r,pick.x.t).toLowerCase()}.</p>`:''}<div class="p"><table class="wt"><thead><tr><td></td>${ds.map(t=>`<th scope="col" class="${t==sel?'on':''}">${(w=>t==today()?`<span class="w1">Today</span><span class="w2">${w}</span>`:w)(dayDate(t).toLocaleDateString([], {weekday:'short'}))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`}
 
 function planRow(it,d){const w=wxFor(it,d),place=it.at&&fkey(it.at)!=fkey(loc)?it.at.name:it.loc;let r='',ad='';
  if(w.wait)r='<small>Loading its forecast…</small>';
- else if(w.far){const n=normal(it.at,d),op=addD(d,-15);r=n?`<span class="pw">${DROP}${n.r==null?'':n.r+'%'}</span><b>${deg(n.h)} <small>${deg(n.l)}</small></b>`:'';ad=`<small class="fa">${n?'Usual for the date. ':''}Forecast opens ${op<=today()?'soon':dname(op)}.</small>`}
+ else if(w.far){const n=normal(it.at,d),op=addD(d,-15);r=n?`<span class="pw">${DROP}${n.r==null?'':(+n.r||0)+'%'}</span><b>${deg(n.h)} <small>${deg(n.l)}</small></b>`:'';ad=`<small class="fa">${n?'Usual for the date. ':''}Forecast opens ${op<=today()?'soon':dname(op)}.</small>`}
  else{const a=deg(w.lo),b=deg(w.hi);r=`${wi(w.c,w.day,26,1)}<span class="pw">${DROP}${w.p}%</span><b>${a==b?b:b+` <small>${a}</small>`}</b>`;
   const t=w.why||(w.p>=40?'Bring an umbrella':w.fe<40?'Feels like '+deg(w.fe)+', dress warm':'');if(t)ad=`<small class="fa">${mark(w.s)}${esc(t)}</small>`}
  return btn(`act item ${it.src} ${d} ${encodeURIComponent(it.id)}`,`${it.k?icon(it.k,22):ic(it.src=='cal'?'cal':'pin',22)}<span class="pn"><b>${esc(it.t)}</b><small>${it.all?'All day':at2(d,it.m0)+(it.m1<1440?' to '+at2(d,it.m1):'')}${place?', '+esc(place):''}${it.rep?', weekly':''}</small>${ad}</span><span class="px2">${r}</span>`,'pr2')}
@@ -474,7 +475,7 @@ const DOA={
  more:()=>{allPlans=!allPlans;render()},cal:()=>calendar(),calrm:id=>{CAL.list=CAL.list.filter(c=>c.id!=id);save('cal');calendar();render()},calios:()=>ios(1),
  hide:t=>{CAL.hide.push(t);save('cal');$('sht').close();render()},unhide:()=>{CAL.hide=[];save('cal');calendar();render()},
  allergy:()=>allergy(),al:k=>{ACT.al=ACT.al.includes(k)?ACT.al.filter(x=>x!=k):[...ACT.al,k];save('act');allergy();render();if(G.actSet)G.actSet()}};
-DO.act=(k,...a)=>{if(!ACT)readAll();if(DOA[k])DOA[k](...a.map(x=>{try{return decodeURIComponent(x)}catch(e){return x}}))};
+DO.act=(k,...a)=>{if(!ACT)readAll();if(Object.hasOwn(DOA,k))DOA[k](...a.map(x=>{try{return decodeURIComponent(x)}catch(e){return x}}))};
 FORM.own=f=>{const n=$('ownN').value.replace(/\s+/g,' ').trim().slice(0,30);if(!n)return;const g=guess(n),k=g&&S[g].n.toLowerCase()==n.toLowerCase()?g:'own:'+n;change(()=>{if(!ACT.sp.some(x=>x.id==k))ACT.sp.push({id:k,d:[0,1,2,3,4,5,6],t:'any'})})};
 FORM.plan=f=>{const v=n=>f.elements[n].value,t=v('t').trim();if(!t||!/^\d{4}-\d\d-\d\d$/.test(v('d')))return;const l=planPlaces[+v('at')],id=f.dataset.id||'p'+Date.now().toString(36);
  const p={id,t:t.slice(0,80),d:v('d'),a:v('a'),b:v('a')?v('b'):'',k:v('k'),rep:f.elements.rep.checked?'week':'',at:l?{lat:l.lat,lon:l.lon,name:l.name}:null};

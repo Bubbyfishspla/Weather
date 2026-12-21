@@ -5,7 +5,7 @@
  --sky1:#16233f;--sky2:#24385f}
 @media(prefers-color-scheme:dark){:root{--bg:#14171a;--card:#1e2226;--ln:#2e3439;--track:#343b41;--tx:#f2f4f5;--mut:#a3adb3;--acc:#f5c542;--onacc:#1a1a1a;--solid:#f2f4f5;--onsolid:#14171a;--ok:#4cc46d;--warn:#f0a63a;--bad:#ff6b6b;--lo:#6cbcff;--st0:#1d5a32;--st1:#6e4a0c;--st2:#7a1f25}}
 /* Sky tokens (every page): the page is the colour of the current sky, so text is white and panels are dark tints of it. */
-header,nav,main,footer{--card:rgba(6,12,26,.3);--nav:rgba(6,12,26,.62);--ln:rgba(255,255,255,.17);--track:rgba(255,255,255,.18);--tx:#fff;--mut:rgba(255,255,255,.86);--acc:#f5c542;--onacc:#1a1a1a;--sun:#f5c542;--ok:#3ddc65;--warn:#ffc933;--bad:#ff5a4f;--lo:#6cbcff;
+header,nav,main,footer{--card:rgba(6,12,26,.3);--nav:rgba(6,12,26,.62);--ln:rgba(255,255,255,.17);--track:rgba(255,255,255,.18);--tx:#fff;--mut:rgba(255,255,255,.9);--acc:#f5c542;--onacc:#1a1a1a;--sun:#f5c542;--ok:#3ddc65;--warn:#ffc933;--bad:#ff8579;--lo:#6cbcff;
  --solid:#fff;--onsolid:#10151c;--st0:#1f5a31;--st1:#6b5a14;--st2:#6e2622;--onst:#fff;--hl:rgba(255,255,255,.08);color:var(--tx)}
 
 /* Room for the status bar. On an iPhone home screen app, recent iOS versions can report no status bar inset while still drawing a frosted strip over the top of the page,
@@ -401,7 +401,7 @@ html[data-look=night][data-v=amber],html[data-look=night][data-v=amber] :is(head
 html[data-look=night][data-v=amber] :is(.leaflet-container,.rg i,.lk i,.key i,.hb,.rxc){filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-8deg) brightness(.8)}
 html[data-look=night][data-v=green],html[data-look=night][data-v=green] :is(header,nav,main,footer,dialog){--base:#000000;--strip:#000000;--page:#000;--card:#06170b;--bg:#000;--nav:rgba(6,23,11,0.94);--ln:rgba(67,255,125,0.24);--track:rgba(67,255,125,0.15);--tx:#43ff7d;--mut:#3ce670;--acc:#43ff7d;--onacc:#000;--sun:#43ff7d;--ok:#43ff7d;--warn:#43ff7d;--bad:#43ff7d;--lo:#3be06e;--solid:#43ff7d;--onsolid:#000;--st0:#081f0f;--st1:#0c2e17;--st2:#134723;--onst:#72ff9e;--hl:transparent;--bd:rgba(67,255,125,0.28);--bw:1px;--pat:rgba(67,255,125,0.16);color-scheme:dark}
 html[data-look=night][data-v=green] :is(.leaflet-container,.rg i,.lk i,.key i,.hb,.rxc){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(72deg) brightness(.75)}
-html[data-look=night][data-v=dim],html[data-look=night][data-v=dim] :is(header,nav,main,footer,dialog){--base:#000000;--strip:#000000;--page:#000;--card:#150704;--bg:#000;--nav:rgba(21,7,4,0.94);--ln:rgba(238,75,50,0.24);--track:rgba(238,75,50,0.15);--tx:#ee4b32;--mut:#d6442d;--acc:#ee4b32;--onacc:#000;--sun:#ee4b32;--ok:#ee4b32;--warn:#ee4b32;--bad:#ee4b32;--lo:#d1422c;--solid:#ee4b32;--onsolid:#000;--st0:#1d0906;--st1:#2b0e09;--st2:#43150e;--onst:#f27865;--hl:transparent;--bd:rgba(238,75,50,0.28);--bw:1px;--pat:rgba(238,75,50,0.16);color-scheme:dark}
+html[data-look=night][data-v=dim],html[data-look=night][data-v=dim] :is(header,nav,main,footer,dialog){--base:#000000;--strip:#000000;--page:#000;--card:#150704;--bg:#000;--nav:rgba(21,7,4,0.94);--ln:rgba(238,75,50,0.24);--track:rgba(238,75,50,0.15);--tx:#ee4b32;--mut:#da4730;--acc:#ee4b32;--onacc:#000;--sun:#ee4b32;--ok:#ee4b32;--warn:#ee4b32;--bad:#ee4b32;--lo:#d1422c;--solid:#ee4b32;--onsolid:#000;--st0:#1d0906;--st1:#2b0e09;--st2:#43150e;--onst:#f27865;--hl:transparent;--bd:rgba(238,75,50,0.28);--bw:1px;--pat:rgba(238,75,50,0.16);color-scheme:dark}
 html[data-look=night][data-v=dim] :is(.leaflet-container,.rg i,.lk i,.key i,.hb,.rxc){filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-38deg) brightness(.5)}
 /* Flyway: ducks and geese crossing a pastel sky. Sunrise, Daytime and Night are fixed; Follows the sun picks one of them from the sun at the place shown
    (data-sky, set by flyPhase), so the page is the sunrise colours within 45 minutes of sunrise or sunset, day colours while the sun is up, night colours after dark. */
@@ -705,3 +705,11 @@ html:is([data-look=frogd],[data-look=frog]) main .asub{width:fit-content;backgro
 #locName{display:grid;line-height:1.12;min-width:0}#locName b{font-weight:600;overflow-wrap:anywhere}#locName small{font-size:12.5px;font-weight:500;color:var(--mut)}
 .status b{overflow-wrap:break-word}
 @media(max-width:360px){.wt thead td{width:93px}.wt tbody th button{font-size:12px;letter-spacing:-.01em}.wt thead th{font-size:11.5px}.wt td small{font-size:10.5px}.status b{font-size:29px}}
+
+/* the small print at the end of the page gets the same panel over a picture */
+:is(html[data-look=fly],html[data-look=frogd],html[data-look=frog]) footer p{width:fit-content;background:var(--card);border-radius:14px;padding:6px 14px;-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
+:is(html[data-look=fly],html[data-look=frogd],html[data-look=frog]) footer p:empty{display:none}
+:is(html[data-look=fly],html[data-look=frogd],html[data-look=frog]) footer .fl{padding:0 14px}
+html:is([data-look=frogd],[data-look=frog]) #today .hero :is(.cond,.s){width:fit-content;background:var(--card);border-radius:14px;padding:3px 12px;margin-left:-6px;-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
+html:is([data-look=frogd],[data-look=frog]) #today .hero .s{margin-top:6px}
+html:is([data-look=frogd],[data-look=frog]) main .hh .lk2{background:var(--card);border-radius:22px;padding:0 14px;min-height:36px}
