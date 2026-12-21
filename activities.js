@@ -381,7 +381,7 @@ function air(X){const p=pollen(X,sel,loc),a=X.aq&&X.aq.h,js=a?a.time.map((t,j)=>
  if(ACT.al.includes('dust')&&dl!=null||dl>=2)lvl('Dust','window',dl,PN[dl],Math.round(du)+' µg/m³');
  const q=aq==null?null:AQW(aq);
  return `<section class="ac air"><div class="hh"><h2>Allergies and air</h2>${inf(p.kind=='real'?'pollen':p.kind=='est'?'season':'nopollen')}</div><div class="p">
-  <div class="aq">${aq==null?`<p class="pe0">${sel>addD(today(),4)?'The air quality forecast reaches 5 days ahead.':'Air quality did not load.'}</p>`:`<div><b class="big">${Math.round(aq)}</b><span>${q[1]?mark(q[1]):''}${q[0]} air</span></div><div class="aqb" aria-hidden="true"><i style="left:${Math.min(100,aq/300*100)}%"></i></div>`}</div>
+  <div class="aq">${aq==null?`<p class="pe0">${sel>addD(today(),4)?'The air quality forecast reaches 5 days ahead.':'Air quality did not load.'}</p>`:`<div><b class="big">${Math.round(aq)}</b><span>${q[1]?mark(q[1]):''}${q[0]} air<small>highest of the day</small></span></div><div class="aqb" aria-hidden="true"><i style="left:${Math.min(100,aq/300*100)}%"></i></div>`}</div>
   <div class="list" role="list">${rows.join('')}</div>
   <p class="af">${p.kind=='est'?'Pollen is a season estimate, not a count. ':p.kind=='no'?'No free pollen data for this place. ':p.none?'Pollen reaches 4 days ahead. ':''}${tips.length?'Shower and change after being out, and keep windows shut at midday.':''}</p>
   <div class="pa">${btn('act allergy',ACT.al.length?'Change what you track':'Pick what bothers you','lk2')}</div></div></section>`}
