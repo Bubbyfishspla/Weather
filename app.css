@@ -591,7 +591,7 @@ html[data-look=night] :is(.mt,.aqb){background:linear-gradient(90deg,var(--track
 .htb{width:100%;border-collapse:collapse;font-size:15px}
 .htb th,.htb td{text-align:left;padding:8px 6px 8px 0;border-top:1px solid var(--ln);font-weight:400;vertical-align:middle}.htb thead th{border:0;font-size:13px;color:var(--mut);vertical-align:bottom}.htb tbody th{font-weight:600;white-space:nowrap}
 .htb small{display:block;font-size:12.5px}.htb .ti{display:grid;grid-template-columns:26px auto;align-items:center;gap:0 6px}.htb .ti svg{grid-row:span 2}.htb .ti b{font-weight:600}
-.htb tr.n{background:var(--track)}.htb td:last-child,.htb th:last-child{padding-right:4px;text-align:right}.htb thead .ic{display:inline-block;width:18px;height:18px}
+.htb tr.n{background:var(--track)}.htb tbody th{padding-left:6px}.htb td:last-child,.htb th:last-child{padding-right:4px;text-align:right}.htb thead .ic{display:inline-block;width:18px;height:18px}
 .key3{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px!important}.key3 .dot{margin-right:6px}
 @media(max-width:560px){.htb .wide{display:none}}
 

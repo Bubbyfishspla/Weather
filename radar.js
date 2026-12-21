@@ -1,4 +1,4 @@
-// Radar tab: a full-screen map with a loop bar, a colour key, a pull-up forecast sheet and one sheet that picks the loop and the map layers.
+// Radar tab: a full-screen map with a loop bar, a color key, a pull-up forecast sheet and one sheet that picks the loop and the map layers.
 // Every source is free, needs no key and is asked only while its loop or layer is on:
 //  - Radar and satellite loops: LibreWXR (the same server the app already used)
 //  - NWS radar mosaic and HRRR radar forecast: Iowa Environmental Mesonet (IEM) map tiles, US only
@@ -126,13 +126,13 @@ async function setLoop(k,keepPlay){if(!LOOPS[k])k='radar';const me=++lseq,was=pl
  if(me!==lseq)return;
  if(!F.length){$('rt').textContent=navigator.onLine?'Did not load':'Offline';return}
  r.max=F.length-1;r.disabled=$('play').disabled=F.length<2;await showF(cur.start(F));if(keepPlay&&was)play(true)}
-// the loop button, the colour key and the thumbnail
+// the loop button, the color key and the thumbnail
 function scaleHTML(s){if(!s)return '';const css=s.css||grad(s.st),lab=s.deg?[s.st[0][0],32,70,s.st[s.st.length-1][0]].map(v=>deg(v)):s.lab;
  return `<i class="rxc" style="background:${css}"></i><span>${lab.map(x=>`<b>${esc(x)}</b>`).join('')}</span>`}
 function thumb(k){const o=LOOPS[k],[z,x,y]=zxy(5,loc.lat,loc.lon),base=`<img alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${z}/${y}/${x}">`,u=o.thumb&&o.thumb();
  return `<span class="rxth rxc" aria-hidden="true">${base}${u?`<img alt="" src="${esc(fill(u,z,x,y))}">`:o.sw?`<i style="background:${o.sw}"></i>`:''}</span>`}
 function bar(){if(!cur)return;$('rxName').textContent=cur.name;$('rxThumb').innerHTML=thumb(LK.find(k=>LOOPS[k]===cur));
- const lg=$('rxlg');lg.innerHTML=scaleHTML(cur.scale);lg.hidden=!cur.scale;lg.setAttribute('aria-label',cur.scale?cur.name+' colour key: '+(cur.scale.deg?'cold to hot':cur.scale.lab.join(' to ')):'');
+ const lg=$('rxlg');lg.innerHTML=scaleHTML(cur.scale);lg.hidden=!cur.scale;lg.setAttribute('aria-label',cur.scale?cur.name+' color key: '+(cur.scale.deg?'cold to hot':cur.scale.lab.join(' to ')):'');
  $('rxLoop').setAttribute('aria-label','Loop: '+cur.name+'. Change loop');
  d.querySelectorAll('#rxLoops [data-k]').forEach(b=>b.setAttribute('aria-checked',LOOPS[b.dataset.k]===cur))}
 
@@ -154,10 +154,10 @@ const sq=(c,t)=>`<span><i class="sq" style="background:${c}"></i>${esc(t)}</span
 function img(k){const s=SVC[k];if(!OL[k])OL[k]=new(AGS())(s.u,G.WXLIVE({show:s.show,tileSize:512,zoomOffset:-1,opacity:s.op,zIndex:s.z,maxZoom:18,keepBuffer:0,updateWhenIdle:true,attribution:s.attr},500));
  if(OV[k]&&!map.hasLayer(OL[k]))OL[k].addTo(map);if(!OV[k]&&map.hasLayer(OL[k]))map.removeLayer(OL[k])}
 const KEYS={
- alerts:()=>'<b>Weather alerts</b> from the National Weather Service: warnings, watches and advisories, shaded in the NWS colours. Tap a shaded area to see which.',
+ alerts:()=>'<b>Weather alerts</b> from the National Weather Service: warnings, watches and advisories, shaded in the NWS colors. Tap a shaded area to see which.',
  spc:()=>'<b>Storm outlook</b> for today from the Storm Prediction Center:'+SPCC.map(([k,c])=>sq(c,SPCN[k].replace(/ \(.*/,''))).join('')+'<span>Tap the map for the risk there.</span>',
  md:()=>'<b>Mesoscale discussions</b>: areas the Storm Prediction Center is watching closely for the next few hours. Tap one to read it.',
- fronts:()=>'<b>Fronts</b> and high and low pressure centres for today from the Weather Prediction Center: blue cold fronts, red warm fronts, purple occluded fronts.',
+ fronts:()=>'<b>Fronts</b> and high and low pressure centers for today from the Weather Prediction Center: blue cold fronts, red warm fronts, purple occluded fronts.',
  drought:()=>'<b>Drought</b> from the US Drought Monitor this week:'+DMN.map((n,i)=>sq(DMC[i],n)).join('')};
 // the page's lyKeys() writes every layer's key into the details; it is a const in the page script, so it is reached by name
 const lk=()=>{try{lyKeys()}catch(e){}};
@@ -352,7 +352,7 @@ function sheetHTML(){
  return `<div class="rxtabs" role="tablist"><button role="tab" id="rxtL" aria-controls="rxLoops">Loops</button><button role="tab" id="rxtM" aria-controls="rxMap">Map layers</button></div>
  <div id="rxLoops" role="tabpanel" aria-labelledby="rxtL"><div class="rxcards" role="radiogroup" aria-label="Loop">${LK.map(k=>`<button class="rxcard" role="radio" data-k="${k}"><span class="rxcth"></span><b>${esc(LOOPS[k].name)}</b><small>${esc(LOOPS[k].desc)}</small></button>`).join('')}</div></div>
  <div id="rxMap" role="tabpanel" aria-labelledby="rxtM">${ROWS.map(([h,rs])=>`<h3>${h}</h3><div class="rxrows">${rs.map(([k,n,ds])=>`<button class="rxrow" role="switch" ${k=='ltb'?'id="ltb"':isOld(k)?`data-l="${k}"`:`data-o="${k}"`} data-r="${k}"><span class="rxic"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg></span><span class="rxrt"><b>${n}</b><small>${ds}</small><small class="rxst" data-st="${k}"></small></span><span class="rxsw" aria-hidden="true"></span></button>`).join('')}</div>`).join('')}
-  <h3>Map style</h3><div class="bm" role="radiogroup" aria-label="Map colour"><button role="radio" data-b="streets">Streets</button><button role="radio" data-b="light">Light</button><button role="radio" data-b="dark">Dark</button><button role="radio" data-b="sat">Satellite</button></div></div>`}
+  <h3>Map style</h3><div class="bm" role="radiogroup" aria-label="Map color"><button role="radio" data-b="streets">Streets</button><button role="radio" data-b="light">Light</button><button role="radio" data-b="dark">Dark</button><button role="radio" data-b="sat">Satellite</button></div></div>`}
 function status(){d.querySelectorAll('#rxd [data-r]').forEach(b=>{const k=b.dataset.r,o=isOn(k);b.setAttribute('aria-checked',o);const s=b.querySelector('.rxst');s.textContent=o?rowStatus(k):''})}
 function tab(m){const L1=m!='map';$('rxtL').setAttribute('aria-selected',L1);$('rxtM').setAttribute('aria-selected',!L1);$('rxLoops').hidden=!L1;$('rxMap').hidden=L1;$('rxtL').tabIndex=L1?0:-1;$('rxtM').tabIndex=L1?-1:0}
 function openSheet(m){const dl=$('rxd');tab(m);d.querySelectorAll('#rxLoops [data-k]').forEach(b=>{b.querySelector('.rxcth').innerHTML=thumb(b.dataset.k);b.setAttribute('aria-checked',LOOPS[b.dataset.k]===cur)});status();if(!dl.open)dl.showModal()}

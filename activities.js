@@ -227,7 +227,7 @@ function normal(at,d){const l=at||loc,key=(+l.lat).toFixed(1)+','+(+l.lon).toFix
 // Europe has a real pollen forecast (Copernicus, through Open-Meteo). The US and southern Canada have no free one, so there the app shows an estimate:
 // where each season stands on this date at this latitude, moved up or down by the day's rain, wind and warmth. Season timing: Lo and others 2019.
 const PN=['None','Low','Moderate','High','Very high'];
-// grains per cubic metre where each level starts
+// grains per cubic meter where each level starts
 const PCUT={tree:[1,15,90,500],grass:[1,5,20,100],weed:[1,10,50,200]};
 const doy=d=>Math.round((Date.parse(d+'T00:00Z')-Date.parse(d.slice(0,4)+'-01-01T00:00Z'))/864e5)+1,fromDoy=(y,n)=>new Date(Date.UTC(y,0,n)).toISOString().slice(0,10);
 function seasons(lat,lon){const c=(a,b,v)=>Math.max(a,Math.min(b,v)),n=lat-30;
