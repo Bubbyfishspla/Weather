@@ -637,6 +637,7 @@ STG.addEventListener('change',e=>{const i=e.target;if(i.type!='radio'||!SOK[i.na
 $('bSet').onclick=openSettings;
 // the short summary beside each group's name in Settings
 function setSum(){const n=(k,v)=>STG.querySelector(`input[name="${k}"][value="${v}"]`)?.closest('label')?.querySelector('b')?.textContent||'',t=(id,x)=>{const e=$(id);if(e)e.textContent=x},a=ACT.summary();
+ t('lookD',STG.querySelector('input[name=look]:checked')?.closest('label').querySelector('small').textContent||'');t('varD',STG.querySelector(`input[name="v${SET.look}"]:checked`)?.closest('label').querySelector('small').textContent||'');
  t('s-look',n('look',SET.look)+', '+n('v'+SET.look,SET['v'+SET.look]).toLowerCase());t('s-units',`°${SET.temp}, ${su()}, ${SET.rain=='mm'?'mm':'inches'}, ${SET.clock}-hour`);t('s-act',a.sports.length?a.sports.length+(a.sports.length==1?' sport':' sports'):'Not set up');
  t('s-drone',{small:'Small',mid:'Mid-size',large:'Large'}[SET.drone]);t('s-map',SET.follow=='on'?'Follows the map':'Stays on my place');t('s-app','Opens on '+{today:'Today',acts:'Activities',drone:'Drone',radar:'Radar'}[SET.tab]);
  $('actSp').textContent=a.sports.length?a.sports.join(', '):'None picked yet';$('actAl').textContent=a.al.length?a.al.join(', '):'Showing everything';$('actCal').textContent=a.cal?a.cal+(a.cal==1?' calendar linked':' calendars linked'):'Not linked'}

@@ -72,29 +72,29 @@ async function wxMaps(){if(!maps||Date.now()-mapsAt>5*6e4){try{const j=await jso
 const nowFrame=F=>{const n=Date.now();let b=0;F.forEach((f,i)=>{if(f.t<=n)b=i});return b};
 const minus=m=>m?m+' min before latest':'Latest';
 const LOOPS={
- radar:{name:'Radar',desc:'Rain and snow from weather radar, with a short forecast. Worldwide.',kind:'tile',mz:10,op:.8,attr:'Radar: LibreWXR',
+ radar:{name:'Radar',desc:'Rain and snow, worldwide',kind:'tile',mz:10,op:.8,attr:'Radar: LibreWXR',
   load:async()=>{const j=await wxMaps(),h=j.host||LWX,p=j.radar.past||[],n=j.radar.nowcast||[];return [...p,...n].map(f=>({t:f.time*1e3,fc:f.time*1e3>Date.now(),u:h+f.path+'/256/{z}/{x}/{y}/4/1_1.png'}))},
   start:F=>nowFrame(F),scale:{st:TWC,lab:['Light','Moderate','Heavy']},thumb:()=>maps&&maps.radar&&maps.radar.past&&maps.radar.past.length?(maps.host||LWX)+maps.radar.past[maps.radar.past.length-1].path+'/256/{z}/{x}/{y}/4/1_1.png':''},
- nws:{name:'NWS radar mosaic',desc:'Sharper US radar from National Weather Service stations, every 5 minutes for the last hour.',kind:'tile',mz:12,op:.75,area:'US',attr:'Radar: NWS via Iowa Environmental Mesonet',
+ nws:{name:'NWS radar mosaic',desc:'Sharper, last hour, US',kind:'tile',mz:12,op:.75,area:'US',attr:'Radar: NWS via Iowa Environmental Mesonet',
   load:async()=>{const n=Math.floor(Date.now()/3e5)*3e5;return [55,50,45,40,35,30,25,20,15,10,5,0].map(m=>({t:n-m*6e4,rel:minus(m),u:IEM+'nexrad-n0q-900913'+(m?'-m'+String(m).padStart(2,'0')+'m':'')+'/{z}/{x}/{y}.png'}))},
   start:F=>F.length-1,scale:{st:NWS,lab:['5 dBZ','35','75 dBZ']},thumb:()=>IEM+'nexrad-n0q-900913/{z}/{x}/{y}.png'},
- hrrr:{name:'Radar forecast',desc:'What radar should look like over the next 18 hours, from the HRRR weather model. US only.',kind:'tile',mz:10,op:.75,area:'US',attr:'Forecast: NOAA HRRR via Iowa Environmental Mesonet',
+ hrrr:{name:'Radar forecast',desc:'Next 18 hours, US',kind:'tile',mz:10,op:.75,area:'US',attr:'Forecast: NOAA HRRR via Iowa Environmental Mesonet',
   load:async()=>{let i0;try{i0=Date.parse((await json('https://mesonet.agron.iastate.edu/data/gis/images/4326/hrrr/refd_1080.json',{cache:'no-store'})).model_init_utc)}catch(e){}
    if(!i0||isNaN(i0))i0=Math.floor((Date.now()-2*36e5)/36e5)*36e5; // the newest full run is usually about two hours old
    const ds=new Date(i0),stamp=ds.toISOString().replace(/[-:T]/g,'').slice(0,12),F=[];
    for(let m=0;m<=1080;m+=60){const t=i0+m*6e4;if(t<Date.now()-36e5)continue;F.push({t,fc:1,u:IEM+'hrrr::REFD-F'+String(m).padStart(4,'0')+'-'+stamp+'/{z}/{x}/{y}.png'})}
    return F},
   start:()=>0,scale:{st:NWS,lab:['5 dBZ','35','75 dBZ']},sw:'radial-gradient(circle at 60% 55%,#fd0000 0 12%,#fdf802 13% 26%,#008e00 27% 40%,transparent 41%)'},
- sat:{name:'Satellite',desc:'Clouds from weather satellites over the last few hours. Brighter is thicker or higher cloud.',kind:'tile',mz:7,op:.8,attr:'Clouds: NOAA GMGSI via LibreWXR',
+ sat:{name:'Satellite',desc:'Clouds, last few hours',kind:'tile',mz:7,op:.8,attr:'Clouds: NOAA GMGSI via LibreWXR',
   load:async()=>{const j=await wxMaps(),h=j.host||LWX;return ((j.satellite&&j.satellite.infrared)||[]).map(f=>({t:f.time*1e3,u:h+f.path+'/256/{z}/{x}/{y}/0/0_0.png'}))},
   start:F=>F.length-1,scale:{css:GREY,lab:['Thin or low','Thick or high']},thumb:()=>{const s=maps&&maps.satellite&&maps.satellite.infrared;return s&&s.length?(maps.host||LWX)+s[s.length-1].path+'/256/{z}/{x}/{y}/0/0_0.png':''}},
- temp:{name:'Temperature',desc:'Air temperature for the next 12 hours, from the Open-Meteo forecast model.',kind:'grid',op:.55,
+ temp:{name:'Temperature',desc:'Next 12 hours',kind:'grid',op:.55,
   load:async()=>{const g=await gLoad();if(!g)throw 0;return g.hrs.map((h,i)=>({t:h.t,fc:i>0,img:()=>h.ti||(h.ti=paint(g.g,h.temp,TMP,255)),g:g.g}))},
   start:()=>0,scale:{st:TMP,deg:1},sw:'linear-gradient(135deg,#5aa0f0,#f0d040,#eb5a30)'},
- rain:{name:'Rain forecast',desc:'Rain and snow (as melted water) for each of the next 12 hours, from the Open-Meteo forecast model.',kind:'grid',op:.85,
+ rain:{name:'Rain forecast',desc:'Next 12 hours',kind:'grid',op:.85,
   load:async()=>{const g=await gLoad();if(!g)throw 0;return g.hrs.map((h,i)=>({t:h.t,fc:i>0,img:()=>h.pi||(h.pi=paint(g.g,h.pcp,PCP,0)),g:g.g}))},
   start:()=>0,scale:{st:PCP.slice(1),lab:['Light','Heavy']},sw:'linear-gradient(135deg,#3ca03c,#fae628,#e62828)'},
- none:{name:'No loop',desc:'Just the map and the layers you pick.',kind:'none'}};
+ none:{name:'No loop',desc:'Only the layers you pick',kind:'none'}};
 const LK=Object.keys(LOOPS);
 
 let cur=null,F=[],fi=0,A=null,B=null,IMG=null,playT=null,playing=false,lseq=0,sseq=0;
@@ -337,13 +337,13 @@ const IC={
 const FIRE='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ff7a1a" stroke="#3a1300" stroke-width="1.2" d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9Z"/><path fill="#ffd34d" d="M12 13c1 2 3 3 3 5a3 3 0 0 1-6 0c0-1.5 1.5-2.5 3-5Z"/></svg>';
 const SATI='<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#fff" stroke="#10151c" stroke-width="1"><rect x="9" y="9" width="6" height="6" rx="1"/><rect x="1.5" y="10" width="6" height="4"/><rect x="16.5" y="10" width="6" height="4"/></g></svg>';
 // old: lightning, clouds, wind, air quality and hurricanes keep their place in the page code; the rest are this file's
-const ROWS=[['Weather',[['fcst','Forecast','Today\'s weather, high and low across the map'],['temps','Temperatures','Temperature now at points across the map'],['wind','Winds','Moving streaks that follow the wind'],
-  ['cloud','Clouds','The latest satellite picture of the clouds'],['aq','Air quality','Air quality index, a model estimate'],['ltb','Lightning','Strikes in the last 30 minutes, from a weather satellite'],['snow','Snow tomorrow','How much snow is forecast for tomorrow']]],
- ['Warnings and outlooks',[['alerts','Weather alerts','Warnings, watches and advisories from the NWS (US)'],['spc','Storm outlook','Today\'s severe storm risk from the Storm Prediction Center (US)'],
-  ['md','Mesoscale discussions','Areas forecasters are watching for storms in the next few hours (US)'],['afd','Forecaster notes','Your local NWS office\'s forecast discussion, in the details below the map (US)'],
-  ['fronts','Fronts','Cold and warm fronts, highs and lows for today (North America)'],['hail','Hail','Hail reports in the last 24 hours (US)'],['trop','Hurricanes','Storms and forecast cones from the National Hurricane Center']]],
- ['More',[['avi','Aviation','TFRs and controlled airspace from the FAA (US)'],['orb','Orbital tracking','The International Space Station and Tiangong, live'],['eq','Earthquakes','Earthquakes worldwide in the last 24 hours'],
-  ['fire','Wildfires','Fires burning now (US)'],['drought','Droughts','This week\'s US Drought Monitor'],['avy','Avalanche danger','Today\'s danger from US avalanche centers']]]];
+const ROWS=[['Weather',[['fcst','Forecast','Today\'s high and low'],['temps','Temperatures','Right now, across the map'],['wind','Winds','Streaks that follow the wind'],
+  ['cloud','Clouds','Latest satellite picture'],['aq','Air quality','US index, a model estimate'],['ltb','Lightning','Strikes in the last 30 minutes'],['snow','Snow tomorrow','Forecast snowfall']]],
+ ['Warnings and outlooks',[['alerts','Weather alerts','Warnings and watches, US'],['spc','Storm outlook','Today\'s severe storm risk, US'],
+  ['md','Mesoscale discussions','Where storms may form soon, US'],['afd','Forecaster notes','From your local NWS office, US'],
+  ['fronts','Fronts','Fronts, highs and lows, North America'],['hail','Hail','Reports in the last 24 hours, US'],['trop','Hurricanes','Storms and forecast cones']]],
+ ['More',[['avi','Aviation','TFRs and controlled airspace, US'],['orb','Orbital tracking','The ISS and Tiangong, live'],['eq','Earthquakes','Last 24 hours, worldwide'],
+  ['fire','Wildfires','Burning now, US'],['drought','Droughts','This week\'s Drought Monitor, US'],['avy','Avalanche danger','Today\'s danger, US']]]];
 const isOld=k=>['wind','cloud','aq','trop','ltb'].includes(k);
 const isOn=k=>k=='ltb'?ltOnGet():isOld(k)?!!LY[k]:!!OV[k];
 function ltOnGet(){try{return ltOn}catch(e){return false}}
