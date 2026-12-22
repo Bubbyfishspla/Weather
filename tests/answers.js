@@ -1,0 +1,47 @@
+// Made-up answers in the shape each service uses, so the tests need no internet and always see the same weather.
+const HOUR = 36e5, OFFSET = -6 * HOUR; // the test place is on Central standard time all year
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
+// a calm, mild day: every value the drone rating looks at is well inside the limits
+const CALM = { temperature_2m: 70, apparent_temperature: 69, dew_point_2m: 50, relative_humidity_2m: 49, wind_speed_10m: 5, wind_gusts_10m: 8, wind_speed_80m: 8, wind_speed_120m: 10, wind_direction_10m: 190,
+  visibility: 52800, precipitation: 0, precipitation_probability: 5, cloud_cover: 20, cloud_cover_low: 0, weather_code: 1, is_day: 1, uv_index: 4, pressure_msl: 1018, snowfall: 0, snow_depth: 0 };
+const DAILY = { temperature_2m_max: 78, temperature_2m_min: 55, precipitation_probability_max: 10, weather_code: 1, daylight_duration: 36000 };
+
+// one flight restriction, hundreds of miles from the test place: an empty list would count as a list that did not load
+const FAR = { id: '6/0001', type: 'SECURITY', name: 'Test Area', rule: 'uas', a: [{ g: [[31.5, -99], [31.5, -98.8], [31.7, -98.8], [31.7, -99], [31.5, -99]], t: [], lo: 'SFC', hi: '400 ft above ground' }] };
+
+function forecast(q, w) {
+  const now = Date.now(), v = { ...CALM, ...w.now }, past = +(q.get('past_days') || 0), days = past + +(q.get('forecast_days') || 7);
+  const midnight = Math.floor((now + OFFSET) / 864e5) * 864e5 - past * 864e5, at = ms => new Date(ms).toISOString().slice(0, 16);
+  const list = (k, n, f) => (q.get(k) || '').split(',').filter(Boolean).reduce((o, x) => (o[x] = Array.from({ length: n }, (_, i) => f(x, i)), o), {});
+  const o = { latitude: +q.get('latitude'), longitude: +q.get('longitude'), utc_offset_seconds: OFFSET / 1e3, timezone: 'America/Chicago' };
+  o.current = { time: at(Math.floor((now + OFFSET) / 9e5) * 9e5) };
+  for (const x of (q.get('current') || '').split(',')) o.current[x] = v[x] ?? 0;
+  o.current_units = { visibility: 'ft' }; o.hourly_units = { visibility: 'ft', snow_depth: 'ft' };
+  o.hourly = { time: Array.from({ length: days * 24 }, (_, i) => at(midnight + i * HOUR)), ...list('hourly', days * 24, x => v[x] ?? null) };
+  o.daily = { time: Array.from({ length: days }, (_, i) => at(midnight + i * 864e5).slice(0, 10)),
+    ...list('daily', days, (x, i) => x === 'sunrise' ? at(midnight + i * 864e5 + 7 * HOUR) : x === 'sunset' ? at(midnight + i * 864e5 + 18 * HOUR) : DAILY[x] ?? null) };
+  return o;
+}
+
+// `w` is what one test asks for: { now: {values}, alerts: [..], down: host => true }
+async function answer(route, w) {
+  const u = new URL(route.request().url()), h = u.host, head = { 'access-control-allow-origin': '*' };
+  const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: head, body: JSON.stringify(o) });
+  if (w.down && w.down(h)) return route.abort('connectionfailed');
+  if (h === 'api.open-meteo.com') {
+    const n = (u.searchParams.get('latitude') || '').split(',').length, o = forecast(u.searchParams, w);
+    return json(n > 1 ? Array.from({ length: n }, () => o) : o);
+  }
+  if (h === 'air-quality-api.open-meteo.com') {
+    const o = forecast(u.searchParams, { now: { us_aqi: 42, pm2_5: 8, ozone: 60, dust: 2 } });
+    return json({ ...o, current: { ...o.current, us_aqi: 42 } });
+  }
+  if (h === 'api.weather.gov' && u.pathname.startsWith('/alerts')) return json({ features: (w.alerts || []).map(properties => ({ properties })) });
+  if (h === 'services.swpc.noaa.gov') return json([{ time_tag: 'now', Kp: 2.33 }]);
+  if (h === 'weather-dx.vercel.app') return json({ v: 1, at: Date.now(), ok: { shapes: true, list: true, unread: 0 }, tfr: [FAR], no: [] });
+  if (/\.(png|jpe?g|webp)$|tile|WMS|wms|export/.test(u.pathname)) return route.fulfill({ status: 200, contentType: 'image/png', headers: head, body: PIXEL });
+  if (/arcgis\.com$/.test(h)) return json({ type: 'FeatureCollection', features: [] });
+  return json({}, 404); // every other service is simply not there, and the app has to cope
+}
+module.exports = { answer };

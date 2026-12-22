@@ -1,0 +1,12 @@
+{
+  "name": "weather-dx-tests",
+  "private": true,
+  "description": "Checks for Weather DX. The app itself has no packages and no build step.",
+  "scripts": {
+    "test": "node --test --test-concurrency=2 files.test.js app.test.js"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.1"
+  }
+}
