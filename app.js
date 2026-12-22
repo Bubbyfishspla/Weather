@@ -138,26 +138,28 @@ function tidy(w){if(!w||!w.current||!ISO.test(w.current.time))return null;const 
 function tidyAQ(a){if(!a)return null;const h=a.h||table(a.hourly);return {us_aqi:num(a.current?a.current.us_aqi:a.us_aqi),h:h&&h.time&&h.us_aqi?h:null}}
 let fxBusy=false; // the free forecast service has turned this network away until midnight UTC
 function renderAll(){renderToday();ACT.render();renderDrone()}
-async function fetchWx(l,withKp){const at='latitude='+(+l.lat).toFixed(3)+'&longitude='+(+l.lon).toFixed(3); // about 100 metres: close enough for a forecast, and no closer than it needs to be
+// early gets the forecast by itself when the alerts, air quality or Kp are slow to answer, so the page never waits on them
+async function fetchWx(l,withKp,early){const at='latitude='+(+l.lat).toFixed(3)+'&longitude='+(+l.lon).toFixed(3); // about 100 metres: close enough for a forecast, and no closer than it needs to be
  const u='https://api.open-meteo.com/v1/forecast?'+at+
  '&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,cloud_cover,visibility,weather_code,is_day,pressure_msl'+
  '&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,is_day,uv_index,visibility,pressure_msl,cloud_cover,cloud_cover_low,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_speed_120m,snowfall,snow_depth'+
  '&daily=sunrise,sunset,daylight_duration,temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code'+
  '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=16&past_days=1';
- const j=u=>fetch(u).then(r=>r.json());
- const [a,b,c,k]=await Promise.allSettled([j(u),
+ const j=(u,ms)=>fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(ms||10000)}:{}).then(r=>r.json()),fx=j(u,20000);let done=0;
+ if(early)fx.then(x=>{const w=tidy(x);if(w)setTimeout(()=>{if(!done)early(w)},400)}).catch(()=>{});
+ const [a,b,c,k]=await Promise.allSettled([fx,
   j('https://air-quality-api.open-meteo.com/v1/air-quality?'+at+'&current=us_aqi&hourly=us_aqi,pm2_5,ozone,dust,alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=5&timezone=auto'),
   j('https://api.weather.gov/alerts/active?point='+(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3)),
-  withKp?j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'):Promise.reject(0)]);
+  withKp?j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'):Promise.reject(0)]);done=1;
  const w=a.status=='fulfilled'?tidy(a.value):null;fxBusy=a.status=='fulfilled'&&a.value&&a.value.error&&/limit/i.test(a.value.reason);if(!w)return null;
  // NOAA serves rows as objects ({Kp}) now; older responses were arrays ([time,Kp])
  let KP=null;if(k.status=='fulfilled'&&Array.isArray(k.value)&&k.value.length){const r=k.value[k.value.length-1],v=parseFloat(Array.isArray(r)?r[1]:r.Kp);if(!isNaN(v))KP=v}
- return {W:w,AQ:b.status=='fulfilled'?tidyAQ(b.value):null,AL:c.status=='fulfilled'&&Array.isArray(c.value.features)?c.value.features.slice(0,20).map(f=>f.properties||{}).map(x=>({event:x.event,expires:x.expires,headline:x.headline,description:x.description,instruction:x.instruction})):[],KP}}
+ return {W:w,AQ:b.status=='fulfilled'?tidyAQ(b.value):null,AL:c.status=='fulfilled'&&Array.isArray(c.value.features)?c.value.features.slice(0,20).map(f=>f.properties||{}).map(x=>({event:x.event,expires:x.expires,headline:x.headline,description:x.description,instruction:x.instruction})):[],KP,alErr:c.status!='fulfilled'||!(c.value&&c.value.features)&&c.value&&c.value.status>=500}}
 async function load(){
  const l=loc;lastTry=Date.now();showName(loc.name);if(l.name!=LT.place){LT={st:'wait',place:l.name};ltLevel=-1;ltgDraw()}lightning();
  // a saved forecast shows at once while the latest loads, so the app opens instantly and works with no signal
  if(!W&&!showSaved(l,true))waiting();
- const r=await fetchWx(l,1);
+ const r=await fetchWx(l,1,w=>{if(l!==loc||W)return;W=w;AQ=null;AL=[];KP=null;SAVED=null;offBanner();setIdx();renderAll();$('h1').textContent='Weather for '+loc.name;$('upd').textContent='Loading alerts and air quality…'});
  if(l!==loc)return; // location changed while loading
  if(!r){
   if(showSaved(l,false))return;
@@ -168,7 +170,7 @@ async function load(){
  setIdx();
  renderAll();
  if(droneSeen)droneData();
- $('h1').textContent='Weather for '+loc.name;$('upd').textContent='Updated '+tf(Date.now())+'.';
+ $('h1').textContent='Weather for '+loc.name;$('upd').textContent='Updated '+tf(Date.now())+'.'+(r.alErr?' Weather alerts did not load.':'');
  if(map&&!mk.getLatLng().equals([loc.lat,loc.lon])){RX.home();mk.setLatLng([loc.lat,loc.lon])} // recentre only when the place changed, not on every refresh
  if(map&&window.WXL){tropPanel();if($('radar').classList.contains('on'))lyApply()}
  if(window.RX)RX.data()
