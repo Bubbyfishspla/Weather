@@ -19,7 +19,7 @@
 <section>
 <h2>The short version</h2>
 <ul>
-<li>We do not collect, sell or share your personal information, because Weather DX has no server of its own that receives it.</li>
+<li>We do not collect, sell or share your personal information, because none of it is sent to Weather DX. The app has one small server function, which hands everyone the same public FAA list of flight restrictions and is not told who or where you are.</li>
 <li>Your settings, saved places, sports, plans, events from linked calendars and saved forecasts are stored only on your device.</li>
 <li>Weather, map and government services receive the coordinates of the places you look at, along with your IP address, as any website you visit does.</li>
 <li>There is no cookie banner because there are no cookies or tracking. <a href="#cookies">Read why</a>.</li>
@@ -62,7 +62,7 @@
 <p>If you link Google Calendar, you sign in on Google's own page, so Weather DX never sees your password. Google then lets your device read two things: the events on your calendars, and the list of your calendars. Weather DX cannot change either one.</p>
 <ul>
 <li><strong>What is read:</strong> the name, time and place of each event in the next 6 months, whether you turned it down, the names of the calendars that are ticked in Google Calendar, and your Google email address, which is the name of your main calendar. Descriptions, guests and attachments are not requested.</li>
-<li><strong>Where it goes:</strong> straight from Google to your device. Weather DX has no server, so nobody else receives it. It is used only to show the weather next to your events. To do that, the town or ZIP code in an event's location is looked up at Open-Meteo, as described under <a href="#calendar">Your calendar</a>.</li>
+<li><strong>Where it goes:</strong> straight from Google to your device. It is never sent to Weather DX, so nobody else receives it. It is used only to show the weather next to your events. To do that, the town or ZIP code in an event's location is looked up at Open-Meteo, as described under <a href="#calendar">Your calendar</a>.</li>
 <li><strong>What Google sees:</strong> that you linked Weather DX, and when your device asks for your events.</li>
 <li><strong>Removing it:</strong> Remove deletes the events and the sign-in from your device and asks Google to end the access, which can also end the link on your other devices. On the website, Google can only be asked within an hour of your last sign-in. After that, Weather DX holds no access, but Google may still list it until you take it off in <a href="https://myaccount.google.com/permissions">your Google account</a>.</li>
 </ul>
@@ -77,7 +77,7 @@
 <li>If your device cannot give a position, the app looks up an approximate city from your IP address through <a href="https://ipwhois.io/">ipwho.is</a>, and labels the place as approximate.</li>
 <li>Searching for a city sends what you type to the <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo geocoding service</a>.</li>
 </ul>
-<p>The coordinates of the place you are viewing are rounded to about 100 meters before they are sent for its forecast, alerts or name. On the Drone tab, the exact point of the pin is sent to the FAA services, because airspace can change from one street to the next. Map tiles show which area you are looking at. If you would rather not share your position, search for your town instead.</p>
+<p>The coordinates of the place you are viewing are rounded to about 100 meters before they are sent for its forecast, alerts or name. On the Drone tab, the exact point of the pin is sent to the FAA services, because airspace can change from one street to the next. Temporary flight restrictions are checked on your device instead: it gets the whole list, so the pin is not sent for that. Map tiles show which area you are looking at. If you would rather not share your position, search for your town instead.</p>
 </section>
 
 <section>
@@ -85,7 +85,7 @@
 <p>When you use the app, your browser connects straight to the services below. Each one receives your IP address, basic browser details and the address of this site, plus what is listed here. Their own privacy policies apply to what they do with it. The full list of sources, with credits, is on the <a href="sources.html">Data sources</a> page.</p>
 <div class="tbl"><table>
 <tr><th>Service</th><th>What it receives</th><th>Its policy</th></tr>
-<tr><td>Vercel and GitHub Pages (hosting)</td><td>Requests for the app's own pages and files</td><td><a href="https://vercel.com/legal/privacy-policy">Vercel</a>, <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></td></tr>
+<tr><td>Vercel and GitHub Pages (hosting)</td><td>Requests for the app's own pages and files, and for the FAA's list of flight restrictions, which a small function on Vercel passes on. The GitHub Pages site and the iPhone app ask Vercel for that list too. The request holds no location.</td><td><a href="https://vercel.com/legal/privacy-policy">Vercel</a>, <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></td></tr>
 <tr><td>Open-Meteo (forecast, air quality, pollen, past weather, city search)</td><td>Coordinates of the places you view, give to a plan or have in a linked calendar, dates of far-off plans, city searches, and the town or ZIP code of an event's location</td><td><a href="https://open-meteo.com/en/terms">Terms and privacy</a></td></tr>
 <tr><td>US government services: National Weather Service, NOAA, NHC, USGS, FAA, National Park Service, US Drought Monitor</td><td>Coordinates of US places, for alerts, or map areas you view</td><td><a href="https://www.weather.gov/privacy">NWS</a>, <a href="https://www.noaa.gov/protecting-your-privacy">NOAA</a>, <a href="https://www.faa.gov/privacy">FAA</a></td></tr>
 <tr><td>Map tiles: OpenStreetMap and Esri (ArcGIS)</td><td>The map area and zoom you view</td><td><a href="https://osmfoundation.org/wiki/Privacy_Policy">OSM Foundation</a>, <a href="https://www.esri.com/en-us/privacy/overview">Esri</a></td></tr>

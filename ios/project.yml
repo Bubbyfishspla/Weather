@@ -30,7 +30,7 @@ targets:
           DST="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/www"
           rm -rf "$DST"
           mkdir -p "$DST"
-          rsync -a --exclude '.*' --exclude 'ios' --exclude '*.md' --exclude 'vercel.json' "${PROJECT_DIR}/../" "$DST/"
+          rsync -a --exclude '.*' --exclude 'ios' --exclude '*.md' --exclude 'vercel.json' --exclude '/api' "${PROJECT_DIR}/../" "$DST/"
           test -f "$DST/index.html"
     info:
       path: WeatherDX/Info.plist
