@@ -104,7 +104,7 @@ describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
     await a.page.waitForFunction(() => getComputedStyle(document.getElementById('cap')).visibility === 'visible');
     if (look === 'frogd') await a.page.waitForSelector('#cap svg', { state: 'attached' });
     // with the words hidden, the top looks the same with and without it
-    await a.page.evaluate(() => { for (const e of document.querySelectorAll('header, nav, main, footer')) e.style.visibility = 'hidden'; });
+    await a.page.evaluate(() => { for (const e of document.querySelectorAll('header, nav, main, footer')) e.style.opacity = 0; });
     await a.page.waitForTimeout(300);
     const top = async () => (await a.page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 80 } })).toString('base64'), on = await top();
     await a.page.evaluate(() => { document.getElementById('cap').style.display = 'none'; });
