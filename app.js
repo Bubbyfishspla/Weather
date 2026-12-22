@@ -157,7 +157,7 @@ async function fetchWx(l,withKp,early){const at='latitude='+(+l.lat).toFixed(3)+
  let KP=null;if(k.status=='fulfilled'&&Array.isArray(k.value)&&k.value.length){const r=k.value[k.value.length-1],v=parseFloat(Array.isArray(r)?r[1]:r.Kp);if(!isNaN(v))KP=v}
  return {W:w,AQ:b.status=='fulfilled'?tidyAQ(b.value):null,AL:c.status=='fulfilled'&&Array.isArray(c.value.features)?c.value.features.slice(0,20).map(f=>f.properties||{}).map(x=>({event:x.event,expires:x.expires,headline:x.headline,description:x.description,instruction:x.instruction})):[],KP,alErr:c.status!='fulfilled'||!(c.value&&c.value.features)&&c.value&&c.value.status>=500}}
 async function load(){
- const l=loc;lastTry=Date.now();showName(loc.name);if(l.name!=LT.place){LT={st:'wait',place:l.name};ltLevel=-1;ltgDraw()}lightning();
+ const l=loc;lastTry=Date.now();showName(loc.name);if(droneSeen)pinHere();if(l.name!=LT.place){LT={st:'wait',place:l.name};ltLevel=-1;ltgDraw()}lightning();
  // a saved forecast shows at once while the latest loads, so the app opens instantly and works with no signal
  if(!W&&!showSaved(l,true))waiting();
  const r=await fetchWx(l,1,w=>{if(l!==loc||W)return;W=w;AQ=undefined;AL=[];KP=null;SAVED=null;offBanner();setIdx();renderAll();$('h1').textContent='Weather for '+loc.name;$('upd').textContent=inNWS(l)?'Loading alerts and air quality…':'Loading air quality…'});
@@ -241,8 +241,10 @@ async function lightning(){
  try{const r=await GLM.update(l.lat,l.lon,early);if(r.newest)read();else set({st:'err'})}
  catch(e){if(!(LT.st=='ok'&&LT.place==l.name))set({st:'err'})} // offline or a failed list: keep the last answer, which then shows its age
  ltBusy=0;if(l===loc)ltgDraw();else lightning()}
+// The pin follows a new place, but a refresh leaves it where you put it. It is checked at once: airspace and TFRs don't wait for the forecast.
+function pinHere(){if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(pin)}}
 async function droneData(){
- if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(pin)} // the pin follows a new place, but a refresh leaves it where you put it
+ pinHere();
  const l=loc,t=await getTLE();if(l!==loc||!W)return;
  try{SATS=countSats(loc.lat,loc.lon,t)}catch(e){SATS=null}
  renderDrone()}
@@ -581,7 +583,7 @@ const TABS=['today','acts','drone','radar'];
 function show(t){if(!TABS.includes(t)||t=='radar'&&document.documentElement.classList.contains('offline'))t='today';
  document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t==t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(on)document.title=b.querySelector('.nl').textContent+' | Weather DX'});
  if(t=='today'&&!$('today').classList.contains('on'))$('today').classList.add('go');
- TABS.forEach(x=>$(x).classList.toggle('on',x==t));RX.shown(t=='radar');slide();if(t=='drone'&&!droneSeen){droneSeen=true;if(W)droneData()}if(window.L){if(t=='radar')initRadar();if(t=='drone')initAir()}/* without the map library the forecast still loads */window.scrollTo(0,0)}
+ TABS.forEach(x=>$(x).classList.toggle('on',x==t));RX.shown(t=='radar');slide();if(t=='drone'&&!droneSeen){droneSeen=true;pinHere();if(W)droneData()}if(window.L){if(t=='radar')initRadar();if(t=='drone')initAir()}/* without the map library the forecast still loads */window.scrollTo(0,0)}
 // tab indicator: placed at once the first time and on resize, glides when the tab changes
 const NAV=document.querySelector('nav'),IND=NAV.querySelector('.ind');let slidAt=0;
 function slide(now){const b=NAV.querySelector('button.on');if(!b)return;
