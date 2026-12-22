@@ -168,6 +168,7 @@ i.si{background:var(--lo)}
 .status b{display:block;font:600 40px/1.05 var(--disp);letter-spacing:-.02em}
 .status span{display:block;margin-top:6px}
 .status.s0{background:var(--st0)}.status.s1{background:var(--st1)}.status.s2{background:var(--st2)}
+.obs{margin:10px 0 0;font-size:14px}
 .win{display:flex;gap:2px;padding-top:10px}.win div{flex:1;text-align:center;font-size:11px;color:var(--mut);min-width:0}
 .win i{display:block;height:26px;border-radius:3px;margin-bottom:4px}.win .n i{opacity:.35}
 .win i.s1{height:17px;margin-top:9px}.win i.s2{height:8px;margin-top:18px} /* bar height repeats the rating, so colour is not the only cue */

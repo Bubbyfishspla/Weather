@@ -61,7 +61,7 @@ const FLY=['Good to fly','Use caution','Not recommended'];
 // c: caution above, x: not recommended above, each as [wind at 33 ft, gusts, wind at 400 ft] in mph
 const LIMS={small:{c:[10,15,18],x:[15,20,25]},mid:{c:[15,20,25],x:[22,30,35]},large:{c:[20,27,32],x:[28,38,42]}};
 function fly(x,lim=LIMS[SET.drone]){
- let st=0;const why=[],up=n=>st=Math.max(st,n),base=Math.max(0,x.temp-x.dew)*227,ceil=x.lowC!=null&&x.lowC>=30;
+ let st=0;const why=[],up=n=>st=Math.max(st,n),base=x.base??Math.max(0,x.temp-x.dew)*227,ceil=x.base!=null?x.base<1e6:x.lowC!=null&&x.lowC>=30; // base: a measured ceiling in feet, 1e6 when there is none
  if(ceil&&base<900){up(1);why.push('Low cloud ceiling')}
  if(x.ws>lim.x[0]||x.g>lim.x[1]||x.w120>lim.x[2]){up(2);why.push('Winds above the limits for your drone')}
  else if(x.ws>lim.c[0]||x.g>lim.c[1]||x.w120>lim.c[2]){up(1);why.push('Elevated winds for your drone')}
@@ -243,8 +243,31 @@ async function lightning(){
  ltBusy=0;if(l===loc)ltgDraw();else lightning()}
 // The pin follows a new place, but a refresh leaves it where you put it. It is checked at once: airspace and TFRs don't wait for the forecast.
 function pinHere(){if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(pin)}}
+// Measured cloud and visibility: the nearest airport's own instruments, from the National Weather Service. Used for now only, when it is close and fresh; every later hour is still the forecast.
+// Airports that don't report cloud are passed over. The list of the nearest ones is kept for a month, since airports don't move.
+let OBS=null,obsAt=0,obsFor='';
+const CLD={FEW:'a few clouds',SCT:'scattered clouds',BKN:'broken cloud',OVC:'overcast',VV:'sky hidden'};
+async function nearStations(l){
+ const k=(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2),c=store('stn')||{};if(c[k]&&Date.now()-c[k].t<30*864e5)return c[k].s;
+ const w=await jget('https://api.weather.gov/points/'+k),u=String(w.properties&&w.properties.observationStations);if(!/^https:\/\/api\.weather\.gov\/gridpoints\/[\w/,]+\/stations$/.test(u))throw 0;
+ const j=await jget(u);if(!Array.isArray(j.features))throw 0;
+ const s=j.features.map(f=>{const q=f&&f.geometry&&f.geometry.coordinates,o=f&&f.properties||{};if(!Array.isArray(q)||!/^[A-Z0-9]{3,5}$/.test(o.stationIdentifier)||!isFinite(q[0])||!isFinite(q[1]))return null;
+  const x=(q[0]-l.lon)*Math.cos(l.lat*Math.PI/180)*69.05,y=(q[1]-l.lat)*69.05;return {id:o.stationIdentifier,n:String(o.name||o.stationIdentifier).slice(0,70),d:Math.hypot(x,y),b:(Math.atan2(x,y)*180/Math.PI+360)%360}})
+  .filter(x=>x&&x.d<=25).sort((a,b)=>a.d-b.d).slice(0,4).map(x=>({...x,d:+x.d.toFixed(1),b:r0(x.b)}));
+ const keep=Object.entries(c).sort((a,b)=>b[1].t-a[1].t).slice(0,7);store('stn',Object.fromEntries([[k,{t:Date.now(),s}],...keep]));return s}
+async function jget(u){const r=await fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(10000)}:{});if(!r.ok)throw new Error(r.status);return r.json()}
+// one reading: cloud height in feet (1e6 when the sky is clear below 12,000 ft), visibility in miles; null when it is old or has no cloud report
+function readObs(j,s){const o=j&&j.properties;if(!o)return null;const t=Date.parse(o.timestamp),L=o.cloudLayers,ft=x=>num(x&&x.base&&x.base.value)==null?null:x.base.value*3.28084;
+ if(isNaN(t)||t>Date.now()+6e5||Date.now()-t>90*6e4||!Array.isArray(L)||!L.length)return null;
+ const top=L.filter(x=>x&&/^(BKN|OVC|VV)$/.test(x.amount)&&ft(x)!=null).sort((a,b)=>ft(a)-ft(b))[0],few=L.filter(x=>x&&/^(FEW|SCT)$/.test(x.amount)&&ft(x)!=null).sort((a,b)=>ft(a)-ft(b))[0];
+ if(!top&&!few&&!L.some(x=>x&&/^(CLR|SKC|NSC|NCD)$/.test(x.amount)))return null;
+ const v=num(o.visibility&&o.visibility.value);return {s,t,base:top?ft(top):1e6,amt:top?CLD[top.amount]:'',few:few&&(!top||ft(few)<ft(top))?ft(few):null,famt:few?CLD[few.amount]:'',vis:v==null?null:v/1609.34}}
+async function obsData(){const l=loc,k=fkey(l);if(!inNWS(l))return;if(obsFor!=k)OBS=null;else if(Date.now()-obsAt<5*6e4)return;
+ obsFor=k;obsAt=Date.now();let got=null;
+ try{for(const s of await nearStations(l)){if(l!==loc)return;try{got=readObs(await jget('https://api.weather.gov/stations/'+s.id+'/observations/latest'),s)}catch(e){}if(got)break}}catch(e){obsAt=Date.now()-4*6e4}
+ if(l===loc){if(got||OBS&&Date.now()-OBS.t>90*6e4)OBS=got;if(W)renderDrone()}}
 async function droneData(){
- pinHere();drawAir(); // times are given in the place's own zone, which comes with its forecast
+ pinHere();drawAir();obsData(); // times are given in the place's own zone, which comes with its forecast
  const l=loc,t=await getTLE();if(l!==loc||!W)return;
  try{SATS=countSats(loc.lat,loc.lon,t)}catch(e){SATS=null}
  renderDrone()}
@@ -350,10 +373,18 @@ function renderToday(){
 }
 
 // ---------- Drone ----------
+// the cloud line: how much height is left, then what is up there. A few low clouds don't make a ceiling, but the 500 ft rule counts them too
+function cloudRow(ob,f,room,txt){
+ const est=[tone(!f.ceil?'No low cloud':room>=400?'400 ft usable':room>0?'Stay below '+room+' ft':'Ceiling too low',!f.ceil||room>=400?0:room>0?1:2),f.ceil?'ceiling '+txt.toLowerCase()+', estimate':''];
+ if(!ob)return est;
+ const few=ob.few!=null,low=few?ob.few:ob.base;if(low>=1e6)return [tone('No cloud below 12,000 ft',0),''];
+ const at=(few?ob.famt:ob.amt)+' at '+(r0(low/100)*100).toLocaleString()+' ft';
+ return few&&low<900&&!(ob.base<900)?[tone('Stay clear of low clouds',1),at]:ob.base<900?[est[0],ob.amt+' at '+txt]:[tone('400 ft usable',0),at]}
 function renderDrone(){
- const c=W.current,h=W.hourly,d=W.daily,i=I,vis=(c.visibility??16093)/1609.34,now=new Date(c.time),ss=new Date(d.sunset[T]),sr=new Date(d.sunrise[T]);
- const f=flyAt(i,{ws:c.wind_speed_10m,g:c.wind_gusts_10m,vis,precip:c.precipitation,temp:c.temperature_2m,dew:c.dew_point_2m,day:c.is_day});
- const ceilTxt=f.base>12000?'Above 12,000 ft':'About '+(r0(f.base/100)*100).toLocaleString()+' ft';
+ const ob=OBS&&obsFor==fkey(loc)&&Date.now()-OBS.t<=90*6e4&&!(SAVED&&!navigator.onLine)?OBS:null;
+ const c=W.current,h=W.hourly,d=W.daily,i=I,vis=ob&&ob.vis!=null?ob.vis:(c.visibility??16093)/1609.34,now=new Date(c.time),ss=new Date(d.sunset[T]),sr=new Date(d.sunrise[T]);
+ const f=flyAt(i,{ws:c.wind_speed_10m,g:c.wind_gusts_10m,vis,precip:c.precipitation,temp:c.temperature_2m,dew:c.dew_point_2m,day:c.is_day,base:ob?ob.base:null});
+ const ceilTxt=f.base>12000?'Above 12,000 ft':(ob?'':'About ')+(r0(f.base/100)*100).toLocaleString()+' ft';
  // Part 107: 3 statute miles visibility and 500 ft below cloud (107.51); civil twilight is 30 minutes either side of the sun (107.29)
  const room=f.ceil?r0((f.base-500)/10)*10:400,tw=18e5,light=now<sr-tw||now>+ss+tw?2:now<sr||now>ss?1:0;
  // next 24h, hour by hour; "window" = first run of good daylight hours
@@ -370,12 +401,12 @@ function renderDrone(){
  <div class="two"><div><h2>Wind</h2><div class="p"><div class="compass">${compass(c.wind_direction_10m,112)}<div><div class="big">${spdU(c.wind_speed_10m)}</div><div class="mut" style="margin-top:6px">From ${dir(c.wind_direction_10m)} (${r0(c.wind_direction_10m)}°), gusts ${spdU(c.wind_gusts_10m)}</div></div></div>
  <div class="list" role="list">${alt.map(([l,v])=>`<div class="ab" role="listitem"><span>${l}</span><div class="bar"><i style="width:${v/mxw*100}%"></i></div><b>${spdU(v)}</b></div>`).join('')}</div></div></div>
  <div><div class="hh"><h2>Part 107 limits</h2>${INFB('p107')}</div><div class="p"><div class="list" role="list">
- ${kv('Visibility, 3 mi minimum',tone(vis.toFixed(1)+' mi',vis<3?2:0),vis<3?'below minimum':'')}
- ${kv('Cloud, stay 500 ft below',tone(!f.ceil?'No low cloud':room>=400?'400 ft usable':room>0?'Stay below '+room+' ft':'Ceiling too low',!f.ceil||room>=400?0:room>0?1:2),f.ceil?'ceiling '+ceilTxt.toLowerCase()+', estimate':'')}
+ ${kv('Visibility, 3 mi minimum',tone(ob&&ob.vis>=9.9?'10 mi or more':vis.toFixed(1)+' mi',vis<3?2:0),vis<3?'below minimum':'')}
+ ${kv('Cloud, stay 500 ft below',...cloudRow(ob,f,room,ceilTxt))}
  ${kv('Light',tone(['Daylight','Civil twilight','Night'][light],light?1:0),light==0?'sunset '+tf(ss):light==1?'anti-collision light required':'light and night training required')}
  ${kv('Cloud cover',c.cloud_cover+'%')}
  ${kv('GPS satellites',SATS==null?'Unavailable':tone(SATS+' in view',SATS>=8?0:SATS>=6?1:2))}
- ${kv('Kp index',KP==null?'Unavailable':tone(KP.toFixed(1),KP<4?0:KP<5?1:2),KP==null?'':KP<4?'Good':KP<5?'Fair':KP<7?'Degraded':'Poor')}</div></div></div></div>`;
+ ${kv('Kp index',KP==null?'Unavailable':tone(KP.toFixed(1),KP<4?0:KP<5?1:2),KP==null?'':KP<4?'Good':KP<5?'Fair':KP<7?'Degraded':'Poor')}</div>${ob?`<p class="mut obs">Cloud and visibility measured at ${esc(ob.s.n)}, ${mi(ob.s.d)} ${dir(ob.s.b)}, ${ago(ob.t)}. Later hours are the forecast.</p>`:''}</div></div></div>`;
 }
 // status dot plus text: colour is never the only signal, and white text keeps its contrast on every sky
 const tone=(t,s)=>`<i class="dot s${s}" aria-hidden="true"></i>${t}`;
@@ -389,7 +420,7 @@ const INFO={
  pollen:['Pollen and air','<p>Pollen is a forecast from the Copernicus atmosphere service, in grains per cubic meter of air, and reaches 4 days ahead.</p><p>Air quality is the US index for the worst daytime hour. It is a model estimate, not a reading from a station.</p><p>This is general information, not medical advice.</p>'],
  season:['This is a season estimate','<p>There is no free pollen count for the US, so this shows where each season usually stands on this date at this latitude. Rain and cold move it down a step, and dry wind moves it up.</p><p>It can\'t see what is blooming near you. For a real count, check a local allergy station.</p><p>Air quality, fine particles and ozone are a real forecast for this place, for the worst daytime hour.</p><p>This is general information, not medical advice.</p>'],
  nopollen:['Allergies and air','<p>There is no free pollen data for this place. Air quality, fine particles, ozone and dust are a model forecast for the worst daytime hour.</p><p>This is general information, not medical advice.</p>'],
- p107:['About these limits','<p>Part 107 also limits you to 400 ft above the ground (or within 400 ft of a structure), 100 mph, and keeping the aircraft in sight.</p><p>Winds at 260 and 400 ft are model estimates. The cloud ceiling is estimated from the gap between temperature and dew point, about 227 ft per °F, and only when low cloud covers 30% or more. It is not a measured ceiling.</p><p>GPS satellites is a prediction of satellites more than 10° above your horizon, not what your drone has locked.</p>'],
+ p107:['About these limits','<p>Part 107 also limits you to 400 ft above the ground (or within 400 ft of a structure), 100 mph, and keeping the aircraft in sight.</p><p>Winds at 260 and 400 ft are model estimates. In the US, cloud height and visibility for now come from the nearest airport within 25 miles that measured them in the last 90 minutes. The sky over your spot can differ, so look up before you fly.</p><p>With no airport reading, and for later hours, the cloud ceiling is estimated from the gap between temperature and dew point, about 227 ft per °F, and only when low cloud covers 30% or more.</p><p>GPS satellites is a prediction of satellites more than 10° above your horizon, not what your drone has locked.</p>'],
  air:['Airspace data','<p>Airspace data comes from the FAA and the National Park Service and covers the US only. It does not replace an authorization, and it can be out of date.</p><p>Temporary flight restrictions (TFRs) are the red striped areas. They come from the FAA\'s own list, which this app reads again every few minutes, and the pin and the drone rating are checked against them. Tap one for its times, heights and notice.</p><p>A solid line is in effect, or has no times to go by. A dashed line starts later or is outside its daily hours. Some notices have no shape, such as the one for stadiums, so they are listed under the pin instead. A TFR can have exceptions, and a new one can appear at any time. Confirm at <a href="https://tfr.faa.gov" target="_blank" rel="noopener">tfr.faa.gov</a> right before you fly.</p>'],
  chk:['About this checklist','<p>It follows 14 CFR 107.49 and the preflight lists in FAA Advisory Circular 107-2A. It is a memory aid, not legal advice, and your aircraft manual comes first.</p>']};
 DO.info=k=>{if(!Object.hasOwn(INFO,k))return;$('infH').textContent=INFO[k][0];$('infB').innerHTML=INFO[k][1];$('infd').showModal()};
