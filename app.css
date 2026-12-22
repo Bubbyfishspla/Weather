@@ -16,9 +16,12 @@ html.ios-app{--top:max(env(safe-area-inset-top,0px),24px);--topgap:12px}
 @media(max-width:760px){html.ios-app{--top:max(env(safe-area-inset-top,0px),54px)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--base,var(--sky1));color:var(--tx);font:calc(17px*var(--grow))/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--page,radial-gradient(70% 45% at var(--sx,80%) var(--sy,0%),var(--glow,transparent),transparent),linear-gradient(var(--sky1),var(--sky2) 55%,var(--sky3,var(--sky2))))}
-/* iPhone status bar: the installed app draws under it (black-translucent), so a strip of sky colour covers that area and nothing shows or blurs through behind the clock and icons. It is 0 px tall wherever there is no status bar inset (Android, desktop, Safari tabs). */
-body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--top);background:var(--strip,var(--sky1));z-index:1100;pointer-events:none}
+body::before,#cap i::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--page,radial-gradient(70% 45% at var(--sx,80%) var(--sy,0%),var(--glow,transparent),transparent),linear-gradient(var(--sky1),var(--sky2) 55%,var(--sky3,var(--sky2))))}
+/* iPhone status bar: the installed app draws under it (black-translucent), so the page's background runs to the very top of the screen. Once the page is scrolled, #cap lies over that area
+   and shows the same background again, in the same place, so words and cards fade out below the clock while the background carries on with no edge. It is 0 px tall wherever there is no status bar inset (Android, desktop, Safari tabs). */
+#cap{position:fixed;top:0;left:0;right:0;height:var(--top);z-index:1100;overflow:hidden;pointer-events:none;visibility:hidden;-webkit-mask:linear-gradient(#000 calc(100% - 12px),transparent);mask:linear-gradient(#000 calc(100% - 12px),transparent)}
+#cap.on{visibility:visible}
+#cap i{position:absolute;top:0;left:0;width:100%;height:100vh;contain:strict}
 button{font:inherit;color:inherit;border:0;background:none}
 button,summary,a{cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.5}
@@ -195,9 +198,9 @@ html.rx.ios-app,html.rx.ios-app body{height:100vh}
 #radar.on{animation:none} /* a moving page would pin the fixed map to the page instead of the screen */
 #map{position:fixed;inset:0;z-index:0;background:var(--card)}
 #map[data-bm=dark],#map[data-bm=sat]{background:#0b0e12}
-/* iPhone Home Screen app: iOS softens the page a little below the status bar. On the other tabs only the sky colour sits there; on the radar the map would show blurred, so the strip reaches a bit lower and the map's own text and buttons start below it. */
+/* iPhone Home Screen app: iOS softens the page a little below the status bar. The map runs to the top of the screen, under a veil of the look's own colour that keeps the clock readable and fades out with no edge. The map's own text and buttons start below it. */
 html.rx{--rxt:var(--top)}html.rx.ios-app{--rxt:calc(var(--top) + 16px)}
-html.rx body::after{height:var(--rxt)}
+html.rx #cap{visibility:visible;height:var(--rxt);background:var(--strip,var(--sky1));--veil:linear-gradient(rgba(0,0,0,.9) 40%,rgba(0,0,0,.62) 66%,rgba(0,0,0,.22) 86%,transparent);-webkit-mask:var(--veil);mask:var(--veil)}html.rx #cap i{display:none}
 html.rx .leaflet-top{top:var(--rxt)}
 html.rx .leaflet-control-attribution{font-size:calc(10px*var(--grow));max-width:calc(100vw - 90px);background:rgba(255,255,255,.75)}
 .rxtop{position:fixed;z-index:22;top:calc(var(--rxt,var(--top)) + 10px);right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
@@ -393,17 +396,17 @@ html[data-look=topo]{--mask:url(contour-wide.svg) 50% 50%/cover no-repeat}
 html[data-look=sea]{--mask:url(sea.svg) 0 0/520px 520px repeat,url(rose.svg) right -130px top 150px/480px 480px no-repeat}
 html[data-look=night]{--mask:url(stars.svg) 0 0/420px 420px repeat}
 /* the drawing behind each paper look (VOR rose, contours, soundings and rose, stars), one shape tinted by the variant's --pat */
-html:is([data-look=chart],[data-look=topo],[data-look=sea],[data-look=night])::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--pat);-webkit-mask:var(--mask);mask:var(--mask)}
+html:is([data-look=chart],[data-look=topo],[data-look=sea],[data-look=night])::after,html:is([data-look=chart],[data-look=topo],[data-look=sea],[data-look=night]) #cap i::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--pat);-webkit-mask:var(--mask);mask:var(--mask)}
 @keyframes aurora{0%{transform:translate3d(-6%,0,0) rotate(-4deg) scale(1)}50%{transform:translate3d(4%,4%,0) rotate(3deg) scale(1.1)}100%{transform:translate3d(9%,-3%,0) rotate(-2deg) scale(.95)}}
 @keyframes twinkle{from{opacity:.4}to{opacity:.85}}
 html[data-look=sky][data-v=golden]{--page:radial-gradient(120% 60% at 75% 108%,rgba(255,168,76,.55),transparent 60%),linear-gradient(#1a1640,#56294f 55%,#a8462e);--base:#1a1640;--strip:#1a1640}
 html[data-look=sky][data-v=golden] :is(header,nav,main,footer){--acc:#ffc46b;--sun:#ffb347}
 html[data-look=sky][data-v=twilight]{--page:radial-gradient(90% 50% at 50% 110%,rgba(255,140,120,.25),transparent 65%),linear-gradient(#060a22,#1c1f5a 55%,#563977);--base:#060a22;--strip:#060a22}
 html[data-look=sky][data-v=twilight] :is(header,nav,main,footer){--acc:#c2b2ff;--sun:#ffd27a}
-html[data-look=sky][data-v=twilight]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#fff,rgba(255,255,255,.2) 70%,transparent);-webkit-mask:url(stars.svg) 0 0/420px 420px repeat;mask:url(stars.svg) 0 0/420px 420px repeat;opacity:.7;animation:twinkle 6s ease-in-out infinite alternate}
+html[data-look=sky][data-v=twilight]::after,html[data-look=sky][data-v=twilight] #cap i::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#fff,rgba(255,255,255,.2) 70%,transparent);-webkit-mask:url(stars.svg) 0 0/420px 420px repeat;mask:url(stars.svg) 0 0/420px 420px repeat;opacity:.7;animation:twinkle 6s ease-in-out infinite alternate}
 html[data-look=sky][data-v=aurora]{--page:linear-gradient(#020a16,#04182c 55%,#072a40);--base:#020a16;--strip:#020a16}
 html[data-look=sky][data-v=aurora] :is(header,nav,main,footer){--acc:#6dffc0;--sun:#ffe58a}
-html[data-look=sky][data-v=aurora]::after{content:"";position:fixed;inset:-25% -25% 30%;z-index:-1;pointer-events:none;background:radial-gradient(40% 30% at 30% 40%,rgba(46,255,170,.42),transparent 70%),radial-gradient(35% 25% at 65% 30%,rgba(120,255,210,.3),transparent 70%),radial-gradient(45% 30% at 80% 50%,rgba(150,90,255,.36),transparent 70%),radial-gradient(30% 20% at 15% 60%,rgba(255,80,180,.18),transparent 70%);filter:blur(18px);animation:aurora 22s ease-in-out infinite alternate}
+html[data-look=sky][data-v=aurora]::after,html[data-look=sky][data-v=aurora] #cap i::after{content:"";position:fixed;inset:-25% -25% 30%;z-index:-1;pointer-events:none;background:radial-gradient(40% 30% at 30% 40%,rgba(46,255,170,.42),transparent 70%),radial-gradient(35% 25% at 65% 30%,rgba(120,255,210,.3),transparent 70%),radial-gradient(45% 30% at 80% 50%,rgba(150,90,255,.36),transparent 70%),radial-gradient(30% 20% at 15% 60%,rgba(255,80,180,.18),transparent 70%);filter:blur(18px);animation:aurora 22s ease-in-out infinite alternate}
 html[data-look=chart][data-v=sectional],html[data-look=chart][data-v=sectional] :is(header,nav,main,footer,dialog){--base:#eceee3;--strip:#eceee3;--card:rgba(251,251,246,0.94);--bg:#ffffff;--nav:rgba(251,251,246,0.92);--ln:rgba(21,35,59,0.2);--track:rgba(21,35,59,0.1);--tx:#15233b;--mut:#4a5769;--acc:#a3196f;--onacc:#ffffff;--sun:#de9800;--lo:#1a5aa6;--solid:#15233b;--onsolid:#eceee3;--hl:transparent;--bd:rgba(26,90,166,.45);--bw:1.5px;--r:6px;--pat:rgba(26,90,166,.11);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--grad:linear-gradient(#eceee3,#e3e6d8 85%);color-scheme:light}
 @media(prefers-color-scheme:dark){html[data-look=chart][data-v=sectional],html[data-look=chart][data-v=sectional] :is(header,nav,main,footer,dialog){--base:#111a25;--strip:#111a25;--card:rgba(24,34,47,0.94);--bg:#111a25;--nav:rgba(24,34,47,0.92);--ln:rgba(231,238,247,0.2);--track:rgba(231,238,247,0.1);--tx:#e7eef7;--mut:#a5b4c7;--acc:#e65aab;--onacc:#111111;--sun:#f2b51f;--lo:#6aa9ff;--solid:#e7eef7;--onsolid:#111a25;--hl:transparent;--bd:rgba(106,169,255,.35);--bw:1.5px;--r:6px;--pat:rgba(110,160,230,.1);--ok:#4cc46d;--warn:#f0a63a;--bad:#ff6b6b;--st0:#1d5a32;--st1:#6e4a0c;--st2:#7a1f25;--onst:#fff;--grad:linear-gradient(#111a25,#0c131c 85%);color-scheme:dark}}
 html[data-look=chart][data-v=ifr],html[data-look=chart][data-v=ifr] :is(header,nav,main,footer,dialog){--base:#f6f8f6;--strip:#f6f8f6;--card:rgba(255,255,255,0.94);--bg:#ffffff;--nav:rgba(255,255,255,0.92);--ln:rgba(15,42,61,0.2);--track:rgba(15,42,61,0.1);--tx:#0f2a3d;--mut:#3d5566;--acc:#00745e;--onacc:#ffffff;--sun:#d99000;--lo:#0a63a8;--solid:#0f2a3d;--onsolid:#f6f8f6;--hl:transparent;--bd:rgba(0,116,94,.4);--bw:1.5px;--r:6px;--pat:rgba(0,116,94,.11);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--grad:linear-gradient(#f6f8f6,#e9efec 85%);color-scheme:light}
@@ -437,9 +440,10 @@ html[data-look=fly]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:no
 /* the scene behind the page: a sun or moon, a few drifting clouds, stars at night, and flocks built by flyBuild(). Only transforms move, and nothing moves with Reduced motion. */
 #fly{display:none}
 html[data-look=fly] #fly{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
+html:not([data-look=fly]) #cap .orb,html:not([data-look=frogd]) #cap svg{display:none}
 html.rx #fly{display:none} /* the radar map covers the page, so the birds rest */
-#fly .orb{position:absolute;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
-#fly .st{position:absolute;inset:0 0 40%;display:none;background:linear-gradient(#fff,rgba(255,255,255,.15));-webkit-mask:url(stars.svg) 0 0/420px 420px repeat;mask:url(stars.svg) 0 0/420px 420px repeat;opacity:.6;animation:twinkle 7s ease-in-out infinite alternate}
+:is(#fly,#cap) .orb{position:absolute;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
+:is(#fly,#cap) .st{position:absolute;inset:0 0 40%;display:none;background:linear-gradient(#fff,rgba(255,255,255,.15));-webkit-mask:url(stars.svg) 0 0/420px 420px repeat;mask:url(stars.svg) 0 0/420px 420px repeat;opacity:.6;animation:twinkle 7s ease-in-out infinite alternate}
 #fly .cl{position:absolute;left:0;width:var(--cw);height:calc(var(--cw)*.2);border-radius:50%;background:radial-gradient(closest-side,var(--cloud),transparent);transform:translate3d(var(--x),0,0);animation:drift var(--t) linear var(--dl) infinite}
 #fly .fk{position:absolute;left:0;top:var(--y);transform:translate3d(var(--x),0,0);animation:fk var(--t) linear var(--dl) infinite}
 #fly .fk.rev{animation-name:fkr}#fly .fk.rev svg{transform:scaleX(-1)}
@@ -455,7 +459,7 @@ html.rx #fly{display:none} /* the radar map covers the page, so the birds rest *
 html[data-look=fly]:is([data-v=dawn],[data-v=auto][data-sky=dawn]) .orb{left:76%;top:60%;width:min(60vw,520px);background:radial-gradient(circle,rgba(255,240,204,.95) 0 14%,rgba(255,216,178,.5) 26%,transparent 66%)}
 html[data-look=fly]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:not([data-sky])) .orb{left:82%;top:9%;width:min(40vw,300px);background:radial-gradient(circle,#fffef4 0 13%,rgba(255,250,214,.55) 23%,transparent 64%)}
 html[data-look=fly]:is([data-v=night],[data-v=auto][data-sky=night]) .orb{left:20%;top:15%;width:min(36vw,260px);background:radial-gradient(circle,#f7f0d8 0 12%,rgba(236,228,255,.28) 20%,transparent 60%)}
-html[data-look=fly]:is([data-v=night],[data-v=auto][data-sky=night]) #fly .st{display:block}
+html[data-look=fly]:is([data-v=night],[data-v=auto][data-sky=night]) :is(#fly,#cap) .st{display:block}
 /* Frog valley: the cloud frog drawn in the same flat style as Flyway, a big smiling cloud over pine hills and a winding river. Sunrise, Daytime and Night are fixed;
    Follows the sun picks one from the sun at the place shown (data-sky, set by flyPhase), like Flyway. Panels use Flyway's tints with a green accent. */
 html[data-look=frogd]:is([data-v=dawn],[data-v=auto][data-sky=dawn]),html[data-look=frogd]:is([data-v=dawn],[data-v=auto][data-sky=dawn]) :is(header,nav,main,footer,dialog){--base:#cfc0e6;--strip:#cfc0e6;--page:radial-gradient(70% 42% at 76% 100%,rgba(255,228,176,.8),transparent 70%),linear-gradient(#cfc0e6,#f2c8d2 50%,#ffe2c4);--card:rgba(248,234,246,0.76);--bg:#ffffff;--nav:rgba(255,246,244,0.88);--ln:rgba(58,38,72,0.17);--track:rgba(58,38,72,0.09);--tx:#2c1f3a;--mut:#584666;--acc:#a33a68;--onacc:#ffffff;--sun:#d98a1c;--lo:#3a6aa8;--solid:#2c1f3a;--onsolid:#fff6f2;--hl:transparent;--bd:rgba(58,38,72,0.17);--bw:1px;--r:18px;--pat:rgba(109,90,131,.2);--ok:#1d7a3a;--warn:#a35f00;--bad:#bf2530;--st0:#1d6b38;--st1:#875300;--st2:#a32229;--onst:#fff;--cl:#fff4f0;--cs:#efd0d8;--fc:#fff0ea;--fs:#e3c6c6;--fe:#cdabb0;--fp:#57435e;--fm:#b48c94;--h0:#c4c899;--h1:#9cb07b;--tr:#3d4d4a;--g1:#6c8867;--g2:#4d6455;--rk:#dcc4bb;--rks:#bba19c;--rv:#e8b8b0;--rh:#ffe3d8;--fveil:rgba(255,240,236,.55);--fglow:0 0 14px rgba(255,246,242,.8),0 0 3px rgba(255,246,242,.6);color-scheme:light}
@@ -467,7 +471,7 @@ html[data-look=frogd]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:
 #frv{display:none}
 html[data-look=frogd] #frv{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
 html.rx #frv{display:none}
-#frv svg{display:block;width:100%;height:100%}
+:is(#frv,#cap) svg{display:block;width:100%;height:100%}
 #frv .fr{animation:fbob 9s ease-in-out infinite alternate}
 #frv .cl{fill:var(--cl)}#frv .cs{fill:var(--cs)}#frv .fc{fill:var(--fc)}#frv .fs{fill:var(--fs)}#frv .fe{fill:var(--fe)}#frv .fp{fill:var(--fp)}#frv .fm{stroke:var(--fm)}#frv .h0{fill:var(--h0)}#frv .h1{fill:var(--h1)}#frv .tr{fill:var(--tr)}#frv .g1{fill:var(--g1)}#frv .g2{fill:var(--g2)}#frv .rk{fill:var(--rk)}#frv .rks{fill:var(--rks)}#frv .rv{fill:var(--rv)}#frv .rh{stroke:var(--rh)}
 @keyframes fbob{from{transform:translateY(-6px)}to{transform:translateY(8px)}}

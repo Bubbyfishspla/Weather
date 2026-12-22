@@ -683,6 +683,8 @@ function show(t){if(!TABS.includes(t)||t=='radar'&&document.documentElement.clas
  document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t==t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(on)document.title=b.querySelector('.nl').textContent+' | Weather DX'});
  if(t=='today'&&!$('today').classList.contains('on'))$('today').classList.add('go');
  TABS.forEach(x=>$(x).classList.toggle('on',x==t));RX.shown(t=='radar');slide();if(t=='drone'&&!droneSeen){droneSeen=true;pinHere();if(W)droneData()}if(t=='radar'||t=='drone')mapTab(t);window.scrollTo(0,0)}
+// the background shown again behind the iPhone's clock (see #cap in app.css) is only needed while something is scrolled under it
+const capOn=()=>$('cap').classList.toggle('on',scrollY>4);addEventListener('scroll',capOn,{passive:true});capOn();
 // tab indicator: placed at once the first time and on resize, glides when the tab changes
 const NAV=document.querySelector('nav'),IND=NAV.querySelector('.ind');let slidAt=0;
 function slide(now){const b=NAV.querySelector('button.on');if(!b)return;
