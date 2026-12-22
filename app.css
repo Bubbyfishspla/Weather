@@ -170,6 +170,7 @@ i.si{background:var(--lo)}
 .status.s0{background:var(--st0)}.status.s1{background:var(--st1)}.status.s2{background:var(--st2)}
 .dfor{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;margin:12px 0 -10px;padding:0;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent);color:inherit;text-align:left}.dfor i{font-style:normal;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #stg .own2{margin-top:12px}#stg .own2[hidden]{display:none}
+.obs{margin:10px 0 0;font-size:14px}
 .win{display:flex;gap:2px;padding-top:10px}.win div{flex:1;text-align:center;font-size:11px;color:var(--mut);min-width:0}
 .win i{display:block;height:26px;border-radius:3px;margin-bottom:4px}.win .n i{opacity:.35}
 .win i.s1{height:17px;margin-top:9px}.win i.s2{height:8px;margin-top:18px} /* bar height repeats the rating, so colour is not the only cue */
