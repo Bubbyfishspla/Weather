@@ -1,0 +1,60 @@
+# Weather DX
+
+Local weather, rain radar, plans and drone flying conditions, in one app that opens fast and works without a signal.
+
+**Open it:** <https://weather-dx.vercel.app>
+
+- **Today:** now, the next hours, the next 10 days, and lightning near you.
+- **Activities:** the best hours for your sports and plans, with your calendar if you link it.
+- **Drone:** a rating against the Part 107 limits and your drone's wind limits, US airspace, flight restrictions and a preflight checklist.
+- **Radar:** rain, satellite clouds, wind, storms, hurricanes, wildfires and more on one map.
+
+There are no accounts, ads or tracking. Settings, places and plans stay on your device. It is a planning aid: it does not replace an official warning, an airspace authorization or a preflight briefing.
+
+## Put it on your phone
+
+- **iPhone or iPad, from the web:** open the page in Safari, tap Share, then Add to Home Screen.
+- **Android:** open the page in Chrome, then Add to Home screen.
+- **iPhone app with widgets:** add this source in [SideStore](https://sidestore.io), then install Weather DX:
+
+  ```
+  https://github.com/Bubbyfishspla/Weather/releases/latest/download/sidestore.json
+  ```
+
+## Run it on a computer
+
+There is no build step and nothing to install. Serve the folder and open it:
+
+```
+python3 -m http.server 8000
+```
+
+Then go to <http://localhost:8000>. The offline copy only works on an https address.
+
+## Tests
+
+They open the app in Chrome at phone size with made-up weather, so they need no internet and take about 20 seconds. They run on every push.
+
+```
+cd tests
+npm ci
+npm test
+```
+
+## Where things are
+
+| Files | What they do |
+| --- | --- |
+| `index.html`, `app.css` | The page and every look |
+| `boot.js`, `start.js` | What runs first and last: the look before the page draws, updates, refresh |
+| `app.js` | The forecast, Today, Drone, airspace, settings and offline forecasts |
+| `activities.js`, `calendar.js`, `google.js`, `places.js` | Sports, plans, calendars and place search |
+| `radar.js`, `layers.js`, `lightning.js`, `tfr.js` | Map layers, storms, lightning and flight restrictions |
+| `art.js` | The drawn scenes of the Flyway and Frog valley looks |
+| `sw.js` | The offline copy and updates |
+| `api/tfr.js` | A small server function that reads the FAA's flight restriction list |
+| `lib/` | Leaflet, SunCalc and satellite.js, kept with the app |
+| `ios/` | The iPhone app and its widgets |
+| `tests/` | The tests |
+
+Every data source and its license is on the [data sources page](https://weather-dx.vercel.app/sources.html).

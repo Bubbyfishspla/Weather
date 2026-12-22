@@ -18,9 +18,11 @@
 <!-- one theme colour, set to the current sky by renderToday(), so the browser and Android status bar match the page -->
 <meta name="theme-color" content="#12468c">
 <title>Weather DX</title>
-<link rel="stylesheet" href="lib/leaflet.css">
-<link rel="stylesheet" href="app.css">
+<!-- boot.js comes before the style sheet, so the forecast is asked for without waiting for it -->
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preload" href="app.css" as="style">
 <script src="boot.js"></script>
+<link rel="stylesheet" href="app.css">
 </head><body>
 <!-- the stripes that fill a TFR on the maps: close together for one in effect, wide apart for one that starts later -->
 <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
@@ -56,24 +58,26 @@
   <details class="p chkd"><summary><b>Checklist</b><span id="chkN"></span></summary>
   <form class="chk" id="chk">
    <h3>Before you leave</h3>
-   <label><input type="checkbox">Remote pilot certificate and photo ID are with me</label>
-   <label><input type="checkbox">Aircraft is registered and the number is marked on it</label>
-   <label><input type="checkbox">Remote ID is broadcasting, or I am flying inside a FRIA</label>
-   <label><input type="checkbox">Airspace authorization is approved, if this is controlled airspace</label>
-   <label><input type="checkbox">TFRs and NOTAMs are checked for this place and time</label>
+   <label><input type="checkbox" name="cert">Remote pilot certificate and photo ID are with me</label>
+   <label><input type="checkbox" name="reg">Aircraft is registered and the number is marked on it</label>
+   <label><input type="checkbox" name="rid">Remote ID is broadcasting, or I am flying inside a FRIA</label>
+   <label><input type="checkbox" name="auth">Airspace authorization is approved, if this is controlled airspace</label>
+   <label><input type="checkbox" name="tfr">TFRs and NOTAMs are checked for this place and time</label>
    <h3>At the site</h3>
-   <label><input type="checkbox">No people or moving vehicles under the flight path, unless the aircraft is approved for it</label>
-   <label><input type="checkbox">Wires, trees, towers and other obstacles are noted</label>
-   <label><input type="checkbox">Takeoff, landing and emergency landing spots are picked</label>
-   <label><input type="checkbox">Everyone helping knows the plan, their role and the emergency procedure</label>
+   <label><input type="checkbox" name="wx">Weather is within limits, with no storm or lightning nearby</label>
+   <label><input type="checkbox" name="people">No people or moving vehicles under the flight path, unless the aircraft is approved for it</label>
+   <label><input type="checkbox" name="wires">Wires, trees, towers and other obstacles are noted</label>
+   <label><input type="checkbox" name="spots">Takeoff, landing and emergency landing spots are picked</label>
+   <label><input type="checkbox" name="crew">Everyone helping knows the plan, their role and the emergency procedure</label>
+   <label><input type="checkbox" name="vo">If I fly with goggles: my visual observer is beside me and can see the aircraft</label>
    <h3>Aircraft</h3>
-   <label><input type="checkbox">Airframe, arms, landing gear and propellers have no cracks or looseness</label>
-   <label><input type="checkbox">Aircraft and controller batteries cover the planned flight with reserve</label>
-   <label><input type="checkbox">Camera and any payload are secure</label>
-   <label><input type="checkbox">Control link is connected and the controls respond</label>
-   <label><input type="checkbox">GPS lock and home point are set, and the compass is calibrated if prompted</label>
-   <label><input type="checkbox">Return-to-home altitude clears the tallest obstacle</label>
-   <label><input type="checkbox">Anti-collision light is on, for civil twilight or night</label>
+   <label><input type="checkbox" name="frame">Airframe, arms, landing gear and propellers have no cracks or looseness</label>
+   <label><input type="checkbox" name="batt">Aircraft and controller batteries cover the planned flight with reserve</label>
+   <label><input type="checkbox" name="cam">Camera and any payload are secure</label>
+   <label><input type="checkbox" name="link">Control link is connected and the controls respond</label>
+   <label><input type="checkbox" name="gps">GPS lock and home point are set, and the compass is calibrated if prompted</label>
+   <label><input type="checkbox" name="rth">Return-to-home altitude clears the tallest obstacle</label>
+   <label><input type="checkbox" name="light">Anti-collision light is on, for civil twilight or night</label>
    <button class="reset" type="reset">Clear checklist</button>
   </form></details></section>
  <section class="page" id="radar"><h2 class="sr">Weather map</h2><div id="map" role="region" aria-label="Weather map. Pinch or use the zoom buttons to zoom."></div><svg id="rxX" class="rxx" hidden aria-hidden="true" viewBox="0 0 28 28"><g stroke-linecap="round" fill="none"><path d="M14 3v8M14 17v8M3 14h8M17 14h8" stroke="var(--solid,#000)" stroke-width="5" opacity=".55"/><path d="M14 3v8M14 17v8M3 14h8M17 14h8" stroke="var(--onsolid,#fff)" stroke-width="2.2"/></g><circle cx="14" cy="14" r="2.6" fill="var(--onsolid,#fff)" stroke="var(--solid,#000)" stroke-width="1.2"/></svg>
@@ -183,24 +187,29 @@
  <p class="note2">Follow the map loads the weather for the spot under the cross after you drag.</p>
  <fieldset><legend>Wind map</legend><div class="opts"><label><input type="radio" name="windfx" value="move">Moving streaks</label><label><input type="radio" name="windfx" value="still">Still arrows</label></div></fieldset>
  </div></details>
- <details class="sg"><summary><b>Drone</b><span id="s-drone"></span></summary><div class="sgb">
- <fieldset><legend>Wind limits for your drone</legend><div class="opts"><label><input type="radio" name="drone" value="small">Small</label><label><input type="radio" name="drone" value="mid">Mid-size</label><label><input type="radio" name="drone" value="large">Large</label></div></fieldset>
+ <details class="sg" id="dgrp"><summary><b>Drone</b><span id="s-drone"></span></summary><div class="sgb">
+ <div class="pf"><label>Your drone<select name="drone">
+  <optgroup label="By size"><option value="small">Small, under 250 g</option><option value="mid">Mid-size</option><option value="large">Large camera drone</option></optgroup>
+  <optgroup label="DJI"><option value="neo">Neo</option><option value="neo2">Neo 2</option><option value="flip">Flip</option><option value="mini2se">Mini 2 SE</option><option value="mini3">Mini 3</option><option value="mini4">Mini 4 Pro</option><option value="mini5">Mini 5 Pro</option><option value="avata2">Avata 2</option><option value="air3">Air 3</option><option value="air3s">Air 3S</option><option value="mavic3">Mavic 3</option><option value="mavic4">Mavic 4 Pro</option></optgroup>
+  <optgroup label="Anything else"><option value="own">Hand-built, or my own limit</option></optgroup></select></label></div>
+ <div class="pf own2" id="ownD" hidden><label>Its name<input name="dn" type="text" maxlength="30" autocomplete="off" placeholder="My drone"></label><label>Highest wind I fly it in, <span id="dwu">mph</span><input name="dw" type="text" inputmode="decimal" autocomplete="off"></label></div>
  <p class="note2" id="dlim"></p>
  </div></details>
  <details class="sg"><summary><b>App</b><span id="s-app"></span></summary><div class="sgb">
  <fieldset><legend>Open the app on</legend><div class="opts"><label><input type="radio" name="tab" value="today">Today</label><label><input type="radio" name="tab" value="acts">Activities</label><label><input type="radio" name="tab" value="drone">Drone</label><label><input type="radio" name="tab" value="radar">Radar</label></div></fieldset>
+ <fieldset><legend>Text size</legend><div class="opts"><label><input type="radio" name="text" value="m">Standard</label><label><input type="radio" name="text" value="l">Large</label><label><input type="radio" name="text" value="xl">Largest</label></div></fieldset>
  <fieldset><legend>Motion</legend><div class="opts"><label><input type="radio" name="motion" value="full">Full</label><label><input type="radio" name="motion" value="calm">Reduced</label></div></fieldset>
  <h4>App icon</h4>
  <fieldset class="icons" id="icFs"><legend>Icon</legend><details class="icdd" id="icDd"><summary><img id="icCur" src="apple-touch-icon.png?v=2" alt="" width="44" height="44"><span id="icName">Classic</span></summary><div class="icl">
-  <label class="ic"><input type="radio" name="icon" value="classic"><img src="apple-touch-icon.png?v=2" alt="" width="44" height="44">Classic</label>
-  <label class="ic"><input type="radio" name="icon" value="sky"><img src="icons/sky-180.png" alt="" width="44" height="44">Clear sky</label>
-  <label class="ic"><input type="radio" name="icon" value="golden"><img src="icons/golden-180.png" alt="" width="44" height="44">Golden hour</label>
-  <label class="ic"><input type="radio" name="icon" value="aurora"><img src="icons/aurora-180.png" alt="" width="44" height="44">Aurora</label>
-  <label class="ic"><input type="radio" name="icon" value="storm"><img src="icons/storm-180.png" alt="" width="44" height="44">Storm</label>
-  <label class="ic"><input type="radio" name="icon" value="chart"><img src="icons/chart-180.png" alt="" width="44" height="44">Flight chart</label>
-  <label class="ic"><input type="radio" name="icon" value="topo"><img src="icons/topo-180.png" alt="" width="44" height="44">Topo map</label>
-  <label class="ic"><input type="radio" name="icon" value="sea"><img src="icons/sea-180.png" alt="" width="44" height="44">Compass rose</label>
-  <label class="ic"><input type="radio" name="icon" value="night"><img src="icons/night-180.png" alt="" width="44" height="44">Night vision</label>
+  <label class="ic"><input type="radio" name="icon" value="classic"><img src="apple-touch-icon.png?v=2" alt="" loading="lazy" width="44" height="44">Classic</label>
+  <label class="ic"><input type="radio" name="icon" value="sky"><img src="icons/sky-180.png" alt="" loading="lazy" width="44" height="44">Clear sky</label>
+  <label class="ic"><input type="radio" name="icon" value="golden"><img src="icons/golden-180.png" alt="" loading="lazy" width="44" height="44">Golden hour</label>
+  <label class="ic"><input type="radio" name="icon" value="aurora"><img src="icons/aurora-180.png" alt="" loading="lazy" width="44" height="44">Aurora</label>
+  <label class="ic"><input type="radio" name="icon" value="storm"><img src="icons/storm-180.png" alt="" loading="lazy" width="44" height="44">Storm</label>
+  <label class="ic"><input type="radio" name="icon" value="chart"><img src="icons/chart-180.png" alt="" loading="lazy" width="44" height="44">Flight chart</label>
+  <label class="ic"><input type="radio" name="icon" value="topo"><img src="icons/topo-180.png" alt="" loading="lazy" width="44" height="44">Topo map</label>
+  <label class="ic"><input type="radio" name="icon" value="sea"><img src="icons/sea-180.png" alt="" loading="lazy" width="44" height="44">Compass rose</label>
+  <label class="ic"><input type="radio" name="icon" value="night"><img src="icons/night-180.png" alt="" loading="lazy" width="44" height="44">Night vision</label>
  </div></details></fieldset>
  <p class="icnote" id="icNote"></p>
  </div></details>
@@ -211,16 +220,14 @@
 <dialog id="rxd" class="sheet" aria-labelledby="rxdh"><div class="sh"><h2 id="rxdh">Layers</h2><button class="done" data-do="close rxd">Done</button></div><div class="rxbody"></div></dialog>
 <dialog id="sht" class="sheet" aria-labelledby="shtH"><div class="sh"><h2 id="shtH"></h2><button class="done" data-do="close sht">Done</button></div><div class="sb" id="shtB"></div></dialog>
 <dialog id="infd" class="note3" aria-labelledby="infH"><h2 id="infH"></h2><div id="infB"></div><button class="done" data-do="close infd">Got it</button></dialog>
-<script src="lib/leaflet.js"></script>
-<script src="lib/suncalc.js"></script>
-<script src="lib/satellite.min.js"></script>
-<script src="lightning.js"></script>
-<script src="layers.js"></script>
-<script src="tfr.js"></script>
-<script src="radar.js"></script>
-<script src="calendar.js"></script>
-<script src="google.js"></script>
-<script src="places.js"></script>
-<script src="app.js"></script>
-<script src="activities.js"></script>
-<script src="start.js"></script></body></html>
+<script defer src="lib/suncalc.js"></script>
+<script defer src="lightning.js"></script>
+<script defer src="layers.js"></script>
+<script defer src="tfr.js"></script>
+<script defer src="radar.js"></script>
+<script defer src="calendar.js"></script>
+<script defer src="google.js"></script>
+<script defer src="places.js"></script>
+<script defer src="app.js"></script>
+<script defer src="activities.js"></script>
+<script defer src="start.js"></script></body></html>

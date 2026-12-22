@@ -157,8 +157,8 @@ function rate(id,X,k,lit){ // lit: they play in the evening, so a field with lig
  if(c>=95&&(p>=25||mm>0))hit(2,'Thunderstorms');
  const a=X.aq&&X.aq.h?X.aq.h.us_aqi[X.aq.h.time.indexOf(h.time[k])]:null;
  if(a>150)hit(2,'Unhealthy air');else if(a>100)hit(1,'Air is poor for sensitive people');
- if(sp.fly){const r=fly({ws,g,w120:v('wind_speed_120m')??ws,vis:(v('visibility')??16093)/1609.34,precip:mm,pop:p,temp:T0,dew:v('dew_point_2m')??T0-20,lowC:v('cloud_cover_low'),day});
-  if(r.st)hit(r.st,r.why.find(x=>!/sunset|condensation/.test(x))||'Outside your limits');if(!day)hit(1,'After dark');why.sort((x,y)=>y[0]-x[0]);return [s,why]}
+ if(sp.fly){const r=fly({ws,g,w120:v('wind_speed_120m')??ws,vis:(v('visibility')??16093)/1609.34,precip:mm,pop:p,temp:T0,dew:v('dew_point_2m')??T0-20,lowC:v('cloud_cover_low'),day,code:c});
+  if(r.st)hit(r.st,r.why.find(x=>!/sunset|condensation|batteries/.test(x))||'Outside your limits');if(!day)hit(1,'After dark');why.sort((x,y)=>y[0]-x[0]);return [s,why]}
  const [t0,t1,t2,t3]=sp.t;
  if(f<t0)hit(2,'Too cold, feels like '+deg(f));else if(f<t1)hit(1,'Cold, feels like '+deg(f));else if(f>t3)hit(2,'Too hot, feels like '+deg(f));else if(f>t2)hit(1,'Hot, feels like '+deg(f));
  if(ws>sp.w[1]||g>sp.g[1])hit(2,'Strong wind, gusts '+spdU(g));else if(ws>sp.w[0]||g>sp.g[0])hit(1,'Windy, gusts '+spdU(g));
@@ -457,7 +457,7 @@ function sport(id){const X=here(),i=ix(X,sel),x=ACT.sp.find(y=>y.id==id)||{id,t:
  for(let q=a;q<b;q++){const y=rate(id,X,i+q,x.t=='eve');if(y&&!(sel==today()&&q<Math.floor(nowH())))rows.push([q,y])}
  // hours with the same rating and reason become one line
  const G2=[];rows.forEach(([q,y])=>{const w=y[1].map(z=>z[1].split(',')[0]).slice(0,2).join(', ')||'Nothing in the way',m=G2[G2.length-1];if(m&&m.s==y[0]&&m.w==w)m.b=q+1;else G2.push({a:q,b:q+1,s:y[0],w})});
- const lim=sp.fly?`Uses your ${SET.drone=='mid'?'mid-size':SET.drone} drone limits from Settings and the 3 mile visibility rule.`:`Good when it feels like ${deg(sp.t[1])} to ${deg(sp.t[2])}, with wind under ${spdU(sp.w[0])} and gusts under ${spdU(sp.g[0])}${sp.lo?', and at least '+spdU(sp.lo)+' of wind':''}.${sp.wet?' Allows time for the ground to dry.':''}${sp.sn==2?' Counts natural snow only, so check your resort: most make their own.':''}${id=='swim'?' Water temperature isn\'t included.':''}`;
+ const lim=sp.fly?`Uses the limits for ${esc(droneName())} from Settings and the 3 mile visibility rule.`:`Good when it feels like ${deg(sp.t[1])} to ${deg(sp.t[2])}, with wind under ${spdU(sp.w[0])} and gusts under ${spdU(sp.g[0])}${sp.lo?', and at least '+spdU(sp.lo)+' of wind':''}.${sp.wet?' Allows time for the ground to dry.':''}${sp.sn==2?' Counts natural snow only, so check your resort: most make their own.':''}${id=='swim'?' Water temperature isn\'t included.':''}`;
  sheet(sp.n,`<p class="sv1">${r&&!r.over&&r.s<3?mark(r.s,WORD[r.s]):''}<b>${dname(sel)}: ${esc(tell(r,x.t))}</b></p><div class="list hrl">${G2.map(m=>`<div class="gr">${mark(m.s,WORD[m.s])}<b>${span(m.a,m.b)}</b><span>${esc(m.w)}</span></div>`).join('')||'<p class="pe0">No hours left in the time you picked.</p>'}</div>
   <p class="lead2">${lim} These are common-sense limits, not league rules.</p><div class="pa">${r&&r.s<2?btn(`act planit ${encodeURIComponent(id)}`,ic('plus',18)+'Plan it for '+span(r.a,Math.min(r.b,r.a+2)),'bt2'):''}${btn('act sports','Edit sports','lk2')}</div>`)}
 

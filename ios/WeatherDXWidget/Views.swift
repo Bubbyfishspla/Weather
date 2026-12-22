@@ -396,7 +396,7 @@ struct LockViews {
                     Image(systemName: skyIcon(c.code, c.day)).font(.system(size: 14)).accessibilityLabel("Sky")
                     Text("\(temp(c.temp))" + (isC ? "°C" : "°F")).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
                 }
-                Text(SAY[c.st]).font(.system(size: 15)).lineLimit(1)
+                Text(say(R, SAY)).font(.system(size: 15)).lineLimit(1).minimumScaleFactor(0.65)
                 Text("Wind " + s(c.ws) + " G" + s(c.g) + (metric ? " km/h" : " mph")).font(.system(size: 15)).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -410,7 +410,7 @@ struct LockViews {
     }
 
     var inline: some View {
-        Text(R.map { "\(temp($0.cur.temp))° · " + SHORT[$0.cur.st] } ?? "Weather DX").lineLimit(1)
+        Text(R.map { "\(temp($0.cur.temp))° · " + say($0, SHORT) } ?? "Weather DX").lineLimit(1)
     }
 }
 

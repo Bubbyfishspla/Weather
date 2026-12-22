@@ -2,3 +2,5 @@ WeatherDX.xcodeproj/
 build/
 out/
 build.log
+# made by scripts/icons.sh
+WeatherDX/Assets.xcassets/Icon-*.appiconset/

@@ -1,0 +1,109 @@
+// Opens the app in Chrome at phone size with made-up weather, and checks what a person would see.
+const { test, before, after, describe } = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs');
+const { serve, launch, open } = require('./server');
+let site, browser;
+before(async () => { [site, browser] = await Promise.all([serve(), launch()]); });
+after(async () => { await browser?.close(); site?.close(); });
+const app = o => open(browser, site.url, o);
+const TABS = ['today', 'acts', 'drone', 'radar'];
+const shown = { today: '#today .hero .t', acts: '#acts button', drone: '#dw .status', radar: '#rxsum *' };
+
+// what a person could not see without scrolling sideways (clientWidth is the phone's own width; innerWidth grows with a page that is too wide); rows that are meant to scroll, maps and hidden words don't count
+const pastEdge = () => [...document.querySelectorAll('header *, nav *, main .page.on *')].filter(e => {
+  const r = e.getBoundingClientRect();
+  if (!r.width || !r.height || r.right <= document.documentElement.clientWidth + 1 || e.closest('svg, .leaflet-container, .sr, details:not([open])')) return false;
+  for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return false;
+  return true;
+}).map(e => (e.id || e.className || e.tagName) + ' ' + Math.round(e.getBoundingClientRect().right));
+
+describe('every tab', { concurrency: 2 }, () => {
+  for (const width of [320, 390]) for (const tab of TABS) test(`${tab} opens at ${width} px with no errors and nothing past the edge`, async () => {
+    const a = await app({ tab, width });
+    await a.page.waitForSelector(shown[tab], { state: 'attached' });
+    await a.page.waitForTimeout(400);
+    assert.deepEqual(await a.page.evaluate(pastEdge), [], 'these reach past the edge of the screen');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
+describe('the drone rating', { concurrency: 3 }, () => {
+  const cases = [
+    ['a calm, clear day', {}, 'Good to fly', /within limits/i],
+    ['gusts over the caution limit', { wind_gusts_10m: 25 }, /caution/i, /Elevated winds/],
+    ['strong wind', { wind_speed_10m: 25 }, 'Not recommended', /Winds above the limits/],
+    ['strong wind at 400 ft only', { wind_speed_120m: 40 }, 'Not recommended', /Winds above the limits/],
+    ['2.5 miles of visibility', { visibility: 13200 }, 'Not recommended', /3 mile Part 107 minimum/],
+    ['rain', { precipitation: 0.1 }, /caution/i, /Precipitation/],
+    ['a low overcast', { cloud_cover_low: 90, temperature_2m: 52, dew_point_2m: 50 }, /caution/i, /Low cloud ceiling/],
+  ];
+  for (const [name, now, word, why] of cases) test(name, async () => {
+    const a = await app({ tab: 'drone', weather: { now } });
+    const s = await a.page.textContent('#dw .status');
+    typeof word === 'string' ? assert.ok(s.includes(word), s) : assert.match(s, word);
+    assert.match(s, why);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
+describe('when things go wrong', { concurrency: 2 }, () => {
+  test('the forecast service is down: it says so and offers another try', async () => {
+    const a = await app({ weather: { down: h => h === 'api.open-meteo.com' } });
+    const m = await a.page.textContent('#today [role=alert]');
+    assert.match(m, /did not load/); assert.match(m, /Reload forecast/);
+    await a.close();
+  });
+
+  test('every other service is down: the forecast still shows', async () => {
+    const a = await app({ weather: { down: h => h !== 'api.open-meteo.com' } });
+    await a.page.waitForSelector(shown.today, { state: 'attached' });
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('text from outside never becomes part of the page', async () => {
+    const evil = '<img src=x class=evil onerror="window.evil=1">';
+    const a = await app({ store: { loc: { lat: 40, lon: -98, name: evil + ', Texas' } }, weather: { alerts: [{ event: evil, headline: evil, description: evil, instruction: evil, expires: new Date(Date.now() + 36e5).toISOString() }] } });
+    await a.page.waitForFunction(() => document.querySelector('#today').textContent.includes('<img src=x')); // it is there as plain text
+    assert.deepEqual(await a.page.evaluate(() => [document.querySelectorAll('.evil').length, window.evil]), [0, undefined]);
+    await a.close();
+  });
+
+  test('no signal: the app opens and shows the saved forecast', async () => {
+    const weather = {}, a = await app({ offlineCopy: true, weather });
+    await a.page.waitForSelector(shown.today, { state: 'attached' });
+    await a.page.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }); // the app itself only does this on https
+    weather.down = () => true; // the made-up answers would still arrive with the connection off
+    await a.context.setOffline(true);
+    await a.page.reload();
+    await a.page.waitForSelector(shown.today, { state: 'attached' });
+    await a.page.waitForFunction(() => /Saved forecast.*You are offline/s.test(document.querySelector('#off').textContent), null, { timeout: 8000 });
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
+test('units follow Settings', async () => {
+  const a = await app({ tab: 'drone', store: { set: { temp: 'C', wind: 'kmh' } } });
+  assert.match(await a.page.textContent('#dw'), /8 km\/h/); // 5 mph
+  await a.page.click('nav button[data-t=today]');
+  assert.match(await a.page.textContent(shown.today), /21°/); // 70 °F
+  await a.close();
+});
+
+describe('accessibility rules (WCAG A and AA)', { concurrency: 3 }, () => {
+  const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+  for (const set of [{ look: 'sky' }, { look: 'chart' }, { look: 'topo' }, { look: 'sea' }, { look: 'fly', vfly: 'day' }]) test(set.look, async () => {
+    const a = await app({ store: { set } });
+    await a.page.waitForSelector(shown.today, { state: 'attached' });
+    for (const tab of TABS) {
+      await a.page.evaluate(t => { location.hash = t; }, tab);
+      await a.page.waitForTimeout(700);
+      await a.page.evaluate(AXE);
+      const bad = await a.page.evaluate(() => axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }).then(r => r.violations.flatMap(v => v.nodes.map(n => v.id + ': ' + n.target.join(' ')))));
+      assert.deepEqual(bad, [], tab);
+    }
+    await a.close();
+  });
+});

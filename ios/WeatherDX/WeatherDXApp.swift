@@ -99,6 +99,7 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         cfg.userContentController.add(self, name: "geo")
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "cal")
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "google")
+        cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "icon")
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.navigationDelegate = self
         w.uiDelegate = self
@@ -138,11 +139,23 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
             Task { @MainActor in replyHandler(await GoogleSignIn.shared.handle(body), nil) }
             return
         }
+        if message.name == "icon" {
+            let pick = (message.body as? [String: Any])?["name"] as? String ?? ""
+            guard UIApplication.shared.supportsAlternateIcons, pick == "classic" || Self.icons.contains(pick) else { return replyHandler(["ok": false], nil) }
+            let name: String? = pick == "classic" ? nil : "Icon-" + pick
+            if UIApplication.shared.alternateIconName == name { return replyHandler(["ok": true], nil) }
+            UIApplication.shared.setAlternateIconName(name) { error in
+                DispatchQueue.main.async { replyHandler(["ok": error == nil], nil) }
+            }
+            return
+        }
         guard message.name == "cal" else { return replyHandler(nil, "not allowed") }
         let days = (message.body as? [String: Any])?["days"] as? Int ?? 180
         Calendars.shared.read(days: days) { replyHandler($0, nil) }
     }
 
+    // the icons in Settings; scripts/icons.sh makes each one from the web app's own picture
+    private static let icons: Set<String> = ["sky", "golden", "aurora", "storm", "chart", "topo", "sea", "night"]
     private static let outside: Set<String> = ["http", "https", "mailto", "tel", "sms", "maps"]
 
     // The app's own pages open inside it. A link the person taps to any other site opens in Safari; nothing else can leave the app or load in it.
