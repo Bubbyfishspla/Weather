@@ -11,12 +11,8 @@ enum Units {
         f.locale = .current
         return !f.string(from: Measurement(value: 20, unit: UnitTemperature.celsius)).contains("F")
     }
-    static var metric: Bool { Locale.current.measurementSystem != .us }
     static var is12: Bool { (DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? "h a").contains("a") }
 }
-
-/// JavaScript's Math.round, so the numbers match the web widget.
-func jsRound(_ v: Double) -> Int { v.isFinite ? Int((min(max(v, -9999), 9999) + 0.5).rounded(.down)) : 0 }
 
 struct Ctx {
     let W: Double, H: Double
@@ -373,45 +369,83 @@ struct WidgetBody: View {
     }
 }
 
-// The Lock Screen: the temperature, and Weather DX's drone call.
+// The Lock Screen: the weather now, today's high and low, and the chance of rain. The phone picks the colours.
 struct LockViews {
-    let R: Reading?
-    let isC: Bool, metric: Bool
+    let f: Lock?
+    let loadError: Bool
 
-    func temp(_ v: Double) -> Int { jsRound(isC ? (v - 32) * 5 / 9 : v) }
+    var icon: String { f.map { skyIcon($0.code, $0.day) + ".fill" } ?? "cloud.sun.fill" }
 
-    var circular: some View {
-        VStack(spacing: 0) {
-            Image(systemName: R.map { skyIcon($0.cur.code, $0.cur.day) } ?? "cloud.sun").font(.system(size: 15)).accessibilityLabel("Sky")
-            Text(R.map { "\(temp($0.cur.temp))°" } ?? "–").font(.system(size: 20, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+    // Where the temperature sits between today's low and high.
+    @ViewBuilder var circular: some View {
+        if let f {
+            Gauge(value: f.spot) {
+                EmptyView()
+            } currentValueLabel: {
+                Text("\(f.temp)").lineLimit(1).minimumScaleFactor(0.5)
+            } minimumValueLabel: {
+                Text("\(f.lo)").lineLimit(1).minimumScaleFactor(0.5)
+            } maximumValueLabel: {
+                Text("\(f.hi)").lineLimit(1).minimumScaleFactor(0.5)
+            }
+            .gaugeStyle(.accessoryCircular)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(f.spoken)
+        } else {
+            VStack(spacing: 0) {
+                Image(systemName: icon).font(.system(size: 15))
+                Text("–").font(.system(size: 20, weight: .semibold))
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(waiting)
         }
     }
 
     @ViewBuilder var rectangular: some View {
-        if let R {
-            let c = R.cur
-            let s: (Double) -> String = { v in "\(jsRound(metric ? v * 1.609 : v))" }
+        if let f {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 4) {
-                    Image(systemName: skyIcon(c.code, c.day)).font(.system(size: 14)).accessibilityLabel("Sky")
-                    Text("\(temp(c.temp))" + (isC ? "°C" : "°F")).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                HStack(spacing: 5) {
+                    Image(systemName: icon).font(.system(size: 17))
+                    Text("\(f.temp)°").font(.system(size: 20, weight: .medium)).lineLimit(1).layoutPriority(1)
+                    if let old = f.old {
+                        Text("\(Text(Date(ms: old), style: .relative)) ago").font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                    }
                 }
-                Text(say(R, SAY)).font(.system(size: 15)).lineLimit(1).minimumScaleFactor(0.65)
-                Text("Wind " + s(c.ws) + " G" + s(c.g) + (metric ? " km/h" : " mph")).font(.system(size: 15)).foregroundStyle(.secondary).lineLimit(1)
+                Text(f.sky).font(.system(size: 16)).lineLimit(1).minimumScaleFactor(0.65)
+                HStack(spacing: 8) {
+                    Text(f.range)
+                    if let chance = f.chance { Text(chance) }
+                }
+                .font(.system(size: 16)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.65)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(f.spoken)
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Weather DX").font(.system(size: 15, weight: .semibold))
-                Text("Finding your sky").font(.system(size: 15)).foregroundStyle(.secondary)
+                Text("Weather DX").font(.system(size: 16, weight: .semibold))
+                Text(waiting).font(.system(size: 16)).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    var inline: some View {
-        Text(R.map { "\(temp($0.cur.temp))° · " + say($0, SHORT) } ?? "Weather DX").lineLimit(1)
+    // One line above the clock. The phone shows as much of it as fits.
+    @ViewBuilder var inline: some View {
+        if let f {
+            let now = "\(f.temp)°", chance = f.chance.map { " " + $0 } ?? ""
+            ViewThatFits {
+                Label(now + " " + f.range + chance, systemImage: icon)
+                Label(now + chance, systemImage: icon)
+                Label(now, systemImage: icon)
+            }
+            .accessibilityLabel(f.spoken)
+        } else {
+            Text("Weather DX")
+        }
     }
+
+    var waiting: String { loadError ? "No forecast yet" : "Finding you" }
 }
 
 struct EntryView: View {
@@ -419,16 +453,15 @@ struct EntryView: View {
     @Environment(\.widgetFamily) var fam
     @Environment(\.colorScheme) var scheme
 
+    var lock: LockViews { LockViews(f: Lock(entry.wx, now: entry.date.ms, celsius: Units.celsius), loadError: entry.loadError) }
+
     var body: some View {
-        let R = read(entry.wx, now: entry.date.ms)
         switch fam {
-        case .accessoryCircular:
-            LockViews(R: R, isC: Units.celsius, metric: Units.metric).circular.containerBackground(for: .widget) { Color.clear }
-        case .accessoryRectangular:
-            LockViews(R: R, isC: Units.celsius, metric: Units.metric).rectangular.containerBackground(for: .widget) { Color.clear }
-        case .accessoryInline:
-            LockViews(R: R, isC: Units.celsius, metric: Units.metric).inline.containerBackground(for: .widget) { Color.clear }
+        case .accessoryCircular: lock.circular.containerBackground(for: .widget) { Color.clear }
+        case .accessoryRectangular: lock.rectangular.containerBackground(for: .widget) { Color.clear }
+        case .accessoryInline: lock.inline.containerBackground(for: .widget) { Color.clear }
         default:
+            let R = read(entry.wx, now: entry.date.ms)
             let L = lookOf(entry.look, R, dark: scheme == .dark)
             GeometryReader { g in
                 WidgetBody(c: Ctx(W: g.size.width, H: g.size.height, fam: fam, L: L, R: R, look: entry.look, place: entry.place, loadError: entry.loadError,
