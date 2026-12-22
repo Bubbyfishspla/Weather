@@ -6,7 +6,7 @@ on:
 permissions: {}
 jobs:
   draw:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 30
     permissions:
       contents: read
@@ -27,7 +27,7 @@ jobs:
           APP=build/Shots.app; mkdir -p $APP build/src out
           for f in Art Looks Model Shapes Views WeatherDXWidget; do sed 's/^@main$//' WeatherDXWidget/$f.swift > build/src/$f.swift; done
           cp shots/Shots.swift build/src/
-          xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -target arm64-apple-ios17.0-simulator \
+          xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -target "$(uname -m)-apple-ios17.0-simulator" \
             -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" build/src/*.swift -o $APP/Shots 2>&1 | tee -a build/log
           cat > $APP/Info.plist <<P
           <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
