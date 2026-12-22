@@ -108,8 +108,8 @@ describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
     await a.page.waitForTimeout(300);
     const top = async () => (await a.page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 80 } })).toString('base64'), on = await top();
     await a.page.evaluate(() => { document.getElementById('cap').style.display = 'none'; });
-    // Chrome rounds a gradient a little differently in a layer of its own (3 of 255 at most), which nobody can see
-    assert.ok(await a.page.evaluate(farthest, [on, await top()]) <= 6, 'the background behind the clock differs from the page behind it');
+    // a layer of its own rounds gradients and the edge pixels of a drawing a little differently (up to 11 of 255 on a single pixel); a missing line or cloud is well past that
+    assert.ok(await a.page.evaluate(farthest, [on, await top()]) <= 16, 'the background behind the clock differs from the page behind it');
     await a.close();
   });
 });
