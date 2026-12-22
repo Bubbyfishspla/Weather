@@ -741,13 +741,16 @@ function openSettings(){STG.querySelectorAll('input[type=radio]').forEach(i=>i.c
  if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();setDlim();setSum();$('icDd').open=false;icText();STG.showModal();STG.scrollTop=0}
 function icShow(){const i=STG.querySelector('input[name=icon]:checked');if(!i)return;const l=i.closest('label');$('icCur').src=l.querySelector('img').getAttribute('src');$('icName').textContent=l.textContent.trim()}
 function icText(){icShow(); // an iPhone keeps the icon it had when the app was added; the Home Screen app also keeps its own settings apart from Safari
- const app=document.documentElement.classList.contains('ios-app');$('icFs').disabled=app;
- $('icNote').textContent=app?'This Home Screen app can\'t change its own icon. Open the site in Safari, pick an icon in Settings there, then delete Weather DX from your Home Screen and add it again from Safari. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'
+ const app=!WXAPP&&document.documentElement.classList.contains('ios-app');$('icFs').disabled=app;
+ $('icNote').textContent=WXAPP?'Pick one and the icon on your Home Screen changes right away.':app?'This Home Screen app can\'t change its own icon. Open the site in Safari, pick an icon in Settings there, then delete Weather DX from your Home Screen and add it again from Safari. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'
   :'Your Home Screen keeps the icon the app had when you added it. To change it, pick one here in Safari, then delete Weather DX from your Home Screen and add it again from Safari with Share, then Add to Home Screen. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'}
-function resetSet(){SET={...SDEF};store('set',SET);openSettings();applySet(1)}
+// the iPhone app can change its own icon; the phone shows its own message when it does
+function appIcon(k){if(!WXAPP)return;const h=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.icon;
+ (h?h.postMessage({name:k}):Promise.reject()).then(r=>{if(!r||!r.ok)throw 0}).catch(()=>{$('icNote').textContent='The icon did not change. Try again, or restart the app first.'})}
+function resetSet(){if(SET.icon!=SDEF.icon)appIcon(SDEF.icon);SET={...SDEF};store('set',SET);openSettings();applySet(1)}
 STG.addEventListener('change',e=>{const i=e.target;
  if(i.name=='dn'||i.name=='dw'){const o=ownDrone();if(i.name=='dn')o.n=i.value.trim().slice(0,30);else{const v=parseFloat(i.value)/WU[SET.wind][0];o.w=v>=5&&v<=60?Math.round(v*10)/10:o.w;i.value=spd(o.w)}store('drone',o);applySet(1);setSum();return}
- if(i.type!='radio'&&i.name!='drone'||!SOK[i.name]||!SOK[i.name].includes(i.value))return;SET[i.name]=i.value;store('set',SET);applySet(1);setSum();if(i.name=='icon'){icShow();$('icDd').open=false}});
+ if(i.type!='radio'&&i.name!='drone'||!SOK[i.name]||!SOK[i.name].includes(i.value))return;SET[i.name]=i.value;store('set',SET);applySet(1);setSum();if(i.name=='icon'){icText();$('icDd').open=false;appIcon(i.value)}});
 $('bSet').onclick=openSettings;
 // the short summary beside each group's name in Settings
 function setSum(){const n=(k,v)=>STG.querySelector(`input[name="${k}"][value="${v}"]`)?.closest('label')?.querySelector('b')?.textContent||'',t=(id,x)=>{const e=$(id);if(e)e.textContent=x},a=ACT.summary();
