@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- What this page may load. Code comes only from the app's own files: no other site, nothing written into the page and no eval.
+     Data and pictures come only from the weather, map and safety services listed here (each is described in sources.html, and Google Calendar in privacy.html), so a new source has to be added to this list.
+     Styles written on elements stay allowed, because the charts are positioned with them. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' wxapp:; style-src 'self' wxapp: 'unsafe-inline'; img-src 'self' wxapp: data: https://*.librewxr.net https://mesonet.agron.iastate.edu https://mapservices.weather.noaa.gov https://server.arcgisonline.com https://tiles.arcgis.com https://tile.openstreetmap.org https://tfr.faa.gov; connect-src 'self' wxapp: https://weather-dx.vercel.app/api/tfr https://api.open-meteo.com https://air-quality-api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.weather.gov https://services.swpc.noaa.gov https://mapservices.weather.noaa.gov https://*.librewxr.net https://mesonet.agron.iastate.edu https://earthquake.usgs.gov https://api.avalanche.org https://services1.arcgis.com https://services3.arcgis.com https://services5.arcgis.com https://services6.arcgis.com https://celestrak.org https://nominatim.openstreetmap.org https://ipwho.is https://noaa-goes18.s3.amazonaws.com https://noaa-goes19.s3.amazonaws.com https://www.googleapis.com/calendar/v3/ https://oauth2.googleapis.com/revoke; manifest-src 'self' wxapp:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="Local weather, hourly forecast, rain radar and drone flying conditions with US airspace.">
+<link rel="manifest" href="manifest.webmanifest" id="lnMan">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Weather DX">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" id="lnTouch">
+<link rel="icon" href="icon-192.png" sizes="192x192" id="lnI192">
+<link rel="icon" href="apple-touch-icon.png?v=2" sizes="180x180" id="lnI180">
+<!-- one theme colour, set to the current sky by renderToday(), so the browser and Android status bar match the page -->
+<meta name="theme-color" content="#12468c">
+<title>Weather DX</title>
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="app.css">
+<script src="zzhook.js"></script><script src="boot.js"></script>
+</head><body>
+<!-- the stripes that fill a TFR on the maps: close together for one in effect, wide apart for one that starts later -->
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+ <pattern id="tfrOn" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#d4002a" fill-opacity=".13"/><rect width="3.2" height="10" fill="#d4002a" fill-opacity=".5"/></pattern>
+ <pattern id="tfrSoon" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="18" height="18" fill="#d4002a" fill-opacity=".05"/><rect width="2.4" height="18" fill="#d4002a" fill-opacity=".45"/></pattern></defs></svg>
+<div id="fly" aria-hidden="true"></div>
+<div id="frv" aria-hidden="true"></div>
+<button class="skip" data-do="skip">Skip to the forecast</button>
+<header>
+ <button id="locBtn"><span class="sr">Change location, now </span><span id="locName">…</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+ <div class="sp"></div>
+ <button class="ib" id="bGps" aria-label="Use my location" title="Use my location"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></button>
+ <button class="ib" id="bSv" aria-label="Saved places" title="Saved places"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4Z"/></svg></button>
+ <button class="ib" id="bSet" aria-label="Settings" title="Settings"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+ <button class="ib" id="bRef" aria-label="Refresh" title="Refresh"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15"/></svg></button>
+</header>
+<nav aria-label="Sections"><span class="ind" aria-hidden="true"></span><button data-t="today"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.500"/><path d="M9 2.500V4M2.500 9H4M4.400 4.400l1.100 1.100M13.600 4.400l-1.100 1.100M4.400 13.600l1.100-1.100"/><path d="M10 20.500a3.500 3.500 0 0 1 .3-7 5 5 0 0 1 9.300 1.500 2.800 2.800 0 0 1-.6 5.500Z"/></svg><span class="nl">Today</span></button><button data-t="acts"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M8 3v4M16 3v4M3.500 10h17M7.500 14h5M10.500 17h6"/></svg><span class="nl">Activities</span></button><button data-t="drone"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9.500 10.500h5v3.500h-5ZM9.500 11 6 7.500M14.500 11 18 7.500M9.500 13.500 6 17M14.500 13.500 18 17"/><ellipse cx="5.500" cy="7" rx="3" ry="1.300"/><ellipse cx="18.500" cy="7" rx="3" ry="1.300"/><ellipse cx="5.500" cy="17.500" rx="3" ry="1.300"/><ellipse cx="18.500" cy="17.500" rx="3" ry="1.300"/></svg><span class="nl">Drone</span></button><button data-t="radar"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><path d="M12 12 18 5.700"/><circle cx="7.800" cy="9" r=".6"/></svg><span class="nl">Radar</span></button></nav>
+<main id="main" tabindex="-1">
+ <h1 class="sr" id="h1">Weather</h1>
+ <p class="off" id="off" role="status" hidden></p>
+ <section class="page" id="today"></section>
+ <section class="page" id="acts"></section>
+ <section class="page" id="drone"><div id="dw"></div>
+  <p class="offnote mut" style="margin:18px 2px 0">The airspace map is hidden while you're offline. It comes back when you have a connection.</p>
+  <div class="net"><div class="hh"><h2>Airspace</h2><button type="button" class="inf" data-do="info air" aria-label="About this"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500h.01"/></svg></button></div>
+  <div class="air2"><div id="amap" role="region" aria-label="Airspace map"></div>
+   <div class="p" id="air" aria-live="polite"></div>
+   <div class="tools"><p class="mut" id="ms" aria-live="polite"></p>
+    <p class="pinb"><button class="reset" data-do="pinhere">Move pin to map center</button><button class="reset" data-do="pinshow">Center map on pin</button></p>
+    <details class="keyd"><summary>Map key</summary><p class="key" id="key"></p></details></div></div>
+  <p class="mut fine">US airspace and TFRs only, from FAA data. It does not replace an authorization or a preflight briefing.</p></div>
+  <div class="hh"><h2>Preflight</h2><button type="button" class="inf" data-do="info chk" aria-label="About this"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500h.01"/></svg></button></div>
+  <details class="p chkd"><summary><b>Checklist</b><span id="chkN"></span></summary>
+  <form class="chk" id="chk">
+   <h3>Before you leave</h3>
+   <label><input type="checkbox">Remote pilot certificate and photo ID are with me</label>
+   <label><input type="checkbox">Aircraft is registered and the number is marked on it</label>
+   <label><input type="checkbox">Remote ID is broadcasting, or I am flying inside a FRIA</label>
+   <label><input type="checkbox">Airspace authorization is approved, if this is controlled airspace</label>
+   <label><input type="checkbox">TFRs and NOTAMs are checked for this place and time</label>
+   <h3>At the site</h3>
+   <label><input type="checkbox">No people or moving vehicles under the flight path, unless the aircraft is approved for it</label>
+   <label><input type="checkbox">Wires, trees, towers and other obstacles are noted</label>
+   <label><input type="checkbox">Takeoff, landing and emergency landing spots are picked</label>
+   <label><input type="checkbox">Everyone helping knows the plan, their role and the emergency procedure</label>
+   <h3>Aircraft</h3>
+   <label><input type="checkbox">Airframe, arms, landing gear and propellers have no cracks or looseness</label>
+   <label><input type="checkbox">Aircraft and controller batteries cover the planned flight with reserve</label>
+   <label><input type="checkbox">Camera and any payload are secure</label>
+   <label><input type="checkbox">Control link is connected and the controls respond</label>
+   <label><input type="checkbox">GPS lock and home point are set, and the compass is calibrated if prompted</label>
+   <label><input type="checkbox">Return-to-home altitude clears the tallest obstacle</label>
+   <label><input type="checkbox">Anti-collision light is on, for civil twilight or night</label>
+   <button class="reset" type="reset">Clear checklist</button>
+  </form></details></section>
+ <section class="page" id="radar"><h2 class="sr">Weather map</h2><div id="map" role="region" aria-label="Weather map. Pinch or use the zoom buttons to zoom."></div><svg id="rxX" class="rxx" hidden aria-hidden="true" viewBox="0 0 28 28"><g stroke-linecap="round" fill="none"><path d="M14 3v8M14 17v8M3 14h8M17 14h8" stroke="var(--solid,#000)" stroke-width="5" opacity=".55"/><path d="M14 3v8M14 17v8M3 14h8M17 14h8" stroke="var(--onsolid,#fff)" stroke-width="2.2"/></g><circle cx="14" cy="14" r="2.6" fill="var(--onsolid,#fff)" stroke="var(--solid,#000)" stroke-width="1.2"/></svg>
+  <div class="rxtop"><button class="rxb" id="rxLay" aria-label="Map layers and loops" title="Layers"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 21.5 8 12 13 2.5 8Z"/><path d="M2.5 12 12 17l9.5-5M2.5 16 12 21l9.5-5"/></svg></button>
+   <button class="rxb" id="rxHome" aria-label="Show my place on the map" title="My place"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l7 2.9 2.9 7Z"/></svg></button></div>
+  <div class="rxdock" id="rxdock">
+   <div class="rxlg" id="rxlg" role="img" hidden></div>
+   <div class="rxlb"><button class="rxl" id="rxLoop" aria-haspopup="dialog"><span id="rxThumb"></span><span class="rxt"><b id="rxName">Radar</b><span id="rt">Loading…</span></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+    <button class="rxp" id="play" aria-label="Play radar loop"></button>
+    <div class="rxtk"><i aria-hidden="true"><i id="rxpr"></i></i><input type="range" id="rng" min="0" max="0" value="0" aria-label="Loop frame"></div></div>
+   <div class="rxs" id="rxs" role="region" aria-label="Forecast for your place">
+    <button class="rxgrip" id="rxGrip" aria-expanded="false" aria-controls="rxmore"><span class="sr">Show details</span></button>
+    <div id="rxsum"></div>
+    <div id="rxmore" hidden>
+     <div id="rxdet"></div>
+     <div class="p rxafd" id="rxafd" hidden></div>
+     <h3>Map key</h3><p class="lk" id="lk" aria-live="polite"></p><div id="lkx" aria-live="polite"></div>
+     <h3 id="troph">Hurricane center</h3><div class="p trop" id="trop" role="region" aria-labelledby="troph"></div>
+     <p class="tsrc" id="rxsrc"></p></div></div></div></section>
+</main>
+<footer>
+ <p id="upd" role="status"></p><p class="sr" id="ltgsay" role="status"></p>
+ <p>Weather by <a href="https://open-meteo.com">Open-Meteo</a>, with the National Weather Service, NOAA, FAA and others. Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors and Esri. <a href="sources.html">All sources and licenses</a></p>
+ <p class="fl"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms of use</a></p></footer>
+<dialog id="dlg" aria-label="Choose a location"><label for="q">Search for a city</label><input id="q" placeholder="For example, Denver" autocomplete="off"><div id="res" aria-live="polite"></div>
+ <div class="act"><button class="needsnet" data-do="gps">Use my location</button><button data-do="saved">Saved places</button><button data-do="close dlg">Close</button></div></dialog>
+<dialog id="sv" aria-labelledby="svh"><h2 id="svh">Saved places</h2><p class="lead2">Kept on this device, so they open with no signal.</p>
+ <div id="svl"></div>
+ <div class="act"><button data-do="addplace">Add a place</button><button data-do="settings">Download in Settings</button><button data-do="close sv">Close</button></div></dialog>
+<dialog id="stg" class="sheet" aria-labelledby="stgh"><div class="sh"><h2 id="stgh">Settings</h2><button class="done" data-do="close stg">Done</button></div><form class="sb">
+ <details class="sg" open><summary><b>Look</b><span id="s-look"></span></summary><div class="sgb">
+ <fieldset class="looks"><legend class="sr">Look</legend>
+  <label class="lc"><input type="radio" name="look" value="sky"><span class="pv sky" aria-hidden="true">72°<i></i></span><b>Sky</b><small>The page takes the color of the sky.</small></label>
+  <label class="lc"><input type="radio" name="look" value="chart"><span class="pv chart" aria-hidden="true">72°<i></i></span><b>Flight chart</b><small>Chart paper, airspace magenta and a VOR rose.</small></label>
+  <label class="lc"><input type="radio" name="look" value="topo"><span class="pv topo" aria-hidden="true">72°<i></i></span><b>Topo map</b><small>Contour lines and earth colors.</small></label>
+  <label class="lc"><input type="radio" name="look" value="sea"><span class="pv sea" aria-hidden="true">72°<i></i></span><b>Nautical chart</b><small>Soundings, depth lines and a compass rose.</small></label>
+  <label class="lc"><input type="radio" name="look" value="night"><span class="pv night" aria-hidden="true">72°<i></i></span><b>Night vision</b><small>One color on black, so your eyes stay used to the dark.</small></label>
+  <label class="lc"><input type="radio" name="look" value="fly"><span class="pv fly" aria-hidden="true">72°<i></i></span><b>Flyway</b><small>Ducks and geese crossing a pastel sky over mountains and meadow.</small></label>
+  <label class="lc"><input type="radio" name="look" value="frogd"><span class="pv frogd" aria-hidden="true">72°<i></i></span><b>Frog valley</b><small>The cloud frog over a green river gorge, drawn flat or realistic.</small></label>
+  <p class="lookd" id="lookD"></p>
+ </fieldset>
+ <fieldset class="vg" data-for="sky"><legend>Sky colors</legend>
+  <label class="vc"><input type="radio" name="vsky" value="live"><span class="vs sky" style="background:linear-gradient(#12468c,#1f5ea6);color:#fff;box-shadow:none"><i style="background:#f5c542"></i></span><b>Live sky</b><small>Follows the weather and the time of day</small></label>
+  <label class="vc"><input type="radio" name="vsky" value="golden"><span class="vs sky" style="background:radial-gradient(120% 60% at 75% 100%,rgba(255,168,76,.55),transparent 60%),linear-gradient(#1a1640,#56294f 55%,#a8462e);color:#fff;box-shadow:none"><i style="background:#ffb347"></i></span><b>Golden hour</b><small>Violet into a low orange sun</small></label>
+  <label class="vc"><input type="radio" name="vsky" value="twilight"><span class="vs sky" style="background:radial-gradient(90% 50% at 50% 110%,rgba(255,140,120,.25),transparent 65%),linear-gradient(#060a22,#1c1f5a 55%,#563977);color:#fff;box-shadow:none"><i style="background:#ffd27a"></i></span><b>Twilight</b><small>Deep blue with the first stars</small></label>
+  <label class="vc"><input type="radio" name="vsky" value="aurora"><span class="vs sky" style="background:linear-gradient(#020a16,#04182c 55%,#072a40);color:#fff;box-shadow:none"><i style="background:#ffe58a"></i></span><b>Aurora</b><small>Northern lights drifting overhead</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="chart"><legend>Flight chart colors</legend>
+  <label class="vc"><input type="radio" name="vchart" value="sectional"><span class="vs chart" style="background:linear-gradient(135deg,#eceee3 50%,#111a25 50%);color:#15233b;box-shadow:inset 0 0 0 1px rgba(21,35,59,0.25)"><i style="background:#a3196f"></i></span><b>Sectional</b><small>Follows your phone's light or dark setting</small></label>
+  <label class="vc"><input type="radio" name="vchart" value="ifr"><span class="vs chart" style="background:linear-gradient(#f6f8f6,#e9efec);color:#0f2a3d;box-shadow:inset 0 0 0 1px rgba(15,42,61,0.25)"><i style="background:#00745e"></i></span><b>IFR enroute</b><small>White paper with low-altitude blue and green</small></label>
+  <label class="vc"><input type="radio" name="vchart" value="tac"><span class="vs chart" style="background:linear-gradient(#f1ead8,#e1e8de);color:#1b2232;box-shadow:inset 0 0 0 1px rgba(27,34,50,0.25)"><i style="background:#b0127a"></i></span><b>Terminal</b><small>Warm paper, brighter magenta, blue water</small></label>
+  <label class="vc"><input type="radio" name="vchart" value="nightops"><span class="vs chart" style="background:linear-gradient(#0a0f1c,#0f1a30);color:#dff6ff;box-shadow:inset 0 0 0 1px rgba(223,246,255,0.25)"><i style="background:#ff4fb0"></i></span><b>Night ops</b><small>Dark cockpit with cyan grid lines</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="topo"><legend>Topo map colors</legend>
+  <label class="vc"><input type="radio" name="vtopo" value="quad"><span class="vs topo" style="background:linear-gradient(135deg,#e3e8d6 50%,#192017 50%);color:#212a1b;box-shadow:inset 0 0 0 1px rgba(33,42,27,0.25)"><i style="background:#a24e19"></i></span><b>Quad sheet</b><small>Follows your phone's light or dark setting</small></label>
+  <label class="vc"><input type="radio" name="vtopo" value="desert"><span class="vs topo" style="background:linear-gradient(#efdcc1,#e2c39b);color:#3a2214;box-shadow:inset 0 0 0 1px rgba(58,34,20,0.25)"><i style="background:#a8401a"></i></span><b>Canyon</b><small>Sandstone with rust contours</small></label>
+  <label class="vc"><input type="radio" name="vtopo" value="alpine"><span class="vs topo" style="background:linear-gradient(#eaf0f4,#d5e0e9);color:#17283a;box-shadow:inset 0 0 0 1px rgba(23,40,58,0.25)"><i style="background:#c0352a"></i></span><b>Alpine</b><small>Glacier blue with red trail ink</small></label>
+  <label class="vc"><input type="radio" name="vtopo" value="forest"><span class="vs topo" style="background:linear-gradient(#0f1a14,#16251b);color:#e6efe3;box-shadow:inset 0 0 0 1px rgba(230,239,227,0.25)"><i style="background:#e6b84d"></i></span><b>Forest</b><small>Deep green with moss contours</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="sea"><legend>Nautical chart colors</legend>
+  <label class="vc"><input type="radio" name="vsea" value="harbor"><span class="vs sea" style="background:linear-gradient(135deg,#f4f7f2 50%,#08182a 50%);color:#10263a;box-shadow:inset 0 0 0 1px rgba(16,38,58,0.25)"><i style="background:#b51f72"></i></span><b>Harbor</b><small>Follows your phone's light or dark setting</small></label>
+  <label class="vc"><input type="radio" name="vsea" value="admiralty"><span class="vs sea" style="background:linear-gradient(#f0e5c8,#dcc79c);color:#2a1d10;box-shadow:inset 0 0 0 1px rgba(42,29,16,0.25)"><i style="background:#8e2a1c"></i></span><b>Admiralty</b><small>Old sea chart paper in sepia</small></label>
+  <label class="vc"><input type="radio" name="vsea" value="deep"><span class="vs sea" style="background:linear-gradient(#052238,#010b14);color:#d7f6f6;box-shadow:inset 0 0 0 1px rgba(215,246,246,0.25)"><i style="background:#3ee0c8"></i></span><b>Deep water</b><small>Ocean night with teal soundings</small></label>
+  <label class="vc"><input type="radio" name="vsea" value="arctic"><span class="vs sea" style="background:linear-gradient(#fbfdfe,#dceef7);color:#0d2233;box-shadow:inset 0 0 0 1px rgba(13,34,51,0.25)"><i style="background:#c8364a"></i></span><b>Arctic</b><small>Pack ice white and cold blue</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="fly"><legend>Flyway sky</legend>
+  <label class="vc"><input type="radio" name="vfly" value="auto"><span class="vs" style="background:linear-gradient(90deg,#ffd2c4 33%,#c6e3f5 33% 66%,#3c3b77 66%);box-shadow:none"><i style="background:#fff1cf"></i></span><b>Follows the sun</b><small>Sunrise, day or night colors, from the sun where you are</small></label>
+  <label class="vc"><input type="radio" name="vfly" value="dawn"><span class="vs" style="background:linear-gradient(#cfc7ec,#efc9df 55%,#ffd8c2);box-shadow:none"><i style="background:#ffe6b0"></i></span><b>Sunrise</b><small>Lavender, pink and peach with a low sun</small></label>
+  <label class="vc"><input type="radio" name="vfly" value="day"><span class="vs" style="background:linear-gradient(#b7daf2,#e8f5f1);box-shadow:none"><i style="background:#fffbe0"></i></span><b>Daytime</b><small>Pale blue with soft clouds</small></label>
+  <label class="vc"><input type="radio" name="vfly" value="night"><span class="vs" style="background:linear-gradient(#2a2b5a,#5c5592);box-shadow:none"><i style="background:#f7f0d8"></i></span><b>Night</b><small>Dusky violet, a moon and stars</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="frogd"><legend>Frog valley sky</legend>
+  <label class="vc"><input type="radio" name="vfrogd" value="auto"><span class="vs" style="background:linear-gradient(90deg,#f2c8d2 33%,#bfe1f6 33% 66%,#2b3a66 66%);box-shadow:none"><i style="background:#fff"></i></span><b>Follows the sun</b><small>Sunrise, day or night colors, from the sun where you are</small></label>
+  <label class="vc"><input type="radio" name="vfrogd" value="dawn"><span class="vs" style="background:linear-gradient(#cfc0e6,#f2c8d2 55%,#ffe2c4);box-shadow:none"><i style="background:#fff4ee"></i></span><b>Sunrise</b><small>Lavender and peach, a rosy frog</small></label>
+  <label class="vc"><input type="radio" name="vfrogd" value="day"><span class="vs" style="background:linear-gradient(#9fd0f2,#eaf6ee);box-shadow:none"><i style="background:#fff"></i></span><b>Daytime</b><small>Blue sky, a white frog, green hills</small></label>
+  <label class="vc"><input type="radio" name="vfrogd" value="night"><span class="vs" style="background:linear-gradient(#1b2647,#3e5584);box-shadow:none"><i style="background:#6a78a8"></i></span><b>Night</b><small>Deep blue, a moonlit frog</small></label>
+  <label class="vc"><input type="radio" name="vfrogd" value="photo"><span class="vs" style="background:url(bg/frog-tall.webp) 66% 12%/cover;box-shadow:none"><i style="background:#fff"></i></span><b>Realistic</b><small>The real frog cloud, as sunrise, day or night from the sun</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="night"><legend>Night vision colors</legend>
+  <label class="vc"><input type="radio" name="vnight" value="red"><span class="vs night" style="background:#000;color:#ff5c45;box-shadow:inset 0 0 0 1px rgba(255,92,69,0.3)"><i style="background:#ff5c45"></i></span><b>Red</b><small>Red light, best for keeping night vision</small></label>
+  <label class="vc"><input type="radio" name="vnight" value="amber"><span class="vs night" style="background:#000;color:#ffae00;box-shadow:inset 0 0 0 1px rgba(255,174,0,0.3)"><i style="background:#ffae00"></i></span><b>Amber</b><small>Warm amber, like an old instrument panel</small></label>
+  <label class="vc"><input type="radio" name="vnight" value="green"><span class="vs night" style="background:#000;color:#43ff7d;box-shadow:inset 0 0 0 1px rgba(67,255,125,0.3)"><i style="background:#43ff7d"></i></span><b>Green</b><small>Night-vision goggle green</small></label>
+  <label class="vc"><input type="radio" name="vnight" value="dim"><span class="vs night" style="background:#000;color:#ee4b32;box-shadow:inset 0 0 0 1px rgba(238,75,50,0.3)"><i style="background:#ee4b32"></i></span><b>Dim red</b><small>Darkest red, for the darkest sites</small></label>
+ </fieldset>
+ <p class="lookd" id="varD"></p>
+ </div></details>
+ <details class="sg"><summary><b>Activities</b><span id="s-act"></span></summary><div class="sgb">
+  <button type="button" class="sr2" data-do="actset sports"><span><b>Your sports</b><small id="actSp"></small></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button>
+  <button type="button" class="sr2" data-do="actset allergy"><span><b>Allergies</b><small id="actAl"></small></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button>
+  <button type="button" class="sr2" data-do="actset cal"><span><b>Calendar</b><small id="actCal"></small></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button>
+ </div></details>
+ <details class="sg"><summary><b>Units and clock</b><span id="s-units"></span></summary><div class="sgb">
+ <fieldset><legend>Temperature</legend><div class="opts"><label><input type="radio" name="temp" value="F">°F</label><label><input type="radio" name="temp" value="C">°C</label></div></fieldset>
+ <fieldset><legend>Wind speed</legend><div class="opts"><label><input type="radio" name="wind" value="mph">mph</label><label><input type="radio" name="wind" value="kmh">km/h</label><label><input type="radio" name="wind" value="kt">knots</label><label><input type="radio" name="wind" value="ms">m/s</label></div></fieldset>
+ <fieldset><legend>Rain</legend><div class="opts"><label><input type="radio" name="rain" value="in">inches</label><label><input type="radio" name="rain" value="mm">mm</label></div></fieldset>
+ <fieldset><legend>Pressure</legend><div class="opts"><label><input type="radio" name="pres" value="inHg">inHg</label><label><input type="radio" name="pres" value="hPa">hPa</label></div></fieldset>
+ <fieldset><legend>Clock</legend><div class="opts"><label><input type="radio" name="clock" value="12">12-hour</label><label><input type="radio" name="clock" value="24">24-hour</label></div></fieldset>
+ <p class="note2">Distances and heights stay in miles and feet, the units of the FAA drone rules.</p>
+ </div></details>
+ <details class="sg"><summary><b>Offline forecasts</b><span></span></summary><div class="sgb">
+  <p class="note2">Download the forecast for your saved places before you go out of range.</p>
+  <div class="dl"><button type="button" id="dlb" data-do="download">Download forecasts</button><p id="dls" role="status"></p><p id="svt"></p></div>
+  <div class="row2"><button type="button" data-do="saved">Saved places</button></div>
+ </div></details>
+ <details class="sg"><summary><b>Radar</b><span id="s-map"></span></summary><div class="sgb">
+ <fieldset><legend>Radar map</legend><div class="opts"><label><input type="radio" name="follow" value="off">Stay on my place</label><label><input type="radio" name="follow" value="on">Follow the map</label></div></fieldset>
+ <p class="note2">Follow the map loads the weather for the spot under the cross after you drag.</p>
+ <fieldset><legend>Wind map</legend><div class="opts"><label><input type="radio" name="windfx" value="move">Moving streaks</label><label><input type="radio" name="windfx" value="still">Still arrows</label></div></fieldset>
+ </div></details>
+ <details class="sg"><summary><b>Drone</b><span id="s-drone"></span></summary><div class="sgb">
+ <fieldset><legend>Wind limits for your drone</legend><div class="opts"><label><input type="radio" name="drone" value="small">Small</label><label><input type="radio" name="drone" value="mid">Mid-size</label><label><input type="radio" name="drone" value="large">Large</label></div></fieldset>
+ <p class="note2" id="dlim"></p>
+ </div></details>
+ <details class="sg"><summary><b>App</b><span id="s-app"></span></summary><div class="sgb">
+ <fieldset><legend>Open the app on</legend><div class="opts"><label><input type="radio" name="tab" value="today">Today</label><label><input type="radio" name="tab" value="acts">Activities</label><label><input type="radio" name="tab" value="drone">Drone</label><label><input type="radio" name="tab" value="radar">Radar</label></div></fieldset>
+ <fieldset><legend>Motion</legend><div class="opts"><label><input type="radio" name="motion" value="full">Full</label><label><input type="radio" name="motion" value="calm">Reduced</label></div></fieldset>
+ <h4>App icon</h4>
+ <fieldset class="icons" id="icFs"><legend>Icon</legend><details class="icdd" id="icDd"><summary><img id="icCur" src="apple-touch-icon.png?v=2" alt="" width="44" height="44"><span id="icName">Classic</span></summary><div class="icl">
+  <label class="ic"><input type="radio" name="icon" value="classic"><img src="apple-touch-icon.png?v=2" alt="" width="44" height="44">Classic</label>
+  <label class="ic"><input type="radio" name="icon" value="sky"><img src="icons/sky-180.png" alt="" width="44" height="44">Clear sky</label>
+  <label class="ic"><input type="radio" name="icon" value="golden"><img src="icons/golden-180.png" alt="" width="44" height="44">Golden hour</label>
+  <label class="ic"><input type="radio" name="icon" value="aurora"><img src="icons/aurora-180.png" alt="" width="44" height="44">Aurora</label>
+  <label class="ic"><input type="radio" name="icon" value="storm"><img src="icons/storm-180.png" alt="" width="44" height="44">Storm</label>
+  <label class="ic"><input type="radio" name="icon" value="chart"><img src="icons/chart-180.png" alt="" width="44" height="44">Flight chart</label>
+  <label class="ic"><input type="radio" name="icon" value="topo"><img src="icons/topo-180.png" alt="" width="44" height="44">Topo map</label>
+  <label class="ic"><input type="radio" name="icon" value="sea"><img src="icons/sea-180.png" alt="" width="44" height="44">Compass rose</label>
+  <label class="ic"><input type="radio" name="icon" value="night"><img src="icons/night-180.png" alt="" width="44" height="44">Night vision</label>
+ </div></details></fieldset>
+ <p class="icnote" id="icNote"></p>
+ </div></details>
+ <p class="note2">No accounts, ads, tracking or cookies. Your settings, sports, plans and places stay on this device.</p>
+ <div class="row2 legal"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms of use</a><a href="sources.html">Data sources</a></div>
+ <div class="row2"><button type="button" data-do="reset">Restore default settings</button></div>
+</form></dialog>
+<dialog id="rxd" class="sheet" aria-labelledby="rxdh"><div class="sh"><h2 id="rxdh">Layers</h2><button class="done" data-do="close rxd">Done</button></div><div class="rxbody"></div></dialog>
+<dialog id="sht" class="sheet" aria-labelledby="shtH"><div class="sh"><h2 id="shtH"></h2><button class="done" data-do="close sht">Done</button></div><div class="sb" id="shtB"></div></dialog>
+<dialog id="infd" class="note3" aria-labelledby="infH"><h2 id="infH"></h2><div id="infB"></div><button class="done" data-do="close infd">Got it</button></dialog>
+<script src="lib/leaflet.js"></script>
+<script src="lib/suncalc.js"></script>
+<script src="lib/satellite.min.js"></script>
+<script src="lightning.js"></script>
+<script src="layers.js"></script>
+<script src="tfr.js"></script>
+<script src="radar.js"></script>
+<script src="calendar.js"></script>
+<script src="google.js"></script>
+<script src="places.js"></script>
+<script src="app.js"></script>
+<script src="activities.js"></script>
+<script src="start.js"></script></body></html>
