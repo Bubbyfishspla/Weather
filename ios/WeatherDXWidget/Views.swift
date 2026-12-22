@@ -412,11 +412,7 @@ struct LockViews {
                     }
                 }
                 Text(f.sky).font(.system(size: 16)).lineLimit(1).minimumScaleFactor(0.65)
-                HStack(spacing: 8) {
-                    Text(f.range)
-                    if let chance = f.chance { Text(chance) }
-                }
-                .font(.system(size: 16)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.65)
+                (Text(f.range).foregroundStyle(.secondary) + Text(f.chance.map { "  " + $0 } ?? "")).font(.system(size: 16)).lineLimit(1).minimumScaleFactor(0.65)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
