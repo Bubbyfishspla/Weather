@@ -168,6 +168,8 @@ i.si{background:var(--lo)}
 .status b{display:block;font:600 40px/1.05 var(--disp);letter-spacing:-.02em}
 .status span{display:block;margin-top:6px}
 .status.s0{background:var(--st0)}.status.s1{background:var(--st1)}.status.s2{background:var(--st2)}
+.dfor{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;margin:12px 0 -10px;padding:0;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent);color:inherit;text-align:left}.dfor i{font-style:normal;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#stg .own2{margin-top:12px}#stg .own2[hidden]{display:none}
 .win{display:flex;gap:2px;padding-top:10px}.win div{flex:1;text-align:center;font-size:11px;color:var(--mut);min-width:0}
 .win i{display:block;height:26px;border-radius:3px;margin-bottom:4px}.win .n i{opacity:.35}
 .win i.s1{height:17px;margin-top:9px}.win i.s2{height:8px;margin-top:18px} /* bar height repeats the rating, so colour is not the only cue */
@@ -687,7 +689,7 @@ button.lnb:hover{background:var(--track)}
 .sv1{margin:4px 0 8px;font-size:18px}.sv1 b{font-weight:600}.sv1 .dot{margin-right:8px}.gr{display:grid;grid-template-columns:14px 118px 1fr;align-items:baseline;gap:10px;padding:10px 0}.gr b{font-weight:600;white-space:nowrap}.gr span{color:var(--mut);font-size:15px}
 .hrl{margin-bottom:12px}
 .pf{display:grid;gap:14px;padding-top:4px}.pf label{margin:0;font-size:15px}.pf :is(input:not([type=checkbox]),select){display:block;width:100%;min-height:48px;margin-top:6px;padding:0 12px;font:inherit;font-size:16px;font-weight:400;border:1px solid var(--mut);border-radius:10px;background:var(--bg);color:var(--tx);-webkit-appearance:none;appearance:none}
-.pf label select{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808a93' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") right 10px center/22px no-repeat;padding-right:38px}
+.pf label select[name]{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808a93' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") right 10px center/22px no-repeat;padding-right:38px}
 .two2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pf .lead2{margin:-6px 0 0}.ck{display:flex!important;align-items:center;gap:12px;min-height:44px}.ck input,.pf .ck input{width:24px;height:24px;margin:0;padding:0;accent-color:var(--acc)}
 .flb{position:relative;overflow:hidden}.flb input{position:absolute;inset:0;opacity:0;cursor:pointer;padding:0}.flb:has(:focus-visible){outline:2px solid var(--acc);outline-offset:2px}dialog label.bt2{display:flex;margin:0}
 .w{width:100%}.cm{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--track);font-size:15px}.cr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--ln)}.cr small{display:block}.cr>span:first-child{min-width:0}.cr .who{overflow-wrap:anywhere}.crb{display:flex;gap:14px;flex:none}

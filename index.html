@@ -183,8 +183,12 @@
  <p class="note2">Follow the map loads the weather for the spot under the cross after you drag.</p>
  <fieldset><legend>Wind map</legend><div class="opts"><label><input type="radio" name="windfx" value="move">Moving streaks</label><label><input type="radio" name="windfx" value="still">Still arrows</label></div></fieldset>
  </div></details>
- <details class="sg"><summary><b>Drone</b><span id="s-drone"></span></summary><div class="sgb">
- <fieldset><legend>Wind limits for your drone</legend><div class="opts"><label><input type="radio" name="drone" value="small">Small</label><label><input type="radio" name="drone" value="mid">Mid-size</label><label><input type="radio" name="drone" value="large">Large</label></div></fieldset>
+ <details class="sg" id="dgrp"><summary><b>Drone</b><span id="s-drone"></span></summary><div class="sgb">
+ <div class="pf"><label>Your drone<select name="drone">
+  <optgroup label="By size"><option value="small">Small, under 250 g</option><option value="mid">Mid-size</option><option value="large">Large camera drone</option></optgroup>
+  <optgroup label="DJI"><option value="neo">Neo</option><option value="neo2">Neo 2</option><option value="flip">Flip</option><option value="mini2se">Mini 2 SE</option><option value="mini3">Mini 3</option><option value="mini4">Mini 4 Pro</option><option value="mini5">Mini 5 Pro</option><option value="avata2">Avata 2</option><option value="air3">Air 3</option><option value="air3s">Air 3S</option><option value="mavic3">Mavic 3</option><option value="mavic4">Mavic 4 Pro</option></optgroup>
+  <optgroup label="Anything else"><option value="own">Hand-built, or my own limit</option></optgroup></select></label></div>
+ <div class="pf own2" id="ownD" hidden><label>Its name<input name="dn" type="text" maxlength="30" autocomplete="off" placeholder="My drone"></label><label>Highest wind I fly it in, <span id="dwu">mph</span><input name="dw" type="text" inputmode="decimal" autocomplete="off"></label></div>
  <p class="note2" id="dlim"></p>
  </div></details>
  <details class="sg"><summary><b>App</b><span id="s-app"></span></summary><div class="sgb">
