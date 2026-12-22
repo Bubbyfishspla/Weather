@@ -115,14 +115,14 @@ function html(p){
  if(r.st=='old')o+=adv(1,'TFRs could not be checked just now',[`The last list is from ${esc(atz(D.at))}, so newer TFRs are missing. Look at ${FAAL} before you fly.`],again());
  if(r.st=='part')o+=adv(1,'TFRs were only partly checked',[`Some of the FAA’s list did not load, so there may be a TFR here that is not shown. Look at ${FAAL} before you fly.`],again());
  o+=r.hit.map(c=>adv(c.s,`${HEAD[c.k]}: ${esc(kind(c.n))}, ${esc(c.n.name)}`,[...lines(c),rule(c.n)],link(c.n.id))).join('');
- const e=r.next;if(e&&e.d<=3)o+=adv(e.d<=.5&&(e.w.k!='later'||e.w.n-Date.now()<DAY)?1:0,`TFR ${e.d<.1?'edge right here':e.d.toFixed(1)+' nm '+e.dir}: ${esc(kind(e.n))}, ${esc(e.n.name)}`,[esc(e.w.txt+' '+span(e.x))],link(e.n.id));
+ const e=r.next;if(e&&e.d<=3)o+=adv(e.d<.55&&(e.w.k!='later'||e.w.n-Date.now()<DAY)?1:0,`TFR ${e.d<.1?'edge right here':e.d.toFixed(1)+' nm '+e.dir}: ${esc(kind(e.n))}, ${esc(e.n.name)}`,[esc(e.w.txt+' '+span(e.x))],link(e.n.id));
  o+=r.near.map(n=>adv(1,'A notice about this area has no shape: '+esc(n.name),['It is not on the map, so this app can’t tell whether it covers the pin.'],link(n.id))).join('');
  if(r.st=='ok'&&!r.hit.length)o+=adv(0,'No TFR on the map covers this pin',[`FAA list from ${esc(atz(D.at))}.${e&&e.d>3?` The closest is ${Math.round(e.d)} nm ${e.dir}: ${esc(e.n.name)}.`:''} Confirm at ${FAAL}.`]);
  else if(r.st=='ok')o+=adv(0,'TFR list from '+esc(atz(D.at)),[`Confirm at ${FAAL}.`]);
  return o}
 // the notices that can't be drawn, by name, so nobody takes the map for the whole list
 function others(){if(!D||!D.no.length)return '';const n=[...D.no].sort((a,b)=>a.us-b.us);
- return `<details class="nosh"><summary>${n.length} FAA notice${n.length>1?'s have':' has'} no shape, so the map can’t show ${n.length>1?'them':'it'}</summary><p class="mut">This includes rules that apply nationwide, such as for stadiums during large events.</p><ul>${n.map(x=>`<li>${link(x.id,esc(x.name)+'<span class="sr">, notice '+esc(x.id)+'</span>')}</li>`).join('')}</ul></details>`}
+ return `<details class="nosh"><summary>${n.length} FAA notice${n.length>1?'s have':' has'} no shape, so the map can’t show ${n.length>1?'them':'it'}</summary><p class="mut">This includes rules that apply nationwide, such as for stadiums during large events.</p><ul>${n.map(x=>`<li>${link(x.id,esc(x.name)+', <span class="sr">notice </span>'+esc(x.id))}</li>`).join('')}</ul></details>`}
 // for the drone rating: how serious, and one sentence. Unchecked TFRs hold the rating at caution.
 function rate(p){const r=look(p);
  if(!r.us&&!r.hit.length)return {st:0,why:''};
@@ -132,7 +132,7 @@ function rate(p){const r=look(p);
  if(c&&c.s==1)return {st:1,why:(c.k=='later'?`A TFR starts at your pin ${atz(c.next)}`:c.k=='daily'?'A TFR at your pin has daily hours':'A TFR covers your pin. Read its notice to see whether it applies to you')+(miss?'. '+miss:''),miss:!!miss};
  if(miss)return {st:1,why:miss,miss:true};
  if(r.near.length)return {st:1,why:`An FAA notice about ${r.near[0].name} has no shape to check. Read it before you fly`};
- if(r.next&&r.next.d<=.5&&(r.next.w.k=='now'||r.next.w.k=='check'))return {st:1,why:'A TFR starts just outside your pin'};
+ if(r.next&&r.next.d<.55&&(r.next.w.k=='now'||r.next.w.k=='check'))return {st:1,why:'A TFR starts just outside your pin'};
  return {st:0,why:''}}
 // the worst that covers a spot at any time in an hour, for the hour-by-hour strip
 const hour=(p,a)=>Math.max(0,...[0,15,30,45,59].map(m=>cover(p,a+m*6e4)[0]).filter(c=>c&&(c.k=='now'||c.k=='check')).map(c=>c.s));
