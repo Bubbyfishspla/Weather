@@ -36,6 +36,12 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
           xcodebuild -version
+      - name: Check the widget's rules
+        working-directory: ios
+        run: |
+          mkdir -p build
+          swiftc WeatherDXWidget/Model.swift tests/main.swift -o build/check
+          build/check
       - name: Build
         working-directory: ios
         run: |
@@ -60,6 +66,7 @@ jobs:
           test ! -e "$APP/www/ios" && test ! -e "$APP/www/api" && test ! -e "$APP/www/.git" && test ! -e "$APP/www/.github"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")" = "$VERSION"
           /usr/libexec/PlistBuddy -c 'Print NSCalendarsFullAccessUsageDescription' "$APP/Info.plist"
+          for k in sky golden aurora storm chart topo sea night; do /usr/libexec/PlistBuddy -c "Print CFBundleIcons:CFBundleAlternateIcons:Icon-$k:CFBundleIconFiles" "$APP/Info.plist"; done
           mkdir -p out/Payload
           cp -R "$APP" out/Payload/
           (cd out && zip -qry WeatherDX.ipa Payload)
