@@ -130,6 +130,7 @@ function table(o,u){if(!o||!Array.isArray(o.time)||!o.time.length||o.time.length
  for(const k in o){if(!/^[a-z0-9_]{1,40}$/.test(k)||!Array.isArray(o[k]))continue;const ft=u&&/^(ft|feet)$/.test(u[k]);r[k]=Array.from({length:n},(_,j)=>{const v=o[k][j];if(TV.includes(k))return typeof v=='string'&&ISO.test(v)?v:null;const x=num(v);return ft&&x!=null?x*.3048:x})}
  return r}
 function tidy(w){if(!w||!w.current||!ISO.test(w.current.time))return null;const hu=w.hourly_units||{},cu=w.current_units||{},hourly=table(w.hourly,hu),daily=table(w.daily);if(!hourly||!daily||!hourly.temperature_2m||!daily.sunrise||!daily.temperature_2m_max)return null;
+ let nd=daily.time.length;while(nd&&(daily.temperature_2m_max[nd-1]==null||daily.temperature_2m_min&&daily.temperature_2m_min[nd-1]==null))nd--;if(!nd)return null;for(const k in daily)daily[k]=daily[k].slice(0,nd); // the last day can come only part filled in, so it is left out
  const c={time:w.current.time};for(const k in w.current)if(/^[a-z0-9_]{1,40}$/.test(k)&&k!='time'){const x=num(w.current[k]);c[k]=/^(ft|feet)$/.test(cu[k])&&x!=null?x*.3048:x}
  for(const k of ['temperature_2m','apparent_temperature','relative_humidity_2m','dew_point_2m','wind_speed_10m','wind_direction_10m','wind_gusts_10m','precipitation','cloud_cover','weather_code','is_day','pressure_msl'])if(c[k]==null)c[k]=0;
  for(const k of ['apparent_temperature','relative_humidity_2m','dew_point_2m','precipitation_probability','precipitation','weather_code','is_day','uv_index','visibility','pressure_msl','cloud_cover','cloud_cover_low','wind_speed_10m','wind_direction_10m','wind_gusts_10m','wind_speed_80m','wind_speed_120m'])hourly[k]??=hourly.time.map(()=>null);
@@ -139,6 +140,7 @@ function tidyAQ(a){if(!a)return null;const h=a.h||table(a.hourly);return {us_aqi
 let fxBusy=false; // the free forecast service has turned this network away until midnight UTC
 function renderAll(){renderToday();ACT.render();renderDrone()}
 // early gets the forecast by itself when the alerts, air quality or Kp are slow to answer, so the page never waits on them
+const inNWS=l=>[[23,50,-130,-64],[50,72,-180,-129],[17,24,-162,-153],[16,20,-68.5,-63.5],[12,22,143,147],[-16,-13,-172,-167]].some(([a,b,c,d])=>l.lat>=a&&l.lat<=b&&l.lon>=c&&l.lon<=d); // the states, Hawaii, Puerto Rico, Guam and Samoa: nobody else's place is sent there
 async function fetchWx(l,withKp,early){const at='latitude='+(+l.lat).toFixed(3)+'&longitude='+(+l.lon).toFixed(3); // about 100 metres: close enough for a forecast, and no closer than it needs to be
  const u='https://api.open-meteo.com/v1/forecast?'+at+
  '&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,cloud_cover,visibility,weather_code,is_day,pressure_msl'+
@@ -147,8 +149,8 @@ async function fetchWx(l,withKp,early){const at='latitude='+(+l.lat).toFixed(3)+
  '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=16&past_days=1';
  const j=(u,ms)=>fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(ms||10000)}:{}).then(r=>r.json()),fx=j(u,20000).catch(()=>null),more=Promise.allSettled([
   j('https://air-quality-api.open-meteo.com/v1/air-quality?'+at+'&current=us_aqi&hourly=us_aqi,pm2_5,ozone,dust,alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=5&timezone=auto'),
-  j('https://api.weather.gov/alerts/active?point='+(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3)),
-  withKp?j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'):Promise.reject(0)]);
+  inNWS(l)&&withKp!=='plan'?j('https://api.weather.gov/alerts/active?point='+(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3)):{features:[]},
+  withKp&&withKp!=='plan'?j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'):Promise.reject(0)]);
  const a=await fx,w=tidy(a);fxBusy=!!(a&&a.error&&/limit/i.test(a.reason));if(!w)return null;
  const t=early&&setTimeout(()=>early(w),400),[b,c,k]=await more;clearTimeout(t);
  // NOAA serves rows as objects ({Kp}) now; older responses were arrays ([time,Kp])
@@ -158,7 +160,7 @@ async function load(){
  const l=loc;lastTry=Date.now();showName(loc.name);if(l.name!=LT.place){LT={st:'wait',place:l.name};ltLevel=-1;ltgDraw()}lightning();
  // a saved forecast shows at once while the latest loads, so the app opens instantly and works with no signal
  if(!W&&!showSaved(l,true))waiting();
- const r=await fetchWx(l,1,w=>{if(l!==loc||W)return;W=w;AQ=null;AL=[];KP=null;SAVED=null;offBanner();setIdx();renderAll();$('h1').textContent='Weather for '+loc.name;$('upd').textContent='Loading alerts and air quality…'});
+ const r=await fetchWx(l,1,w=>{if(l!==loc||W)return;W=w;AQ=undefined;AL=[];KP=null;SAVED=null;offBanner();setIdx();renderAll();$('h1').textContent='Weather for '+loc.name;$('upd').textContent=inNWS(l)?'Loading alerts and air quality…':'Loading air quality…'});
  if(l!==loc)return; // location changed while loading
  if(!r){
   if(showSaved(l,false))return;

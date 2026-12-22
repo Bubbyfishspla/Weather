@@ -143,7 +143,7 @@ const here=()=>({w:W,aq:AQ});
 const ix=(X,d)=>X.w.hourly.time.indexOf(d+'T00:00');
 const dIx=(X,d)=>X.w.daily.time.indexOf(d);
 // is there an hourly forecast for this day?
-const has=(X,d)=>{const i=ix(X,d);return i>=0&&X.w.hourly.temperature_2m[i+12]!=null};
+const has=(X,d)=>{const i=ix(X,d);return i>=0&&X.w.hourly.temperature_2m[i+12]!=null&&dIx(X,d)>=0};
 
 // ---------- rating one hour ----------
 // returns [0 good, 1 fair, 2 poor, reasons with the worst first]
@@ -202,7 +202,7 @@ const PX={};
 function ctx(at){if(!at||fkey(at)==fkey(loc))return here();const k=fkey(at);
  if(PX[k]&&PX[k].w)return PX[k];if(PX[k]&&Date.now()-PX[k].t<3e5)return null;
  const s=fcGet(at);if(s&&s.W&&Date.now()-s.t<6*36e5){const w=rebase(s.W);if(w)return PX[k]={w,aq:s.AQ,t:s.t}}
- PX[k]={t:Date.now()};fetchWx(at).then(r=>{if(r){PX[k]={w:r.W,aq:r.AQ,t:Date.now()};render()}}).catch(()=>{});return null}
+ PX[k]={t:Date.now()};fetchWx(at,'plan',w=>{PX[k]={w,aq:null,t:Date.now()};render()}).then(r=>{if(r){PX[k]={w:r.W,aq:r.AQ,t:Date.now()};render()}}).catch(()=>{});return null}
 // the weather during one item
 function wxFor(it,d){const X=ctx(it.at);if(!X)return {wait:1};if(!has(X,d))return {far:1,X};
  const i=ix(X,d),h=X.w.hourly;let a=Math.floor(it.m0/60),b=Math.ceil(it.m1/60);if(it.all){a=8;b=21}b=Math.min(24,Math.max(a+1,b));
@@ -260,7 +260,7 @@ function wear(X,d){const i=ix(X,d),h=X.w.hourly,a=d==today()?Math.min(20,Math.ma
  else o.push([L1>3?'shirt':'coat',N[Math.min(L1,first)],'feels '+deg(lo[1])+(deg(lo[1])==deg(hi[1])?'':' to '+deg(hi[1]))]);
  const P0=[];for(let q=a;q<23;q++)P0.push([q,h.precipitation_probability[i+q]??0,h.weather_code[i+q],h.precipitation[i+q]??0]);
  const r=P0.find(x=>x[1]>=50),m=P0.reduce((p,x)=>x[1]>p[1]?x:p);
- if(r){const sn=r[2]>=71&&r[2]<=77||r[2]==85||r[2]==86;o.push(['umb',sn?'Boots for snow':'Umbrella',r[0]<=a?'now, '+m[1]+'%':'from '+hh(r[0])+', '+m[1]+'%'])}else if(m[1]>=30)o.push(['umb','Umbrella, just in case',m[1]+'% at '+hh(m[0])]);
+ if(r){const sn=r[2]>=71&&r[2]<=77||r[2]==85||r[2]==86;o.push(['umb',sn?'Boots for snow':'Umbrella',d==today()&&r[0]<=Math.floor(nowH())?'now, '+m[1]+'%':'from '+hh(r[0])+', '+m[1]+'%'])}else if(m[1]>=30)o.push(['umb','Umbrella, just in case',m[1]+'% at '+hh(m[0])]);
  const U=[];for(let q=a;q<20;q++)if((h.uv_index[i+q]??0)>=3)U.push([q,h.uv_index[i+q]]);
  if(U.length)o.push(['sunny','Sunscreen',span(U[0][0],U[U.length-1][0]+1)+', UV '+Math.round(Math.max(...U.map(x=>x[1])))]);
  return o}
@@ -284,7 +284,7 @@ function daily(X,d){const i=ix(X,d),h=X.w.hourly,v=(n,q)=>h[n]&&h[n][i+q]!=null?
  {const wet=sum(-24,0)>=.1,r=run(8,20,q=>(v('precipitation_probability',q)??0)<30&&(v('temperature_2m',q)??0)>=45&&(v('is_day',q))&&(v('wind_gusts_10m',q)??0)<30&&!sum(q-6,q)),t=X.w.daily.temperature_2m_max[dIx(X,d)];
   add('mow','Yard work',!r?2:wet?1:0,!r?'Skip it':span(r.a,r.b),!r?(t<45?'Too cold for the grass':'Wet ground or rain'):wet?'Grass may be wet':'Dry ground')}
  {let nx=null;for(let q=Math.max(now,8);q<72&&i+q<h.time.length;q++)if((v('precipitation_probability',q)??0)>=50){nx=q;break}
-  add('wash','Wash the car',nx==null?0:nx<36?2:1,nx==null?'Good day for it':nx<36?'Wait':'Clean until '+dname(addD(d,Math.floor(nx/24))).split(',')[0],nx==null?'No rain for 3 days':(h.weather_code[i+nx]>=71&&h.weather_code[i+nx]<=77?'Snow ':'Rain ')+(nx<24?'at '+hh(nx):dname(addD(d,Math.floor(nx/24))).split(',')[0]))}
+  add('wash','Wash the car',nx==null?0:nx<36?2:1,nx==null?'Good day for it':nx<36?'Wait':'Clean until '+dname(addD(d,Math.floor(nx/24))).split(',')[0],nx==null?(now<8&&[...Array(8-now).keys()].some(q=>(v('precipitation_probability',now+q)??0)>=50)?'Dry from '+hh(8)+' for 3 days':'No rain for 3 days'):(h.weather_code[i+nx]>=71&&h.weather_code[i+nx]<=77?'Snow ':'Rain ')+(nx<24?'at '+hh(nx):dname(addD(d,Math.floor(nx/24))).split(',')[0]))}
  {const r=run(16,22,q=>(v('precipitation_probability',q)??0)<35&&(v('wind_gusts_10m',q)??0)<25&&(v('apparent_temperature',q)??50)>=45);
   add('grill','Grill or patio',r?0:2,r?span(r.a,r.b):'Eat inside',r?'Feels '+deg(v('apparent_temperature',Math.min(21,r.a+1))):(v('apparent_temperature',18)??60)<45?'Feels '+deg(v('apparent_temperature',18)??0)+' at dinner':'Rain or wind at dinner')}
  {const r=run(8,19,q=>(v('precipitation_probability',q)??0)<25&&(v('relative_humidity_2m',q)??80)<68&&(v('temperature_2m',q)??0)>=48&&(v('wind_gusts_10m',q)??0)<32);
@@ -382,9 +382,9 @@ function air(X){const p=pollen(X,sel,loc),a=X.aq&&X.aq.h,js=a?a.time.map((t,j)=>
  if(ACT.al.includes('dust')&&dl!=null||dl>=2)lvl('Dust','window',dl,PN[dl],Math.round(du)+' µg/m³');
  const q=aq==null?null:AQW(aq);
  return `<section class="ac air"><div class="hh"><h2>Allergies and air</h2>${inf(p.kind=='real'?'pollen':p.kind=='est'?'season':'nopollen')}</div><div class="p">
-  <div class="aq">${aq==null?`<p class="pe0">${sel>addD(today(),4)?'The air quality forecast reaches 5 days ahead.':'Air quality did not load.'}</p>`:`<div><b class="big">${Math.round(aq)}</b><span>${q[1]?mark(q[1]):''}${q[0]} air<small>highest of the day</small></span></div><div class="aqb" aria-hidden="true"><i style="left:${Math.min(100,aq/300*100)}%"></i></div>`}</div>
+  <div class="aq">${aq==null?`<p class="pe0">${sel>addD(today(),4)?'The air quality forecast reaches 5 days ahead.':X.aq===undefined?'Loading air quality…':'Air quality did not load.'}</p>`:`<div><b class="big">${Math.round(aq)}</b><span>${q[1]?mark(q[1]):''}${q[0]} air<small>highest of the day</small></span></div><div class="aqb" aria-hidden="true"><i style="left:${Math.min(100,aq/300*100)}%"></i></div>`}</div>
   <div class="list" role="list">${rows.join('')}</div>
-  <p class="af">${p.kind=='est'?'Pollen is a season estimate, not a count. ':p.kind=='no'?'No free pollen data for this place. ':p.none?'Pollen reaches 4 days ahead. ':''}${tips.length?'Shower and change after being out, and keep windows shut at midday.':''}</p>
+  <p class="af">${p.kind=='est'?'Pollen is a season estimate, not a count. ':p.kind=='no'&&X.aq===undefined?'':p.kind=='no'?'No free pollen data for this place. ':p.none?'Pollen reaches 4 days ahead. ':''}${tips.length?'Shower and change after being out, and keep windows shut at midday.':''}</p>
   <div class="pa">${btn('act allergy',ACT.al.length?'Change what you track':'Pick what bothers you','lk2')}</div></div></section>`}
 
 const every=X=>`<section class="ac ev"><h2>Everyday</h2><div class="tiles">${daily(X,sel).map(x=>`<div class="tl"><span class="th">${ic(x.k,20)}${x.n}</span><b>${mark(x.s,WORD[x.s])}${esc(x.a)}</b><small>${esc(x.w)}</small></div>`).join('')}</div></section>`;
