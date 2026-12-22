@@ -141,13 +141,9 @@ let fxBusy=false; // the free forecast service has turned this network away unti
 function renderAll(){renderToday();ACT.render();renderDrone()}
 // early gets the forecast by itself when the alerts, air quality or Kp are slow to answer, so the page never waits on them
 const inNWS=l=>[[23,50,-130,-64],[50,72,-180,-129],[17,24,-162,-153],[16,20,-68.5,-63.5],[12,22,143,147],[-16,-13,-172,-167]].some(([a,b,c,d])=>l.lat>=a&&l.lat<=b&&l.lon>=c&&l.lon<=d); // the states, Hawaii, Puerto Rico, Guam and Samoa: nobody else's place is sent there
-async function fetchWx(l,withKp,early){const at='latitude='+(+l.lat).toFixed(3)+'&longitude='+(+l.lon).toFixed(3); // about 100 metres: close enough for a forecast, and no closer than it needs to be
- const u='https://api.open-meteo.com/v1/forecast?'+at+
- '&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,cloud_cover,visibility,weather_code,is_day,pressure_msl'+
- '&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,is_day,uv_index,visibility,pressure_msl,cloud_cover,cloud_cover_low,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_speed_120m,snowfall,snow_depth'+
- '&daily=sunrise,sunset,daylight_duration,temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code'+
- '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=16&past_days=1';
- const j=(u,ms)=>fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(ms||10000)}:{}).then(r=>r.json()),fx=j(u,20000).catch(()=>null),j2=u=>j(u).then(x=>x&&(x.error||x.status>=500)?Promise.reject(x):x).catch(()=>new Promise(r=>setTimeout(r,1500)).then(()=>j(u))),more=Promise.allSettled([ // the alert and air services drop a request now and then, so they get a second try
+async function fetchWx(l,withKp,early){const {at,u}=WXU(l),e=window.WXEARLY; // boot.js may have asked for this forecast already
+ window.WXEARLY=null;
+ const j=(u,ms)=>fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(ms||10000)}:{}).then(r=>r.json()),fx=(e&&e.u==u&&Date.now()-e.t<3e4?e.p.then(x=>x||j(u,Math.max(6000,e.t+20000-Date.now()))):j(u,20000)).catch(()=>null),j2=u=>j(u).then(x=>x&&(x.error||x.status>=500)?Promise.reject(x):x).catch(()=>new Promise(r=>setTimeout(r,1500)).then(()=>j(u))),more=Promise.allSettled([ // the alert and air services drop a request now and then, so they get a second try
   j2('https://air-quality-api.open-meteo.com/v1/air-quality?'+at+'&current=us_aqi&hourly=us_aqi,pm2_5,ozone,dust,alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=5&timezone=auto'),
   inNWS(l)&&withKp!=='plan'?j2('https://api.weather.gov/alerts/active?point='+(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3)):{features:[]},
   withKp&&withKp!=='plan'?j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'):Promise.reject(0)]);
@@ -245,7 +241,7 @@ async function lightning(){
 function pinHere(){if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(pin)}}
 async function droneData(){
  pinHere();drawAir(); // times are given in the place's own zone, which comes with its forecast
- const l=loc,t=await getTLE();if(l!==loc||!W)return;
+ const l=loc,[t]=await Promise.all([getTLE(),libs().catch(()=>0)]);if(l!==loc||!W)return;
  try{SATS=countSats(loc.lat,loc.lon,t)}catch(e){SATS=null}
  renderDrone()}
 async function getTLE(){const c=store('gpsTle');
@@ -581,10 +577,18 @@ function tropPanel(){
 
 // tabs: the URL hash holds the open tab, so Back and bookmarks work. The map tab keeps its old "radar" hash.
 const TABS=['today','acts','drone','radar'];
+// The map library and the satellite maths are only for Radar and Drone. They load once the forecast is on the page, or at once when one of those tabs opens, so the forecast never waits for them.
+const LIB={};let libOK=false;
+const libFile=u=>LIB[u]||(LIB[u]=new Promise((ok,no)=>{const css=u.endsWith('css'),e=document.createElement(css?'link':'script');e.onload=ok;e.onerror=()=>{e.remove();delete LIB[u];no(u)}; // one that failed is asked for again next time
+ if(css){e.rel='stylesheet';e.href=u;document.querySelector('link[href="app.css"]').before(e)}else{e.src=u;document.head.append(e)}})); // the app's own styles stay last, so they still win
+const libs=()=>Promise.all(['lib/leaflet.css','lib/leaflet.js','lib/satellite.min.js'].map(libFile)).then(()=>{libOK=true});
+function mapTab(t){const open=()=>{if($(t).classList.contains('on'))t=='radar'?initRadar():initAir()};
+ if(libOK)return open();
+ libs().then(open,()=>{$(t=='radar'?'rt':'ms').textContent='The map did not load. Open this tab again to retry.'})}
 function show(t){if(!TABS.includes(t)||t=='radar'&&document.documentElement.classList.contains('offline'))t='today';
  document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t==t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(on)document.title=b.querySelector('.nl').textContent+' | Weather DX'});
  if(t=='today'&&!$('today').classList.contains('on'))$('today').classList.add('go');
- TABS.forEach(x=>$(x).classList.toggle('on',x==t));RX.shown(t=='radar');slide();if(t=='drone'&&!droneSeen){droneSeen=true;pinHere();if(W)droneData()}if(window.L){if(t=='radar')initRadar();if(t=='drone')initAir()}/* without the map library the forecast still loads */window.scrollTo(0,0)}
+ TABS.forEach(x=>$(x).classList.toggle('on',x==t));RX.shown(t=='radar');slide();if(t=='drone'&&!droneSeen){droneSeen=true;pinHere();if(W)droneData()}if(t=='radar'||t=='drone')mapTab(t);window.scrollTo(0,0)}
 // tab indicator: placed at once the first time and on resize, glides when the tab changes
 const NAV=document.querySelector('nav'),IND=NAV.querySelector('.ind');let slidAt=0;
 function slide(now){const b=NAV.querySelector('button.on');if(!b)return;

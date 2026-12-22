@@ -18,9 +18,11 @@
 <!-- one theme colour, set to the current sky by renderToday(), so the browser and Android status bar match the page -->
 <meta name="theme-color" content="#12468c">
 <title>Weather DX</title>
-<link rel="stylesheet" href="lib/leaflet.css">
-<link rel="stylesheet" href="app.css">
+<!-- boot.js comes before the style sheet, so the forecast is asked for without waiting for it -->
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preload" href="app.css" as="style">
 <script src="boot.js"></script>
+<link rel="stylesheet" href="app.css">
 </head><body>
 <!-- the stripes that fill a TFR on the maps: close together for one in effect, wide apart for one that starts later -->
 <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
@@ -192,15 +194,15 @@
  <fieldset><legend>Motion</legend><div class="opts"><label><input type="radio" name="motion" value="full">Full</label><label><input type="radio" name="motion" value="calm">Reduced</label></div></fieldset>
  <h4>App icon</h4>
  <fieldset class="icons" id="icFs"><legend>Icon</legend><details class="icdd" id="icDd"><summary><img id="icCur" src="apple-touch-icon.png?v=2" alt="" width="44" height="44"><span id="icName">Classic</span></summary><div class="icl">
-  <label class="ic"><input type="radio" name="icon" value="classic"><img src="apple-touch-icon.png?v=2" alt="" width="44" height="44">Classic</label>
-  <label class="ic"><input type="radio" name="icon" value="sky"><img src="icons/sky-180.png" alt="" width="44" height="44">Clear sky</label>
-  <label class="ic"><input type="radio" name="icon" value="golden"><img src="icons/golden-180.png" alt="" width="44" height="44">Golden hour</label>
-  <label class="ic"><input type="radio" name="icon" value="aurora"><img src="icons/aurora-180.png" alt="" width="44" height="44">Aurora</label>
-  <label class="ic"><input type="radio" name="icon" value="storm"><img src="icons/storm-180.png" alt="" width="44" height="44">Storm</label>
-  <label class="ic"><input type="radio" name="icon" value="chart"><img src="icons/chart-180.png" alt="" width="44" height="44">Flight chart</label>
-  <label class="ic"><input type="radio" name="icon" value="topo"><img src="icons/topo-180.png" alt="" width="44" height="44">Topo map</label>
-  <label class="ic"><input type="radio" name="icon" value="sea"><img src="icons/sea-180.png" alt="" width="44" height="44">Compass rose</label>
-  <label class="ic"><input type="radio" name="icon" value="night"><img src="icons/night-180.png" alt="" width="44" height="44">Night vision</label>
+  <label class="ic"><input type="radio" name="icon" value="classic"><img src="apple-touch-icon.png?v=2" alt="" loading="lazy" width="44" height="44">Classic</label>
+  <label class="ic"><input type="radio" name="icon" value="sky"><img src="icons/sky-180.png" alt="" loading="lazy" width="44" height="44">Clear sky</label>
+  <label class="ic"><input type="radio" name="icon" value="golden"><img src="icons/golden-180.png" alt="" loading="lazy" width="44" height="44">Golden hour</label>
+  <label class="ic"><input type="radio" name="icon" value="aurora"><img src="icons/aurora-180.png" alt="" loading="lazy" width="44" height="44">Aurora</label>
+  <label class="ic"><input type="radio" name="icon" value="storm"><img src="icons/storm-180.png" alt="" loading="lazy" width="44" height="44">Storm</label>
+  <label class="ic"><input type="radio" name="icon" value="chart"><img src="icons/chart-180.png" alt="" loading="lazy" width="44" height="44">Flight chart</label>
+  <label class="ic"><input type="radio" name="icon" value="topo"><img src="icons/topo-180.png" alt="" loading="lazy" width="44" height="44">Topo map</label>
+  <label class="ic"><input type="radio" name="icon" value="sea"><img src="icons/sea-180.png" alt="" loading="lazy" width="44" height="44">Compass rose</label>
+  <label class="ic"><input type="radio" name="icon" value="night"><img src="icons/night-180.png" alt="" loading="lazy" width="44" height="44">Night vision</label>
  </div></details></fieldset>
  <p class="icnote" id="icNote"></p>
  </div></details>
@@ -211,16 +213,14 @@
 <dialog id="rxd" class="sheet" aria-labelledby="rxdh"><div class="sh"><h2 id="rxdh">Layers</h2><button class="done" data-do="close rxd">Done</button></div><div class="rxbody"></div></dialog>
 <dialog id="sht" class="sheet" aria-labelledby="shtH"><div class="sh"><h2 id="shtH"></h2><button class="done" data-do="close sht">Done</button></div><div class="sb" id="shtB"></div></dialog>
 <dialog id="infd" class="note3" aria-labelledby="infH"><h2 id="infH"></h2><div id="infB"></div><button class="done" data-do="close infd">Got it</button></dialog>
-<script src="lib/leaflet.js"></script>
-<script src="lib/suncalc.js"></script>
-<script src="lib/satellite.min.js"></script>
-<script src="lightning.js"></script>
-<script src="layers.js"></script>
-<script src="tfr.js"></script>
-<script src="radar.js"></script>
-<script src="calendar.js"></script>
-<script src="google.js"></script>
-<script src="places.js"></script>
-<script src="app.js"></script>
-<script src="activities.js"></script>
-<script src="start.js"></script></body></html>
+<script defer src="lib/suncalc.js"></script>
+<script defer src="lightning.js"></script>
+<script defer src="layers.js"></script>
+<script defer src="tfr.js"></script>
+<script defer src="radar.js"></script>
+<script defer src="calendar.js"></script>
+<script defer src="google.js"></script>
+<script defer src="places.js"></script>
+<script defer src="app.js"></script>
+<script defer src="activities.js"></script>
+<script defer src="start.js"></script></body></html>
