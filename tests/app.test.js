@@ -84,6 +84,36 @@ describe('when things go wrong', { concurrency: 2 }, () => {
   });
 });
 
+// how far apart two pictures are at the point where they differ most, from 0 to 255
+const farthest = async two => {
+  const [a, b] = await Promise.all(two.map(async s => {
+    const i = await createImageBitmap(new Blob([Uint8Array.from(atob(s), c => c.charCodeAt(0))], { type: 'image/png' })), x = new OffscreenCanvas(i.width, i.height).getContext('2d');
+    x.drawImage(i, 0, 0);
+    return x.getImageData(0, 0, i.width, i.height).data;
+  }));
+  return a.reduce((m, v, k) => Math.max(m, Math.abs(v - b[k])), 0);
+};
+// the installed iPhone app draws under the clock: the background has to reach the top of the screen with no edge, also when the page is scrolled
+describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
+  for (const [look, v] of [['topo', 'forest'], ['sky', 'golden'], ['chart', 'ifr'], ['frogd', 'day']]) test(look, async () => {
+    const a = await app({ iphone: true, store: { set: { look, ['v' + look]: v, motion: 'calm' } } });
+    await a.page.waitForSelector(shown.today, { state: 'attached' });
+    const cap = () => a.page.evaluate(() => { const c = document.getElementById('cap'); return [getComputedStyle(c).visibility, c.offsetHeight]; });
+    assert.deepEqual(await cap(), ['hidden', 54]);
+    await a.page.evaluate(() => scrollTo(0, 300));
+    await a.page.waitForFunction(() => getComputedStyle(document.getElementById('cap')).visibility === 'visible');
+    if (look === 'frogd') await a.page.waitForSelector('#cap svg', { state: 'attached' });
+    // with the words hidden, the top looks the same with and without it
+    await a.page.evaluate(() => { for (const e of document.querySelectorAll('header, nav, main, footer')) e.style.opacity = 0; });
+    await a.page.waitForTimeout(300);
+    const top = async () => (await a.page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 80 } })).toString('base64'), on = await top();
+    await a.page.evaluate(() => { document.getElementById('cap').style.display = 'none'; });
+    // a layer of its own rounds gradients and the edge pixels of a drawing a little differently (up to 11 of 255 on a single pixel); a missing line or cloud is well past that
+    assert.ok(await a.page.evaluate(farthest, [on, await top()]) <= 16, 'the background behind the clock differs from the page behind it');
+    await a.close();
+  });
+});
+
 test('units follow Settings', async () => {
   const a = await app({ tab: 'drone', store: { set: { temp: 'C', wind: 'kmh' } } });
   assert.match(await a.page.textContent('#dw'), /8 km\/h/); // 5 mph
