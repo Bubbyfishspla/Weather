@@ -7,41 +7,56 @@ func check(_ name: String, _ ok: Bool) {
     if !ok { failed += 1 }
 }
 
-let calm = Raw(ws: 5, g: 8, w120: 10, vis: 10, precip: 0, pop: 5, temp: 70, dew: 50, lowC: 0, code: 1)
-func with(_ f: (inout Raw) -> Void) -> Int { var x = calm; f(&x); return fly(x) }
-
-check("a calm day is OK", fly(calm) == 0)
-check("gusts at 25 mph ask for caution", with { $0.g = 25 } == 1)
-check("wind at 25 mph stops it", with { $0.ws = 25 } == 2)
-check("2.5 miles of visibility stops it", with { $0.vis = 2.5 } == 2)
-check("a thunderstorm with rain stops it", with { $0.code = 95; $0.pop = 60 } == 2)
-check("a possible thunderstorm asks for caution", with { $0.code = 95; $0.pop = 10 } == 1)
-check("freezing rain stops it", with { $0.code = 66 } == 2)
-check("snow asks for caution", with { $0.code = 73 } == 1)
-check("10 °F stops it", with { $0.temp = 10; $0.dew = 0 } == 2)
-check("110 °F stops it", with { $0.temp = 110 } == 2)
-
 let now: MS = 1_800_000_000_000, hour: MS = 3_600_000
-let day = Day(at: now - 12 * hour, hi: 70, lo: 50, code: 1, pop: 5, rise: now - 5 * hour, set: now + 5 * hour)
-func wx(_ warns: [Warn]?, st: Int = 0) -> WX {
-    let hours = (0..<8).map { Hour(at: now + Double($0) * hour, temp: 70, code: 1, day: true, pop: 5, ws: 5, g: 8, st: st) }
-    return WX(at: now, zone: "America/Chicago", temp: 70, feel: 69, code: 1, ws: 5, g: 8, st: st, hours: hours, days: [day], warns: warns)
+// noon on a day with a low of 64 and a high of 88: the first hour is now, and midnight is 12 hours on
+func wx(temp: Double = 72, code: Int = 3, lo: Double = 64, hi: Double = 88, pops: [Int] = [3], hourTemp: Double = 72, hourCode: Int = 3, warns: [Warn]? = nil) -> WX {
+    let hours = (0..<30).map { Hour(at: now + Double($0) * hour, temp: hourTemp, code: hourCode, day: true, pop: $0 < pops.count ? pops[$0] : 0) }
+    let days = (0..<2).map { d -> Day in
+        let at = now + (Double(d) * 24 - 12) * hour
+        return Day(at: at, hi: hi, lo: lo, code: code, pop: 5, rise: at + 7 * hour, set: at + 17 * hour)
+    }
+    return WX(at: now, zone: "America/Chicago", temp: temp, feel: temp, code: code, hours: hours, days: days, warns: warns)
 }
-func words(_ w: WX, at t: MS) -> String { read(w, now: t).map { say($0, SHORT) } ?? "nothing" }
-let tornado = Warn(name: "Tornado Warning", from: now - hour, to: now + hour, st: 2), watch = Warn(name: "Tornado Watch", from: now - hour, to: now + 6 * hour, st: 1)
+func lock(_ w: WX?, at t: MS = now, celsius: Bool = false) -> Lock? { Lock(w, now: t, celsius: celsius) }
 
-check("no warnings: Weather OK", words(wx([]), at: now) == "Weather OK")
-check("warnings not read: only the wind is vouched for", words(wx(nil), at: now) == "Wind OK")
-check("a warning shows by its name", words(wx([watch, tornado]), at: now) == "Tornado Warning")
-check("a warning raises the call", read(wx([tornado]), now: now)?.cur.st == 2)
-check("when it ends, what is left shows", words(wx([watch, tornado]), at: now + 2 * hour) == "Tornado Watch")
-check("after the last one, Weather OK again", words(wx([watch, tornado]), at: now + 7 * hour) == "Weather OK")
-check("a warning never makes strong wind look better", read(wx([watch], st: 2), now: now)?.cur.st == 2)
-check("the widget never says good to fly", !(SAY + SHORT).contains { $0.lowercased().contains("good") })
+let plain = lock(wx())
+check("temperature, high and low", plain?.temp == 72 && plain?.range == "H:88° L:64°")
+check("the sky in words", plain?.sky == "Overcast")
+check("the chance of rain", plain?.chance == "3% rain")
+check("the dot sits between the low and the high", abs((plain?.spot ?? 0) - 1.0 / 3) < 0.001)
+check("read aloud in full", plain?.spoken == "72 degrees, Overcast. High 88, low 64. 3 percent chance of rain today.")
+check("Celsius", lock(wx(), celsius: true)?.temp == 22 && lock(wx(), celsius: true)?.range == "H:31° L:18°")
 
-// a forecast saved by the version before this one has no warnings in it, and must still open
-let old = "{\"at\":1800000000000,\"zone\":\"America/Chicago\",\"temp\":70,\"feel\":69,\"code\":1,\"ws\":5,\"g\":8,\"st\":0,\"hours\":[{\"at\":1800000000000,\"temp\":70,\"code\":1,\"day\":true,\"pop\":5,\"ws\":5,\"g\":8,\"st\":0}],\"days\":[]}"
-check("a forecast saved by an older version still opens", (try? JSONDecoder().decode(WX.self, from: Data(old.utf8)))?.warns == nil && (try? JSONDecoder().decode(WX.self, from: Data(old.utf8))) != nil)
+check("hotter than the forecast high: the dot stays at the end", lock(wx(temp: 95))?.spot == 1)
+check("colder than the forecast low: the dot stays at the start", lock(wx(temp: 50))?.spot == 0)
+check("one temperature all day: the dot is in the middle", lock(wx(lo: 72, hi: 72))?.spot == 0.5)
+check("below zero", lock(wx(temp: -12.4, lo: -20, hi: 5))?.temp == -12)
+
+check("heavy rain is told from rain", lock(wx(code: 65))?.sky == "Heavy rain" && lock(wx(code: 63))?.sky == "Rain" && lock(wx(code: 61))?.sky == "Light rain")
+check("the highest chance for the rest of today counts", lock(wx(pops: [3, 10, 80, 20]))?.chance == "80% rain")
+check("rain after midnight is not today's", lock(wx(pops: Array(repeating: 5, count: 12) + [90]))?.chance == "5% rain")
+check("rain that has passed is left out", lock(wx(pops: [90, 90, 10]), at: now + 2 * hour)?.chance == "10% rain")
+check("an unknown chance is not shown as 0%", lock(wx(pops: Array(repeating: -1, count: 30)))?.chance == nil)
+check("snow is called snow", lock(wx(pops: [70], hourCode: 73))?.chance == "70% snow")
+check("in the cold, a dry sky's chance is snow", lock(wx(pops: [70], hourTemp: 20))?.chance == "70% snow")
+
+check("a fresh forecast shows no age", plain?.old == nil)
+check("an old one does", lock(wx(), at: now + 3 * hour)?.old == now)
+check("no forecast, nothing to show", lock(nil) == nil)
+check("a forecast that has run out is not shown as the weather now", lock(wx(), at: now + 30 * hour) == nil)
+
+let tornado = Warn(name: "Tornado Warning", from: now - hour, to: now + hour), wind = Warn(name: "High Wind Warning", from: now - hour, to: now + 6 * hour), advice = Warn(name: "Wind Advisory", from: now - hour, to: now + 9 * hour)
+check("a severe warning shows by its name, the most urgent first", lock(wx(warns: [wind, tornado]))?.sky == "Tornado Warning")
+check("when it ends, what is left shows", lock(wx(warns: [wind, tornado]), at: now + 2 * hour)?.sky == "High Wind Warning")
+check("after the last one, the sky again", lock(wx(warns: [wind, tornado]), at: now + 7 * hour)?.sky == "Overcast")
+check("an advisory does not take the sky's place", lock(wx(warns: [advice]))?.sky == "Overcast")
+
+let codes = (0...99).map { lock(wx(code: $0))?.sky ?? "" } + Warnings.severe
+check("no drone words on the Lock Screen", !codes.contains { s in s.isEmpty || ["drone", "fly", "caution", "recommended", "ok"].contains { s.lowercased().split(separator: " ").map(String.init).contains($0) } })
+
+// a forecast saved by the version before this one has more in it, and must still open
+let old = "{\"at\":1800000000000,\"zone\":\"America/Chicago\",\"temp\":70,\"feel\":69,\"code\":1,\"ws\":5,\"g\":8,\"st\":0,\"hours\":[{\"at\":1800000000000,\"temp\":70,\"code\":1,\"day\":true,\"pop\":5,\"ws\":5,\"g\":8,\"st\":0}],\"days\":[],\"warns\":[{\"name\":\"Tornado Watch\",\"from\":0,\"to\":1,\"st\":1}]}"
+check("a forecast saved by an older version still opens", (try? JSONDecoder().decode(WX.self, from: Data(old.utf8)))?.hours.first?.pop == 5)
 check("a place in Texas has US warnings", Warnings.covers(31, -98))
 check("a place in France is not sent to the US service", !Warnings.covers(48.8, 2.3))
 

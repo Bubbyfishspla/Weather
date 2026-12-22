@@ -105,12 +105,7 @@ func lookOf(_ i: Int, _ R: Reading?, dark: Bool) -> Look {
     return Look(bg: [pick(p.bg)], tx: pick(p.tx), soft: pick(p.mut), mut: pick(p.mut), acc: pick(p.acc), sun: pick(p.sun), lo: pick(p.lo), rain: pick(p.lo), card: pick(p.card))
 }
 
-// Weather words and icons, as the app uses them.
-func white(_ c: Int) -> Bool { (c >= 71 && c <= 77) || c == 85 || c == 86 }
-func word(_ c: Int) -> String {
-    c == 0 ? "Clear" : c == 1 ? "Mostly clear" : c == 2 ? "Partly cloudy" : c == 3 ? "Overcast" : c <= 48 ? "Fog" : c <= 57 ? "Drizzle"
-        : c <= 67 ? "Rain" : c <= 77 ? "Snow" : c <= 82 ? "Showers" : c <= 86 ? "Snow showers" : "Thunderstorm"
-}
+// Weather icons, as the app uses them.
 enum SkyKind { case clear, partly, cloud, fog, drizzle, rain, snow, storm }
 func skyKind(_ c: Int) -> SkyKind {
     if c == 0 { return .clear }
