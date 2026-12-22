@@ -52,7 +52,7 @@ const hf=t=>SET.clock=='24'?new Date(t).toLocaleTimeString([], {hour:'2-digit',m
 const tf=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',...H()}).toLowerCase();
 const tz=d=>d?d.toLocaleTimeString([], {timeZone:W.timezone,hour:'numeric',minute:'2-digit',...H()}).toLowerCase():'not today';
 window.tf=tf;
-const dur=m=>Math.floor(m/36e5)+'h '+r0(m%36e5/6e4)+'m';
+const dur=m=>{const n=r0(m/6e4),a=Math.floor(n/60),b=n%60;return a?a+'h '+b+'m':b+(b==1?' minute':' minutes')};
 const col=t=>`hsl(${Math.max(0,Math.min(220,(100-t)/70*220))},75%,52%)`;
 const kv=(k,v,note)=>`<div class="kv" role="listitem"><span>${k}</span><span class="v"><b>${v}</b>${note?` <small>${note}</small>`:''}</span></div>`;
 const FLY=['Good to fly','Use caution','Not recommended'];
@@ -147,9 +147,9 @@ async function fetchWx(l,withKp,early){const at='latitude='+(+l.lat).toFixed(3)+
  '&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,is_day,uv_index,visibility,pressure_msl,cloud_cover,cloud_cover_low,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_speed_120m,snowfall,snow_depth'+
  '&daily=sunrise,sunset,daylight_duration,temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code'+
  '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=16&past_days=1';
- const j=(u,ms)=>fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(ms||10000)}:{}).then(r=>r.json()),fx=j(u,20000).catch(()=>null),more=Promise.allSettled([
-  j('https://air-quality-api.open-meteo.com/v1/air-quality?'+at+'&current=us_aqi&hourly=us_aqi,pm2_5,ozone,dust,alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=5&timezone=auto'),
-  inNWS(l)&&withKp!=='plan'?j('https://api.weather.gov/alerts/active?point='+(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3)):{features:[]},
+ const j=(u,ms)=>fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(ms||10000)}:{}).then(r=>r.json()),fx=j(u,20000).catch(()=>null),j2=u=>j(u).then(x=>x&&(x.error||x.status>=500)?Promise.reject(x):x).catch(()=>new Promise(r=>setTimeout(r,1500)).then(()=>j(u))),more=Promise.allSettled([ // the alert and air services drop a request now and then, so they get a second try
+  j2('https://air-quality-api.open-meteo.com/v1/air-quality?'+at+'&current=us_aqi&hourly=us_aqi,pm2_5,ozone,dust,alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=5&timezone=auto'),
+  inNWS(l)&&withKp!=='plan'?j2('https://api.weather.gov/alerts/active?point='+(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3)):{features:[]},
   withKp&&withKp!=='plan'?j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'):Promise.reject(0)]);
  const a=await fx,w=tidy(a);fxBusy=!!(a&&a.error&&/limit/i.test(a.reason));if(!w)return null;
  const t=early&&setTimeout(()=>early(w),400),[b,c,k]=await more;clearTimeout(t);
@@ -314,11 +314,11 @@ function renderToday(){
  $('today').classList.toggle('go',sunAnim||!$('today').classList.contains('on'));sunAnim=false;
  const al=AL.map(a=>`<details class="alert"><summary>${esc(a.event)}<small>${a.expires?'until '+new Date(a.expires).toLocaleString([], {timeZone:W.timezone,weekday:'short',hour:'numeric',minute:'2-digit',...H()}):''}</small></summary><p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p></details>`).join('');
  // forecast sentences
- const diff=r0(Math.min(...h.temperature_2m.slice(i,i+12))-d.temperature_2m_min[0]),what=k=>isSnow(h.weather_code[k])?'Snow':'Rain';
+ const diff=r0(Math.min(...h.temperature_2m.slice(i,i+12))-d.temperature_2m_min[0]),what=k=>isSnow(h.weather_code[k])?'Snow':'Rain',when=k=>(h.time[k].slice(0,10)==c.time.slice(0,10)?'':+h.time[k].slice(11,13)<6?'overnight ':'tomorrow ')+'around '+tf(h.time[k]);
  const out1=`Tonight’s low will be ${Math.abs(diff)<=1?'about the same as':diff<0?'cooler than':'warmer than'} last night’s.`;
  let out2='No rain expected in the next 24 hours.';
- if(A[i]>0.004){let e=i;while(e<i+24&&A[e]>0.004)e++;out2=e==i+24?`${what(i)} is likely for the next 24 hours.`:`${what(i)} is likely to end around ${tf(h.time[e])}.`}
- else{const n=P.slice(i,i+24).findIndex(v=>v>=50);if(n>=0)out2=`${what(i+n)} is likely around ${tf(h.time[i+n])}.`}
+ if(A[i]>0.004){let e=i;while(e<i+24&&A[e]>0.004)e++;out2=e==i+24?`${what(i)} is likely for the next 24 hours.`:`${what(i)} is likely to end ${when(e)}.`}
+ else{const n=P.slice(i,i+24).findIndex(v=>v>=50);if(n>=0)out2=`${what(i+n)} is likely ${when(i+n)}.`}
  // sun by day, moon by night
  const sr=new Date(d.sunrise[T]),ss=new Date(d.sunset[T]),m=moon(),night=!c.is_day&&m;
  const sun=night?arc(m.rise,m.set,m.dt,0)+`<div class="sunl"><span>Moonrise ${tz(m.rise)}</span><span>Moonset ${tz(m.set)}</span></div><p class="note">${m.name}. Sunrise at ${tf(now>ss&&d.sunrise[T+1]||sr)}</p>`
@@ -338,7 +338,7 @@ function renderToday(){
  <section class="d10"><h2>Next ${days.length} days</h2><div class="p"><div class="list" role="list">${rows}</div></div></section>
  <section class="rnw"><h2>Right now</h2><div class="tiles" role="list">
  ${tile('Wind',spdU(c.wind_speed_10m),'from '+dir(c.wind_direction_10m)+', gusts '+spd(c.wind_gusts_10m),`<svg class="wa" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${c.wind_direction_10m+180}deg)"><path fill="currentColor" d="M12 2.500 18.500 20 12 16 5.500 20Z"/></svg>`)}
- ${tile('Humidity',hum+'%',`Dew point ${deg(dew)}, ${dew<55?'dry':dew<65?'a bit humid':dew<70?'muggy':'oppressive'}`,meter(hum))}
+ ${tile('Humidity',hum+'%',`Dew point ${deg(dew)}${dew<55?(hum>=70?'':', dry'):', '+(dew<65?'a bit humid':dew<70?'muggy':'oppressive')}`,meter(hum))}
  ${tile('UV index',uv<1?'Under 1':r0(uv),uv<3?'Low':uv<6?'Moderate, wear sunscreen':uv<8?'High, wear sunscreen':uv<11?'Very high, seek shade':'Extreme, seek shade',meter(uv/11*100,'uv'))}
  ${tile('Air quality',aq==null?'No reading':r0(aq),aq==null?'It did not load':aq<=50?'Good':aq<=100?'Moderate':aq<=150?'Unhealthy for sensitive groups':aq<=200?'Unhealthy':aq<=300?'Very unhealthy':'Hazardous',aq==null?'':meter(aq/300*100,'aqm'))}
  ${tile('Rain, next 24 hours',tot<.005?'None':rainU(tot),c.precipitation>0?'Now '+rainU(c.precipitation)+' an hour':'Dry right now')}

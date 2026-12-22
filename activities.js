@@ -210,7 +210,7 @@ function wxFor(it,d){const X=ctx(it.at);if(!X)return {wait:1};if(!has(X,d))retur
  const id=it.k&&(S[it.k]||it.k.startsWith('own:'))?it.k:'out',R=[];for(let q=a;q<b;q++){const r=rate(id,X,i+q);if(r)R.push(r)}
  // the time is already set, so being after dark is no news, except for a drone
  const Y=R.flatMap(r=>r[1]).filter(x=>id=='drone'||x[1]!='After dark'),s=Math.max(0,...Y.map(x=>x[0])),w=Y.find(x=>x[0]==s);
- return {X,lo:g('temperature_2m',Math.min),hi:g('temperature_2m',Math.max),fe:h.apparent_temperature[mid],p:g('precipitation_probability',Math.max),g:g('wind_gusts_10m',Math.max),c:wet>=51?wet:h.weather_code[mid],day:h.is_day[mid],s,why:w?w[1]:'',id}}
+ return {X,lo:g('temperature_2m',Math.min),hi:g('temperature_2m',Math.max),fe:h.apparent_temperature[mid],p:g('precipitation_probability',Math.max),g:g('wind_gusts_10m',Math.max),c:wet>=51?wet:h.weather_code[mid],day:h.is_day[mid],s,why:w?id=='out'?w[1].replace(/^Too (cold|hot)/,'Very $1'):w[1]:'',id}}
 
 // usual temperatures for a date beyond the forecast: the week around it in each of the last 5 years, kept on the device
 const NORM={busy:{},n:0};
@@ -283,8 +283,8 @@ function daily(X,d){const i=ix(X,d),h=X.w.hourly,v=(n,q)=>h[n]&&h[n][i+q]!=null?
   if(hot)add('dog','Walk the dog',1,hot.a>8?'Before '+hh(hot.a):'After '+hh(hot.b),'Pavement can burn paws '+span(hot.a,hot.b));else add('dog','Walk the dog',!r||r.over?0:r.s,!r||r.over?'Any time':r.s==2?'Keep it short':r.all?'Any time':span(r.a,r.b),r&&r.why?r.why:'Pavement is cool enough')}
  {const wet=sum(-24,0)>=.1,r=run(8,20,q=>(v('precipitation_probability',q)??0)<30&&(v('temperature_2m',q)??0)>=45&&(v('is_day',q))&&(v('wind_gusts_10m',q)??0)<30&&!sum(q-6,q)),t=X.w.daily.temperature_2m_max[dIx(X,d)];
   add('mow','Yard work',!r?2:wet?1:0,!r?'Skip it':span(r.a,r.b),!r?(t<45?'Too cold for the grass':'Wet ground or rain'):wet?'Grass may be wet':'Dry ground')}
- {let nx=null;for(let q=Math.max(now,8);q<72&&i+q<h.time.length;q++)if((v('precipitation_probability',q)??0)>=50){nx=q;break}
-  add('wash','Wash the car',nx==null?0:nx<36?2:1,nx==null?'Good day for it':nx<36?'Wait':'Clean until '+dname(addD(d,Math.floor(nx/24))).split(',')[0],nx==null?(now<8&&[...Array(8-now).keys()].some(q=>(v('precipitation_probability',now+q)??0)>=50)?'Dry from '+hh(8)+' for 3 days':'No rain for 3 days'):(h.weather_code[i+nx]>=71&&h.weather_code[i+nx]<=77?'Snow ':'Rain ')+(nx<24?'at '+hh(nx):dname(addD(d,Math.floor(nx/24))).split(',')[0]))}
+ {let nx=null;const dy=q=>{const x=addD(d,Math.floor(q/24));return x==addD(today(),1)?'tomorrow':dayDate(x).toLocaleDateString([],{weekday:'long'})};for(let q=Math.max(now,8);q<72&&i+q<h.time.length;q++)if((v('precipitation_probability',q)??0)>=50){nx=q;break}
+  add('wash','Wash the car',nx==null?0:nx<36?2:1,nx==null?'Good day for it':nx<36?'Wait':'Clean until '+dy(nx),nx==null?(now<8&&[...Array(8-now).keys()].some(q=>(v('precipitation_probability',now+q)??0)>=50)?'Dry from '+hh(8)+' for 3 days':'No rain for 3 days'):(h.weather_code[i+nx]>=71&&h.weather_code[i+nx]<=77?'Snow ':'Rain ')+(nx<24?'at '+hh(nx):dy(nx)))}
  {const r=run(16,22,q=>(v('precipitation_probability',q)??0)<35&&(v('wind_gusts_10m',q)??0)<25&&(v('apparent_temperature',q)??50)>=45);
   add('grill','Grill or patio',r?0:2,r?span(r.a,r.b):'Eat inside',r?'Feels '+deg(v('apparent_temperature',Math.min(21,r.a+1))):(v('apparent_temperature',18)??60)<45?'Feels '+deg(v('apparent_temperature',18)??0)+' at dinner':'Rain or wind at dinner')}
  {const r=run(8,19,q=>(v('precipitation_probability',q)??0)<25&&(v('relative_humidity_2m',q)??80)<68&&(v('temperature_2m',q)??0)>=48&&(v('wind_gusts_10m',q)??0)<32);
