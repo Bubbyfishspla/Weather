@@ -23,7 +23,7 @@ function showName(n){const e=$('locName'),c=String(n).indexOf(','),b=document.cr
 function place(l){return l&&typeof l=='object'&&isFinite(l.lat)&&isFinite(l.lon)&&Math.abs(l.lat)<=90&&Math.abs(l.lon)<=180?{lat:+l.lat,lon:+l.lon,name:String(l.name||'Your place').slice(0,120),...(l.f?{f:1}:{})}:null}
 const savedLocs=()=>{const a=store('locs');return Array.isArray(a)?a.map(place).filter(Boolean):[]};
 let loc=place(store('loc'))||{lat:34.0522,lon:-118.2437,name:'Los Angeles, California'};
-let W,AQ,AL=[],SATS=null,KP=null,I=0,T=1,map,mk;
+let W,AQ,AL=[],noWarn=false,SATS=null,KP=null,I=0,T=1,map,mk;
 
 const D=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dir=d=>D[r0(d/22.5)%16];
 // WMO weather code -> [icon kind, label]
@@ -67,12 +67,30 @@ function fly(x,lim=LIMS[SET.drone]){
  else if(x.ws>lim.c[0]||x.g>lim.c[1]||x.w120>lim.c[2]){up(1);why.push('Elevated winds for your drone')}
  if(x.vis<3){up(2);why.push('Visibility under the 3 mile Part 107 minimum')}
  if(x.precip>0.005||x.pop>=60){up(1);why.push('Precipitation risk')}
- if(!x.day)why.push('After sunset: night flying needs lighting or a waiver');
+ // dangers the numbers above don't show. Freezing rain and drizzle ice up propellers; a storm in the forecast with little chance of rain is only a maybe
+ const cd=x.code??0;
+ if(cd>=95){if(x.pop>=25||x.precip>0){up(2);why.unshift('Thunderstorms')}else{up(1);why.unshift('A thunderstorm is possible')}}
+ else if([56,57,66,67].includes(cd)){up(2);why.unshift('Freezing rain ices up propellers')}
+ else if((cd>=71&&cd<=77)||cd==85||cd==86){up(1);why.unshift('Snow can get into motors and electronics')}
+ // 14 to 104 °F is the range DJI gives for most of its drones; batteries sag well before the cold end of it
+ if(x.temp<14||x.temp>104){up(2);why.push(`${deg(x.temp)} is outside the ${deg(14)} to ${deg(104)} range most drones are made for`)}
+ else if(x.temp<41)why.push('Cold batteries give shorter flights, so warm them first');
+ if(!x.day)why.push('After sunset: a flashing light visible for 3 miles must be on');
  if(x.dew>=x.temp-3)why.push('Fog or condensation risk');
  return {st,why,base,ceil}}
 {const ok={ws:5,g:8,w120:10,vis:10,precip:0,pop:0,temp:70,dew:50,lowC:0,day:1};
- const m=LIMS.mid;console.assert(fly(ok,m).st==0&&fly({...ok,g:25},m).st==1&&fly({...ok,ws:25},m).st==2&&fly({...ok,vis:2.5},m).st==2&&fly({...ok,pop:70},m).st==1&&fly({...ok,g:25},LIMS.small).st==2&&fly({...ok,g:25},LIMS.large).st==0,'fly() self-check failed')}
-function flyAt(k,over){const h=W.hourly;return fly({ws:h.wind_speed_10m[k],g:h.wind_gusts_10m[k],w120:h.wind_speed_120m[k],vis:h.visibility[k]/1609.34,precip:h.precipitation[k],pop:h.precipitation_probability[k],temp:h.temperature_2m[k],dew:h.dew_point_2m[k],lowC:h.cloud_cover_low[k],day:h.is_day[k],...over})}
+ const m=LIMS.mid;console.assert(fly(ok,m).st==0&&fly({...ok,g:25},m).st==1&&fly({...ok,ws:25},m).st==2&&fly({...ok,vis:2.5},m).st==2&&fly({...ok,pop:70},m).st==1&&fly({...ok,g:25},LIMS.small).st==2&&fly({...ok,g:25},LIMS.large).st==0
+ &&fly({...ok,code:95,pop:40},m).st==2&&fly({...ok,code:95},m).st==1&&fly({...ok,code:66},m).st==2&&fly({...ok,code:73},m).st==1&&fly({...ok,temp:5,dew:-20},m).st==2&&fly({...ok,temp:35,dew:10},m).st==0,'fly() self-check failed')}
+function flyAt(k,over){const h=W.hourly;return fly({ws:h.wind_speed_10m[k],g:h.wind_gusts_10m[k],w120:h.wind_speed_120m[k],vis:h.visibility[k]/1609.34,precip:h.precipitation[k],pop:h.precipitation_probability[k],temp:h.temperature_2m[k],dew:h.dew_point_2m[k],lowC:h.cloud_cover_low[k],day:h.is_day[k],code:h.weather_code[k],...over})}
+// What is happening now, which no forecast hour can know: National Weather Service warnings and lightning seen from space.
+// A warning counts from when it starts until it ends. Only the ones that matter in the air are here.
+const AIRW=[[/^(Tornado|Severe Thunderstorm|Extreme Wind|High Wind|Dust Storm|Ice Storm|Blizzard|Snow Squall|Hurricane|Hurricane Force Wind|Tropical Storm|Typhoon|Storm) Warning$/,2],[/^((Tornado|Severe Thunderstorm|High Wind|Hurricane|Tropical Storm) Watch|(Wind|Lake Wind|Dense Fog|Freezing Fog|Dust|Blowing Dust|Dense Smoke) Advisory|Winter Storm Warning)$/,1]];
+function warnAt(t){let r={st:0,why:''};for(const a of AL){const s=(AIRW.find(x=>x[0].test(a.event||''))||[0,0])[1],from=Date.parse(a.onset)||0,to=Date.parse(a.ends||a.expires)||1/0;if(s>r.st&&t>=from&&t<to)r={st:s,why:a.event+' in effect',to};}return r}
+// The 30-minute rule: nobody flies until 30 minutes after the last strike within 10 miles. A storm within 30 miles is a caution, because lightning can strike 10 miles ahead of it.
+function boltAt(p){if(LT.st!='ok'||Date.now()-LT.newest>31*6e4)return {st:0,why:'',off:1};
+ const a=GLM.near(p.lat,p.lng,30),b=GLM.near(p.lat,p.lng,10);
+ if(a.n10)return {st:2,why:`Lightning ${b.best&&b.best.mi<=10?mi(b.best.mi)+' away':'within 10 miles in the last 30 minutes'}. Clear at ${tf(a.last10+18e5)} if no more strikes come close`,to:a.last10+18e5};
+ return b.n30?{st:1,why:`Lightning ${mi(b.best.mi)} away, so be ready to land`,to:Date.now()+36e5}:{st:0,why:''}}
 
 const waiting=()=>{$('today').innerHTML=$('acts').innerHTML=$('dw').innerHTML=`<div class="msg" role="status">Loading weather for ${esc(loc.name)}…</div>`};
 // Offline forecasts. Each forecast that loads is saved on the phone for its place (the places in the location list, up to 8),
@@ -155,7 +173,7 @@ async function fetchWx(l,withKp,early){const at='latitude='+(+l.lat).toFixed(3)+
  const t=early&&setTimeout(()=>early(w),400),[b,c,k]=await more;clearTimeout(t);
  // NOAA serves rows as objects ({Kp}) now; older responses were arrays ([time,Kp])
  let KP=null;if(k.status=='fulfilled'&&Array.isArray(k.value)&&k.value.length){const r=k.value[k.value.length-1],v=parseFloat(Array.isArray(r)?r[1]:r.Kp);if(!isNaN(v))KP=v}
- return {W:w,AQ:b.status=='fulfilled'?tidyAQ(b.value):null,AL:c.status=='fulfilled'&&Array.isArray(c.value.features)?c.value.features.slice(0,20).map(f=>f.properties||{}).map(x=>({event:x.event,expires:x.expires,headline:x.headline,description:x.description,instruction:x.instruction})):[],KP,alErr:c.status!='fulfilled'||!(c.value&&c.value.features)&&c.value&&c.value.status>=500}}
+ return {W:w,AQ:b.status=='fulfilled'?tidyAQ(b.value):null,AL:c.status=='fulfilled'&&Array.isArray(c.value.features)?c.value.features.slice(0,20).map(f=>f.properties||{}).map(x=>({event:x.event,onset:x.onset,ends:x.ends,expires:x.expires,headline:x.headline,description:x.description,instruction:x.instruction})):[],KP,alErr:c.status!='fulfilled'||!(c.value&&c.value.features)&&c.value&&c.value.status>=500}}
 async function load(){
  const l=loc;lastTry=Date.now();showName(loc.name);if(droneSeen)pinHere();if(l.name!=LT.place){LT={st:'wait',place:l.name};ltLevel=-1;ltgDraw()}lightning();
  // a saved forecast shows at once while the latest loads, so the app opens instantly and works with no signal
@@ -167,7 +185,7 @@ async function load(){
   if(W&&!SAVED)$('upd').textContent='Could not refresh. Showing the forecast from the last update.';
   else{W=null;SAVED=null;offBanner();$('today').innerHTML=$('acts').innerHTML=$('dw').innerHTML=`<div class="msg" role="alert">${fcGet(l)?`The saved forecast for ${esc(loc.name)} has run out, and the latest did not load.`:`The forecast for ${esc(loc.name)} did not load.`} ${fxBusy?'The free forecast service is over its daily limit for your network. Try another network, or again after midnight UTC.':'Check your connection, then try again.'}<br><button class="btn" data-do="reload">Reload forecast</button></div>`}
   return}
- ({W,AQ,AL,KP}=r);SAVED=null;offBanner();fcSave(l,r);
+ ({W,AQ,AL,KP}=r);noWarn=!!r.alErr;SAVED=null;offBanner();fcSave(l,r);
  setIdx();
  renderAll();
  if(droneSeen)droneData();
@@ -212,7 +230,9 @@ function ltgDraw(){const el=$('ltg');if(!el)return drawStrikes();el.innerHTML=lt
  if(lv!=ltLevel&&(lv>0||ltLevel>0))$('ltgsay').textContent=lv==2?'Lightning warning: strikes within 10 miles.':lv==1?'Lightning within 30 miles.':'No lightning within 30 miles.';
  const tb=document.querySelector('nav button[data-t=today]');if(lv>0)tb.dataset.lt=lv;else delete tb.dataset.lt;
  tb.querySelector('.sr')?.remove();if(lv>0)tb.insertAdjacentHTML('beforeend',`<span class="sr">, lightning within ${lv==2?10:30} miles</span>`);
- ltLevel=lv;ltNear=d;drawStrikes()}
+ ltLevel=lv;ltNear=d;drawStrikes();
+ const k=W&&pin!==undefined?boltAt(pin||{lat:loc.lat,lng:loc.lon}).why:'';if(W&&k!==ltWhy&&!document.querySelector('#dw :focus-visible')){ltWhy=k;renderDrone()}}
+let ltWhy='';
 // Strikes on the radar map: newest are bright yellow, then orange, then a faded red; dashed rings mark 10 and 30 miles from the place.
 let LG,ltOn=store('ltOn')!==false;const AGE=[[5,'#fff36b',1],[15,'#ff9a2e',.9],[30,'#e0453a',.6]];
 function drawStrikes(){if(!map||!window.L)return;
@@ -352,20 +372,24 @@ function renderToday(){
 // ---------- Drone ----------
 function renderDrone(){
  const c=W.current,h=W.hourly,d=W.daily,i=I,vis=(c.visibility??16093)/1609.34,now=new Date(c.time),ss=new Date(d.sunset[T]),sr=new Date(d.sunrise[T]);
- const f=flyAt(i,{ws:c.wind_speed_10m,g:c.wind_gusts_10m,vis,precip:c.precipitation,temp:c.temperature_2m,dew:c.dew_point_2m,day:c.is_day});
+ const f=flyAt(i,{ws:c.wind_speed_10m,g:c.wind_gusts_10m,vis,precip:c.precipitation,temp:c.temperature_2m,dew:c.dew_point_2m,day:c.is_day,code:c.weather_code??h.weather_code[i]});
  const ceilTxt=f.base>12000?'Above 12,000 ft':'About '+(r0(f.base/100)*100).toLocaleString()+' ft';
  // Part 107: 3 statute miles visibility and 500 ft below cloud (107.51); civil twilight is 30 minutes either side of the sun (107.29)
  const room=f.ceil?r0((f.base-500)/10)*10:400,tw=18e5,light=now<sr-tw||now>+ss+tw?2:now<sr||now>ss?1:0;
  // next 24h, hour by hour; "window" = first run of good daylight hours
  let win='',a=-1,b=-1;
  // TFRs at the pin count too: in the rating, and in each hour that one is in effect
- const spot=pin||{lat:loc.lat,lng:loc.lon},q=TFR.rate(spot),st=Math.max(f.st,q.st),why=[q.why,...f.why].filter(Boolean),ms=t=>Date.parse(t+'Z')-(W.utc_offset_seconds||0)*1e3;
- for(let k=i;k<i+24&&k<h.time.length;k++){const w=flyAt(k).st,x=TFR.hour(spot,ms(h.time[k])),s=Math.max(w,x),good=s==0&&h.is_day[k];
-  win+=`<div class="${h.is_day[k]?'':'n'}"><i class="s${s}" title="${hf(h.time[k])}: ${FLY[s]}${x?' (TFR)':''}"></i>${(k-i)%3?'':hf(h.time[k])}</div>`;
+ const ms=t=>Date.parse(t+'Z')-(W.utc_offset_seconds||0)*1e3,spot=pin||{lat:loc.lat,lng:loc.lon},q=TFR.rate(spot),wn=warnAt(Date.now()),lt=boltAt(spot);
+ // a forecast from hours ago can't promise a good flight now
+ const agoH=(Date.now()-(SAVED?SAVED.t:ms(c.time)))/36e5,late={st:agoH>=3?1:0,why:agoH>=3?`This forecast is ${r0(agoH)} hours old`:''};
+ const now2=[wn,lt].sort((a,b)=>b.st-a.st),st=Math.max(f.st,q.st,wn.st,lt.st,late.st),why=[...now2.map(x=>x.why),q.why,late.why,...f.why].filter(Boolean);
+ const calm='Wind, visibility, cloud and rain are all within limits'+(!inNWS(loc)?'. Storm warnings cover the US only, so watch the sky':LT.st=='wait'?'. Checking for storms':SAVED||lt.off||noWarn?'. Live storm checks did not load, so watch the sky':', and no storms are close');
+ for(let k=i;k<i+24&&k<h.time.length;k++){const w=flyAt(k).st,t0=ms(h.time[k]),x=TFR.hour(spot,t0),y=Math.max(warnAt(Math.max(t0,Date.now())).st*(t0+36e5>Date.now()),lt.st&&t0<lt.to?lt.st:0),s=Math.max(w,x,y),good=s==0&&h.is_day[k];
+  win+=`<div class="${h.is_day[k]?'':'n'}"><i class="s${s}" title="${hf(h.time[k])}: ${FLY[s]}${x?' (TFR)':y?' (storm)':''}"></i>${(k-i)%3?'':hf(h.time[k])}</div>`;
   if(good&&a<0)a=k;if(a>=0&&b<0&&!good)b=k}
  const winTxt=a<0?'No good daylight window in the next 24 hours':`Next good window${q.miss||q.wait?' for weather':''}: ${a==i?'now':hf(h.time[a])} to ${hf(h.time[b<0?Math.min(i+24,h.time.length-1):b])}`;
  const alt=[['33 ft',c.wind_speed_10m],['260 ft',h.wind_speed_80m[i]??0],['400 ft',h.wind_speed_120m[i]??0]],mxw=Math.max(30,...alt.map(x=>x[1]));
- $('dw').innerHTML=`<div class="status s${st}"><b>${q.wait&&f.st<1?'Checking TFRs':FLY[st]}</b><span>${(q.wait&&f.st<1?'Wind, visibility, cloud and rain are all within limits':esc(why.join('. '))||'Wind, visibility, cloud and rain are all within limits')}.</span></div>
+ $('dw').innerHTML=`<div class="status s${st}"><b>${q.wait&&f.st<1?'Checking TFRs':FLY[st]}</b><span>${(q.wait&&f.st<1?calm:esc(why.join('. '))||calm)}.</span></div>
  <h2>${winTxt}</h2><div class="p dwin"><div class="win" role="img" aria-label="${winTxt}">${win}</div><div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Caution</span><span class="lg"><i class="s2"></i>Not recommended</span><span class="sp"></span><small>Faded is night${q.miss||q.wait?'. TFRs are not in these hours':''}</small></div></div>
  <div class="two"><div><h2>Wind</h2><div class="p"><div class="compass">${compass(c.wind_direction_10m,112)}<div><div class="big">${spdU(c.wind_speed_10m)}</div><div class="mut" style="margin-top:6px">From ${dir(c.wind_direction_10m)} (${r0(c.wind_direction_10m)}°), gusts ${spdU(c.wind_gusts_10m)}</div></div></div>
  <div class="list" role="list">${alt.map(([l,v])=>`<div class="ab" role="listitem"><span>${l}</span><div class="bar"><i style="width:${v/mxw*100}%"></i></div><b>${spdU(v)}</b></div>`).join('')}</div></div></div>

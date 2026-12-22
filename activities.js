@@ -157,8 +157,8 @@ function rate(id,X,k,lit){ // lit: they play in the evening, so a field with lig
  if(c>=95&&(p>=25||mm>0))hit(2,'Thunderstorms');
  const a=X.aq&&X.aq.h?X.aq.h.us_aqi[X.aq.h.time.indexOf(h.time[k])]:null;
  if(a>150)hit(2,'Unhealthy air');else if(a>100)hit(1,'Air is poor for sensitive people');
- if(sp.fly){const r=fly({ws,g,w120:v('wind_speed_120m')??ws,vis:(v('visibility')??16093)/1609.34,precip:mm,pop:p,temp:T0,dew:v('dew_point_2m')??T0-20,lowC:v('cloud_cover_low'),day});
-  if(r.st)hit(r.st,r.why.find(x=>!/sunset|condensation/.test(x))||'Outside your limits');if(!day)hit(1,'After dark');why.sort((x,y)=>y[0]-x[0]);return [s,why]}
+ if(sp.fly){const r=fly({ws,g,w120:v('wind_speed_120m')??ws,vis:(v('visibility')??16093)/1609.34,precip:mm,pop:p,temp:T0,dew:v('dew_point_2m')??T0-20,lowC:v('cloud_cover_low'),day,code:c});
+  if(r.st)hit(r.st,r.why.find(x=>!/sunset|condensation|batteries/.test(x))||'Outside your limits');if(!day)hit(1,'After dark');why.sort((x,y)=>y[0]-x[0]);return [s,why]}
  const [t0,t1,t2,t3]=sp.t;
  if(f<t0)hit(2,'Too cold, feels like '+deg(f));else if(f<t1)hit(1,'Cold, feels like '+deg(f));else if(f>t3)hit(2,'Too hot, feels like '+deg(f));else if(f>t2)hit(1,'Hot, feels like '+deg(f));
  if(ws>sp.w[1]||g>sp.g[1])hit(2,'Strong wind, gusts '+spdU(g));else if(ws>sp.w[0]||g>sp.g[0])hit(1,'Windy, gusts '+spdU(g));
