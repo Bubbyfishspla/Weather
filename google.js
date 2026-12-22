@@ -5,8 +5,8 @@
 (function(G){
 'use strict';
 // The app's public names at Google, from the Weather DX project in Google Cloud. They are not secrets: every page that uses one shows it.
-// With no name here, Google Calendar isn't offered.
-const ID={web:'',app:''};
+// An empty name would hide Google Calendar.
+const ID={web:'570028100210-gmqoo51stiraijpps2gunmtp4mtbj6ir.apps.googleusercontent.com',app:'570028100210-nda36nam878fcmbkihc6s049jn839eqe.apps.googleusercontent.com'};
 // the two smallest permissions that can do this: see events, and see which calendars there are
 const P='https://www.googleapis.com/auth/calendar.',EV=P+'events.readonly',LS=P+'calendarlist.readonly',API='https://www.googleapis.com/calendar/v3/';
 const DAYS=180,MAXCAL=12,MAXPG=4,MAXOUT=400,DAY=864e5;
