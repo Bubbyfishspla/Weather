@@ -189,7 +189,7 @@ const tell=(r,t)=>!r?'No forecast yet':r.over?'Over for today':r.s==2?r.why||'Po
 // ---------- plans and calendar ----------
 const words=Object.keys(S).filter(k=>k!='out').flatMap(k=>S[k].k.split(' ').concat(S[k].n.toLowerCase()).map(w=>[w,k])).filter(([w])=>w.length>2&&!/^(and|field|trail|ride|riding|meet|time|range|country|flag|beach|pool)$/.test(w)).sort((a,b)=>b[0].length-a[0].length);
 const guess=t=>{const s=' '+String(t).toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ';const w=words.find(([w])=>s.includes(' '+w+' ')||s.includes(' '+w+'s '));return w?w[1]:''};
-const first=l=>String(l||'').split(',')[0].trim();
+const first=l=>/^\s*(https?:|www\.)/i.test(l||'')?'Online':String(l||'').split(',')[0].trim();
 // everything on one day: the person's plans and their calendar, as {src, t, m0, m1, all, loc, at, k}
 function items(d,tz){const o=[];
  PLANS.forEach(p=>{if(p.d==d||p.rep=='week'&&p.d<d&&wd(p.d)==wd(d)){const a=p.a?mins(p.a):null,b=p.b?mins(p.b):null;o.push({src:'plan',id:p.id,t:p.t,m0:a??0,m1:a==null?1440:b!=null&&b>a?b:a+60,all:a==null,loc:'',at:p.at,k:p.k||guess(p.t),rep:p.rep})}});
