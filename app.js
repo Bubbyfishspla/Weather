@@ -475,7 +475,7 @@ function initAir(){
  amap.on('baselayerchange',e=>{chart=e.layer===sect;AIR.forEach(a=>a.layer.setStyle(a.layer.options.style))});
  amap.on('zoomstart',()=>AIR.forEach(a=>a.layer.eachLayer(l=>l.unbindTooltip()))); // numbers sized for the old zoom would pile up until the new cells arrive
  pinMk=L.marker(pin||[loc.lat,loc.lon],{alt:'Pin',keyboard:false}).addTo(amap);
- amap.on('click',e=>{checkPin(e.latlng);const h=TFR.popup(e.latlng,amap);if(h)L.popup({offset:[0,-34],maxWidth:270,minWidth:200,maxHeight:Math.min(260,amap.getSize().y-90),autoPanPadding:[14,14]}).setLatLng(e.latlng).setContent(h).openOn(amap)});
+ amap.on('click',e=>{checkPin(e.latlng);const h=TFR.popup(e.latlng,amap);if(h)L.popup({offset:[0,-34],maxWidth:270,minWidth:200,maxHeight:Math.max(120,Math.min(260,amap.getSize().y-176)),autoPanPaddingTopLeft:[14,84],autoPanPaddingBottomRight:[14,14]}).setLatLng(e.latlng).setContent(h).openOn(amap)});
 }
 
 // Radar tab: the map fills the screen; radar.js runs the loop, the extra layers and the forecast sheet
