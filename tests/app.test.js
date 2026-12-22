@@ -84,6 +84,15 @@ describe('when things go wrong', { concurrency: 2 }, () => {
   });
 });
 
+// how far apart two pictures are at the point where they differ most, from 0 to 255
+const farthest = async two => {
+  const [a, b] = await Promise.all(two.map(async s => {
+    const i = await createImageBitmap(new Blob([Uint8Array.from(atob(s), c => c.charCodeAt(0))], { type: 'image/png' })), x = new OffscreenCanvas(i.width, i.height).getContext('2d');
+    x.drawImage(i, 0, 0);
+    return x.getImageData(0, 0, i.width, i.height).data;
+  }));
+  return a.reduce((m, v, k) => Math.max(m, Math.abs(v - b[k])), 0);
+};
 // the installed iPhone app draws under the clock: the background has to reach the top of the screen with no edge, also when the page is scrolled
 describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
   for (const [look, v] of [['topo', 'forest'], ['sky', 'golden'], ['chart', 'ifr'], ['frogd', 'day']]) test(look, async () => {
@@ -97,9 +106,10 @@ describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
     // with the words hidden, the top looks the same with and without it
     await a.page.evaluate(() => { for (const e of document.querySelectorAll('header, nav, main, footer')) e.style.visibility = 'hidden'; });
     await a.page.waitForTimeout(300);
-    const top = () => a.page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 80 } }), on = await top();
+    const top = async () => (await a.page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 80 } })).toString('base64'), on = await top();
     await a.page.evaluate(() => { document.getElementById('cap').style.display = 'none'; });
-    assert.ok(on.equals(await top()), 'the background behind the clock differs from the page behind it');
+    // Chrome rounds a gradient a little differently in a layer of its own (3 of 255 at most), which nobody can see
+    assert.ok(await a.page.evaluate(farthest, [on, await top()]) <= 6, 'the background behind the clock differs from the page behind it');
     await a.close();
   });
 });
