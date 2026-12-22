@@ -1,3 +1,5 @@
+// Google's answer to linking a calendar comes back after the # in the address. It is taken out before anything else runs, so it can't be shared, bookmarked or kept; google.js checks and uses it.
+window.GBACK=null;if(/[#&]state=wx\./.test(location.hash)){window.GBACK=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search+'#acts')}
 if(navigator.standalone)document.documentElement.classList.add('ios-app') // iPhone or iPad home screen app
 // The iPhone app (its pages come from wxapp://) keeps loading map tiles while the map is dragged or pinched, a few times a second.
 // The website waits until the map stops, because loading while moving crashed Safari. WXLIVE(options, ms) leaves the website's options as they are.

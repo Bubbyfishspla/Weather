@@ -5,7 +5,9 @@
 'use strict';
 const MAXB=10*1048576,MAXEV=5000,MAXOUT=400,DAY=864e5;
 const pad=n=>String(n).padStart(2,'0'),ymd=(y,m,d)=>y+'-'+pad(m)+'-'+pad(d);
-const txt=(s,n)=>String(s||'').replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/ {2,}/g,' ').trim().slice(0,n);
+// plain text on one line: no control characters, and none that turn the reading direction around
+const clean=(s,n)=>String(s||'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/ {2,}/g,' ').trim().slice(0,n);
+const txt=(s,n)=>clean(String(s||'').replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1'),n);
 
 // ---------- time zones ----------
 // Outlook writes Windows zone names; these are the common ones. Any other name that the browser doesn't know is read as the device's own time.
@@ -113,5 +115,5 @@ async function read(file,from,to){if(file.size>MAXB)throw new Error('big');
  const texts=zip?await unzip(buf):[new TextDecoder().decode(buf)],all=texts.map(t=>parse(t,from,to)),key=x=>x.all?Date.parse(x.s+'T00:00'):x.s;
  return {name:all.map(a=>a.name).filter(Boolean).slice(0,3).join(', ')||txt(file.name.replace(/\.(ics|zip|ical)+$/gi,''),60)||'Calendar file',events:all.flatMap(a=>a.events).sort((a,b)=>key(a)-key(b)).slice(0,MAXOUT)}}
 
-G.ICS={parse,unzip,read,local,at,zone};
+G.ICS={parse,unzip,read,local,at,zone,clean};
 })(typeof window!='undefined'?window:globalThis);

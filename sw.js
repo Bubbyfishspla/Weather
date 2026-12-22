@@ -2,8 +2,8 @@
 // Weather data is never cached here. The page itself saves each place's forecast (see "Offline forecasts" in app.js) and labels it as saved when it shows it.
 // Change V with every release: an installed app checks this file each time it comes back on screen,
 // and a new V is what tells it to load the new version and drop the old copies.
-const V = 'wx-v36';
-const SHELL = ['./', 'index.html', 'app.css', 'boot.js', 'app.js', 'activities.js', 'calendar.js', 'start.js', 'art.js', 'lightning.js', 'layers.js', 'radar.js',
+const V = 'wx-v37';
+const SHELL = ['./', 'index.html', 'app.css', 'boot.js', 'app.js', 'activities.js', 'calendar.js', 'google.js', 'start.js', 'art.js', 'lightning.js', 'layers.js', 'radar.js',
   // Leaflet (maps), SunCalc (sun and moon) and satellite.js (orbits), kept with the app
   'lib/leaflet.css', 'lib/leaflet.js', 'lib/suncalc.js', 'lib/satellite.min.js', 'lib/images/layers.png', 'lib/images/layers-2x.png', 'lib/images/marker-icon.png', 'lib/images/marker-icon-2x.png', 'lib/images/marker-shadow.png',
   'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png',
@@ -26,7 +26,8 @@ self.addEventListener('activate', e => {
 });
 
 const here = (req, o) => caches.open(V).then(c => c.match(req, o));
-const keep = (req, res) => { if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); } return res; };
+// kept under the address without what follows the #, because Google's answer to linking a calendar arrives there
+const keep = (req, res) => { if (res.ok && res.type === 'basic') { const copy = res.clone(), at = req.url.split('#')[0]; caches.open(V).then(c => c.put(at, copy)); } return res; };
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -37,7 +38,7 @@ self.addEventListener('fetch', e => {
 
   // Pages: network first, past the browser's own cache too, so a new version shows up at once; the saved copy is only for when there is no signal.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => keep(req, res))
+    e.respondWith(fetch(req.url.split('#')[0], { cache: 'no-cache', credentials: 'same-origin' }).then(res => keep(req, res))
       .catch(() => here(req, { ignoreSearch: true }).then(r => r || here('index.html'))));
     return;
   }

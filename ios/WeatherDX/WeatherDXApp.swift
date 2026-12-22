@@ -98,6 +98,7 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         cfg.userContentController.addUserScript(WKUserScript(source: Self.bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController.add(self, name: "geo")
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "cal")
+        cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "google")
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.navigationDelegate = self
         w.uiDelegate = self
@@ -115,7 +116,7 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         return w
     }
 
-    /// Only the app's own page may ask for the phone's location or calendar, never a frame or another site.
+    /// Only the app's own page may ask for the phone's location or calendar, or for a Google sign-in, never a frame or another site.
     private func isOwnPage(_ message: WKScriptMessage) -> Bool {
         let f = message.frameInfo
         return f.isMainFrame && f.securityOrigin.protocol == BundleScheme.scheme && f.securityOrigin.host == "localhost"
@@ -129,9 +130,15 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         Geo.shared.request(id: id, watch: b["watch"] as? Bool ?? false, high: b["high"] as? Bool ?? false)
     }
 
-    // Calendar requests from the page: the events of the next days, after iOS has asked the person.
+    // Calendar requests from the page: the events of the next days, after iOS has asked the person, and signing in to Google Calendar.
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
-        guard message.name == "cal", isOwnPage(message) else { return replyHandler(nil, "not allowed") }
+        guard isOwnPage(message) else { return replyHandler(nil, "not allowed") }
+        if message.name == "google" {
+            let body = message.body as? [String: Any] ?? [:]
+            Task { @MainActor in replyHandler(await GoogleSignIn.shared.handle(body), nil) }
+            return
+        }
+        guard message.name == "cal" else { return replyHandler(nil, "not allowed") }
         let days = (message.body as? [String: Any])?["days"] as? Int ?? 180
         Calendars.shared.read(days: days) { replyHandler($0, nil) }
     }

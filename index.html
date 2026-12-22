@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <!-- What this page may load. Code comes only from the app's own files: no other site, nothing written into the page and no eval.
-     Data and pictures come only from the weather, map and safety services listed here (each is described in sources.html), so a new source has to be added to this list.
+     Data and pictures come only from the weather, map and safety services listed here (each is described in sources.html, and Google Calendar in privacy.html), so a new source has to be added to this list.
      Styles written on elements stay allowed, because the charts are positioned with them. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' wxapp:; style-src 'self' wxapp: 'unsafe-inline'; img-src 'self' wxapp: data: https://*.librewxr.net https://mesonet.agron.iastate.edu https://mapservices.weather.noaa.gov https://server.arcgisonline.com https://tiles.arcgis.com https://tile.openstreetmap.org https://tfr.faa.gov; connect-src 'self' wxapp: https://api.open-meteo.com https://air-quality-api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.weather.gov https://services.swpc.noaa.gov https://mapservices.weather.noaa.gov https://*.librewxr.net https://mesonet.agron.iastate.edu https://earthquake.usgs.gov https://api.avalanche.org https://services1.arcgis.com https://services3.arcgis.com https://services5.arcgis.com https://services6.arcgis.com https://celestrak.org https://nominatim.openstreetmap.org https://ipwho.is https://noaa-goes18.s3.amazonaws.com https://noaa-goes19.s3.amazonaws.com; manifest-src 'self' wxapp:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' wxapp:; style-src 'self' wxapp: 'unsafe-inline'; img-src 'self' wxapp: data: https://*.librewxr.net https://mesonet.agron.iastate.edu https://mapservices.weather.noaa.gov https://server.arcgisonline.com https://tiles.arcgis.com https://tile.openstreetmap.org https://tfr.faa.gov; connect-src 'self' wxapp: https://api.open-meteo.com https://air-quality-api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.weather.gov https://services.swpc.noaa.gov https://mapservices.weather.noaa.gov https://*.librewxr.net https://mesonet.agron.iastate.edu https://earthquake.usgs.gov https://api.avalanche.org https://services1.arcgis.com https://services3.arcgis.com https://services5.arcgis.com https://services6.arcgis.com https://celestrak.org https://nominatim.openstreetmap.org https://ipwho.is https://noaa-goes18.s3.amazonaws.com https://noaa-goes19.s3.amazonaws.com https://www.googleapis.com/calendar/v3/ https://oauth2.googleapis.com/revoke; manifest-src 'self' wxapp:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Local weather, hourly forecast, rain radar and drone flying conditions with US airspace.">
@@ -214,6 +214,7 @@
 <script src="layers.js"></script>
 <script src="radar.js"></script>
 <script src="calendar.js"></script>
+<script src="google.js"></script>
 <script src="app.js"></script>
 <script src="activities.js"></script>
 <script src="start.js"></script></body></html>

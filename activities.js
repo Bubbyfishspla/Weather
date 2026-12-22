@@ -1,6 +1,6 @@
 // The Activities tab: one day at a time on a shared time line, with only the sports the person plays, their plans and calendar, allergies and air,
 // everyday jobs, and the sun, moon and stars. Everything is worked out here from the forecast the page already has.
-// Kept on the device only: 'act' (sports, days, times, allergies), 'plans', 'cal' (imported calendar events) and 'norm' (usual temperatures for far-off dates).
+// Kept on the device only: 'act' (sports, days, times, allergies), 'plans', 'cal' (events from linked calendars) and 'norm' (usual temperatures for far-off dates).
 // Extra requests, both to Open-Meteo and only when needed: the forecast for a plan at another place, and past years for a plan more than 16 days away.
 // It reads the page's values (W, AQ, loc, SET, deg, hf and so on) only when a function runs, never at load.
 (function(G){
@@ -121,8 +121,8 @@ function readAll(){
  const okD=s=>/^\d{4}-\d\d-\d\d$/.test(s),okT=s=>/^\d\d:\d\d$/.test(s);
  PLANS=(Array.isArray(store('plans'))?store('plans'):[]).filter(p=>p&&typeof p.t=='string'&&okD(p.d)).slice(0,300).map(p=>({id:String(p.id||p.d+p.t).slice(0,40),t:p.t.slice(0,80),d:p.d,a:okT(p.a)?p.a:'',b:okT(p.b)?p.b:'',rep:p.rep=='week'?'week':'',k:typeof p.k=='string'?p.k.slice(0,44):'',
   at:p.at&&isFinite(p.at.lat)&&isFinite(p.at.lon)?{lat:+p.at.lat,lon:+p.at.lon,name:String(p.at.name||'').slice(0,80)}:null}));
- const c=store('cal')||{};CAL={hide:(Array.isArray(c.hide)?c.hide:[]).map(x=>String(x).slice(0,120)).slice(0,200),list:(Array.isArray(c.list)?c.list:[]).filter(x=>x&&Array.isArray(x.ev)).slice(0,8).map(x=>({id:String(x.id).slice(0,20),name:String(x.name||'Calendar').slice(0,60),src:x.src=='ios'?'ios':'file',at:+x.at||0,
-  ev:x.ev.filter(e=>e&&typeof e.t=='string'&&(e.all?okD(e.s)&&okD(e.e):isFinite(e.s)&&isFinite(e.e))).slice(0,400).map(e=>({id:String(e.id||'').slice(0,240),t:e.t.slice(0,120).trim()||'Busy',loc:String(e.loc||'').slice(0,120),all:e.all?1:0,s:e.s,e:e.e}))}))}}
+ const c=store('cal')||{};CAL={hide:(Array.isArray(c.hide)?c.hide:[]).map(x=>String(x).slice(0,120)).slice(0,200),list:(Array.isArray(c.list)?c.list:[]).filter(x=>x&&Array.isArray(x.ev)).slice(0,8).map(x=>({id:String(x.id).slice(0,20),name:String(x.name||'Calendar').slice(0,60),src:x.src=='ios'||x.src=='google'?x.src:'file',at:+x.at||0,...(x.src=='google'?{who:String(x.who||'').slice(0,254),cals:(Array.isArray(x.cals)?x.cals:[]).slice(0,12).map(n=>String(n).slice(0,60)),only:!!x.only,out:!!x.out}:{}),
+  ev:x.ev.filter(e=>e&&typeof e.t=='string'&&(e.all?okD(e.s)&&okD(e.e):isFinite(e.s)&&isFinite(e.e))).slice(0,400).map(e=>({id:String(e.id||'').slice(0,240),t:e.t.slice(0,120).trim()||'Busy',loc:String(e.loc||'').slice(0,200),all:e.all?1:0,s:e.s,e:e.e}))}))}}
 const save=k=>store(k,k=='act'?ACT:k=='plans'?PLANS:CAL);
 const spec=id=>id.startsWith('own:')?{...S.out,d:1,n:id.slice(4),k:''}:S[id]||S.out;
 const icon=(id,sz)=>ic(id.startsWith('own:')?'own':id,sz);
@@ -364,11 +364,13 @@ function planRow(it,d){const w=wxFor(it,d),place=it.at&&fkey(it.at)!=fkey(loc)?i
  else{const a=deg(w.lo),b=deg(w.hi);r=`${wi(w.c,w.day,26,1)}<span class="pw">${DROP}${w.p}%</span><b>${a==b?b:b+` <small>${a}</small>`}</b>`;
   const t=w.why||(w.p>=40?'Bring an umbrella':w.fe<40?'Feels like '+deg(w.fe)+', dress warm':'');if(t)ad=`<small class="fa">${mark(w.s)}${esc(t)}</small>`}
  return btn(`act item ${it.src} ${d} ${encodeURIComponent(it.id)}`,`${it.k?icon(it.k,22):ic(it.src=='cal'?'cal':'pin',22)}<span class="pn"><b>${esc(it.t)}</b><small>${it.all?'All day':at2(d,it.m0)+(it.m1<1440?' to '+at2(d,it.m1):'')}${place?', '+esc(place):''}${it.rep?', weekly':''}</small>${ad}</span><span class="px2">${r}</span>`,'pr2')}
+// on the website a linked Google Calendar needs a tap to update, so the tap is offered once its copy is a day old
+const gOld=()=>{const c=GC();return c&&G.GCAL.on()&&(c.out||!G.GCAL.live()&&Date.now()-c.at>864e5)};
 function plans(){const out=[];let n=0,more=0;const lim=allPlans?60:6,t=today(),end=allPlans?120:35;
  for(let q=0;q<end&&n<lim+1;q++){const d=addD(t,q),it=items(d).filter(x=>q||x.all||x.m1/60>nowH());if(!it.length)continue;const show=it.slice(0,allPlans?20:Math.max(0,Math.min(4,lim-n)));more+=it.length-show.length;n+=it.length;if(show.length)out.push(`<div class="pd"><h3>${dname(d)}</h3>${show.map(x=>planRow(x,d)).join('')}</div>`)}
  const later=PLANS.filter(p=>!p.rep&&p.d>addD(t,end-1)).length;
  return `<section class="ac pls"><div class="hh"><h2>Plans</h2>${inf('plans')}</div><div class="p">${out.length?out.join(''):`<p class="pe0">Add a game, trip or cookout, or link your calendar. Each one shows the weather for its own time and place.</p>`}
-  <div class="pa">${btn('act add',ic('plus',18)+'Add a plan','bt2')}${btn('act cal',ic('cal',18)+(CAL.list.length?'Calendar':'Link a calendar'),'bt2')}${more||later||allPlans?btn('act more',allPlans?'Show fewer':'Show '+(more+later)+' more','lk2'):''}</div></div></section>`}
+  <div class="pa">${btn('act add',ic('plus',18)+'Add a plan','bt2')}${btn('act cal',ic('cal',18)+(CAL.list.length?'Calendar':'Link a calendar'),'bt2')}${gOld()?btn('act goog','Update Google Calendar','lk2'):''}${more||later||allPlans?btn('act more',allPlans?'Show fewer':'Show '+(more+later)+' more','lk2'):''}</div></div></section>`}
 
 function air(X){const p=pollen(X,sel,loc),a=X.aq&&X.aq.h,js=a?a.time.map((t,j)=>t.startsWith(sel)&&(+t.slice(11,13)>=7&&+t.slice(11,13)<=21)?j:-1).filter(j=>j>=0):[],mx=n=>{const q=js.map(j=>a[n]?a[n][j]:null).filter(v=>v!=null);return q.length?Math.max(...q):null};
  const w=k=>!ACT.al.length||ACT.al.includes(k),aq=mx('us_aqi'),pm=mx('pm2_5'),oz=mx('ozone'),du=mx('dust'),rows=[],tips=[];
@@ -449,18 +451,40 @@ function item(src,d,id){if(src=='plan'){const p=PLANS.find(x=>x.id==id);if(p)edi
  sheet(it.t,`<p class="lead2">${dname(d,1)}, ${it.all?'all day':at2(d,it.m0)+' to '+at2(d,it.m1)}${it.loc?'. '+esc(it.loc):''}. From ${esc(it.cal)}.</p>${w.lo==null?'':`<div class="list">${kv('Weather',WC(w.c,w.day)[1])}${kv('Temperature',deg(w.hi),'low '+deg(w.lo)+', feels '+deg(w.fe))}${kv('Rain chance',w.p+'%')}${kv('Gusts',spdU(w.g))}${w.why?kv('Rated for '+(w.id=='out'?'being outside':esc(spec(w.id).n.toLowerCase())),mark(w.s)+WORD[w.s],esc(w.why)):''}</div>`}
   <div class="pa">${btn('act hide '+encodeURIComponent(it.t),'Hide events with this name','lk2')}</div>`)}
 const IOS=()=>!!(G.webkit&&G.webkit.messageHandlers&&G.webkit.messageHandlers.cal);
-function calendar(msg){sheet('Calendar',`<p class="lead2">Events get the weather for their own time. They stay on this device and are never uploaded.</p>${msg?`<p class="cm" role="status">${esc(msg)}</p>`:''}
-  ${CAL.list.map(c=>`<div class="cr"><span><b>${esc(c.name)}</b><small>${c.ev.length} event${c.ev.length==1?'':'s'}, ${c.src=='ios'?'updates by itself':'added '+dayDate(new Date(c.at).toISOString().slice(0,10)).toLocaleDateString([], {month:'short',day:'numeric'})}</small></span>${btn('act calrm '+encodeURIComponent(c.id),'Remove','rmv',`aria-label="Remove ${esc(c.name)}"`)}</div>`).join('')}
-  <div class="pa col">${IOS()&&!CAL.list.some(c=>c.src=='ios')?btn('act calios',ic('cal',18)+"Use this device's calendar",'bt2 w'):''}<label class="bt2 w flb">${ic('plus',18)}Add a calendar file<input type="file" id="calF" accept=".ics,.ical,.zip,text/calendar"></label></div>
+// what a linked calendar says under its name
+const when2=at=>{const t=new Date(at),n=new Date();return t.toDateString()==n.toDateString()?t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit',...(SET.clock=='24'?{hourCycle:'h23'}:{hour12:true})}).toLowerCase():t.toLocaleDateString([], {month:'short',day:'numeric'})};
+const about=c=>c.src=='ios'?'updates by itself':c.src=='google'?(c.out?'sign in again to update':G.GCAL.app?'updates by itself':'updated '+when2(c.at)):'added '+when2(c.at);
+function calRow(c){const n=c.ev.length,g=c.src=='google';
+ return `<div class="cr"><span><b>${esc(c.name)}</b>${g&&c.who?`<small class="who">${esc(c.who)}</small>`:''}<small>${n} event${n==1?'':'s'}, ${about(c)}</small>${g&&c.cals.length?`<small>With ${esc(c.cals.join(', '))}</small>`:''}</span><span class="crb">${g&&G.GCAL.on()&&(c.out||!G.GCAL.app)?btn('act goog',c.out?'Sign in':'Update','rmv'):''}${btn('act calrm '+encodeURIComponent(c.id),'Remove','rmv',`aria-label="Remove ${esc(c.name)}"`)}</span></div>`}
+function calendar(msg,more=''){const g=G.GCAL.on()&&!CAL.list.some(c=>c.src=='google');sheet('Calendar',`<p class="lead2">Events get the weather for their own time. They stay on this device and are never uploaded.</p>${msg?`<p class="cm" role="status">${esc(msg)}${more}</p>`:''}
+  ${CAL.list.map(calRow).join('')}
+  <div class="pa col">${g?btn('act goog',ic('cal',18)+'Google Calendar','bt2 w'):''}${IOS()&&!CAL.list.some(c=>c.src=='ios')?btn('act calios',ic('cal',18)+"Use this device's calendar",'bt2 w'):''}<label class="bt2 w flb">${ic('plus',18)}Add a calendar file<input type="file" id="calF" accept=".ics,.ical,.zip,text/calendar"></label></div>
+  ${g?`<p class="lead2">Google Calendar opens Google's own page to sign in. Tick both boxes there. Weather DX can see your events and never change them.</p>`:''}
   ${CAL.hide.length?`<p class="lead2">${CAL.hide.length} event name${CAL.hide.length==1?'':'s'} hidden. ${btn('act unhide','Show them again','lk2')}</p>`:''}
-  <h3>Where to get the file</h3><details><summary>Google Calendar</summary><p>On a computer, open Google Calendar, then Settings, then Import and export, then Export. Add the .zip file it saves here.</p></details><details><summary>Apple Calendar on a Mac</summary><p>Pick the calendar, then File, then Export, then Export. Add the .ics file here.</p></details><details><summary>Outlook</summary><p>On the web, open Settings, then Calendar, then Shared calendars, then publish a calendar and open its ICS link to save the file. Add it here.</p></details><details><summary>A team or school schedule</summary><p>Look for "Add to calendar" or "iCal" on its page. Download the .ics file and add it here.</p></details><p class="lead2">A file is a copy, so add it again when your calendar changes.</p>`,'cal')}
-async function addFile(f){if(!f)return;let m;try{const n=Date.now(),r=await ICS.read(f,n-864e5,n+366*864e5);if(!r.events.length)m='That file has no events in the next 12 months.';else{const nm=r.name;CAL.list=CAL.list.filter(c=>!(c.src=='file'&&c.name==nm));CAL.list.push({id:'c'+n.toString(36),name:nm,src:'file',at:n,ev:r.events});CAL.list=CAL.list.slice(-8);if(save('cal')===null){CAL.list.pop();m='This device has no room left to keep that calendar.'}else m=`Added ${r.events.length} events from ${nm}.`}}
+  <h3>Where to get a file</h3>${G.GCAL.on()?'':`<details><summary>Google Calendar</summary><p>On a computer, open Google Calendar, then Settings, then Import and export, then Export. Add the .zip file it saves here.</p></details>`}<details><summary>Apple Calendar on a Mac</summary><p>Pick the calendar, then File, then Export, then Export. Add the .ics file here.</p></details><details><summary>Outlook</summary><p>On the web, open Settings, then Calendar, then Shared calendars, then publish a calendar and open its ICS link to save the file. Add it here.</p></details><details><summary>A team or school schedule</summary><p>Look for "Add to calendar" or "iCal" on its page. Download the .ics file and add it here.</p></details><p class="lead2">A file is a copy, so add it again when your calendar changes.</p>`,'cal')}
+async function addFile(f){if(!f)return;let m;try{const n=Date.now(),r=await ICS.read(f,n-864e5,n+366*864e5);if(!r.events.length)m='That file has no events in the next 12 months.';else{const nm=r.name;CAL.list=CAL.list.filter(c=>!(c.src=='file'&&c.name==nm));CAL.list.push({id:'c'+n.toString(36),name:nm,src:'file',at:n,ev:r.events});const lk=CAL.list.filter(c=>c.src!='file');CAL.list=[...lk,...CAL.list.filter(c=>c.src=='file').slice(lk.length-8)];if(save('cal')===null){CAL.list.pop();m='This device has no room left to keep that calendar.'}else m=`Added ${r.events.length} events from ${nm}.`}}
  catch(e){m=e.message=='big'?'That file is too large. Export one calendar at a time.':'That is not a calendar file. Look for one that ends in .ics or .zip.'}
  calendar(m);render()}
 // the iPhone app reads the phone's own calendar, after iOS asks the person
 async function ios(first){if(!IOS())return;let r;try{r=await G.webkit.messageHandlers.cal.postMessage({days:180})}catch(e){r=null}
  if(!r||!r.ok){if(first)calendar(r&&r.why=='denied'?'Calendar access is off. Turn it on for Weather DX in the iPhone Settings app, under Privacy, then Calendars.':'The calendar could not be read. Try again.');return}
  const ev=(Array.isArray(r.events)?r.events:[]).slice(0,400);CAL.list=CAL.list.filter(c=>c.src!='ios');CAL.list.unshift({id:'ios',name:'This device',src:'ios',at:Date.now(),ev});save('cal');readAll();if(first)calendar(`Linked. ${ev.length} events in the next 6 months.`);render()}
+// Google Calendar (google.js): read after signing in, then again when the app opens or comes back on screen for as long as Google allows without asking
+const GC=()=>CAL.list.find(c=>c.src=='google');
+const GSAY={no:'Google Calendar was not linked, because the sign-in was closed or turned down.',box:'Google did not share your events. Try again, and tick both boxes on Google\'s page.',stray:'That Google sign-in did not start here, or it took too long. Try again.',signin:'Google needs you to sign in again.',net:'Google could not be reached. Check your connection and try again.',busy:'Google Calendar is busy. Try again in a few minutes.',off:'Google Calendar is not switched on for Weather DX yet.',room:'This device has no room left to keep that calendar.'};
+const gsay=w=>GSAY[w]||'Google Calendar could not be read. Try again.';
+let gRun=0,gBusy=0; // a new number stops a read that is still going, so an unlinked calendar can't come back
+async function gsync(first){if(gBusy&&!first)return;const n=++gRun;gBusy=1;let m;
+ try{const r=await G.GCAL.read();if(n!=gRun)return;
+  const was=CAL.list;CAL.list=[{id:'google',name:'Google Calendar',src:'google',at:Date.now(),who:r.who,cals:r.cals,only:r.only,ev:r.ev},...was.filter(c=>c.src!='google')];
+  if(save('cal')===null){CAL.list=was;m=gsay('room')}else{readAll();m=`Linked. ${r.ev.length} event${r.ev.length==1?'':'s'} in the next 6 months.${r.only?' Only your main calendar is included. To add the others, remove the link, link it again and tick both boxes.':''}`}}
+ catch(e){if(n!=gRun)return;m=gsay(e.why);const c=GC();if(c&&/^(signin|box)$/.test(e.why)){c.out=true;save('cal')}}
+ finally{if(n==gRun)gBusy=0}
+ if(first)calendar(m);render()}
+async function gin(){const c=GC();try{if(!(c&&G.GCAL.live()&&!c.out)){calendar('Opening Google…');await G.GCAL.signIn(c?c.who:'',!!c)}calendar('Reading your Google Calendar…');await gsync(1)}catch(e){calendar(gsay(e.why))}}
+// unlinking removes the events first, then asks Google to end the access
+async function gout(){gRun++;gBusy=0;const gone='Google Calendar is unlinked and its events are off this device.';calendar(gone);render();const ok=await G.GCAL.out();
+ if($('sht').open&&$('sht').dataset.k=='cal')calendar(gone+(ok?' Weather DX no longer has access to it.':' Google may still list Weather DX. You can take it off in '),ok?'':'<a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">your Google account</a>.')}
 function allergy(){sheet('Allergies',`<p class="lead2">Pick what bothers you. Only those rows show, and you can change this any time.</p><div class="chips">${Object.entries(ALS).map(([k,n])=>btn('act al '+k,n,'chip',`data-k="a${k}" aria-pressed="${ACT.al.includes(k)}"`)).join('')}</div>`)}
 
 const DOA={
@@ -472,7 +496,7 @@ const DOA={
  add:()=>editPlan({t:'',d:sel,a:'',b:'',k:'',rep:'',at:null},1),
  planit:id=>{const r=best(id,here(),sel,(ACT.sp.find(x=>x.id==id)||{}).t);editPlan({t:spec(id).n,d:sel,a:pad(r.a)+':00',b:pad(Math.min(r.b,r.a+2))+':00',k:id,rep:'',at:null},1)},
  item:(s,d,id)=>item(s,d,id),del:id=>{PLANS=PLANS.filter(p=>p.id!=id);save('plans');$('sht').close();render()},
- more:()=>{allPlans=!allPlans;render()},cal:()=>calendar(),calrm:id=>{CAL.list=CAL.list.filter(c=>c.id!=id);save('cal');calendar();render()},calios:()=>ios(1),
+ more:()=>{allPlans=!allPlans;render()},cal:()=>calendar(),calrm:id=>{const g=GC();CAL.list=CAL.list.filter(c=>c.id!=id);save('cal');if(g&&g.id==id)return gout();calendar();render()},calios:()=>ios(1),goog:()=>gin(),
  hide:t=>{CAL.hide.push(t);save('cal');$('sht').close();render()},unhide:()=>{CAL.hide=[];save('cal');calendar();render()},
  allergy:()=>allergy(),al:k=>{ACT.al=ACT.al.includes(k)?ACT.al.filter(x=>x!=k):[...ACT.al,k];save('act');allergy();render();if(G.actSet)G.actSet()}};
 DO.act=(k,...a)=>{if(!ACT)readAll();if(Object.hasOwn(DOA,k))DOA[k](...a.map(x=>{try{return decodeURIComponent(x)}catch(e){return x}}))};
@@ -482,7 +506,9 @@ FORM.plan=f=>{const v=n=>f.elements[n].value,t=v('t').trim();if(!t||!/^\d{4}-\d\
  PLANS=PLANS.filter(x=>x.id!=id);PLANS.push(p);save('plans');$('sht').close();if(W.daily.time.includes(p.d)&&p.d>=today()){sel=p.d;cur=null}render()};
 document.addEventListener('change',e=>{if(e.target.id=='calF')addFile(e.target.files[0])});
 function start(){readAll();if(CAL.list.some(c=>c.src=='ios'))ios();
- // the app can stay open for days, so a linked phone calendar is read again when it comes back on screen
- document.addEventListener('visibilitychange',()=>{const c=!document.hidden&&CAL.list.find(x=>x.src=='ios');if(c&&Date.now()-c.at>6e5)ios()})}
+ const r=G.GCAL.back();
+ if(r&&r.ok){if(!r.quiet||!GC())calendar('Reading your Google Calendar…');gsync(!r.quiet||!GC())}else if(r)calendar(gsay(r.why));else if(GC()&&!GC().out&&G.GCAL.on()&&G.GCAL.live())gsync();
+ // the app can stay open for days, so a linked calendar is read again when it comes back on screen
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const old=k=>CAL.list.some(x=>x.src==k&&!x.out&&Date.now()-x.at>6e5);if(old('ios'))ios();if(old('google')&&G.GCAL.on()&&G.GCAL.live())gsync()})}
 G.ACT={render,start,rate,best,guess,items,pollen,seasons,readAll,summary:()=>{if(!ACT)readAll();return {sports:ACT.sp.map(x=>spec(x.id).n),al:ACT.al.map(k=>ALS[k]),cal:CAL.list.length}},S,P,GROUPS,ic};
 })(typeof window!='undefined'?window:globalThis);
