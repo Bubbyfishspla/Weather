@@ -5,7 +5,9 @@
 'use strict';
 const MAXB=10*1048576,MAXEV=5000,MAXOUT=400,DAY=864e5;
 const pad=n=>String(n).padStart(2,'0'),ymd=(y,m,d)=>y+'-'+pad(m)+'-'+pad(d);
-const txt=(s,n)=>String(s||'').replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/ {2,}/g,' ').trim().slice(0,n);
+// plain text on one line: no control characters, and none that turn the reading direction around
+const clean=(s,n)=>String(s||'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/ {2,}/g,' ').trim().slice(0,n);
+const txt=(s,n)=>clean(String(s||'').replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1'),n);
 
 // ---------- time zones ----------
 // Outlook writes Windows zone names; these are the common ones. Any other name that the browser doesn't know is read as the device's own time.
@@ -58,7 +60,7 @@ function lands(r,s,n){const a=new Date(s*DAY),b=new Date(n*DAY),wd=b.getUTCDay()
  if(!r.mo&&mon!=a.getUTCMonth())return false;return r.md?inMd():r.by?nth():dom==a.getUTCDate()}
 
 // ---------- the file ----------
-// from and to are instants. Each event comes back as {id, t: title, loc, all, s, e}: s and e are instants, or 'YYYY-MM-DD' for all-day events (e is the last day).
+// from and to are instants. Each event comes back as {id, t: title, loc, at: {lat, lon} if the file has it, all, s, e}: s and e are instants, or 'YYYY-MM-DD' for all-day events (e is the last day).
 function parse(text,from,to){
  if(text.length>MAXB)throw new Error('big');
  const L=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'').split('\n');
@@ -70,7 +72,9 @@ function parse(text,from,to){
   if(!e){if(/^X-WR-CALNAME/i.test(l)){const p=prop(l);if(p)name=txt(p.v,60)}continue}
   if(skip)continue;const p=prop(l);if(!p)continue;
   if(p.n=='DTSTART')e.s=when(p);else if(p.n=='DTEND')e.e=when(p);else if(p.n=='DURATION')e.dur=dur(p.v);
-  else if(p.n=='SUMMARY')e.t=txt(p.v,120);else if(p.n=='LOCATION')e.loc=txt(p.v,120);else if(p.n=='UID')e.uid=String(p.v).slice(0,200);
+  else if(p.n=='SUMMARY')e.t=txt(p.v,120);else if(p.n=='LOCATION')e.loc=txt(String(p.v).replace(/(\\n)+/gi,', '),200);
+  // some calendars add the exact spot, so it never has to be looked up
+  else if(p.n=='GEO'||p.n=='X-APPLE-STRUCTURED-LOCATION'){const g=/(-?\d{1,3}(?:\.\d+)?)[;,](-?\d{1,3}(?:\.\d+)?)\s*$/.exec(p.v.replace(/\?.*$/,''));if(g&&(+g[1]||+g[2])&&Math.abs(g[1])<=90&&Math.abs(g[2])<=180)e.at={lat:+(+g[1]).toFixed(3),lon:+(+g[2]).toFixed(3)}}else if(p.n=='UID')e.uid=String(p.v).slice(0,200);
   else if(p.n=='RRULE')e.r=rule(p.v);else if(p.n=='STATUS')e.off=/CANCELLED/i.test(p.v);else if(p.n=='RECURRENCE-ID')e.rid=when(p);
   else if(p.n=='EXDATE')p.v.split(',').slice(0,500).forEach(v=>{const w=when({v,P:p.P});if(w)e.ex.push(w)})}
  // a changed copy of one date in a series replaces that date
@@ -80,8 +84,8 @@ function parse(text,from,to){
  const add=(x,w,i)=>{if(out.length>=MAXOUT*3)return;
   const len=x.e?(x.s.all?(Date.UTC(x.e.y,x.e.m-1,x.e.d)-Date.UTC(x.s.y,x.s.m-1,x.s.d)):ms(x.e)-ms(x.s)):x.dur||(x.s.all?DAY:36e5),L2=Math.max(0,Math.min(len,60*DAY));
   const id=(x.uid||'e')+'#'+ymd(w.y,w.m,w.d);
-  if(x.s.all){const a=Date.UTC(w.y,w.m-1,w.d),b=a+Math.max(0,L2-DAY);if(b<from-DAY||a>to)return;const u=n=>new Date(n).toISOString().slice(0,10);out.push({id,t:x.t||'Busy',loc:x.loc||'',all:1,s:u(a),e:u(b)})}
-  else{const a=ms({...x.s,y:w.y,m:w.m,d:w.d}),b=a+L2;if(b<from||a>to)return;out.push({id,t:x.t||'Busy',loc:x.loc||'',all:0,s:a,e:b})}};
+  if(x.s.all){const a=Date.UTC(w.y,w.m-1,w.d),b=a+Math.max(0,L2-DAY);if(b<from-DAY||a>to)return;const u=n=>new Date(n).toISOString().slice(0,10);out.push({id,t:x.t||'Busy',loc:x.loc||'',...(x.at?{at:x.at}:{}),all:1,s:u(a),e:u(b)})}
+  else{const a=ms({...x.s,y:w.y,m:w.m,d:w.d}),b=a+L2;if(b<from||a>to)return;out.push({id,t:x.t||'Busy',loc:x.loc||'',...(x.at?{at:x.at}:{}),all:0,s:a,e:b})}};
  for(const x of evs){if(x.off)continue;
   if(!x.r||x.rid){add(x,x.s);continue}
   const s=Date.UTC(x.s.y,x.s.m-1,x.s.d)/DAY,ex=new Set(x.ex.map(w=>ymd(w.y,w.m,w.d))),end=Math.min(toD,x.r.until??1e9,s+366*40);let c=0;
@@ -113,5 +117,5 @@ async function read(file,from,to){if(file.size>MAXB)throw new Error('big');
  const texts=zip?await unzip(buf):[new TextDecoder().decode(buf)],all=texts.map(t=>parse(t,from,to)),key=x=>x.all?Date.parse(x.s+'T00:00'):x.s;
  return {name:all.map(a=>a.name).filter(Boolean).slice(0,3).join(', ')||txt(file.name.replace(/\.(ics|zip|ical)+$/gi,''),60)||'Calendar file',events:all.flatMap(a=>a.events).sort((a,b)=>key(a)-key(b)).slice(0,MAXOUT)}}
 
-G.ICS={parse,unzip,read,local,at,zone};
+G.ICS={parse,unzip,read,local,at,zone,clean};
 })(typeof window!='undefined'?window:globalThis);
