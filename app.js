@@ -244,7 +244,7 @@ async function lightning(){
 // The pin follows a new place, but a refresh leaves it where you put it. It is checked at once: airspace and TFRs don't wait for the forecast.
 function pinHere(){if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(pin)}}
 async function droneData(){
- pinHere();
+ pinHere();drawAir(); // times are given in the place's own zone, which comes with its forecast
  const l=loc,t=await getTLE();if(l!==loc||!W)return;
  try{SATS=countSats(loc.lat,loc.lon,t)}catch(e){SATS=null}
  renderDrone()}
@@ -429,7 +429,8 @@ const aq=(a,geo,n,extra='')=>fetch(a.u+'/query?where='+encodeURIComponent(a.w||'
 // The pin starts on the chosen place; tapping the airspace map moves it. Every layer is asked what covers that point.
 let pin,pinFor,pinSeq=0,amap,pinMk,chart=false,airH=''; // chart: the sectional is the base map; airH: what the airspace layers say about the pin
 // TFRs come from their own list (tfr.js), so they show at once and again whenever that list changes, whatever the airspace layers are doing
-function drawAir(){$('air').innerHTML=`<div class="list" role="list">${kv('Pin',pin.lat.toFixed(4)+', '+pin.lng.toFixed(4))}${TFR.html(pin)}</div>${airH}${TFR.others()}`}
+function drawAir(){const b=$('air'),o=b.querySelector('.nosh[open]');b.innerHTML=`<div class="list" role="list">${kv('Pin',pin.lat.toFixed(4)+', '+pin.lng.toFixed(4))}${TFR.html(pin)}</div>${airH}${TFR.others()}`;
+ if(o&&b.querySelector('.nosh'))b.querySelector('.nosh').open=true} // a fresh list leaves the open part open
 TFR.on(()=>{if(pin)drawAir();if(W&&droneSeen)renderDrone()});
 async function checkPin(p){
  pin=p||{lat:loc.lat,lng:loc.lon};const me=++pinSeq,pos=pin.lat.toFixed(4)+', '+pin.lng.toFixed(4);
