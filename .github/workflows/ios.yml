@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: macos-15-intel # the Apple silicon Macs were often all taken, and a build that waits 15 minutes is dropped
     timeout-minutes: 30
     permissions:
       contents: read
