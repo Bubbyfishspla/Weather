@@ -292,7 +292,7 @@ async function obsData(){const l=loc,k=fkey(l);if(!inNWS(l))return;if(obsFor!=k)
  try{for(const s of await nearStations(l)){if(l!==loc)return;try{got=readObs(await jget('https://api.weather.gov/stations/'+s.id+'/observations/latest'),s)}catch(e){}if(got)break}}catch(e){obsAt=Date.now()-4*6e4}
  if(l===loc){if(got||OBS&&Date.now()-OBS.t>90*6e4)OBS=got;if(W)renderDrone()}}
 async function droneData(){
- pinHere();drawAir();obsData(); // times are given in the place's own zone, which comes with its forecast
+ pinHere();drawAir();obsData();modelData(); // times are given in the place's own zone, which comes with its forecast
  const l=loc,[t]=await Promise.all([getTLE(),libs().catch(()=>0)]);if(l!==loc||!W)return;
  try{SATS=countSats(loc.lat,loc.lon,t)}catch(e){SATS=null}
  renderDrone()}
@@ -397,6 +397,36 @@ function renderToday(){
  ${tile('Cloud cover',c.cloud_cover+'%',c.cloud_cover<20?'Clear sky':c.cloud_cover<60?'Some sun':'Mostly covered',meter(c.cloud_cover))}</div></section></div>`;
 }
 
+// ---------- Do the weather models agree? ----------
+// The wind at this place from four weather centers' own models. The rating keeps using the one Open-Meteo picks as best here; this only says whether the others see it the same way.
+const MODS=[['ecmwf_ifs025','ECMWF','Europe'],['gfs_seamless','GFS','United States'],['icon_seamless','ICON','Germany'],['gem_seamless','GEM','Canada']];
+let MOD=null,modAt=0,modFor='';
+async function modelData(){const l=loc,k=fkey(l);if(modFor!=k)MOD=null;else if(Date.now()-modAt<30*6e4)return;
+ modFor=k;modAt=Date.now();let got=null;
+ try{const j=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+(+l.lat).toFixed(3)+'&longitude='+(+l.lon).toFixed(3)+'&hourly=wind_speed_10m,wind_gusts_10m,wind_speed_120m&models='+MODS.map(m=>m[0]).join()+'&wind_speed_unit=mph&timezone=auto&forecast_hours=27',AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{}).then(r=>r.json()),h=table(j.hourly);
+  if(h){const m=MODS.map(([id,n,c])=>({n,c,ws:h['wind_speed_10m_'+id]||[],g:h['wind_gusts_10m_'+id]||[],w:h['wind_speed_120m_'+id]||[]})).filter(x=>x.g.filter((v,i)=>v!=null&&x.ws[i]!=null).length>=12);if(m.length>1)got={m,at:Object.fromEntries(h.time.map((t,i)=>[t,i]))}}}catch(e){}
+ if(!got)modAt=Date.now()-25*6e4; // asked again in five minutes
+ if(l===loc){MOD=got;if(W)renderDrone()}}
+const windSt=(ws,g,w120)=>fly({ws,g,w120:w120??0,vis:10,precip:0,pop:0,temp:70,dew:40,lowC:0,day:1}).st; // the drone's wind limits alone
+// each model's strongest gust and worst wind rating from hour a up to hour b
+function modRate(a,b){return MOD.m.map(m=>{let st=0,g=-1,at=0;for(let k=a;k<b;k++){const q=MOD.at[W.hourly.time[k]];if(q==null||m.g[q]==null||m.ws[q]==null)continue;st=Math.max(st,windSt(m.ws[q],m.g[q],m.w[q]));if(m.g[q]>g){g=m.g[q];at=k}}return g<0?null:{...m,st,top:g,at}}).filter(Boolean)}
+const modOK=()=>MOD&&modFor==fkey(loc)&&!SAVED;
+function modelRow(a,b){if(!modOK())return '';
+ const r=a<0?modRate(I,I+24):modRate(a,b<0?I+24:b),N=r.length;if(N<2)return '';
+ const more=r.filter(x=>x.st),g=r.map(x=>x.top),t=a<0?`Strongest gusts in the next 24 hours: ${spd(Math.min(...g))} to ${spdU(Math.max(...g))}, depending on the weather model`
+  :!more.length?`All ${N} weather models keep the wind within your limits in this window`:`${more.length} of ${N} weather models see${more.length>1?'':'s'} stronger wind in this window, with gusts up to ${spdU(Math.max(...more.map(x=>x.top)))}`;
+ return `<button type="button" class="mdl" data-do="models"><span class="mds" aria-hidden="true">${r.map(x=>`<i class="dot s${x.st}"></i>`).join('')}</span><span>${t}</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button>`}
+const MDASH=['','8 4','2 4','11 3 2 3'],MCOL=['--tx','--lo','--ok','--mut'];
+DO.models=()=>{if(!modOK())return;const r=modRate(I,I+24),h=W.hourly;let cap=1;while(cap<90&&!windSt(0,cap,0))cap+=.1;cap-=.1; // the gust that turns the rating to caution
+ const X=k=>6+(k-I)*(328/23),top=Math.max(cap*1.25,...r.map(x=>x.top))*1.08,Y=v=>150-v/top*138,line=m=>{let p='',up=0;for(let k=I;k<I+24&&k<h.time.length;k++){const v=m.g[MOD.at[h.time[k]]];if(v==null){up=0;continue}p+=(up?'L':'M')+X(k).toFixed(1)+' '+Y(v).toFixed(1);up=1}return p},
+  st=i=>`fill="none" stroke="var(${MCOL[i%4]})" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="${MDASH[i%4]}"`,say=x=>`gusts up to ${spdU(x.top)} at ${hf(h.time[x.at])}`;
+ sheet('Weather models',`<p class="lead2">Gusts over the next 24 hours, from ${r.length} weather centers.</p>
+ <svg class="mch" viewBox="0 0 340 172" role="img" aria-label="Gusts over the next 24 hours. ${r.map(x=>`${x.n}: ${say(x)}`).join('. ')}. Caution starts above ${spdU(cap)}."><path d="M6 150H334" stroke="var(--ln)"/><path d="M6 ${Y(cap).toFixed(1)}H334" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 4"/>
+ ${r.map((x,i)=>`<path d="${line(x)}" ${st(i)}/>`).join('')}${[0,6,12,18].filter(q=>h.time[I+q]).map(q=>`<text x="${X(I+q).toFixed(1)}" y="168" text-anchor="${q?'middle':'start'}">${q?hf(h.time[I+q]):'Now'}</text>`).join('')}</svg>
+ <div class="list mli">${r.map((x,i)=>`<div class="gr"><svg viewBox="0 0 34 10" aria-hidden="true"><path d="M1 5H33" ${st(i)}/></svg><b>${x.n}<small>${x.c}</small></b><span>${say(x)}</span></div>`).join('')}
+ <div class="gr"><svg viewBox="0 0 34 10" aria-hidden="true"><path d="M1 5H33" fill="none" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 4"/></svg><b>Caution</b><span>gusts above ${spdU(cap)}, for your drone</span></div></div>
+ <p class="lead2 mno">Each model is a separate computer forecast. When they agree, the forecast is usually more certain. The rating uses the forecast that Open-Meteo picks as best for this place, so nothing here changes it.</p>`,'models')};
+
 // ---------- Drone ----------
 // the cloud line: how much height is left, then what is up there. A few low clouds don't make a ceiling, but the 500 ft rule counts them too
 function cloudRow(ob,f,room,txt){
@@ -426,7 +456,7 @@ function renderDrone(){
  const winTxt=a<0?'No good daylight window in the next 24 hours':`Next good window${q.miss||q.wait?' for weather':''}: ${a==i?'now':hf(h.time[a])} to ${hf(h.time[b<0?Math.min(i+24,h.time.length-1):b])}`;
  const alt=[['33 ft',c.wind_speed_10m],['260 ft',h.wind_speed_80m[i]??0],['400 ft',h.wind_speed_120m[i]??0]],mxw=Math.max(30,...alt.map(x=>x[1]));
  $('dw').innerHTML=`<div class="status s${st}"><b>${q.wait&&f.st<1?'Checking TFRs':FLY[st]}</b><span>${(q.wait&&f.st<1?calm:esc(why.join('. '))||calm)}.</span><button type="button" class="dfor" data-do="mydrone">For ${esc(droneName())}<i>Change</i></button></div>
- <h2>${winTxt}</h2><div class="p dwin"><div class="win" role="img" aria-label="${winTxt}">${win}</div><div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Caution</span><span class="lg"><i class="s2"></i>Not recommended</span><span class="sp"></span><small>Faded is night${q.miss||q.wait?'. TFRs are not in these hours':''}</small></div></div>
+ <h2>${winTxt}</h2><div class="p dwin"><div class="win" role="img" aria-label="${winTxt}">${win}</div><div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Caution</span><span class="lg"><i class="s2"></i>Not recommended</span><span class="sp"></span><small>Faded is night${q.miss||q.wait?'. TFRs are not in these hours':''}</small></div>${modelRow(a,b)}</div>
  <div class="two"><div><h2>Wind</h2><div class="p"><div class="compass">${compass(c.wind_direction_10m,112)}<div><div class="big">${spdU(c.wind_speed_10m)}</div><div class="mut" style="margin-top:6px">From ${dir(c.wind_direction_10m)} (${r0(c.wind_direction_10m)}°), gusts ${spdU(c.wind_gusts_10m)}</div></div></div>
  <div class="list" role="list">${alt.map(([l,v])=>`<div class="ab" role="listitem"><span>${l}</span><div class="bar"><i style="width:${v/mxw*100}%"></i></div><b>${spdU(v)}</b></div>`).join('')}</div></div></div>
  <div><div class="hh"><h2>Part 107 limits</h2>${INFB('p107')}</div><div class="p"><div class="list" role="list">
