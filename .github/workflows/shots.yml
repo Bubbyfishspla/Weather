@@ -44,10 +44,13 @@ jobs:
           print(c[-1],file=sys.stderr); print(c[-1][2])" 2>> build/log)
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
           xcrun simctl install "$ID" $APP
+          T() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          T 240 xcrun simctl launch "$ID" com.weatherdx.shots lock-rain || true
+          sleep 60
           for p in lock-rain lock-cloudy cases1 cases2 inline home1 home2 live; do
-            xcrun simctl launch --terminate-running-process "$ID" com.weatherdx.shots $p
-            sleep $([ $p = live ] && echo 15 || echo 6)
-            xcrun simctl io "$ID" screenshot out/$p.png
+            T 120 xcrun simctl launch --terminate-running-process "$ID" com.weatherdx.shots $p || continue
+            sleep $([ $p = live ] && echo 25 || echo 12)
+            T 60 xcrun simctl io "$ID" screenshot out/$p.png || true
           done
       - name: Keep the log
         if: always()
@@ -58,6 +61,40 @@ jobs:
         with:
           name: shots
           path: ios/out
+  app:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tools
+        env:
+          XCODEGEN: 2.49.1
+          XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Check the widget's rules
+        working-directory: ios
+        run: |
+          mkdir -p build
+          swiftc WeatherDXWidget/Model.swift tests/main.swift -o build/check
+          build/check
+      - name: Build
+        working-directory: ios
+        run: |
+          rm -rf shots
+          xcodegen generate
+          set -o pipefail
+          xcodebuild -project WeatherDX.xcodeproj -scheme WeatherDX -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log | grep -E "error:|warning: .*swift|BUILD"
+          test -d build/Build/Products/Release-iphoneos/WeatherDX.app/PlugIns/WeatherDXWidget.appex
   keep:
     if: always()
     needs: draw
