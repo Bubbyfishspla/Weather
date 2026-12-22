@@ -58,24 +58,26 @@
   <details class="p chkd"><summary><b>Checklist</b><span id="chkN"></span></summary>
   <form class="chk" id="chk">
    <h3>Before you leave</h3>
-   <label><input type="checkbox">Remote pilot certificate and photo ID are with me</label>
-   <label><input type="checkbox">Aircraft is registered and the number is marked on it</label>
-   <label><input type="checkbox">Remote ID is broadcasting, or I am flying inside a FRIA</label>
-   <label><input type="checkbox">Airspace authorization is approved, if this is controlled airspace</label>
-   <label><input type="checkbox">TFRs and NOTAMs are checked for this place and time</label>
+   <label><input type="checkbox" name="cert">Remote pilot certificate and photo ID are with me</label>
+   <label><input type="checkbox" name="reg">Aircraft is registered and the number is marked on it</label>
+   <label><input type="checkbox" name="rid">Remote ID is broadcasting, or I am flying inside a FRIA</label>
+   <label><input type="checkbox" name="auth">Airspace authorization is approved, if this is controlled airspace</label>
+   <label><input type="checkbox" name="tfr">TFRs and NOTAMs are checked for this place and time</label>
    <h3>At the site</h3>
-   <label><input type="checkbox">No people or moving vehicles under the flight path, unless the aircraft is approved for it</label>
-   <label><input type="checkbox">Wires, trees, towers and other obstacles are noted</label>
-   <label><input type="checkbox">Takeoff, landing and emergency landing spots are picked</label>
-   <label><input type="checkbox">Everyone helping knows the plan, their role and the emergency procedure</label>
+   <label><input type="checkbox" name="wx">Weather is within limits, with no storm or lightning nearby</label>
+   <label><input type="checkbox" name="people">No people or moving vehicles under the flight path, unless the aircraft is approved for it</label>
+   <label><input type="checkbox" name="wires">Wires, trees, towers and other obstacles are noted</label>
+   <label><input type="checkbox" name="spots">Takeoff, landing and emergency landing spots are picked</label>
+   <label><input type="checkbox" name="crew">Everyone helping knows the plan, their role and the emergency procedure</label>
+   <label><input type="checkbox" name="vo">If I fly with goggles: my visual observer is beside me and can see the aircraft</label>
    <h3>Aircraft</h3>
-   <label><input type="checkbox">Airframe, arms, landing gear and propellers have no cracks or looseness</label>
-   <label><input type="checkbox">Aircraft and controller batteries cover the planned flight with reserve</label>
-   <label><input type="checkbox">Camera and any payload are secure</label>
-   <label><input type="checkbox">Control link is connected and the controls respond</label>
-   <label><input type="checkbox">GPS lock and home point are set, and the compass is calibrated if prompted</label>
-   <label><input type="checkbox">Return-to-home altitude clears the tallest obstacle</label>
-   <label><input type="checkbox">Anti-collision light is on, for civil twilight or night</label>
+   <label><input type="checkbox" name="frame">Airframe, arms, landing gear and propellers have no cracks or looseness</label>
+   <label><input type="checkbox" name="batt">Aircraft and controller batteries cover the planned flight with reserve</label>
+   <label><input type="checkbox" name="cam">Camera and any payload are secure</label>
+   <label><input type="checkbox" name="link">Control link is connected and the controls respond</label>
+   <label><input type="checkbox" name="gps">GPS lock and home point are set, and the compass is calibrated if prompted</label>
+   <label><input type="checkbox" name="rth">Return-to-home altitude clears the tallest obstacle</label>
+   <label><input type="checkbox" name="light">Anti-collision light is on, for civil twilight or night</label>
    <button class="reset" type="reset">Clear checklist</button>
   </form></details></section>
  <section class="page" id="radar"><h2 class="sr">Weather map</h2><div id="map" role="region" aria-label="Weather map. Pinch or use the zoom buttons to zoom."></div><svg id="rxX" class="rxx" hidden aria-hidden="true" viewBox="0 0 28 28"><g stroke-linecap="round" fill="none"><path d="M14 3v8M14 17v8M3 14h8M17 14h8" stroke="var(--solid,#000)" stroke-width="5" opacity=".55"/><path d="M14 3v8M14 17v8M3 14h8M17 14h8" stroke="var(--onsolid,#fff)" stroke-width="2.2"/></g><circle cx="14" cy="14" r="2.6" fill="var(--onsolid,#fff)" stroke="var(--solid,#000)" stroke-width="1.2"/></svg>

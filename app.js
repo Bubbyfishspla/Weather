@@ -451,7 +451,7 @@ const INFO={
  nopollen:['Allergies and air','<p>There is no free pollen data for this place. Air quality, fine particles, ozone and dust are a model forecast for the worst daytime hour.</p><p>This is general information, not medical advice.</p>'],
  p107:['About these limits','<p>Part 107 also limits you to 400 ft above the ground (or within 400 ft of a structure), 100 mph, and keeping the aircraft in sight.</p><p>Winds at 260 and 400 ft are model estimates. In the US, cloud height and visibility for now come from the nearest airport within 25 miles that measured them in the last 90 minutes. The sky over your spot can differ, so look up before you fly.</p><p>With no airport reading, and for later hours, the cloud ceiling is estimated from the gap between temperature and dew point, about 227 ft per °F, and only when low cloud covers 30% or more.</p><p>GPS satellites is a prediction of satellites more than 10° above your horizon, not what your drone has locked.</p>'],
  air:['Airspace data','<p>Airspace data comes from the FAA and the National Park Service and covers the US only. It does not replace an authorization, and it can be out of date.</p><p>Temporary flight restrictions (TFRs) are the red striped areas. They come from the FAA\'s own list, which this app reads again every few minutes, and the pin and the drone rating are checked against them. Tap one for its times, heights and notice.</p><p>A solid line is in effect, or has no times to go by. A dashed line starts later or is outside its daily hours. Stadium games and races come from the FAA\'s own event feed, as a circle that reaches 3 nautical miles from the stadium, from an hour before to an hour after. Some other notices have no shape, so they are listed under the pin instead. A TFR can have exceptions, and a new one can appear at any time. Confirm at <a href="https://tfr.faa.gov" target="_blank" rel="noopener">tfr.faa.gov</a> right before you fly.</p>'],
- chk:['About this checklist','<p>It follows 14 CFR 107.49 and the preflight lists in FAA Advisory Circular 107-2A. It is a memory aid, not legal advice, and your aircraft manual comes first.</p>']};
+ chk:['About this checklist','<p>It follows 14 CFR 107.49 and the preflight lists in FAA Advisory Circular 107-2A. It is a memory aid, not legal advice, and your aircraft manual comes first.</p><p>With goggles on, you can’t watch the sky yourself, so the FAA rules call for a visual observer who can.</p><p>Your ticks stay on this device for 12 hours, or until you clear the list.</p>']};
 DO.info=k=>{if(!Object.hasOwn(INFO,k))return;$('infH').textContent=INFO[k][0];$('infB').innerHTML=INFO[k][1];$('infd').showModal()};
 
 // FAA open data (US only). A point or box query against one of the FAA's public map services.
@@ -732,7 +732,13 @@ Object.assign(DO,{reload:()=>load(),skip:()=>$('main').focus(),close:id=>$(id)?.
 // a tap on the dimmed area around a sheet closes it, like the Done button
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}));
 // Preflight checklist: how many are ticked shows on the closed list
-const CHK=$('chk'),chkN=()=>{const a=[...CHK.querySelectorAll('input')],n=a.filter(x=>x.checked).length;$('chkN').textContent=n==a.length?'All '+n+' done':n+' of '+a.length+' done'};CHK.addEventListener('change',chkN);CHK.addEventListener('reset',()=>setTimeout(chkN));chkN();
+// The ticks are kept on this device for 12 hours from the first one, so a restart at the field doesn't lose them and yesterday's ticks never pass for today's.
+const CHK=$('chk'),chkI=()=>[...CHK.querySelectorAll('input')],chkN=()=>{const a=chkI(),n=a.filter(x=>x.checked).length;$('chkN').textContent=n==a.length?'All '+n+' done':n+' of '+a.length+' done'},
+ chkGet=()=>{const c=store('chk'),age=c?Date.now()-c.t:-1;return age>=0&&age<432e5&&Array.isArray(c.on)?c:null},
+ chkShow=()=>{const c=chkGet();chkI().forEach(x=>x.checked=!!c&&c.on.includes(x.name));chkN()};
+CHK.addEventListener('change',()=>{const on=chkI().filter(x=>x.checked).map(x=>x.name),c=chkGet();store('chk',on.length?{t:c?c.t:Date.now(),on}:null);chkN()});
+CHK.addEventListener('reset',()=>setTimeout(()=>{store('chk',null);chkN()}));chkShow();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkShow()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paintBar);
 applySet();
 // downloads every listed place's forecast in turn, so they are all on the phone before going out of range
