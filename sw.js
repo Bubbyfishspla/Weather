@@ -2,7 +2,7 @@
 // Weather data is never cached here. The page itself saves each place's forecast (see "Offline forecasts" in app.js) and labels it as saved when it shows it.
 // Change V with every release: an installed app checks this file each time it comes back on screen,
 // and a new V is what tells it to load the new version and drop the old copies.
-const V = 'wx-v38';
+const V = 'wx-v39';
 const SHELL = ['./', 'index.html', 'app.css', 'boot.js', 'app.js', 'activities.js', 'calendar.js', 'google.js', 'places.js', 'start.js', 'art.js', 'lightning.js', 'layers.js', 'tfr.js', 'radar.js',
   // Leaflet (maps), SunCalc (sun and moon) and satellite.js (orbits), kept with the app
   'lib/leaflet.css', 'lib/leaflet.js', 'lib/suncalc.js', 'lib/satellite.min.js', 'lib/images/layers.png', 'lib/images/layers-2x.png', 'lib/images/marker-icon.png', 'lib/images/marker-icon-2x.png', 'lib/images/marker-shadow.png',
@@ -29,6 +29,24 @@ const here = (req, o) => caches.open(V).then(c => c.match(req, o));
 // kept under the address without what follows the #, because Google's answer to linking a calendar arrives there
 const keep = (req, res) => { if (res.ok && res.type === 'basic') { const copy = res.clone(), at = req.url.split('#')[0]; caches.open(V).then(c => c.put(at, copy)); } return res; };
 
+// A safety net for a release that forgot to change V: a few seconds after the app opens, start.js asks for this. The app's own pages, scripts and styles are compared with the site's,
+// and any that differ are saved for the next start. Nothing is saved unless every one of them loaded, so two versions are never mixed.
+let looked = 0;
+async function refresh() {
+  if (Date.now() - looked < 6e5) return;
+  looked = Date.now();
+  const c = await caches.open(V), files = SHELL.filter(u => (u === './' || /\.(html|js|css)$/.test(u)) && !u.startsWith('lib/'));
+  const got = await Promise.all(files.map(async u => {
+    const res = await fetch(u, { cache: 'no-cache', credentials: 'same-origin', ...(AbortSignal.timeout ? { signal: AbortSignal.timeout(15000) } : {}) });
+    if (!res.ok || res.type !== 'basic') throw new Error(u);
+    const old = await c.match(u);
+    return { u, res, same: !!old && (await old.text()) === (await res.clone().text()) };
+  }));
+  await Promise.all(got.filter(x => !x.same).map(x => c.put(x.u, x.res)));
+}
+
+self.addEventListener('message', e => { if (e.data === 'check') e.waitUntil(refresh().catch(() => {})); });
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -36,18 +54,16 @@ self.addEventListener('fetch', e => {
   // weather, radar, clouds, wind, air quality, hurricanes, lightning, map tiles and airspace go straight to the network
   if (url.origin !== location.origin) return;
 
-  // Pages: network first, past the browser's own cache too, so a new version shows up at once; the saved copy is only for when there is no signal.
+  // Pages, scripts and styles: the saved copy first, so the app opens at once on a weak signal as well as with none.
+  // The saved files were all loaded together when this version was installed, so they always belong to each other.
+  // A new version arrives with a new V: the browser reads this file again each time the app opens or comes back on screen, and start.js reloads the page once the new one has taken over.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req.url.split('#')[0], { cache: 'no-cache', credentials: 'same-origin' }).then(res => keep(req, res))
-      .catch(() => here(req, { ignoreSearch: true }).then(r => r || here('index.html'))));
+    e.respondWith(here(req, { ignoreSearch: true }).then(r => r || fetch(req.url.split('#')[0], { cache: 'no-cache', credentials: 'same-origin' }).then(res => keep(req, res))
+      .catch(() => here('index.html'))));
     return;
   }
-
-  // The app's own scripts and styles: network first like the page, so they always come from the same version; the saved copy is for no signal.
   if (/\.(js|css)$/.test(url.pathname) && !url.pathname.endsWith('sw.js')) {
-    // the libraries only change with a new V, so their saved copy is used first
-    if (url.pathname.includes('/lib/')) { e.respondWith(here(req).then(r => r || fetch(req))); return; }
-    e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => keep(req, res)).catch(() => here(req, { ignoreSearch: true })));
+    e.respondWith(here(req, { ignoreSearch: true }).then(r => r || fetch(req, { cache: 'no-cache' }).then(res => keep(req, res))));
     return;
   }
 

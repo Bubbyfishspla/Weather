@@ -8,6 +8,8 @@ if('serviceWorker' in navigator&&location.protocol=='https:'){const SW=navigator
  const go=()=>document.querySelector('dialog[open]')?setTimeout(go,2000):location.reload();
  SW.addEventListener('controllerchange',()=>{if(had&&!reloading){reloading=1;go()}had=true});
  addEventListener('load',()=>SW.register('sw.js',{updateViaCache:'none'}).then(r=>{
+  // the app opens from its saved copy, so it asks for a new version each time it starts
+  if(had){checked=Date.now();r.update().catch(()=>{});setTimeout(()=>{if(!reloading&&!r.installing&&SW.controller)SW.controller.postMessage('check')},6000)}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>6e4){checked=Date.now();r.update().catch(()=>{})}})}).catch(()=>{}))}
 setInterval(lightning,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lightning()});addEventListener('online',lightning);
 addEventListener('online',()=>{net();load()});addEventListener('offline',net);
