@@ -84,6 +84,26 @@ describe('when things go wrong', { concurrency: 2 }, () => {
   });
 });
 
+// the installed iPhone app draws under the clock: the background has to reach the top of the screen with no edge, also when the page is scrolled
+describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
+  for (const [look, v] of [['topo', 'forest'], ['sky', 'golden'], ['chart', 'ifr'], ['frogd', 'day']]) test(look, async () => {
+    const a = await app({ iphone: true, store: { set: { look, ['v' + look]: v, motion: 'calm' } } });
+    await a.page.waitForSelector(shown.today, { state: 'attached' });
+    const cap = () => a.page.evaluate(() => { const c = document.getElementById('cap'); return [getComputedStyle(c).visibility, c.offsetHeight]; });
+    assert.deepEqual(await cap(), ['hidden', 54]);
+    await a.page.evaluate(() => scrollTo(0, 300));
+    await a.page.waitForFunction(() => getComputedStyle(document.getElementById('cap')).visibility === 'visible');
+    if (look === 'frogd') await a.page.waitForSelector('#cap svg', { state: 'attached' });
+    // with the words hidden, the top looks the same with and without it
+    await a.page.evaluate(() => { for (const e of document.querySelectorAll('header, nav, main, footer')) e.style.visibility = 'hidden'; });
+    await a.page.waitForTimeout(300);
+    const top = () => a.page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 80 } }), on = await top();
+    await a.page.evaluate(() => { document.getElementById('cap').style.display = 'none'; });
+    assert.ok(on.equals(await top()), 'the background behind the clock differs from the page behind it');
+    await a.close();
+  });
+});
+
 test('units follow Settings', async () => {
   const a = await app({ tab: 'drone', store: { set: { temp: 'C', wind: 'kmh' } } });
   assert.match(await a.page.textContent('#dw'), /8 km\/h/); // 5 mph

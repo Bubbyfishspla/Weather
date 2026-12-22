@@ -200,7 +200,7 @@ html.rx.ios-app,html.rx.ios-app body{height:100vh}
 #map[data-bm=dark],#map[data-bm=sat]{background:#0b0e12}
 /* iPhone Home Screen app: iOS softens the page a little below the status bar. The map runs to the top of the screen, under a veil of the look's own colour that keeps the clock readable and fades out with no edge. The map's own text and buttons start below it. */
 html.rx{--rxt:var(--top)}html.rx.ios-app{--rxt:calc(var(--top) + 16px)}
-html.rx #cap{visibility:visible;height:var(--rxt);background:var(--strip,var(--sky1));--veil:linear-gradient(rgba(0,0,0,.9) 40%,rgba(0,0,0,.62) 66%,rgba(0,0,0,.22) 86%,transparent);-webkit-mask:var(--veil);mask:var(--veil)}html.rx #cap i{display:none}
+html.rx #cap{visibility:visible;z-index:20;height:var(--rxt);background:var(--strip,var(--sky1));--veil:linear-gradient(rgba(0,0,0,.9) 40%,rgba(0,0,0,.62) 66%,rgba(0,0,0,.22) 86%,transparent);-webkit-mask:var(--veil);mask:var(--veil)}html.rx #cap i{display:none}
 html.rx .leaflet-top{top:var(--rxt)}
 html.rx .leaflet-control-attribution{font-size:calc(10px*var(--grow));max-width:calc(100vw - 90px);background:rgba(255,255,255,.75)}
 .rxtop{position:fixed;z-index:22;top:calc(var(--rxt,var(--top)) + 10px);right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
@@ -472,8 +472,8 @@ html[data-look=frogd]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:
 html[data-look=frogd] #frv{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
 html.rx #frv{display:none}
 :is(#frv,#cap) svg{display:block;width:100%;height:100%}
-#frv .fr{animation:fbob 9s ease-in-out infinite alternate}
-#frv .cl{fill:var(--cl)}#frv .cs{fill:var(--cs)}#frv .fc{fill:var(--fc)}#frv .fs{fill:var(--fs)}#frv .fe{fill:var(--fe)}#frv .fp{fill:var(--fp)}#frv .fm{stroke:var(--fm)}#frv .h0{fill:var(--h0)}#frv .h1{fill:var(--h1)}#frv .tr{fill:var(--tr)}#frv .g1{fill:var(--g1)}#frv .g2{fill:var(--g2)}#frv .rk{fill:var(--rk)}#frv .rks{fill:var(--rks)}#frv .rv{fill:var(--rv)}#frv .rh{stroke:var(--rh)}
+:is(#frv,#cap) .fr{animation:fbob 9s ease-in-out infinite alternate}
+:is(#frv,#cap) .cl{fill:var(--cl)}:is(#frv,#cap) .cs{fill:var(--cs)}:is(#frv,#cap) .fc{fill:var(--fc)}:is(#frv,#cap) .fs{fill:var(--fs)}:is(#frv,#cap) .fe{fill:var(--fe)}:is(#frv,#cap) .fp{fill:var(--fp)}:is(#frv,#cap) .fm{stroke:var(--fm)}:is(#frv,#cap) .h0{fill:var(--h0)}:is(#frv,#cap) .h1{fill:var(--h1)}:is(#frv,#cap) .tr{fill:var(--tr)}:is(#frv,#cap) .g1{fill:var(--g1)}:is(#frv,#cap) .g2{fill:var(--g2)}:is(#frv,#cap) .rk{fill:var(--rk)}:is(#frv,#cap) .rks{fill:var(--rks)}:is(#frv,#cap) .rv{fill:var(--rv)}:is(#frv,#cap) .rh{stroke:var(--rh)}
 @keyframes fbob{from{transform:translateY(-6px)}to{transform:translateY(8px)}}
 /* Cloud frog: a photo of a frog-shaped cloud over a forested river valley. Phones get the tall photo (the frog sits right of centre, so it is anchored there);
    wide screens get a crop from just above the frog's eyes down to the treeline, held so the frog stays in view. AVIF where the browser takes it, WebP otherwise.
