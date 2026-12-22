@@ -30,7 +30,7 @@ targets:
           DST="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/www"
           rm -rf "$DST"
           mkdir -p "$DST"
-          rsync -a --exclude '.*' --exclude 'ios' --exclude '*.md' "${PROJECT_DIR}/../" "$DST/"
+          rsync -a --exclude '.*' --exclude 'ios' --exclude '*.md' --exclude 'vercel.json' "${PROJECT_DIR}/../" "$DST/"
           test -f "$DST/index.html"
     info:
       path: WeatherDX/Info.plist
@@ -46,6 +46,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSLocationWhenInUseUsageDescription: Weather DX uses your location to show the weather, radar and flying conditions where you are, in the app and in its widgets.
+        NSCalendarsFullAccessUsageDescription: Weather DX reads your calendar to show the forecast next to your plans. Your events stay on this device.
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:

@@ -8,7 +8,7 @@
 'use strict';
 const RAD=Math.PI/180,MI=3958.8,r0=Math.round;
 const D16=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],cmp=d=>D16[r0(((d%360)+360)%360/22.5)%16];
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const miles=(a,b,c,d)=>{const x=Math.sin((c-a)*RAD/2)**2+Math.cos(a*RAD)*Math.cos(c*RAD)*Math.sin((d-b)*RAD/2)**2;return 2*MI*Math.asin(Math.min(1,Math.sqrt(x)))};
 const bearing=(a,b,c,d)=>{const y=Math.sin((d-b)*RAD)*Math.cos(c*RAD),x=Math.cos(a*RAD)*Math.sin(c*RAD)-Math.sin(a*RAD)*Math.cos(c*RAD)*Math.cos((d-b)*RAD);return (Math.atan2(y,x)/RAD+360)%360};
 const fmtMi=m=>m<10?m.toFixed(1)+' mi':r0(m).toLocaleString()+' mi';

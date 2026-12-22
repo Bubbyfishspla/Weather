@@ -16,7 +16,7 @@ enum Units {
 }
 
 /// JavaScript's Math.round, so the numbers match the web widget.
-func jsRound(_ v: Double) -> Int { Int((v + 0.5).rounded(.down)) }
+func jsRound(_ v: Double) -> Int { v.isFinite ? Int((min(max(v, -9999), 9999) + 0.5).rounded(.down)) : 0 }
 
 struct Ctx {
     let W: Double, H: Double

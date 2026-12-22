@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' wxapp:; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="What Weather DX keeps on your device, what it sends to weather and map services, and why it has no cookie banner.">
@@ -13,14 +13,14 @@
 <header><a class="back" href="./">&#8592; Weather DX</a><nav aria-label="About and legal"><a href="about.html">About</a><a href="privacy.html" aria-current="page">Privacy</a><a href="terms.html">Terms of use</a><a href="sources.html">Data sources</a></nav></header>
 <main>
 <h1>Privacy policy</h1>
-<p class="upd">Effective December 17, 2026</p>
-<p class="lead">Weather DX has no accounts, no ads, no analytics and no cookies. Your settings and saved places stay on your device. To show you weather, your device asks outside services for data, and those requests tell them roughly where you are looking.</p>
+<p class="upd">Effective December 21, 2026</p>
+<p class="lead">Weather DX has no accounts, no ads, no analytics and no cookies. Your settings, saved places, sports and plans stay on your device. To show you weather, your device asks outside services for data, and those requests tell them roughly where you are looking.</p>
 
 <section>
 <h2>The short version</h2>
 <ul>
 <li>We do not collect, sell or share your personal information, because Weather DX has no server of its own that receives it.</li>
-<li>Your settings, saved places and saved forecasts are stored only in your browser on your device.</li>
+<li>Your settings, saved places, sports, plans, linked calendars and saved forecasts are stored only on your device.</li>
 <li>Weather, map and government services receive the coordinates of the places you look at, along with your IP address, as any website you visit does.</li>
 <li>There is no cookie banner because there are no cookies or tracking. <a href="#cookies">Read why</a>.</li>
 </ul>
@@ -28,7 +28,7 @@
 
 <section>
 <h2>What is personal information here</h2>
-<p>Personal information is anything that identifies you or could reasonably be linked to you. For Weather DX, the pieces that can count are your precise location (if you choose to use it), the places you save, and your IP address, which any server you connect to can see.</p>
+<p>Personal information is anything that identifies you or could reasonably be linked to you. For Weather DX, the pieces that can count are your precise location (if you choose to use it), the places you save, the plans and calendar events you add, and your IP address, which any server you connect to can see.</p>
 </section>
 
 <section>
@@ -39,10 +39,19 @@
 <tr><td>Settings (units, look, clock, map layers and the radar loop)</td><td>So the app opens the way you set it.</td></tr>
 <tr><td>The place you are viewing and your saved places (names and coordinates)</td><td>So your places are there next time. You add and remove them yourself.</td></tr>
 <tr><td>Recent forecasts for those places</td><td>So the forecast opens quickly and works with no signal. Each one shows when it was fetched.</td></tr>
+<tr><td>The sports and allergies you pick</td><td>So Activities shows only what matters to you.</td></tr>
+<tr><td>Plans you add, and event names, times and places from a calendar you link</td><td>So each one can show the weather for its own time. They are never sent anywhere. If you give a plan a place from your saved places, that place's forecast is fetched like any other.</td></tr>
+<tr><td>Usual temperatures for the dates of far-off plans</td><td>So a plan beyond the forecast can show what is normal for that date.</td></tr>
 <tr><td>Recent lightning and satellite orbit data</td><td>To avoid downloading the same data again within a few minutes or hours.</td></tr>
-<tr><td>The app's own files and map libraries (service worker cache)</td><td>So the app starts offline and loads fast.</td></tr>
+<tr><td>The app's own files, including its map libraries (service worker cache)</td><td>So the app starts offline and loads fast.</td></tr>
 </table></div>
 <p>If you download forecasts for offline use, the app also asks your browser to keep its storage from being cleared automatically. To remove everything, clear this site's data in your browser settings or remove the app from your home screen. Restoring default settings in the app resets your settings.</p>
+</section>
+
+<section>
+<h2>Your calendar</h2>
+<p>Linking a calendar is optional. On the web, you pick a calendar file and your browser reads it on your device; the file is not uploaded. In the iPhone and iPad app, you can also link the device's own calendar after iOS asks for your permission. The app reads the next 6 months of events, keeps their names, times and places on the device, and never adds, changes or deletes an event. The app fetches the forecast for the place you are viewing, not for the places written in your events.</p>
+<p>To remove a calendar, open Activities or Settings, then Calendar, then Remove. You can also turn off calendar access in the iOS Settings app.</p>
 </section>
 
 <section>
@@ -53,7 +62,7 @@
 <li>If your device cannot give a position, the app looks up an approximate city from your IP address through <a href="https://ipwhois.io/">ipwho.is</a>, and labels the place as approximate.</li>
 <li>Searching for a city sends what you type to the <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo geocoding service</a>.</li>
 </ul>
-<p>The coordinates of the place you are viewing are sent at full precision, so that its forecast is exact. If you would rather not share your exact position, search for your town instead.</p>
+<p>The coordinates of the place you are viewing are rounded to about 100 meters before they are sent for its forecast, alerts or name. On the Drone tab, the exact point of the pin is sent to the FAA services, because airspace can change from one street to the next. Map tiles show which area you are looking at. If you would rather not share your position, search for your town instead.</p>
 </section>
 
 <section>
@@ -62,14 +71,13 @@
 <div class="tbl"><table>
 <tr><th>Service</th><th>What it receives</th><th>Its policy</th></tr>
 <tr><td>Vercel and GitHub Pages (hosting)</td><td>Requests for the app's own pages and files</td><td><a href="https://vercel.com/legal/privacy-policy">Vercel</a>, <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></td></tr>
-<tr><td>Open-Meteo (forecast, air quality, city search)</td><td>Coordinates of the places you view, and city searches</td><td><a href="https://open-meteo.com/en/terms">Terms and privacy</a></td></tr>
-<tr><td>US government services: National Weather Service, NOAA, NHC, USGS, FAA, National Park Service, US Drought Monitor</td><td>Coordinates or map areas you view</td><td><a href="https://www.weather.gov/privacy">NWS</a>, <a href="https://www.noaa.gov/protecting-your-privacy">NOAA</a>, <a href="https://www.faa.gov/privacy">FAA</a></td></tr>
+<tr><td>Open-Meteo (forecast, air quality, pollen, past weather, city search)</td><td>Coordinates of the places you view or give to a plan, dates of far-off plans, and city searches</td><td><a href="https://open-meteo.com/en/terms">Terms and privacy</a></td></tr>
+<tr><td>US government services: National Weather Service, NOAA, NHC, USGS, FAA, National Park Service, US Drought Monitor</td><td>Coordinates of US places, for alerts, or map areas you view</td><td><a href="https://www.weather.gov/privacy">NWS</a>, <a href="https://www.noaa.gov/protecting-your-privacy">NOAA</a>, <a href="https://www.faa.gov/privacy">FAA</a></td></tr>
 <tr><td>Map tiles: OpenStreetMap and Esri (ArcGIS)</td><td>The map area and zoom you view</td><td><a href="https://osmfoundation.org/wiki/Privacy_Policy">OSM Foundation</a>, <a href="https://www.esri.com/en-us/privacy/overview">Esri</a></td></tr>
 <tr><td>Radar and satellite: LibreWXR and the Iowa Environmental Mesonet</td><td>The map area you view</td><td><a href="https://github.com/JoshuaKimsey/LibreWXR">LibreWXR</a>, <a href="https://mesonet.agron.iastate.edu/disclaimer.php">IEM</a></td></tr>
 <tr><td>Lightning (NOAA data on Amazon Web Services)</td><td>Requests for the latest lightning files</td><td><a href="https://aws.amazon.com/privacy/">AWS</a></td></tr>
 <tr><td>Avalanche.org, CelesTrak</td><td>Requests for avalanche zones and satellite orbits</td><td><a href="https://avalanche.org/">Avalanche.org</a>, <a href="https://celestrak.org/">CelesTrak</a></td></tr>
 <tr><td>Nominatim, ipwho.is</td><td>Only when you tap Use my location, as described above</td><td><a href="https://osmfoundation.org/wiki/Privacy_Policy">OSM Foundation</a>, <a href="https://ipwhois.io/privacy">ipwhois.io</a></td></tr>
-<tr><td>cdnjs (Cloudflare) and jsDelivr</td><td>Requests for the open-source map and astronomy libraries</td><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>, <a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net">jsDelivr</a></td></tr>
 </table></div>
 <p>Some of these services keep request logs for a time. For example, Open-Meteo says its logs can include coordinates and are deleted after 90 days. None of them receive your name, email or contacts from Weather DX, because the app never has them.</p>
 </section>
@@ -108,7 +116,7 @@
 
 <section>
 <h2>Security</h2>
-<p>The app is served only over HTTPS and runs code only from its own files and two pinned open-source library sites. No method of sending or storing data is perfectly secure, so keep your device and browser up to date.</p>
+<p>The app is served only over HTTPS and runs code only from its own files. A content security policy blocks scripts from anywhere else and limits which services the app can contact to the ones listed above. No method of sending or storing data is perfectly secure, so keep your device and browser up to date.</p>
 </section>
 
 <section>

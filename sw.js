@@ -1,75 +1,62 @@
-// Weather DX service worker: keeps the app shell and its map libraries for offline starts.
-// Weather data is never cached here. The page itself saves each place's forecast (see "Offline forecasts" in index.html) and labels it as saved when it shows it.
+// Weather DX service worker: keeps the app's own files for offline starts.
+// Weather data is never cached here. The page itself saves each place's forecast (see "Offline forecasts" in app.js) and labels it as saved when it shows it.
 // Change V with every release: an installed app checks this file each time it comes back on screen,
 // and a new V is what tells it to load the new version and drop the old copies.
-const V = 'wx-v35';
-const SHELL = ['./', 'index.html', 'lightning.js', 'layers.js', 'radar.js', 'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png',
+const V = 'wx-v36';
+const SHELL = ['./', 'index.html', 'app.css', 'boot.js', 'app.js', 'activities.js', 'calendar.js', 'start.js', 'art.js', 'lightning.js', 'layers.js', 'radar.js',
+  // Leaflet (maps), SunCalc (sun and moon) and satellite.js (orbits), kept with the app
+  'lib/leaflet.css', 'lib/leaflet.js', 'lib/suncalc.js', 'lib/satellite.min.js', 'lib/images/layers.png', 'lib/images/layers-2x.png', 'lib/images/marker-icon.png', 'lib/images/marker-icon-2x.png', 'lib/images/marker-shadow.png',
+  'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png',
   'contour.svg', 'contour-wide.svg', 'rose.svg', 'sea.svg', 'stars.svg',
   // the about, privacy, terms and data sources pages
   'about.html', 'privacy.html', 'terms.html', 'sources.html', 'legal.css',
   // the small app icon pictures, so Settings shows them with no signal
   ...['sky', 'golden', 'aurora', 'storm', 'chart', 'topo', 'sea', 'night'].map(k => 'icons/' + k + '-180.png')];
-const LIBS = [
-  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
-  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js',
-  'https://cdn.jsdelivr.net/npm/satellite.js@4.1.4/dist/satellite.min.js'
-];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)
-    // the libraries are a bonus: a CDN hiccup must not stop the install
-    .then(() => Promise.allSettled(LIBS.map(u => c.add(new Request(u, { mode: 'cors', credentials: 'omit' })))))
-  ).then(() => self.skipWaiting()));
+  // past the browser's own cache, so every saved file is from this version
+  e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
+  // only this app's own old copies: other sites on the same address keep theirs
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== V).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => /^wx-/.test(k) && k !== V).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+
+const here = (req, o) => caches.open(V).then(c => c.match(req, o));
+const keep = (req, res) => { if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); } return res; };
 
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // weather, radar, clouds, wind, air quality, hurricanes, lightning, map tiles and airspace go straight to the network
+  if (url.origin !== location.origin) return;
 
   // Pages: network first, past the browser's own cache too, so a new version shows up at once; the saved copy is only for when there is no signal.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
-      if (res.ok && url.origin === location.origin) {
-        const copy = res.clone();
-        caches.open(V).then(c => c.put(req, copy));
-      }
-      return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true })
-      .then(r => r || caches.match('index.html'))));
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => keep(req, res))
+      .catch(() => here(req, { ignoreSearch: true }).then(r => r || here('index.html'))));
     return;
   }
 
-  // The app's own script: network first like the page, so both always come from the same version; the saved copy is for no signal.
-  if (url.origin === location.origin && url.pathname.endsWith('.js') && !url.pathname.endsWith('sw.js')) {
-    e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); }
-      return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true })));
+  // The app's own scripts and styles: network first like the page, so they always come from the same version; the saved copy is for no signal.
+  if (/\.(js|css)$/.test(url.pathname) && !url.pathname.endsWith('sw.js')) {
+    // the libraries only change with a new V, so their saved copy is used first
+    if (url.pathname.includes('/lib/')) { e.respondWith(here(req).then(r => r || fetch(req))); return; }
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => keep(req, res)).catch(() => here(req, { ignoreSearch: true })));
     return;
   }
 
   // Background photos (the Cloud frog look): saved copy first; the first time one loads it is kept, so the look still shows with no signal.
   // They are not in SHELL, so nobody downloads a photo for a look they never pick.
-  if (url.origin === location.origin && /\.(webp|avif)$/.test(url.pathname)) {
-    e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); }
-      return res;
-    })));
+  if (/\.(webp|avif)$/.test(url.pathname)) {
+    e.respondWith(here(req).then(r => r || fetch(req).then(res => keep(req, res))));
     return;
   }
 
-  // Versioned libraries and the app's own icons, fonts, contour drawing and manifest: saved copy first, network if missing.
-  const own = url.origin === location.origin && /\.(png|webmanifest|svg)$/.test(url.pathname);
-  if (own || LIBS.includes(url.href)) {
-    e.respondWith(caches.match(req).then(r => r || fetch(req)));
-  }
-  // Everything else (weather, radar, clouds, wind, air quality, hurricanes, lightning, map tiles, airspace) goes straight to the network.
+  // The app's own icons, drawings and manifest: saved copy first, network if missing.
+  if (/\.(png|webmanifest|svg)$/.test(url.pathname)) e.respondWith(here(req).then(r => r || fetch(req)));
 });

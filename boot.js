@@ -1,0 +1,13 @@
+if(navigator.standalone)document.documentElement.classList.add('ios-app') // iPhone or iPad home screen app
+// The iPhone app (its pages come from wxapp://) keeps loading map tiles while the map is dragged or pinched, a few times a second.
+// The website waits until the map stops, because loading while moving crashed Safari. WXLIVE(options, ms) leaves the website's options as they are.
+// pan: tiles also load during a drag; zoom: they also load at each new zoom level during a pinch (base maps only, the overlays wait for the pinch to end).
+window.WXAPP=location.protocol=='wxapp:';
+window.WXLIVE=(o,ms,zoom)=>WXAPP?Object.assign({},o,{updateWhenIdle:false,updateInterval:ms||250,keepBuffer:Math.min(o.keepBuffer??1,1)},zoom?{updateWhenZooming:true}:{}):o;
+// While a pinch is under way Leaflet keeps every zoom level's tiles until the fingers lift; in the app that is many levels, so the ones no longer needed go twice a second.
+window.WXPRUNE=m=>{if(WXAPP)m.on('zoom',L.Util.throttle(()=>m.eachLayer(l=>{if(l instanceof L.GridLayer&&l._tileZoom!=null&&l._pruneTiles)l._pruneTiles()}),500))};
+// the look and motion from Settings are set before the page draws, so it never flashes the wrong colours
+try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentElement,V={'sky': ['live', 'golden', 'twilight', 'aurora'], 'chart': ['sectional', 'ifr', 'tac', 'nightops'], 'topo': ['quad', 'desert', 'alpine', 'forest'], 'sea': ['harbor', 'admiralty', 'deep', 'arctic'], 'night': ['red', 'amber', 'green', 'dim'], 'fly': ['auto', 'dawn', 'day', 'night'], 'frog': ['auto', 'dawn', 'day', 'night'], 'frogd': ['auto', 'dawn', 'day', 'night', 'photo']};if(s.look=='frog'){s.look='frogd';s.vfrogd='photo'}{let p=localStorage.getItem('fp');if(!/^(dawn|day|night)$/.test(p)){const r=new Date().getHours();p=r>=6&&r<8||r>=17&&r<19?'dawn':r>=8&&r<17?'day':'night'}h.dataset.sky=p}if(V[s.look]){h.dataset.look=s.look;h.dataset.v=V[s.look].includes(s['v'+s.look])?s['v'+s.look]:V[s.look][0];if(h.dataset.v=='photo'){h.dataset.look='frog';h.dataset.v='auto'}}else h.dataset.v='live';if(s.motion=='calm')h.classList.add('calm');if(/^(sky|golden|aurora|storm|chart|topo|sea|night)$/.test(s.icon))setIcon(s.icon)}catch(e){}
+// the Home Screen icon: Safari reads these links when Add to Home Screen is tapped, so they follow the icon picked in Settings
+function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon.png?v=2':p+'-180.png';
+ document.getElementById('lnTouch').href=t;document.getElementById('lnI180').href=t;document.getElementById('lnI192').href=c?'icon-192.png':p+'-192.png';document.getElementById('lnMan').href=c?'manifest.webmanifest':p+'.webmanifest'}
