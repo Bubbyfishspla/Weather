@@ -10,7 +10,7 @@ function sheet(title,html,keep,close='Done'){const d=$('sht'),same=d.open&&keep&
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 // Settings: the look, units, clock, the tab the app opens on, motion and the drone's wind limits. Kept on the phone; each choice applies at once.
 const SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',drone:'mid',vsky:'live',vchart:'sectional',vtopo:'quad',vsea:'harbor',vnight:'red',vfly:'auto',vfrogd:'auto',windfx:'move',icon:'classic',follow:'off'},
- SOK={look:['sky','chart','topo','sea','night','fly','frogd'],vfly:['auto','dawn','day','night'],vfrogd:['auto','dawn','day','night','photo'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],follow:['off','on'],icon:['classic','sky','golden','aurora','storm','chart','topo','sea','night'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','acts','drone','radar'],motion:['full','calm'],drone:['small','mid','large']};
+ SOK={look:['sky','chart','topo','sea','night','fly','frogd'],vfly:['auto','dawn','day','night'],vfrogd:['auto','dawn','day','night','photo'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],follow:['off','on'],icon:['classic','sky','golden','aurora','storm','chart','topo','sea','night'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','acts','drone','radar'],motion:['full','calm'],drone:['small','mid','large','own','neo','neo2','flip','mini2se','mini3','mini4','mini5','avata2','air3','air3s','mavic3','mavic4']};
 let SET=(s=>{if(s&&s.look=='frog'){s.look='frogd';s.vfrogd='photo'}if(s&&s.tab=='hourly')s.tab='today';const o={...SDEF};for(const k in SDEF)if(s&&SOK[k].includes(s[k]))o[k]=s[k];return o})(store('set'));
 // Units. The forecast always arrives in °F, mph and inches; these turn a value into the chosen unit only where it is shown, so the drone rules and every threshold keep working in one set of units.
 const WU={mph:[1,'mph'],kmh:[1.609344,'km/h'],kt:[.868976,'kn'],ms:[.44704,'m/s']};
@@ -60,7 +60,16 @@ const FLY=['Good to fly','Use caution','Not recommended'];
 // Drone go/no-go. Units: mph, miles, inches, °F. Wind limits depend on the drone size picked in Settings; Mid-size is the original Drone tab's.
 // c: caution above, x: not recommended above, each as [wind at 33 ft, gusts, wind at 400 ft] in mph
 const LIMS={small:{c:[10,15,18],x:[15,20,25]},mid:{c:[15,20,25],x:[22,30,35]},large:{c:[20,27,32],x:[28,38,42]}};
-function fly(x,lim=LIMS[SET.drone]){
+// The highest wind each maker says its drone can hold against, in m/s, from DJI's own spec pages (read December 2026)
+const DRONES={neo:['DJI Neo',8],neo2:['DJI Neo 2',10.7],flip:['DJI Flip',10.7],mini2se:['DJI Mini 2 SE',10.7],mini3:['DJI Mini 3',10.7],mini4:['DJI Mini 4 Pro',10.7],mini5:['DJI Mini 5 Pro',12],
+ avata2:['DJI Avata 2',10.7],air3:['DJI Air 3',12],air3s:['DJI Air 3S',12],mavic3:['DJI Mavic 3',12],mavic4:['DJI Mavic 4 Pro',12]};
+// a hand-built or other drone: its name and the highest wind its pilot flies it in, in mph
+const ownDrone=()=>{const o=store('drone')||{},w=+o.w;return {n:String(o.n||'').trim().slice(0,30),w:w>=5&&w<=60?w:20}};
+const topWind=()=>SET.drone=='own'?ownDrone().w:DRONES[SET.drone][1]*2.23694;
+// That number is a maximum, not a target. Gusts and the wind at 400 ft may not pass it, steady wind stays a fifth under it, and caution starts well before
+function limits(){if(LIMS[SET.drone])return LIMS[SET.drone];const m=topWind();return {c:[m*.5,m*.7,m*.7],x:[m*.8,m,m]}}
+const droneName=()=>SET.drone=='own'?ownDrone().n||'My drone':DRONES[SET.drone]?DRONES[SET.drone][0]:{small:'a small drone',mid:'a mid-size drone',large:'a large drone'}[SET.drone];
+function fly(x,lim=limits()){
  let st=0;const why=[],up=n=>st=Math.max(st,n),base=Math.max(0,x.temp-x.dew)*227,ceil=x.lowC!=null&&x.lowC>=30;
  if(ceil&&base<900){up(1);why.push('Low cloud ceiling')}
  if(x.ws>lim.x[0]||x.g>lim.x[1]||x.w120>lim.x[2]){up(2);why.push('Winds above the limits for your drone')}
@@ -365,7 +374,7 @@ function renderDrone(){
   if(good&&a<0)a=k;if(a>=0&&b<0&&!good)b=k}
  const winTxt=a<0?'No good daylight window in the next 24 hours':`Next good window${q.miss||q.wait?' for weather':''}: ${a==i?'now':hf(h.time[a])} to ${hf(h.time[b<0?Math.min(i+24,h.time.length-1):b])}`;
  const alt=[['33 ft',c.wind_speed_10m],['260 ft',h.wind_speed_80m[i]??0],['400 ft',h.wind_speed_120m[i]??0]],mxw=Math.max(30,...alt.map(x=>x[1]));
- $('dw').innerHTML=`<div class="status s${st}"><b>${q.wait&&f.st<1?'Checking TFRs':FLY[st]}</b><span>${(q.wait&&f.st<1?'Wind, visibility, cloud and rain are all within limits':esc(why.join('. '))||'Wind, visibility, cloud and rain are all within limits')}.</span></div>
+ $('dw').innerHTML=`<div class="status s${st}"><b>${q.wait&&f.st<1?'Checking TFRs':FLY[st]}</b><span>${(q.wait&&f.st<1?'Wind, visibility, cloud and rain are all within limits':esc(why.join('. '))||'Wind, visibility, cloud and rain are all within limits')}.</span><button type="button" class="dfor" data-do="mydrone">For ${esc(droneName())}<i>Change</i></button></div>
  <h2>${winTxt}</h2><div class="p dwin"><div class="win" role="img" aria-label="${winTxt}">${win}</div><div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Caution</span><span class="lg"><i class="s2"></i>Not recommended</span><span class="sp"></span><small>Faded is night${q.miss||q.wait?'. TFRs are not in these hours':''}</small></div></div>
  <div class="two"><div><h2>Wind</h2><div class="p"><div class="compass">${compass(c.wind_direction_10m,112)}<div><div class="big">${spdU(c.wind_speed_10m)}</div><div class="mut" style="margin-top:6px">From ${dir(c.wind_direction_10m)} (${r0(c.wind_direction_10m)}°), gusts ${spdU(c.wind_gusts_10m)}</div></div></div>
  <div class="list" role="list">${alt.map(([l,v])=>`<div class="ab" role="listitem"><span>${l}</span><div class="bar"><i style="width:${v/mxw*100}%"></i></div><b>${spdU(v)}</b></div>`).join('')}</div></div></div>
@@ -626,7 +635,8 @@ const STG=$('stg');
 function paintBar(){ // browser and Android status bar colour: the sky, or the top colour of the chosen look and variant
  const c=getComputedStyle(document.documentElement).getPropertyValue('--base').trim();
  document.querySelector('meta[name=theme-color]').content=c||document.body.style.getPropertyValue('--sky1')||'#12468c'}
-function setDlim(){const l=LIMS[SET.drone];$('dlim').textContent=`Use caution above ${spd(l.c[0])} ${su()} wind or ${spd(l.c[1])} ${su()} gusts. Not recommended above ${spd(l.x[0])} ${su()} wind or ${spd(l.x[1])} ${su()} gusts. Small suits drones under 250 g, Large suits heavy camera drones.`}
+function setDlim(){const l=limits(),own=SET.drone=='own',q=n=>STG.querySelector(`[name="${n}"]`);q('drone').value=SET.drone;$('ownD').hidden=!own;if(own){const o=ownDrone();if(document.activeElement!=q('dn'))q('dn').value=o.n;if(document.activeElement!=q('dw'))q('dw').value=spd(o.w);$('dwu').textContent=su()}
+ $('dlim').textContent=`${DRONES[SET.drone]?`DJI rates it for wind up to ${spd(topWind())} ${su()}. `:''}Use caution above ${spd(l.c[0])} ${su()} wind or ${spd(l.c[1])} ${su()} gusts. Not recommended above ${spd(l.x[0])} ${su()} wind or ${spd(l.x[1])} ${su()} gusts.${LIMS[SET.drone]?' Small suits drones under 250 g, Large suits heavy camera drones.':' The wind at 400 ft counts too.'}`}
 window.WINDSTILL=()=>SET.windfx=='still'; // the wind map's own choice: drifting streaks or still arrows
 // Flyway: which sky "Follows the sun" shows, from the same sun times as the Sky look (sunrise colours within 45 minutes of sunrise or sunset)
 function flyPhase(){if(!W)return;const c=W.current,d=W.daily,n=+new Date(c.time),
@@ -646,16 +656,18 @@ function icText(){icShow(); // an iPhone keeps the icon it had when the app was 
  $('icNote').textContent=app?'This Home Screen app can\'t change its own icon. Open the site in Safari, pick an icon in Settings there, then delete Weather DX from your Home Screen and add it again from Safari. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'
   :'Your Home Screen keeps the icon the app had when you added it. To change it, pick one here in Safari, then delete Weather DX from your Home Screen and add it again from Safari with Share, then Add to Home Screen. Deleting it clears the app\'s saved places, settings and downloaded forecasts.'}
 function resetSet(){SET={...SDEF};store('set',SET);openSettings();applySet(1)}
-STG.addEventListener('change',e=>{const i=e.target;if(i.type!='radio'||!SOK[i.name]||!SOK[i.name].includes(i.value))return;SET[i.name]=i.value;store('set',SET);applySet(1);setSum();if(i.name=='icon'){icShow();$('icDd').open=false}});
+STG.addEventListener('change',e=>{const i=e.target;
+ if(i.name=='dn'||i.name=='dw'){const o=ownDrone();if(i.name=='dn')o.n=i.value.trim().slice(0,30);else{const v=parseFloat(i.value)/WU[SET.wind][0];o.w=v>=5&&v<=60?Math.round(v*10)/10:o.w;i.value=spd(o.w)}store('drone',o);applySet(1);setSum();return}
+ if(i.type!='radio'&&i.name!='drone'||!SOK[i.name]||!SOK[i.name].includes(i.value))return;SET[i.name]=i.value;store('set',SET);applySet(1);setSum();if(i.name=='icon'){icShow();$('icDd').open=false}});
 $('bSet').onclick=openSettings;
 // the short summary beside each group's name in Settings
 function setSum(){const n=(k,v)=>STG.querySelector(`input[name="${k}"][value="${v}"]`)?.closest('label')?.querySelector('b')?.textContent||'',t=(id,x)=>{const e=$(id);if(e)e.textContent=x},a=ACT.summary();
  t('lookD',STG.querySelector('input[name=look]:checked')?.closest('label').querySelector('small').textContent||'');t('varD',STG.querySelector(`input[name="v${SET.look}"]:checked`)?.closest('label').querySelector('small').textContent||'');
  t('s-look',n('look',SET.look)+', '+n('v'+SET.look,SET['v'+SET.look]).toLowerCase());t('s-units',`°${SET.temp}, ${su()}, ${SET.rain=='mm'?'mm':'inches'}, ${SET.clock}-hour`);t('s-act',a.sports.length?a.sports.length+(a.sports.length==1?' sport':' sports'):'Not set up');
- t('s-drone',{small:'Small',mid:'Mid-size',large:'Large'}[SET.drone]);t('s-map',SET.follow=='on'?'Follows the map':'Stays on my place');t('s-app','Opens on '+{today:'Today',acts:'Activities',drone:'Drone',radar:'Radar'}[SET.tab]);
+ t('s-drone',{small:'Small',mid:'Mid-size',large:'Large'}[SET.drone]||droneName());t('s-map',SET.follow=='on'?'Follows the map':'Stays on my place');t('s-app','Opens on '+{today:'Today',acts:'Activities',drone:'Drone',radar:'Radar'}[SET.tab]);
  $('actSp').textContent=a.sports.length?a.sports.join(', '):'None picked yet';$('actAl').textContent=a.al.length?a.al.join(', '):'Showing everything';$('actCal').textContent=a.cal?a.cal+(a.cal==1?' calendar linked':' calendars linked'):'Not linked'}
 window.actSet=setSum;
-Object.assign(DO,{reload:()=>load(),skip:()=>$('main').focus(),close:id=>$(id)?.close(),gps:()=>gps(),saved:()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());openSaved()},addplace:()=>{sv.close();$('locBtn').click()},settings:()=>{sv.close();openSettings()},
+Object.assign(DO,{reload:()=>load(),skip:()=>$('main').focus(),close:id=>$(id)?.close(),gps:()=>gps(),saved:()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());openSaved()},addplace:()=>{sv.close();$('locBtn').click()},settings:()=>{sv.close();openSettings()},mydrone:()=>{openSettings();const d=$('dgrp');d.open=true;d.scrollIntoView({block:'start'});STG.querySelector('[name=drone]').focus({preventScroll:true})},
  reset:()=>resetSet(),download:()=>dlAll(),pinagain:()=>checkPin(pin),tfragain:()=>TFR.load(1),pinhere:()=>{if(amap)checkPin(amap.getCenter())},pinshow:()=>{if(amap)amap.setView(pin,amap.getZoom(),{animate:false})},
  actset:k=>{if(k=='sports'||k=='cal'||k=='allergy')DO.act(k)}});
 // a tap on the dimmed area around a sheet closes it, like the Done button
