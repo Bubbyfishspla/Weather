@@ -4,7 +4,7 @@ if(navigator.standalone)document.documentElement.classList.add('ios-app') // iPh
 // The iPhone app (its pages come from wxapp://) keeps loading map tiles while the map is dragged or pinched, a few times a second.
 // The website waits until the map stops, because loading while moving crashed Safari. WXLIVE(options, ms) leaves the website's options as they are.
 // pan: tiles also load during a drag; zoom: they also load at each new zoom level during a pinch (base maps only, the overlays wait for the pinch to end).
-window.WXAPP=location.protocol=='wxapp:';
+window.WXAPP=location.protocol=='wxapp:';if(WXAPP)document.documentElement.classList.add('wxapp');
 window.WXLIVE=(o,ms,zoom)=>WXAPP?Object.assign({},o,{updateWhenIdle:false,updateInterval:ms||250,keepBuffer:Math.min(o.keepBuffer??1,1)},zoom?{updateWhenZooming:true}:{}):o;
 // While a pinch is under way Leaflet keeps every zoom level's tiles until the fingers lift; in the app that is many levels, so the ones no longer needed go twice a second.
 window.WXPRUNE=m=>{if(WXAPP)m.on('zoom',L.Util.throttle(()=>m.eachLayer(l=>{if(l instanceof L.GridLayer&&l._tileZoom!=null&&l._pruneTiles)l._pruneTiles()}),500))};

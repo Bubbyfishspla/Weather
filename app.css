@@ -198,9 +198,11 @@ html.rx.ios-app,html.rx.ios-app body{height:100vh}
 #radar.on{animation:none} /* a moving page would pin the fixed map to the page instead of the screen */
 #map{position:fixed;inset:0;z-index:0;background:var(--card)}
 #map[data-bm=dark],#map[data-bm=sat]{background:#0b0e12}
-/* iPhone Home Screen app: iOS softens the page a little below the status bar. The map runs to the top of the screen, under a veil of the look's own colour that keeps the clock readable and fades out with no edge. The map's own text and buttons start below it. */
+/* iPhone Home Screen app: iOS softens the page a little below the status bar. The map runs to the top of the screen, under a veil of the look's own colour that keeps the clock, which is always white there, readable and fades out with no edge. The map's own text and buttons start below it. */
 html.rx{--rxt:var(--top)}html.rx.ios-app{--rxt:calc(var(--top) + 16px)}
 html.rx #cap{visibility:visible;z-index:20;height:var(--rxt);background:var(--strip,var(--sky1));--veil:linear-gradient(rgba(0,0,0,.9) 40%,rgba(0,0,0,.62) 66%,rgba(0,0,0,.22) 86%,transparent);-webkit-mask:var(--veil);mask:var(--veil)}html.rx #cap i{display:none}
+/* In the iPhone app iOS itself picks a dark or light clock to suit what is behind it, so there the map needs no veil: it carries on to the top in its own colours, only blurred, so place names don't run into the clock. */
+html.rx.wxapp #cap{background:none;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);--veil:linear-gradient(#000 60%,transparent)}
 html.rx .leaflet-top{top:var(--rxt)}
 html.rx .leaflet-control-attribution{font-size:calc(10px*var(--grow));max-width:calc(100vw - 90px);background:rgba(255,255,255,.75)}
 .rxtop{position:fixed;z-index:22;top:calc(var(--rxt,var(--top)) + 10px);right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
