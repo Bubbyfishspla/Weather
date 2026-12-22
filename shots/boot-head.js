@@ -1,0 +1,7 @@
+// scratch: the app walks through these states by itself, a minute each; a small square at the right edge says which one is showing, blue while it settles
+(()=>{const S=[['topo','forest','drone',0],['topo','forest','radar',0],['topo','desert','radar',0],['frogd','day','today',0],['topo','forest','drone',330],['topo','forest','drone',0,1],['topo','forest','radar',0,0,'dark'],['topo','forest','today',300]];
+try{localStorage.setItem('set',JSON.stringify({look:'topo',vtopo:'forest'}));localStorage.setItem('loc',JSON.stringify({lat:40,lon:-98,name:'Testville, Texas'}))}catch(e){}
+addEventListener('load',()=>setTimeout(()=>{const dot=document.createElement('u');dot.style.cssText='position:fixed;right:0;top:50%;width:4px;height:4px;z-index:9999';document.body.append(dot);
+ // the live version's strip, word for word, for the "before" state
+ const old=new CSSStyleSheet();old.replaceSync('body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--top);background:var(--strip,var(--sky1));z-index:1100;pointer-events:none}');
+ let i=0;const go=()=>{const[l,v,t,y,o,m]=S[i%S.length];document.adoptedStyleSheets=o?[old]:[];SET.look=l;SET['v'+l]=v;applySet(true);setBase(m||'streets');location.hash=t;const k=i%S.length;dot.style.background='#00f';setTimeout(()=>scrollTo(0,y),3000);setTimeout(()=>{dot.style.background=`rgb(${k*12},255,0)`},8000);i++};go();setInterval(go,60000)},4000))})();
