@@ -14,4 +14,5 @@ if('serviceWorker' in navigator&&location.protocol=='https:'){const SW=navigator
 setInterval(lightning,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lightning()});addEventListener('online',lightning);
 addEventListener('online',()=>{net();load()});addEventListener('offline',net);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(SAVED||Date.now()-lastTry>6e5))load()});
-ACT.start();load();setInterval(()=>{if(!document.querySelector('#today :focus-visible,#acts :focus-visible,#dw :focus-visible,dialog[open],#today details[open]'))load()},600000);
+ACT.start();load().finally(()=>setTimeout(()=>libs().catch(()=>{}),800)); // the maps' code comes after the first forecast
+setInterval(()=>{if(!document.querySelector('#today :focus-visible,#acts :focus-visible,#dw :focus-visible,dialog[open],#today details[open]'))load()},600000);

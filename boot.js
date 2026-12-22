@@ -13,3 +13,12 @@ try{const s=JSON.parse(localStorage.getItem('set')||'{}'),h=document.documentEle
 // the Home Screen icon: Safari reads these links when Add to Home Screen is tapped, so they follow the icon picked in Settings
 function setIcon(k){const c=k=='classic',p=c?'':'icons/'+k,t=c?'apple-touch-icon.png?v=2':p+'-180.png';
  document.getElementById('lnTouch').href=t;document.getElementById('lnI180').href=t;document.getElementById('lnI192').href=c?'icon-192.png':p+'-192.png';document.getElementById('lnMan').href=c?'manifest.webmanifest':p+'.webmanifest'}
+// The forecast for a place: about 100 metres is close enough, and no closer than it needs to be
+window.WXU=l=>{const at='latitude='+(+l.lat).toFixed(3)+'&longitude='+(+l.lon).toFixed(3);return {at,u:'https://api.open-meteo.com/v1/forecast?'+at+
+ '&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,cloud_cover,visibility,weather_code,is_day,pressure_msl'+
+ '&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,is_day,uv_index,visibility,pressure_msl,cloud_cover,cloud_cover_low,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_speed_120m,snowfall,snow_depth'+
+ '&daily=sunrise,sunset,daylight_duration,temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code'+
+ '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=16&past_days=1'}};
+// It is asked for here, before the rest of the app has arrived, because on a slow phone that saves a second or two. app.js picks up the answer, and asks again itself if this one failed.
+try{if(navigator.onLine){const l=JSON.parse(localStorage.getItem('loc')||'null')||{lat:34.0522,lon:-118.2437},{u}=WXU(l);
+ if(Math.abs(l.lat)<=90&&Math.abs(l.lon)<=180)window.WXEARLY={u,t:Date.now(),p:fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(20000)}:{}).then(r=>r.json()).catch(()=>null)}}}catch(e){}
