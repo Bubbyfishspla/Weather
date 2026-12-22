@@ -237,18 +237,22 @@ async function avy(){if(!vec('avy'))return;const g=grp('avy');
    onEachFeature:(f,l)=>{const p=f.properties||{},u=okUrl(p.link);l.bindPopup(`<b>${esc(p.name)}</b><br>${p.off_season?'Off season: no forecast right now.':'Danger: '+esc(p.danger||'No rating')}${p.travel_advice&&!p.off_season?'<br><small>'+esc(String(p.travel_advice).slice(0,300))+'</small>':''}${u?`<br><a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.center||'Avalanche center')}</a>`:''}`)}}).addTo(g)}
  oKey('avy','<b>Avalanche danger</b> from US avalanche centers (avalanche.org):'+[['#50b848','Low'],['#fff200','Moderate'],['#f7941e','Considerable'],['#ed1c24','High'],['#231f20','Extreme']].map(([c,n])=>sq(c,n)).join('')+'<span>Tap an area for the forecast.</span>')}
 
-// aviation: TFRs as pictures from the FAA, and controlled airspace that reaches the ground (Class B, C and D) from FAA open data
+// aviation: TFRs (drawn by tfr.js), and controlled airspace that reaches the ground (Class B, C and D) from FAA open data
 async function avi(){const g=grp('avi');if(!vec('avi'))return;
- if(!OD.tfr){OD.tfr=L.tileLayer.wms('https://tfr.faa.gov/geoserver/TFR/wms',{layers:'TFR:V_TFR_LOC',format:'image/png',transparent:true,opacity:.5,zIndex:7,attribution:'TFRs and airspace: FAA'});OD.tfr.addTo(g)}
- if(map.getZoom()<7){OD.cls&&g.removeLayer(OD.cls);OD.cls=null;oKey('avi',AVK+'<span>Zoom in to see airspace.</span>');return}
+ if(!OD.tfr){OD.tfr=TFR.layer(WXLIVE);OD.tfr.addTo(g);TFR.on(()=>{if(OV.avi){oKey('avi',aviKey());lk()}})}
+ TFR.load();
+ if(map.getZoom()<7){OD.cls&&g.removeLayer(OD.cls);OD.cls=null;OD.anote='Zoom in to see airspace.';oKey('avi',aviKey());return}
  const b=map.getBounds(),me=OD.aseq=(OD.aseq||0)+1;
  try{const j=await json('https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Class_Airspace/FeatureServer/0/query?where='+encodeURIComponent("CLASS IN ('B','C','D') AND (LOWER_VAL=0 OR LOWER_VAL IS NULL)")+
    '&geometryType=esriGeometryEnvelope&geometry='+[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(3)).join(',')+'&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=NAME,CLASS&outSR=4326&geometryPrecision=4&resultRecordCount=300&f=geojson');
   if(me!==OD.aseq||!OV.avi)return;if(OD.cls)g.removeLayer(OD.cls);
   OD.cls=L.geoJSON(j,{style:f=>({color:f.properties.CLASS=='D'?'#2f8fe8':f.properties.CLASS=='C'?'#c2185b':'#1450a0',weight:f.properties.CLASS=='B'?2.5:1.8,dashArray:f.properties.CLASS=='D'?'6 4':null,fillOpacity:.04}),
-   onEachFeature:(f,l)=>l.bindTooltip(esc(f.properties.NAME)+', Class '+esc(f.properties.CLASS),{sticky:true})}).addTo(g);oKey('avi',AVK)}
- catch(e){if(me===OD.aseq)oKey('avi',AVK+'<span>Airspace did not load. Move the map to try again.</span>')}}
-const AVK='<b>Aviation</b> from the FAA:'+'<span><i class="sq" style="background:#8a8a8a"></i>TFRs</span><span><i class="ln" style="background:#1450a0"></i>Class B</span><span><i class="ln" style="background:#c2185b"></i>Class C</span><span><i class="ln" style="background:#2f8fe8"></i>Class D</span><span>US only. Not for flight planning.</span>';
+   onEachFeature:(f,l)=>l.bindTooltip(esc(f.properties.NAME)+', Class '+esc(f.properties.CLASS),{sticky:true})}).addTo(g);OD.anote='';oKey('avi',aviKey())}
+ catch(e){if(me===OD.aseq){OD.anote='Airspace did not load. Move the map to try again.';oKey('avi',aviKey())}}}
+// a list of TFRs that is missing, old or incomplete says so here, because an empty map would look like a clear one
+const TFN={none:'TFRs did not load. Look at tfr.faa.gov.',old:'The TFR list is out of date. Look at tfr.faa.gov.',part:'Some TFRs did not load. Look at tfr.faa.gov.',wait:'Loading TFRs…',ok:'Tap a TFR for its times and notice.'};
+const aviKey=()=>AVK()+`<span>${TFN[TFR.state()]}</span>`+(OD.anote?`<span>${OD.anote}</span>`:'');
+const AVK=()=>'<b>Aviation</b> from the FAA:'+TFR.key()+'<span><i class="ln" style="background:#1450a0"></i>Class B</span><span><i class="ln" style="background:#c2185b"></i>Class C</span><span><i class="ln" style="background:#2f8fe8"></i>Class D</span><span>US only. Not for flight planning.</span>';
 
 // orbital tracking: where the International Space Station and China's Tiangong station are now, with the next 90 minutes of their path
 const SATS=[[25544,'International Space Station','#ffffff'],[48274,'Tiangong space station','#ffd24d']];
@@ -303,7 +307,8 @@ async function tap(ll,lines){
  if(GD){if(OV.temps){const v=gAt(GD.temp,ll);if(v!=null)lines.push(`<b>Temperature</b> ${deg(v)}`)}
   if(cur&&cur.kind=='grid'&&F[fi]){const h=GD.hrs.find(x=>x.t==F[fi].t);if(h){const v=gAt(cur===LOOPS.temp?h.temp:h.pcp,ll);if(v!=null)lines.push(cur===LOOPS.temp?`<b>Temperature</b> at ${esc(tf(h.t))}: ${deg(v)}`:`<b>Rain</b> in the hour to ${esc(tf(h.t))}: ${v<.005?'none':esc(rainU(v))}`)}}
   if(OV.snow){const v=gAt(GD.snow,ll);if(v!=null)lines.push(`<b>Snow tomorrow</b> ${v<.05?'none':SET.rain=='mm'?(v*2.54).toFixed(1)+' cm':v.toFixed(1)+' in'}`)}}
- const pop=L.popup({closeButton:false,autoPanPadding:[20,20]}).setLatLng(ll),show=()=>{if(lines.length){pop.setContent(lines.join('<br>'));if(!map.hasLayer(pop))pop.openOn(map)}};
+ if(OV.avi){const h=TFR.popup(ll,map);if(h)lines.push(h)}
+ const pop=L.popup({closeButton:false,maxHeight:300,autoPanPadding:[20,20]}).setLatLng(ll),show=()=>{if(lines.length){pop.setContent(lines.join('<br>'));if(!map.hasLayer(pop))pop.openOn(map)}};
  show();
  const q=(k,f)=>OV[k]&&SVC[k].q!=null?json(SVC[k].u+'/'+SVC[k].q+'/query?geometry='+ll.lng.toFixed(4)+','+ll.lat.toFixed(4)+'&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=false&outFields='+f+'&f=json').then(j=>j.features||[]):Promise.resolve([]);
  const [al,sp,md]=await Promise.allSettled([q('alerts','*'),q('spc','*'),q('md','*')]);

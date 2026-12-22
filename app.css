@@ -148,6 +148,20 @@ i.s0{background:var(--ok)}i.s1{background:var(--warn)}i.s2{background:var(--bad)
 .key span{display:inline-flex;align-items:center;gap:6px}.key i{width:12px;height:12px;border-radius:3px;flex:none}
 .adv{display:flex;gap:10px;padding:12px 0}.adv .dot{flex:none;margin-top:6px}.adv b,.adv small{display:block}
 i.si{background:var(--lo)}
+/* TFRs (tfr.js): the key's samples, what a tap on one shows, and the list of notices that have no shape to draw */
+.defs{position:absolute}
+.tfk{border:0!important;box-shadow:inset 0 0 0 2.5px #d4002a}
+.key .tfk,.lk .tfk{width:18px;height:14px;border-radius:3px}
+.tfk.on{background:repeating-linear-gradient(135deg,rgba(212,0,42,.75) 0 2px,rgba(255,255,255,.85) 2px 5px)}
+.tfk.soon{box-shadow:none;outline:2px dashed #d4002a;outline-offset:-2px;background:#fff}
+.tfk.hi{box-shadow:inset 0 0 0 1.5px #d4002a;background:#fff}
+.tfrpic{filter:brightness(0) invert(12%) sepia(95%) saturate(6500%) hue-rotate(346deg);opacity:.6} /* the FAA draws its pictures in gray */
+.adv div>a,.nosh a{display:inline-block;padding:4px 0;font-size:14px}
+.adv .reset{margin-top:8px}
+.nosh summary{padding:12px 0;font-weight:600;font-size:15px}.nosh .mut{margin:0 0 6px;font-size:14px}.nosh ul{margin:0;padding:0 0 8px 18px}.nosh li{margin:2px 0}
+.tfp>div+div{margin-top:10px;padding-top:10px;border-top:1px solid #d5d9dc}
+.tfp b,.tfp span,.tfp small{display:block}.tfp b{color:#b00022;font-size:15px}.tfp span{font-weight:600;font-size:14px}.tfp small{margin-top:4px;font-size:13px;line-height:1.35;color:#2b3338}
+.tfp a{display:inline-block;padding:7px 0 2px;font-size:13.5px}
 .gl{background:none;border:0;box-shadow:none;padding:0;font-weight:700;font-size:10px;color:#15191c;text-shadow:0 0 2px #fff,0 0 2px #fff}.gl::before{display:none}.gl.b{font-size:13px} /* white halo keeps the number readable on the sectional too */
 /* Drone: one status block. The status colour is the only large colour block on the page. */
 .status{border-radius:var(--r);padding:22px 20px;color:var(--onst);margin-top:12px}

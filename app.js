@@ -157,7 +157,7 @@ async function fetchWx(l,withKp,early){const at='latitude='+(+l.lat).toFixed(3)+
  let KP=null;if(k.status=='fulfilled'&&Array.isArray(k.value)&&k.value.length){const r=k.value[k.value.length-1],v=parseFloat(Array.isArray(r)?r[1]:r.Kp);if(!isNaN(v))KP=v}
  return {W:w,AQ:b.status=='fulfilled'?tidyAQ(b.value):null,AL:c.status=='fulfilled'&&Array.isArray(c.value.features)?c.value.features.slice(0,20).map(f=>f.properties||{}).map(x=>({event:x.event,expires:x.expires,headline:x.headline,description:x.description,instruction:x.instruction})):[],KP,alErr:c.status!='fulfilled'||!(c.value&&c.value.features)&&c.value&&c.value.status>=500}}
 async function load(){
- const l=loc;lastTry=Date.now();showName(loc.name);if(l.name!=LT.place){LT={st:'wait',place:l.name};ltLevel=-1;ltgDraw()}lightning();
+ const l=loc;lastTry=Date.now();showName(loc.name);if(droneSeen)pinHere();if(l.name!=LT.place){LT={st:'wait',place:l.name};ltLevel=-1;ltgDraw()}lightning();
  // a saved forecast shows at once while the latest loads, so the app opens instantly and works with no signal
  if(!W&&!showSaved(l,true))waiting();
  const r=await fetchWx(l,1,w=>{if(l!==loc||W)return;W=w;AQ=undefined;AL=[];KP=null;SAVED=null;offBanner();setIdx();renderAll();$('h1').textContent='Weather for '+loc.name;$('upd').textContent=inNWS(l)?'Loading alerts and air quality…':'Loading air quality…'});
@@ -241,8 +241,10 @@ async function lightning(){
  try{const r=await GLM.update(l.lat,l.lon,early);if(r.newest)read();else set({st:'err'})}
  catch(e){if(!(LT.st=='ok'&&LT.place==l.name))set({st:'err'})} // offline or a failed list: keep the last answer, which then shows its age
  ltBusy=0;if(l===loc)ltgDraw();else lightning()}
+// The pin follows a new place, but a refresh leaves it where you put it. It is checked at once: airspace and TFRs don't wait for the forecast.
+function pinHere(){if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(pin)}}
 async function droneData(){
- if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(pin)} // the pin follows a new place, but a refresh leaves it where you put it
+ pinHere();drawAir(); // times are given in the place's own zone, which comes with its forecast
  const l=loc,t=await getTLE();if(l!==loc||!W)return;
  try{SATS=countSats(loc.lat,loc.lon,t)}catch(e){SATS=null}
  renderDrone()}
@@ -302,7 +304,7 @@ function hoursSheet(d){const h=W.hourly,D=W.daily,ds=D.time.slice(T,T+10);if(!ds
  sheet('Every hour',`<div class="hdays" role="group" aria-label="Day">${ds.map((t,k)=>`<button type="button" data-do="hours ${t}" data-k="h${t}" aria-pressed="${t==d}">${k?new Date(t+'T12:00').toLocaleDateString([], {weekday:'short'})+' '+ +t.slice(8):'Today'}</button>`).join('')}</div>
   <p class="lead2">${WC(D.weather_code[n])[1]}, high ${deg(D.temperature_2m_max[n])}, low ${deg(D.temperature_2m_min[n])}. Sun ${tf(D.sunrise[n])} to ${tf(D.sunset[n])}.</p>
   <table class="htb"><thead><tr><th scope="col"><span class="sr">Hour</span></th><th scope="col">Temp<small>feels</small></th><th scope="col">Rain</th><th scope="col">Wind, ${su()}<small>gusts</small></th><th scope="col">Cloud</th><th scope="col" class="wide">Humid</th><th scope="col" class="wide">UV</th><th scope="col"><span class="sr">Drone rating</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9.500 10.500h5v3.500h-5ZM9.500 11 6 7.500M14.500 11 18 7.500M9.500 13.500 6 17M14.500 13.500 18 17"/></svg></th></tr></thead><tbody>${rows}</tbody></table>
-  <p class="lead2 key3"><span><i class="dot s0"></i>Good to fly</span><span><i class="dot s1"></i>Caution</span><span><i class="dot s2"></i>Not recommended</span></p>`,'hours');
+  <p class="lead2 key3"><span><i class="dot s0"></i>Good to fly</span><span><i class="dot s1"></i>Caution</span><span><i class="dot s2"></i>Not recommended</span></p><p class="lead2">The drone rating here is for the weather only. The Drone tab also checks TFRs.</p>`,'hours');
  const on=$('sht').querySelector('.hdays [aria-pressed=true]');if(on)on.parentElement.scrollLeft=on.offsetLeft-on.parentElement.clientWidth/2+on.offsetWidth/2}
 DO.hours=d=>hoursSheet(d);
 
@@ -356,13 +358,15 @@ function renderDrone(){
  const room=f.ceil?r0((f.base-500)/10)*10:400,tw=18e5,light=now<sr-tw||now>+ss+tw?2:now<sr||now>ss?1:0;
  // next 24h, hour by hour; "window" = first run of good daylight hours
  let win='',a=-1,b=-1;
- for(let k=i;k<i+24&&k<h.time.length;k++){const s=flyAt(k).st,good=s==0&&h.is_day[k];
-  win+=`<div class="${h.is_day[k]?'':'n'}"><i class="s${s}" title="${hf(h.time[k])}: ${FLY[s]}"></i>${(k-i)%3?'':hf(h.time[k])}</div>`;
+ // TFRs at the pin count too: in the rating, and in each hour that one is in effect
+ const spot=pin||{lat:loc.lat,lng:loc.lon},q=TFR.rate(spot),st=Math.max(f.st,q.st),why=[q.why,...f.why].filter(Boolean),ms=t=>Date.parse(t+'Z')-(W.utc_offset_seconds||0)*1e3;
+ for(let k=i;k<i+24&&k<h.time.length;k++){const w=flyAt(k).st,x=TFR.hour(spot,ms(h.time[k])),s=Math.max(w,x),good=s==0&&h.is_day[k];
+  win+=`<div class="${h.is_day[k]?'':'n'}"><i class="s${s}" title="${hf(h.time[k])}: ${FLY[s]}${x?' (TFR)':''}"></i>${(k-i)%3?'':hf(h.time[k])}</div>`;
   if(good&&a<0)a=k;if(a>=0&&b<0&&!good)b=k}
- const winTxt=a<0?'No good daylight window in the next 24 hours':`Next good window: ${a==i?'now':hf(h.time[a])} to ${hf(h.time[b<0?Math.min(i+24,h.time.length-1):b])}`;
+ const winTxt=a<0?'No good daylight window in the next 24 hours':`Next good window${q.miss||q.wait?' for weather':''}: ${a==i?'now':hf(h.time[a])} to ${hf(h.time[b<0?Math.min(i+24,h.time.length-1):b])}`;
  const alt=[['33 ft',c.wind_speed_10m],['260 ft',h.wind_speed_80m[i]??0],['400 ft',h.wind_speed_120m[i]??0]],mxw=Math.max(30,...alt.map(x=>x[1]));
- $('dw').innerHTML=`<div class="status s${f.st}"><b>${FLY[f.st]}</b><span>${f.why.join('. ')||'Wind, visibility, cloud and rain are all within limits'}.</span></div>
- <h2>${winTxt}</h2><div class="p dwin"><div class="win" role="img" aria-label="${winTxt}">${win}</div><div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Caution</span><span class="lg"><i class="s2"></i>Not recommended</span><span class="sp"></span><small>Faded is night</small></div></div>
+ $('dw').innerHTML=`<div class="status s${st}"><b>${q.wait&&f.st<1?'Checking TFRs':FLY[st]}</b><span>${(q.wait&&f.st<1?'Wind, visibility, cloud and rain are all within limits':esc(why.join('. '))||'Wind, visibility, cloud and rain are all within limits')}.</span></div>
+ <h2>${winTxt}</h2><div class="p dwin"><div class="win" role="img" aria-label="${winTxt}">${win}</div><div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Caution</span><span class="lg"><i class="s2"></i>Not recommended</span><span class="sp"></span><small>Faded is night${q.miss||q.wait?'. TFRs are not in these hours':''}</small></div></div>
  <div class="two"><div><h2>Wind</h2><div class="p"><div class="compass">${compass(c.wind_direction_10m,112)}<div><div class="big">${spdU(c.wind_speed_10m)}</div><div class="mut" style="margin-top:6px">From ${dir(c.wind_direction_10m)} (${r0(c.wind_direction_10m)}°), gusts ${spdU(c.wind_gusts_10m)}</div></div></div>
  <div class="list" role="list">${alt.map(([l,v])=>`<div class="ab" role="listitem"><span>${l}</span><div class="bar"><i style="width:${v/mxw*100}%"></i></div><b>${spdU(v)}</b></div>`).join('')}</div></div></div>
  <div><div class="hh"><h2>Part 107 limits</h2>${INFB('p107')}</div><div class="p"><div class="list" role="list">
@@ -386,7 +390,7 @@ const INFO={
  season:['This is a season estimate','<p>There is no free pollen count for the US, so this shows where each season usually stands on this date at this latitude. Rain and cold move it down a step, and dry wind moves it up.</p><p>It can\'t see what is blooming near you. For a real count, check a local allergy station.</p><p>Air quality, fine particles and ozone are a real forecast for this place, for the worst daytime hour.</p><p>This is general information, not medical advice.</p>'],
  nopollen:['Allergies and air','<p>There is no free pollen data for this place. Air quality, fine particles, ozone and dust are a model forecast for the worst daytime hour.</p><p>This is general information, not medical advice.</p>'],
  p107:['About these limits','<p>Part 107 also limits you to 400 ft above the ground (or within 400 ft of a structure), 100 mph, and keeping the aircraft in sight.</p><p>Winds at 260 and 400 ft are model estimates. The cloud ceiling is estimated from the gap between temperature and dew point, about 227 ft per °F, and only when low cloud covers 30% or more. It is not a measured ceiling.</p><p>GPS satellites is a prediction of satellites more than 10° above your horizon, not what your drone has locked.</p>'],
- air:['Airspace data','<p>Airspace data comes from the FAA and the National Park Service and covers the US only. It does not replace an authorization, and it can be out of date.</p><p>TFRs show as gray areas on the map and are not checked for the pin. Confirm them at <a href="https://tfr.faa.gov" target="_blank" rel="noopener">tfr.faa.gov</a>.</p>'],
+ air:['Airspace data','<p>Airspace data comes from the FAA and the National Park Service and covers the US only. It does not replace an authorization, and it can be out of date.</p><p>Temporary flight restrictions (TFRs) are the red striped areas. They come from the FAA\'s own list, which this app reads again every few minutes, and the pin and the drone rating are checked against them. Tap one for its times, heights and notice.</p><p>A solid line is in effect, or has no times to go by. A dashed line starts later or is outside its daily hours. Some notices have no shape, such as the one for stadiums, so they are listed under the pin instead. A TFR can have exceptions, and a new one can appear at any time. Confirm at <a href="https://tfr.faa.gov" target="_blank" rel="noopener">tfr.faa.gov</a> right before you fly.</p>'],
  chk:['About this checklist','<p>It follows 14 CFR 107.49 and the preflight lists in FAA Advisory Circular 107-2A. It is a memory aid, not legal advice, and your aircraft manual comes first.</p>']};
 DO.info=k=>{if(!Object.hasOwn(INFO,k))return;$('infH').textContent=INFO[k][0];$('infB').innerHTML=INFO[k][1];$('infd').showModal()};
 
@@ -423,23 +427,27 @@ const gridCol=c=>c>=400?'#2e9e4f':c>=300?'#8cbf3f':c>=200?'#e6c229':c>=100?'#f08
 const aq=(a,geo,n,extra='')=>fetch(a.u+'/query?where='+encodeURIComponent(a.w||'1=1')+'&'+geo+'&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields='+a.f+'&resultRecordCount='+n+extra+'&f=geojson').then(r=>r.json()).then(j=>{if(!j.features)throw 0;return j.features});
 
 // The pin starts on the chosen place; tapping the airspace map moves it. Every layer is asked what covers that point.
-let pin,pinFor,pinSeq=0,amap,pinMk,chart=false; // chart: the sectional is the base map
+let pin,pinFor,pinSeq=0,amap,pinMk,chart=false,airH=''; // chart: the sectional is the base map; airH: what the airspace layers say about the pin
+// TFRs come from their own list (tfr.js), so they show at once and again whenever that list changes, whatever the airspace layers are doing
+function drawAir(){const b=$('air'),o=b.querySelector('.nosh[open]');b.innerHTML=`<div class="list" role="list">${kv('Pin',pin.lat.toFixed(4)+', '+pin.lng.toFixed(4))}${TFR.html(pin)}</div>${airH}${TFR.others()}`;
+ if(o&&b.querySelector('.nosh'))b.querySelector('.nosh').open=true} // a fresh list leaves the open part open
+TFR.on(()=>{if(pin)drawAir();if(W&&droneSeen)renderDrone()});
 async function checkPin(p){
  pin=p||{lat:loc.lat,lng:loc.lon};const me=++pinSeq,pos=pin.lat.toFixed(4)+', '+pin.lng.toFixed(4);
  const dlon=Math.min(10,.17/Math.cos(pin.lat*Math.PI/180)); // 10 nm east and west: a degree of longitude shrinks toward the poles
  if(pinMk)pinMk.setLatLng(pin);
- $('air').innerHTML=`<p class="mut" style="margin:12px 0">Checking airspace at ${pos}…</p>`;
+ airH=`<p class="mut" style="margin:12px 0">Checking airspace at ${pos}…</p>`;drawAir();TFR.load();if(W)renderDrone(); // the rating follows the pin
  const res=await Promise.allSettled([...AIR.map(a=>aq(a,'geometryType=esriGeometryPoint&geometry='+pin.lng+','+pin.lat,20,'&returnGeometry=false')),aq(APT,box(pin.lng-dlon,pin.lat-.17,pin.lng+dlon,pin.lat+.17),200)]);
  if(me!==pinSeq)return;
  const ok=k=>res[k].status=='fulfilled',lost=res.filter(r=>r.status!='fulfilled').length,again='<button class="reset" data-do="pinagain">Check this spot again</button>';
- if(lost==res.length){$('air').innerHTML=`<p style="margin:12px 0">Airspace data for ${pos} did not load. The FAA server is shared and is sometimes busy for a minute. Until it loads, read the sectional chart on the map.<br>${again}</p>`;return}
+ if(lost==res.length){airH=`<p style="margin:12px 0">Airspace data for ${pos} did not load. The FAA server is shared and is sometimes busy for a minute. Until it loads, read the sectional chart on the map.<br>${again}</p>`;drawAir();return}
  const adv=AIR.flatMap((a,k)=>ok(k)?res[k].value.map(f=>a.adv(f.properties)):[]).sort((x,y)=>y[2]-x[2]),free=ok(1)&&ok(2)&&!adv.some(x=>x[2]); // nothing here asks for caution; an empty result is also what a pin outside the US returns, so it is never worded as permission
  const near=ok(AIR.length)&&res[AIR.length].value.map(f=>({...f.properties,d:nm(f.geometry.coordinates[1],f.geometry.coordinates[0])})).filter(x=>x.d[0]<=10).sort((x,y)=>x.d[0]-y.d[0])[0]; // the box corners reach past 10 nm
  const item=([t,d,s])=>`<div class="adv" role="listitem"><i class="dot s${s||'i'}" role="img" aria-label="${['Information','Caution','Restricted'][s]}"></i><div><b>${esc(t)}</b><small>${esc(d)}</small></div></div>`;
- $('air').innerHTML=`<div class="list" role="list">${kv('Pin at '+pos,adv.length?tone(adv.length+(adv.length>1?' advisories':' advisory'),adv[0][2]||'i'):tone('No advisories',0))}
+ airH=`<div class="list" role="list">${kv('Other airspace',adv.length?tone(adv.length+(adv.length>1?' advisories':' advisory'),adv[0][2]||'i'):tone('No advisories','i'))}
  ${adv.map(item).join('')}${free?`<div class="adv" role="listitem"><i class="dot si" role="img" aria-label="Information"></i><div><b>No controlled airspace found here in FAA data</b><small>FAA data covers the US only. Outside the US, check with the local aviation authority.</small></div></div>`:''}
  ${kv('Nearest airport or heliport',near?esc(near.NAME)+' ('+esc(near.IDENT)+')':ok(AIR.length)?'None within 10 nm':'Unavailable',near?near.d[0].toFixed(1)+' nm '+near.d[1]:'')}</div>
- <p class="mut" style="margin:10px 0">TFRs are not checked for the pin. They show as gray areas on the map; confirm at <a href="https://tfr.faa.gov">tfr.faa.gov</a>.${lost?' Some layers did not load, so this list may be incomplete.':''}</p>${lost?again:''}`;
+ ${lost?`<p class="mut" style="margin:10px 0">Some airspace layers did not load, so this list may be incomplete.</p>${again}`:''}`;drawAir();
 }
 function initAir(){
  if(amap){amap.invalidateSize();return}
@@ -447,9 +455,9 @@ function initAir(){
  // plain grey base so the airspace colours carry the map; place names are a second tile layer drawn above it
  const esri=n=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_'+n+'/MapServer/tile/{z}/{y}/{x}',WXLIVE({maxNativeZoom:16,maxZoom:18,attribution:'Base map: Esri'},250,1));
  const light=L.layerGroup([esri('Base'),esri('Reference')]).addTo(amap);
- // The FAA publishes the sectional for zoom 8 to 12. TFRs come as images because the FAA server does not allow data requests from other sites.
+ // The FAA publishes the sectional for zoom 8 to 12.
  const sect=L.tileLayer('https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Sectional/MapServer/tile/{z}/{y}/{x}',WXLIVE({minZoom:6,minNativeZoom:8,maxNativeZoom:12,maxZoom:18,keepBuffer:1,attribution:'Sectional chart: FAA'},250,1));
- const tfr=L.tileLayer.wms('https://tfr.faa.gov/geoserver/TFR/wms',WXLIVE({layers:'TFR:V_TFR_LOC',format:'image/png',transparent:true,opacity:.45,zIndex:6,attribution:'TFRs: FAA'},400)).addTo(amap);
+ const tfr=TFR.layer(WXLIVE).addTo(amap);
  APT.layer=L.geoJSON(null,{pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:f.properties.TYPE_CODE=='AD'?6:4,color:'#fff',weight:1.5,fillColor:'#c2185b',fillOpacity:1}),
   onEachFeature:(f,l)=>l.bindPopup(`<b>${esc(f.properties.NAME)}</b> (${esc(f.properties.IDENT)})<br>${f.properties.TYPE_CODE=='HP'?'Heliport':f.properties.TYPE_CODE=='AD'?'Airport':'Landing site'}, elevation ${r0(f.properties.ELEVATION)} ft`)}).addTo(amap);
  const over={'TFRs':tfr,'Airports and heliports':APT.layer};
@@ -468,7 +476,7 @@ function initAir(){
  amap.on('baselayerchange',e=>{chart=e.layer===sect;AIR.forEach(a=>a.layer.setStyle(a.layer.options.style))});
  amap.on('zoomstart',()=>AIR.forEach(a=>a.layer.eachLayer(l=>l.unbindTooltip()))); // numbers sized for the old zoom would pile up until the new cells arrive
  pinMk=L.marker(pin||[loc.lat,loc.lon],{alt:'Pin',keyboard:false}).addTo(amap);
- amap.on('click',e=>checkPin(e.latlng));
+ amap.on('click',e=>{checkPin(e.latlng);const h=TFR.popup(e.latlng,amap);if(h)L.popup({offset:[0,-34],maxWidth:270,minWidth:200,maxHeight:Math.max(120,Math.min(260,amap.getSize().y-176)),autoPanPaddingTopLeft:[14,84],autoPanPaddingBottomRight:[14,14]}).setLatLng(e.latlng).setContent(h).openOn(amap)});
 }
 
 // Radar tab: the map fills the screen; radar.js runs the loop, the extra layers and the forecast sheet
@@ -576,7 +584,7 @@ const TABS=['today','acts','drone','radar'];
 function show(t){if(!TABS.includes(t)||t=='radar'&&document.documentElement.classList.contains('offline'))t='today';
  document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t==t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(on)document.title=b.querySelector('.nl').textContent+' | Weather DX'});
  if(t=='today'&&!$('today').classList.contains('on'))$('today').classList.add('go');
- TABS.forEach(x=>$(x).classList.toggle('on',x==t));RX.shown(t=='radar');slide();if(t=='drone'&&!droneSeen){droneSeen=true;if(W)droneData()}if(window.L){if(t=='radar')initRadar();if(t=='drone')initAir()}/* without the map library the forecast still loads */window.scrollTo(0,0)}
+ TABS.forEach(x=>$(x).classList.toggle('on',x==t));RX.shown(t=='radar');slide();if(t=='drone'&&!droneSeen){droneSeen=true;pinHere();if(W)droneData()}if(window.L){if(t=='radar')initRadar();if(t=='drone')initAir()}/* without the map library the forecast still loads */window.scrollTo(0,0)}
 // tab indicator: placed at once the first time and on resize, glides when the tab changes
 const NAV=document.querySelector('nav'),IND=NAV.querySelector('.ind');let slidAt=0;
 function slide(now){const b=NAV.querySelector('button.on');if(!b)return;
@@ -587,7 +595,7 @@ function slide(now){const b=NAV.querySelector('button.on');if(!b)return;
 if(window.ResizeObserver)new ResizeObserver(()=>slide(performance.now()-slidAt>400)).observe(NAV);else addEventListener('resize',()=>slide(1));
 // colour key for the airspace map, built from the same table that draws it
 $('key').innerHTML=AIR.filter(a=>!/part-time/.test(a.n)).map(a=>a.c?`<span><i style="${a.o?'background:'+a.c:'border:2px solid '+a.c}"></i>${a.n}</span>`
- :`<span>LAANC ceiling, ft:${[0,50,100,200,300,400].map(v=>` <i style="background:${gridCol(v)}"></i>${v}`).join('')}</span>`).join('')+'<span><i style="background:#8a8a8a;border:1px solid #111"></i>TFR</span><span><i style="background:#c2185b;border-radius:50%"></i>Airport or heliport</span>';
+ :`<span>LAANC ceiling, ft:${[0,50,100,200,300,400].map(v=>` <i style="background:${gridCol(v)}"></i>${v}`).join('')}</span>`).join('')+TFR.key()+'<span><i style="background:#c2185b;border-radius:50%"></i>Airport or heliport</span>';
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>location.hash=b.dataset.t);
 onhashchange=()=>show(location.hash.slice(1));show(location.hash.slice(1)||SET.tab); // with no tab in the address, the app opens on the tab picked in Settings
 
@@ -648,7 +656,7 @@ function setSum(){const n=(k,v)=>STG.querySelector(`input[name="${k}"][value="${
  $('actSp').textContent=a.sports.length?a.sports.join(', '):'None picked yet';$('actAl').textContent=a.al.length?a.al.join(', '):'Showing everything';$('actCal').textContent=a.cal?a.cal+(a.cal==1?' calendar linked':' calendars linked'):'Not linked'}
 window.actSet=setSum;
 Object.assign(DO,{reload:()=>load(),skip:()=>$('main').focus(),close:id=>$(id)?.close(),gps:()=>gps(),saved:()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());openSaved()},addplace:()=>{sv.close();$('locBtn').click()},settings:()=>{sv.close();openSettings()},
- reset:()=>resetSet(),download:()=>dlAll(),pinagain:()=>checkPin(pin),pinhere:()=>{if(amap)checkPin(amap.getCenter())},pinshow:()=>{if(amap)amap.setView(pin,amap.getZoom(),{animate:false})},
+ reset:()=>resetSet(),download:()=>dlAll(),pinagain:()=>checkPin(pin),tfragain:()=>TFR.load(1),pinhere:()=>{if(amap)checkPin(amap.getCenter())},pinshow:()=>{if(amap)amap.setView(pin,amap.getZoom(),{animate:false})},
  actset:k=>{if(k=='sports'||k=='cal'||k=='allergy')DO.act(k)}});
 // a tap on the dimmed area around a sheet closes it, like the Done button
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}));
