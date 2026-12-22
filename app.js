@@ -60,7 +60,7 @@ const FLY=['Good to fly','Use caution','Not recommended'];
 // Drone go/no-go. Units: mph, miles, inches, °F. Wind limits depend on the drone size picked in Settings; Mid-size is the original Drone tab's.
 // c: caution above, x: not recommended above, each as [wind at 33 ft, gusts, wind at 400 ft] in mph
 const LIMS={small:{c:[10,15,18],x:[15,20,25]},mid:{c:[15,20,25],x:[22,30,35]},large:{c:[20,27,32],x:[28,38,42]}};
-// The highest wind each maker says its drone can hold against, in m/s, from DJI's own spec pages (read December 2026)
+// The highest wind each maker says its drone can hold against, in m/s, from DJI's own spec pages (read December 2026); the Neo 2 and Mavic 4 Pro numbers come from shops that copy them, because DJI's pages for those two don't open in the US
 const DRONES={neo:['DJI Neo',8],neo2:['DJI Neo 2',10.7],flip:['DJI Flip',10.7],mini2se:['DJI Mini 2 SE',10.7],mini3:['DJI Mini 3',10.7],mini4:['DJI Mini 4 Pro',10.7],mini5:['DJI Mini 5 Pro',12],
  avata2:['DJI Avata 2',10.7],air3:['DJI Air 3',12],air3s:['DJI Air 3S',12],mavic3:['DJI Mavic 3',12],mavic4:['DJI Mavic 4 Pro',12]};
 // a hand-built or other drone: its name and the highest wind its pilot flies it in, in mph
