@@ -296,13 +296,18 @@ final class Calendars {
                 .prefix(400)
             let events: [[String: Any]] = found.map { e in
                 let start: Date = e.startDate, end: Date = max(e.endDate, e.startDate)
-                let place = (e.location ?? "").split(separator: "\n").first.map(String.init) ?? ""
+                let lines = (e.location ?? "").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
                 var o: [String: Any] = [
                     "id": "\(e.calendarItemIdentifier)-\(Int(start.timeIntervalSince1970))",
                     "t": String((e.title ?? "").prefix(120)),
-                    "loc": String(place.prefix(120)),
+                    "loc": String((lines.first ?? "").prefix(200)),
                     "all": e.isAllDay ? 1 : 0,
                 ]
+                // The whole address names the town. A place picked from Maps also has its exact spot, so it never has to be looked up.
+                if lines.count > 1 { o["adr"] = String(lines.joined(separator: ", ").prefix(200)) }
+                if let c = e.structuredLocation?.geoLocation?.coordinate, CLLocationCoordinate2DIsValid(c), c.latitude != 0 || c.longitude != 0 {
+                    o["at"] = ["lat": (c.latitude * 1000).rounded() / 1000, "lon": (c.longitude * 1000).rounded() / 1000]
+                }
                 if e.isAllDay {
                     o["s"] = day.string(from: start)
                     o["e"] = day.string(from: max(start, end.addingTimeInterval(-1)))

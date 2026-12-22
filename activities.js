@@ -1,6 +1,7 @@
 // The Activities tab: one day at a time on a shared time line, with only the sports the person plays, their plans and calendar, allergies and air,
 // everyday jobs, and the sun, moon and stars. Everything is worked out here from the forecast the page already has.
-// Kept on the device only: 'act' (sports, days, times, allergies), 'plans', 'cal' (events from linked calendars) and 'norm' (usual temperatures for far-off dates).
+// Kept on the device only: 'act' (sports, days, times, allergies), 'plans', 'cal' (events from linked calendars), 'plc' (towns looked up for them, in places.js),
+// 'pfc' (forecasts for those towns) and 'norm' (usual temperatures for far-off dates).
 // Extra requests, both to Open-Meteo and only when needed: the forecast for a plan at another place, and past years for a plan more than 16 days away.
 // It reads the page's values (W, AQ, loc, SET, deg, hf and so on) only when a function runs, never at load.
 (function(G){
@@ -122,7 +123,8 @@ function readAll(){
  PLANS=(Array.isArray(store('plans'))?store('plans'):[]).filter(p=>p&&typeof p.t=='string'&&okD(p.d)).slice(0,300).map(p=>({id:String(p.id||p.d+p.t).slice(0,40),t:p.t.slice(0,80),d:p.d,a:okT(p.a)?p.a:'',b:okT(p.b)?p.b:'',rep:p.rep=='week'?'week':'',k:typeof p.k=='string'?p.k.slice(0,44):'',
   at:p.at&&isFinite(p.at.lat)&&isFinite(p.at.lon)?{lat:+p.at.lat,lon:+p.at.lon,name:String(p.at.name||'').slice(0,80)}:null}));
  const c=store('cal')||{};CAL={hide:(Array.isArray(c.hide)?c.hide:[]).map(x=>String(x).slice(0,120)).slice(0,200),list:(Array.isArray(c.list)?c.list:[]).filter(x=>x&&Array.isArray(x.ev)).slice(0,8).map(x=>({id:String(x.id).slice(0,20),name:String(x.name||'Calendar').slice(0,60),src:x.src=='ios'||x.src=='google'?x.src:'file',at:+x.at||0,...(x.src=='google'?{who:String(x.who||'').slice(0,254),cals:(Array.isArray(x.cals)?x.cals:[]).slice(0,12).map(n=>String(n).slice(0,60)),only:!!x.only,out:!!x.out}:{}),
-  ev:x.ev.filter(e=>e&&typeof e.t=='string'&&(e.all?okD(e.s)&&okD(e.e):isFinite(e.s)&&isFinite(e.e))).slice(0,400).map(e=>({id:String(e.id||'').slice(0,240),t:e.t.slice(0,120).trim()||'Busy',loc:String(e.loc||'').slice(0,200),all:e.all?1:0,s:e.s,e:e.e}))}))}}
+  ev:x.ev.filter(e=>e&&typeof e.t=='string'&&(e.all?okD(e.s)&&okD(e.e):isFinite(e.s)&&isFinite(e.e))).slice(0,400).map(e=>({id:String(e.id||'').slice(0,240),t:e.t.slice(0,120).trim()||'Busy',loc:String(e.loc||'').slice(0,200),all:e.all?1:0,s:e.s,e:e.e,...(typeof e.adr=='string'&&e.adr?{adr:e.adr.slice(0,200)}:{}),...(e.at&&Math.abs(e.at.lat)<=90&&Math.abs(e.at.lon)<=180?{at:{lat:+e.at.lat,lon:+e.at.lon}}:{})}))}))};
+ CAL.off=(Array.isArray(c.off)?c.off:[]).map(x=>String(x).slice(0,200)).slice(-60)}
 const save=k=>store(k,k=='act'?ACT:k=='plans'?PLANS:CAL);
 const spec=id=>id.startsWith('own:')?{...S.out,d:1,n:id.slice(4),k:''}:S[id]||S.out;
 const icon=(id,sz)=>ic(id.startsWith('own:')?'own':id,sz);
@@ -187,30 +189,50 @@ const tell=(r,t)=>!r?'No forecast yet':r.over?'Over for today':r.s==2?r.why||'Po
 // ---------- plans and calendar ----------
 const words=Object.keys(S).filter(k=>k!='out').flatMap(k=>S[k].k.split(' ').concat(S[k].n.toLowerCase()).map(w=>[w,k])).filter(([w])=>w.length>2&&!/^(and|field|trail|ride|riding|meet|time|range|country|flag|beach|pool)$/.test(w)).sort((a,b)=>b[0].length-a[0].length);
 const guess=t=>{const s=' '+String(t).toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ';const w=words.find(([w])=>s.includes(' '+w+' ')||s.includes(' '+w+'s '));return w?w[1]:''};
+const first=l=>String(l||'').split(',')[0].trim();
 // everything on one day: the person's plans and their calendar, as {src, t, m0, m1, all, loc, at, k}
 function items(d,tz){const o=[];
  PLANS.forEach(p=>{if(p.d==d||p.rep=='week'&&p.d<d&&wd(p.d)==wd(d)){const a=p.a?mins(p.a):null,b=p.b?mins(p.b):null;o.push({src:'plan',id:p.id,t:p.t,m0:a??0,m1:a==null?1440:b!=null&&b>a?b:a+60,all:a==null,loc:'',at:p.at,k:p.k||guess(p.t),rep:p.rep})}});
  const z=tz||W.timezone;
+ // the place of a calendar event: its own when it has one that can be found, else the one open in the app
+ const own=e=>{if(!e.loc&&!e.at)return {};const a=e.adr||e.loc||'at';if(CAL.off.includes(e.loc))return {adr:a,off:1};if(e.at)return {adr:a,at:{...e.at,name:first(e.loc)||'its location',ev:1}};const p=G.PLC.get(a);return p?{adr:a,at:{...p,ev:1}}:p===null?{adr:a,miss:1}:{adr:a,ask:1}};
  CAL.list.forEach(c=>c.ev.forEach(e=>{if(CAL.hide.includes(e.t))return;
-  if(e.all){if(e.s<=d&&e.e>=d)o.push({src:'cal',id:e.id,t:e.t,m0:0,m1:1440,all:1,loc:e.loc,k:guess(e.t),cal:c.name});return}
+  if(e.all){if(e.s<=d&&e.e>=d)o.push({src:'cal',id:e.id,t:e.t,m0:0,m1:1440,all:1,loc:e.loc,k:guess(e.t),cal:c.name,...own(e)});return}
   if(Math.abs(e.s-Date.parse(d+'T12:00Z'))>4*864e5&&!(e.s<Date.parse(d+'T12:00Z')&&e.e>Date.parse(d+'T00:00Z')))return;
   const a=ICS.local(e.s,z),b=ICS.local(Math.max(e.s,e.e-1),z);if(a.d>d||b.d<d)return;
-  const m0=a.d<d?0:a.m,m1=b.d>d?1440:Math.max(m0+15,b.m+1);o.push({src:'cal',id:e.id,t:e.t,m0,m1,all:m1-m0>=1440?1:0,loc:e.loc,k:guess(e.t),cal:c.name})}));
+  const m0=a.d<d?0:a.m,m1=b.d>d?1440:Math.max(m0+15,b.m+1);o.push({src:'cal',id:e.id,t:e.t,m0,m1,all:m1-m0>=1440?1:0,loc:e.loc,k:guess(e.t),cal:c.name,...own(e)})}));
  return o.sort((x,y)=>y.all-x.all||x.m0-y.m0)}
-// forecasts for plans at other places: the saved copy if it is fresh, else asked for once and kept while the app is open
-const PX={};
-function ctx(at){if(!at||fkey(at)==fkey(loc))return here();const k=fkey(at);
- if(PX[k]&&PX[k].w)return PX[k];if(PX[k]&&Date.now()-PX[k].t<3e5)return null;
- const s=fcGet(at);if(s&&s.W&&Date.now()-s.t<6*36e5){const w=rebase(s.W);if(w)return PX[k]={w,aq:s.AQ,t:s.t}}
- PX[k]={t:Date.now()};fetchWx(at,'plan',w=>{PX[k]={w,aq:null,t:Date.now()};render()}).then(r=>{if(r){PX[k]={w:r.W,aq:r.AQ,t:Date.now()};render()}}).catch(()=>{});return null}
+// forecasts for plans and events at other places: the saved copy if it is fresh, else asked for once and kept, so they also show with no signal
+const PX={},FRESH=6*36e5,PKEEP=8,PF=['temperature_2m','apparent_temperature','precipitation_probability','precipitation','weather_code','is_day','wind_speed_10m','wind_gusts_10m','wind_speed_120m','snow_depth','visibility','dew_point_2m','cloud_cover_low'];
+// within 8 km it is the same forecast
+const near=(a,b)=>{const y=(a.lat-b.lat)*111,x=(a.lon-b.lon)*111*Math.cos(a.lat*Math.PI/180);return x*x+y*y<64};
+// only the hours and values that a plan is rated by are kept, for the last few places
+function pSave(k,w){const h={time:w.hourly.time};PF.forEach(n=>{if(w.hourly[n])h[n]=w.hourly[n].map(v=>v==null?null:n=='snow_depth'||n=='precipitation'?+v.toFixed(3):Math.round(v))});
+ const o=store('pfc')||{};o[k]={t:Date.now(),w:{timezone:w.timezone,utc_offset_seconds:w.utc_offset_seconds,current:{},hourly:h,daily:{time:w.daily.time}}};
+ const ks=Object.keys(o).sort((a,b)=>o[b].t-o[a].t).slice(0,PKEEP),q={};ks.forEach(x=>q[x]=o[x]);if(store('pfc',q)===null)try{localStorage.removeItem('pfc')}catch(e){}}
+function pKept(k){const s=(store('pfc')||{})[k];try{if(!s||!s.w||!s.w.hourly||!s.w.hourly.time||!PF.every(n=>n=='snow_depth'||Array.isArray(s.w.hourly[n])))return null;ICS.zone(s.w.timezone);const w=rebase(s.w);return w&&{w,aq:null,t:s.t}}catch(e){return null}}
+// {w, aq, t}, or null while it loads, or {bad} when it could not be loaded
+function ctx(at){if(!at||fkey(at)==fkey(loc)||at.ev&&near(at,loc))return here();const k=fkey(at),now=Date.now(),c=PX[k];
+ if(c&&c.w&&now-c.t<FRESH)return c;if(c&&now-c.q<3e5)return c.w||c.bad?c:null;
+ const s=fcGet(at);if(s&&s.W&&now-s.t<FRESH){const w=rebase(s.W);if(w)return PX[k]={w,aq:s.AQ,t:s.t,q:now}}
+ const old=c&&c.w?c:pKept(k);if(old&&now-old.t<FRESH)return PX[k]={...old,q:now};
+ if(!navigator.onLine){PX[k]={...(old||{bad:1}),q:now-27e4};return PX[k]}
+ PX[k]={...(old||{}),q:now};const no=()=>{PX[k]={...(old||{bad:1}),q:Date.now()};render()};
+ fetchWx(at,'plan',w=>{PX[k]={w,aq:null,t:Date.now(),q:now};render()}).then(r=>{if(!r)return no();PX[k]={w:r.W,aq:r.AQ,t:Date.now(),q:now};pSave(k,r.W);render()}).catch(no);return old||null}
 // the weather during one item
-function wxFor(it,d){const X=ctx(it.at);if(!X)return {wait:1};if(!has(X,d))return {far:1,X};
- const i=ix(X,d),h=X.w.hourly;let a=Math.floor(it.m0/60),b=Math.ceil(it.m1/60);if(it.all){a=8;b=21}b=Math.min(24,Math.max(a+1,b));
- const g=(n,f)=>f(...h[n].slice(i+a,i+b).map(x=>x??0)),mid=i+Math.min(23,Math.floor((a+b-1)/2)),codes=h.weather_code.slice(i+a,i+b),wet=Math.max(...codes);
+function wxFor(it,d){if(it.ask){G.PLC.ask(it.adr,render);return {wait:1}}
+ if(d>addD(today(),15))return {far:1};const X=ctx(it.at);if(!X)return {wait:1};if(X.bad)return {bad:1};
+ // an event's hours are shown in the time of the place on screen, and read off its own place's forecast in that place's time
+ let day=d,m0=it.m0,m1=it.m1;if(it.src=='cal'&&!it.all&&X.w.timezone!=W.timezone){const [y,m,q]=d.split('-').map(Number),l=ICS.local(ICS.at(y,m,q,Math.floor(m0/60),m0%60,ICS.zone(W.timezone)),X.w.timezone);day=l.d;m1=l.m+m1-m0;m0=l.m}
+ if(!has(X,day))return {far:1};
+ const i=ix(X,day),h=X.w.hourly;let a=Math.floor(m0/60),b=Math.ceil(m1/60);if(it.all){a=8;b=21}b=Math.min(m1>1440?h.time.length-i:24,Math.max(a+1,b));
+ const g=(n,f)=>f(...h[n].slice(i+a,i+b).map(x=>x??0)),mid=i+Math.min(b-1,Math.floor((a+b-1)/2)),codes=h.weather_code.slice(i+a,i+b),wet=Math.max(...codes);
  const id=it.k&&(S[it.k]||it.k.startsWith('own:'))?it.k:'out',R=[];for(let q=a;q<b;q++){const r=rate(id,X,i+q);if(r)R.push(r)}
  // the time is already set, so being after dark is no news, except for a drone
  const Y=R.flatMap(r=>r[1]).filter(x=>id=='drone'||x[1]!='After dark'),s=Math.max(0,...Y.map(x=>x[0])),w=Y.find(x=>x[0]==s);
  return {X,lo:g('temperature_2m',Math.min),hi:g('temperature_2m',Math.max),fe:h.apparent_temperature[mid],p:g('precipitation_probability',Math.max),g:g('wind_gusts_10m',Math.max),c:wet>=51?wet:h.weather_code[mid],day:h.is_day[mid],s,why:w?id=='out'?w[1].replace(/^Too (cold|hot)/,'Very $1'):w[1]:'',id}}
+// the place an event's forecast is for, so a wrong match is easy to spot
+const fcFor=it=>it.src!='cal'||!it.adr||it.ask?'':it.at?it.at.name:loc.name;
 
 // usual temperatures for a date beyond the forecast: the week around it in each of the last 5 years, kept on the device
 const NORM={busy:{},n:0};
@@ -358,12 +380,13 @@ function week(X){if(!ACT.sp.length)return '';const ds=X.w.daily.time.filter(t=>t
   return `<tr><th scope="row">${btn('act sport '+encodeURIComponent(x.id),icon(x.id,20)+`<span>${esc(spec(x.id).n)}</span>`,'','aria-label="'+esc(spec(x.id).n)+' details"')}</th>${cells}</tr>`}).join('');
  return `<section class="ac wk"><h2>Your week</h2>${pick?`<p class="asub">Best day: ${esc(spec(pick.x.id).n.toLowerCase())} ${dname(pick.t).split(',')[0].toLowerCase()==='today'?'today':esc(dname(pick.t).split(',')[0]=='Tomorrow'?'tomorrow':dayDate(pick.t).toLocaleDateString([], {weekday:'long'}))}, ${tell(pick.r,pick.x.t).toLowerCase()}.</p>`:''}<div class="p"><table class="wt"><thead><tr><td></td>${ds.map(t=>`<th scope="col" class="${t==sel?'on':''}">${(w=>t==today()?`<span class="w1">Today</span><span class="w2">${w}</span>`:w)(dayDate(t).toLocaleDateString([], {weekday:'short'}))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`}
 
-function planRow(it,d){const w=wxFor(it,d),place=it.at&&fkey(it.at)!=fkey(loc)?it.at.name:it.loc;let r='',ad='';
+function planRow(it,d){const w=wxFor(it,d),place=it.src=='cal'?first(it.loc):it.at&&fkey(it.at)!=fkey(loc)?it.at.name:it.loc,ff=fcFor(it);let r='',ad='';
  if(w.wait)r='<small>Loading its forecast…</small>';
+ else if(w.bad)r='<small>Its forecast did not load</small>';
  else if(w.far){const n=normal(it.at,d),op=addD(d,-15);r=n?`<span class="pw">${DROP}${n.r==null?'':(+n.r||0)+'%'}</span><b>${deg(n.h)} <small>${deg(n.l)}</small></b>`:'';ad=`<small class="fa">${n?'Usual for the date. ':''}Forecast opens ${op<=today()?'soon':dname(op)}.</small>`}
  else{const a=deg(w.lo),b=deg(w.hi);r=`${wi(w.c,w.day,26,1)}<span class="pw">${DROP}${w.p}%</span><b>${a==b?b:b+` <small>${a}</small>`}</b>`;
   const t=w.why||(w.p>=40?'Bring an umbrella':w.fe<40?'Feels like '+deg(w.fe)+', dress warm':'');if(t)ad=`<small class="fa">${mark(w.s)}${esc(t)}</small>`}
- return btn(`act item ${it.src} ${d} ${encodeURIComponent(it.id)}`,`${it.k?icon(it.k,22):ic(it.src=='cal'?'cal':'pin',22)}<span class="pn"><b>${esc(it.t)}</b><small>${it.all?'All day':at2(d,it.m0)+(it.m1<1440?' to '+at2(d,it.m1):'')}${place?', '+esc(place):''}${it.rep?', weekly':''}</small>${ad}</span><span class="px2">${r}</span>`,'pr2')}
+ return btn(`act item ${it.src} ${d} ${encodeURIComponent(it.id)}`,`${it.k?icon(it.k,22):ic(it.src=='cal'?'cal':'pin',22)}<span class="pn"><b>${esc(it.t)}</b><small>${it.all?'All day':at2(d,it.m0)+(it.m1<1440?' to '+at2(d,it.m1):'')}${place?', '+esc(place):''}${it.rep?', weekly':''}</small>${ff?`<small class="ff">Forecast for ${esc(ff)}</small>`:''}${ad}</span><span class="px2">${r}</span>`,'pr2')}
 // on the website a linked Google Calendar needs a tap to update, so the tap is offered once its copy is a day old
 const gOld=()=>{const c=GC();return c&&G.GCAL.on()&&(c.out||!G.GCAL.live()&&Date.now()-c.at>864e5)};
 function plans(){const out=[];let n=0,more=0;const lim=allPlans?60:6,t=today(),end=allPlans?120:35;
@@ -448,15 +471,15 @@ function editPlan(p,isNew){const ps=[loc,...fcPlaces().filter(l=>fkey(l)!=fkey(l
 let planPlaces=[];
 function item(src,d,id){if(src=='plan'){const p=PLANS.find(x=>x.id==id);if(p)editPlan(p);return}
  const it=items(d).find(x=>x.src=='cal'&&x.id==id);if(!it)return;const w=wxFor(it,d);
- sheet(it.t,`<p class="lead2">${dname(d,1)}, ${it.all?'all day':at2(d,it.m0)+' to '+at2(d,it.m1)}${it.loc?'. '+esc(it.loc):''}. From ${esc(it.cal)}.</p>${w.lo==null?'':`<div class="list">${kv('Weather',WC(w.c,w.day)[1])}${kv('Temperature',deg(w.hi),'low '+deg(w.lo)+', feels '+deg(w.fe))}${kv('Rain chance',w.p+'%')}${kv('Gusts',spdU(w.g))}${w.why?kv('Rated for '+(w.id=='out'?'being outside':esc(spec(w.id).n.toLowerCase())),mark(w.s)+WORD[w.s],esc(w.why)):''}</div>`}
-  <div class="pa">${btn('act hide '+encodeURIComponent(it.t),'Hide events with this name','lk2')}</div>`)}
+ sheet(it.t,`<p class="lead2">${dname(d,1)}, ${it.all?'all day':at2(d,it.m0)+' to '+at2(d,it.m1)}${it.loc?'. '+esc(it.loc):''}. From ${esc(it.cal)}.</p>${w.wait||w.bad?`<p class="cm">${w.wait?'Loading its forecast…':'Its forecast did not load. Check your connection and try again.'}</p>`:''}${w.lo==null?'':`<div class="list">${it.adr?kv('Forecast for',esc(fcFor(it)),it.off?'you picked the place open in the app':it.miss?'the place open in the app, because this location was not found':''):''}${kv('Weather',WC(w.c,w.day)[1])}${kv('Temperature',deg(w.hi),'low '+deg(w.lo)+', feels '+deg(w.fe))}${kv('Rain chance',w.p+'%')}${kv('Gusts',spdU(w.g))}${w.why?kv('Rated for '+(w.id=='out'?'being outside':esc(spec(w.id).n.toLowerCase())),mark(w.s)+WORD[w.s],esc(w.why)):''}</div>`}
+  <div class="pa">${it.at||it.off?btn('act plc '+encodeURIComponent(it.loc),it.off?'Use its own location':'Wrong place? Use '+esc(first(loc.name)),'lk2'):''}${btn('act hide '+encodeURIComponent(it.t),'Hide events with this name','lk2')}</div>`)}
 const IOS=()=>!!(G.webkit&&G.webkit.messageHandlers&&G.webkit.messageHandlers.cal);
 // what a linked calendar says under its name
 const when2=at=>{const t=new Date(at),n=new Date();return t.toDateString()==n.toDateString()?t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit',...(SET.clock=='24'?{hourCycle:'h23'}:{hour12:true})}).toLowerCase():t.toLocaleDateString([], {month:'short',day:'numeric'})};
 const about=c=>c.src=='ios'?'updates by itself':c.src=='google'?(c.out?'sign in again to update':G.GCAL.app?'updates by itself':'updated '+when2(c.at)):'added '+when2(c.at);
 function calRow(c){const n=c.ev.length,g=c.src=='google';
  return `<div class="cr"><span><b>${esc(c.name)}</b>${g&&c.who?`<small class="who">${esc(c.who)}</small>`:''}<small>${n} event${n==1?'':'s'}, ${about(c)}</small>${g&&c.cals.length?`<small>With ${esc(c.cals.join(', '))}</small>`:''}</span><span class="crb">${g&&G.GCAL.on()&&(c.out||!G.GCAL.app)?btn('act goog',c.out?'Sign in':'Update','rmv'):''}${btn('act calrm '+encodeURIComponent(c.id),'Remove','rmv',`aria-label="Remove ${esc(c.name)}"`)}</span></div>`}
-function calendar(msg,more=''){const g=G.GCAL.on()&&!CAL.list.some(c=>c.src=='google');sheet('Calendar',`<p class="lead2">Events get the weather for their own time. They stay on this device and are never uploaded.</p>${msg?`<p class="cm" role="status">${esc(msg)}${more}</p>`:''}
+function calendar(msg,more=''){const g=G.GCAL.on()&&!CAL.list.some(c=>c.src=='google');sheet('Calendar',`<p class="lead2">Events get the weather for their own time and place. They stay on this device. Only the town of a location is sent, to look up its forecast.</p>${msg?`<p class="cm" role="status">${esc(msg)}${more}</p>`:''}
   ${CAL.list.map(calRow).join('')}
   <div class="pa col">${g?btn('act goog',ic('cal',18)+'Google Calendar','bt2 w'):''}${IOS()&&!CAL.list.some(c=>c.src=='ios')?btn('act calios',ic('cal',18)+"Use this device's calendar",'bt2 w'):''}<label class="bt2 w flb">${ic('plus',18)}Add a calendar file<input type="file" id="calF" accept=".ics,.ical,.zip,text/calendar"></label></div>
   ${g?`<p class="lead2">Google Calendar opens Google's own page to sign in. Tick both boxes there. Weather DX can see your events and never change them.</p>`:''}
@@ -496,7 +519,8 @@ const DOA={
  add:()=>editPlan({t:'',d:sel,a:'',b:'',k:'',rep:'',at:null},1),
  planit:id=>{const r=best(id,here(),sel,(ACT.sp.find(x=>x.id==id)||{}).t);editPlan({t:spec(id).n,d:sel,a:pad(r.a)+':00',b:pad(Math.min(r.b,r.a+2))+':00',k:id,rep:'',at:null},1)},
  item:(s,d,id)=>item(s,d,id),del:id=>{PLANS=PLANS.filter(p=>p.id!=id);save('plans');$('sht').close();render()},
- more:()=>{allPlans=!allPlans;render()},cal:()=>calendar(),calrm:id=>{const g=GC();CAL.list=CAL.list.filter(c=>c.id!=id);save('cal');if(g&&g.id==id)return gout();calendar();render()},calios:()=>ios(1),goog:()=>gin(),
+ more:()=>{allPlans=!allPlans;render()},cal:()=>calendar(),calrm:id=>{const g=GC();CAL.list=CAL.list.filter(c=>c.id!=id);if(!CAL.list.length){CAL.off=[];G.PLC.forget();try{localStorage.removeItem('pfc')}catch(e){}}save('cal');if(g&&g.id==id)return gout();calendar();render()},calios:()=>ios(1),goog:()=>gin(),
+ plc:l=>{CAL.off=CAL.off.includes(l)?CAL.off.filter(x=>x!=l):[...CAL.off,l].slice(-60);save('cal');$('sht').close();render()},
  hide:t=>{CAL.hide.push(t);save('cal');$('sht').close();render()},unhide:()=>{CAL.hide=[];save('cal');calendar();render()},
  allergy:()=>allergy(),al:k=>{ACT.al=ACT.al.includes(k)?ACT.al.filter(x=>x!=k):[...ACT.al,k];save('act');allergy();render();if(G.actSet)G.actSet()}};
 DO.act=(k,...a)=>{if(!ACT)readAll();if(Object.hasOwn(DOA,k))DOA[k](...a.map(x=>{try{return decodeURIComponent(x)}catch(e){return x}}))};

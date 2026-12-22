@@ -3,7 +3,7 @@
 // Change V with every release: an installed app checks this file each time it comes back on screen,
 // and a new V is what tells it to load the new version and drop the old copies.
 const V = 'wx-v37';
-const SHELL = ['./', 'index.html', 'app.css', 'boot.js', 'app.js', 'activities.js', 'calendar.js', 'google.js', 'start.js', 'art.js', 'lightning.js', 'layers.js', 'radar.js',
+const SHELL = ['./', 'index.html', 'app.css', 'boot.js', 'app.js', 'activities.js', 'calendar.js', 'google.js', 'places.js', 'start.js', 'art.js', 'lightning.js', 'layers.js', 'radar.js',
   // Leaflet (maps), SunCalc (sun and moon) and satellite.js (orbits), kept with the app
   'lib/leaflet.css', 'lib/leaflet.js', 'lib/suncalc.js', 'lib/satellite.min.js', 'lib/images/layers.png', 'lib/images/layers-2x.png', 'lib/images/marker-icon.png', 'lib/images/marker-icon-2x.png', 'lib/images/marker-shadow.png',
   'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png',
