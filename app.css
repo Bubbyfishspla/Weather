@@ -386,8 +386,10 @@ dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .a
 html:is([data-look=chart],[data-look=topo],[data-look=sea]){--page:var(--grad)}
 html[data-look=chart]{--page:linear-gradient(var(--pat) 1px,transparent 1px) -1px -1px/72px 72px,linear-gradient(90deg,var(--pat) 1px,transparent 1px) -1px -1px/72px 72px,var(--grad);
  --mask:url(rose.svg) right -120px bottom 90px/460px 460px no-repeat}
-html[data-look=topo]{--mask:url(contour.svg) 0 0/480px 480px repeat}
-@media(min-width:761px){html[data-look=topo]{--mask:url(contour-wide.svg) 50% 50%/cover no-repeat}} /* wide screens: one contour sheet the size of the page, so no line ever meets a tile edge */
+/* one contour sheet the size of the screen, so no line ever meets a tile edge: the wide one sideways and on desktops, and the same land given a quarter turn upright.
+   Upright it is sized from 100vw and 100vh, not cover, so the lines hold still when a phone browser's bars slide away, and it runs a little past the bottom edge. */
+html[data-look=topo]{--mask:url(contour-wide.svg) 50% 50%/cover no-repeat}
+@media(orientation:portrait){html[data-look=topo]{--mask:url(contour-tall.svg) 50% 0/max(546px,100vw,66vh) auto no-repeat}}
 html[data-look=sea]{--mask:url(sea.svg) 0 0/520px 520px repeat,url(rose.svg) right -130px top 150px/480px 480px no-repeat}
 html[data-look=night]{--mask:url(stars.svg) 0 0/420px 420px repeat}
 /* the drawing behind each paper look (VOR rose, contours, soundings and rose, stars), one shape tinted by the variant's --pat */
