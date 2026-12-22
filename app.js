@@ -427,7 +427,8 @@ const aq=(a,geo,n,extra='')=>fetch(a.u+'/query?where='+encodeURIComponent(a.w||'
 // The pin starts on the chosen place; tapping the airspace map moves it. Every layer is asked what covers that point.
 let pin,pinFor,pinSeq=0,amap,pinMk,chart=false,airH=''; // chart: the sectional is the base map; airH: what the airspace layers say about the pin
 // TFRs come from their own list (tfr.js), so they show at once and again whenever that list changes, whatever the airspace layers are doing
-function drawAir(){$('air').innerHTML=`<div class="list" role="list">${TFR.html(pin)}</div>${airH}${TFR.others()}`}
+function drawAir(){$('air').innerHTML=`<div class="list" role="list">${kv('Pin',pin.lat.toFixed(4)+', '+pin.lng.toFixed(4))}${TFR.html(pin)}</div>${airH}${TFR.others()}`}
+TFR.on(()=>{if(pin)drawAir();if(W&&droneSeen)renderDrone()});
 async function checkPin(p){
  pin=p||{lat:loc.lat,lng:loc.lon};const me=++pinSeq,pos=pin.lat.toFixed(4)+', '+pin.lng.toFixed(4);
  const dlon=Math.min(10,.17/Math.cos(pin.lat*Math.PI/180)); // 10 nm east and west: a degree of longitude shrinks toward the poles
@@ -440,7 +441,7 @@ async function checkPin(p){
  const adv=AIR.flatMap((a,k)=>ok(k)?res[k].value.map(f=>a.adv(f.properties)):[]).sort((x,y)=>y[2]-x[2]),free=ok(1)&&ok(2)&&!adv.some(x=>x[2]); // nothing here asks for caution; an empty result is also what a pin outside the US returns, so it is never worded as permission
  const near=ok(AIR.length)&&res[AIR.length].value.map(f=>({...f.properties,d:nm(f.geometry.coordinates[1],f.geometry.coordinates[0])})).filter(x=>x.d[0]<=10).sort((x,y)=>x.d[0]-y.d[0])[0]; // the box corners reach past 10 nm
  const item=([t,d,s])=>`<div class="adv" role="listitem"><i class="dot s${s||'i'}" role="img" aria-label="${['Information','Caution','Restricted'][s]}"></i><div><b>${esc(t)}</b><small>${esc(d)}</small></div></div>`;
- airH=`<div class="list" role="list">${kv('Other airspace at '+pos,adv.length?tone(adv.length+(adv.length>1?' advisories':' advisory'),adv[0][2]||'i'):tone('No advisories','i'))}
+ airH=`<div class="list" role="list">${kv('Other airspace',adv.length?tone(adv.length+(adv.length>1?' advisories':' advisory'),adv[0][2]||'i'):tone('No advisories','i'))}
  ${adv.map(item).join('')}${free?`<div class="adv" role="listitem"><i class="dot si" role="img" aria-label="Information"></i><div><b>No controlled airspace found here in FAA data</b><small>FAA data covers the US only. Outside the US, check with the local aviation authority.</small></div></div>`:''}
  ${kv('Nearest airport or heliport',near?esc(near.NAME)+' ('+esc(near.IDENT)+')':ok(AIR.length)?'None within 10 nm':'Unavailable',near?near.d[0].toFixed(1)+' nm '+near.d[1]:'')}</div>
  ${lost?`<p class="mut" style="margin:10px 0">Some airspace layers did not load, so this list may be incomplete.</p>${again}`:''}`;drawAir();

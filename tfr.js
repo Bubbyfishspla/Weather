@@ -118,7 +118,7 @@ function html(p){
  const e=r.next;if(e&&e.d<=3)o+=adv(e.d<=.5&&(e.w.k!='later'||e.w.n-Date.now()<DAY)?1:0,`TFR ${e.d<.1?'edge right here':e.d.toFixed(1)+' nm '+e.dir}: ${esc(kind(e.n))}, ${esc(e.n.name)}`,[esc(e.w.txt+' '+span(e.x))],link(e.n.id));
  o+=r.near.map(n=>adv(1,'A notice about this area has no shape: '+esc(n.name),['It is not on the map, so this app can’t tell whether it covers the pin.'],link(n.id))).join('');
  if(r.st=='ok'&&!r.hit.length)o+=adv(0,'No TFR on the map covers this pin',[`FAA list from ${esc(atz(D.at))}.${e&&e.d>3?` The closest is ${Math.round(e.d)} nm ${e.dir}: ${esc(e.n.name)}.`:''} Confirm at ${FAAL}.`]);
- else if(r.st=='ok')o+=adv(0,'FAA list from '+esc(atz(D.at)),[`Confirm at ${FAAL}.`]);
+ else if(r.st=='ok')o+=adv(0,'TFR list from '+esc(atz(D.at)),[`Confirm at ${FAAL}.`]);
  return o}
 // the notices that can't be drawn, by name, so nobody takes the map for the whole list
 function others(){if(!D||!D.no.length)return '';const n=[...D.no].sort((a,b)=>a.us-b.us);
