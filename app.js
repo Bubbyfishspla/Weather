@@ -363,7 +363,7 @@ function renderDrone(){
  for(let k=i;k<i+24&&k<h.time.length;k++){const w=flyAt(k).st,x=TFR.hour(spot,ms(h.time[k])),s=Math.max(w,x),good=s==0&&h.is_day[k];
   win+=`<div class="${h.is_day[k]?'':'n'}"><i class="s${s}" title="${hf(h.time[k])}: ${FLY[s]}${x?' (TFR)':''}"></i>${(k-i)%3?'':hf(h.time[k])}</div>`;
   if(good&&a<0)a=k;if(a>=0&&b<0&&!good)b=k}
- const winTxt=a<0?'No good daylight window in the next 24 hours':`Next good window: ${a==i?'now':hf(h.time[a])} to ${hf(h.time[b<0?Math.min(i+24,h.time.length-1):b])}`;
+ const winTxt=a<0?'No good daylight window in the next 24 hours':`Next good window${q.miss||q.wait?' for weather':''}: ${a==i?'now':hf(h.time[a])} to ${hf(h.time[b<0?Math.min(i+24,h.time.length-1):b])}`;
  const alt=[['33 ft',c.wind_speed_10m],['260 ft',h.wind_speed_80m[i]??0],['400 ft',h.wind_speed_120m[i]??0]],mxw=Math.max(30,...alt.map(x=>x[1]));
  $('dw').innerHTML=`<div class="status s${st}"><b>${q.wait&&f.st<1?'Checking TFRs':FLY[st]}</b><span>${(q.wait&&f.st<1?'Wind, visibility, cloud and rain are all within limits':esc(why.join('. '))||'Wind, visibility, cloud and rain are all within limits')}.</span></div>
  <h2>${winTxt}</h2><div class="p dwin"><div class="win" role="img" aria-label="${winTxt}">${win}</div><div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Caution</span><span class="lg"><i class="s2"></i>Not recommended</span><span class="sp"></span><small>Faded is night${q.miss||q.wait?'. TFRs are not in these hours':''}</small></div></div>
