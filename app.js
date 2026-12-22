@@ -52,7 +52,7 @@ const hf=t=>SET.clock=='24'?new Date(t).toLocaleTimeString([], {hour:'2-digit',m
 const tf=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',...H()}).toLowerCase();
 const tz=d=>d?d.toLocaleTimeString([], {timeZone:W.timezone,hour:'numeric',minute:'2-digit',...H()}).toLowerCase():'not today';
 window.tf=tf;
-const dur=m=>Math.floor(m/36e5)+'h '+r0(m%36e5/6e4)+'m';
+const dur=m=>{const n=r0(m/6e4),a=Math.floor(n/60),b=n%60;return a?a+'h '+b+'m':b+(b==1?' minute':' minutes')};
 const col=t=>`hsl(${Math.max(0,Math.min(220,(100-t)/70*220))},75%,52%)`;
 const kv=(k,v,note)=>`<div class="kv" role="listitem"><span>${k}</span><span class="v"><b>${v}</b>${note?` <small>${note}</small>`:''}</span></div>`;
 const FLY=['Good to fly','Use caution','Not recommended'];
@@ -130,6 +130,7 @@ function table(o,u){if(!o||!Array.isArray(o.time)||!o.time.length||o.time.length
  for(const k in o){if(!/^[a-z0-9_]{1,40}$/.test(k)||!Array.isArray(o[k]))continue;const ft=u&&/^(ft|feet)$/.test(u[k]);r[k]=Array.from({length:n},(_,j)=>{const v=o[k][j];if(TV.includes(k))return typeof v=='string'&&ISO.test(v)?v:null;const x=num(v);return ft&&x!=null?x*.3048:x})}
  return r}
 function tidy(w){if(!w||!w.current||!ISO.test(w.current.time))return null;const hu=w.hourly_units||{},cu=w.current_units||{},hourly=table(w.hourly,hu),daily=table(w.daily);if(!hourly||!daily||!hourly.temperature_2m||!daily.sunrise||!daily.temperature_2m_max)return null;
+ let nd=daily.time.length;while(nd&&(daily.temperature_2m_max[nd-1]==null||daily.temperature_2m_min&&daily.temperature_2m_min[nd-1]==null))nd--;if(!nd)return null;for(const k in daily)daily[k]=daily[k].slice(0,nd); // the last day can come only part filled in, so it is left out
  const c={time:w.current.time};for(const k in w.current)if(/^[a-z0-9_]{1,40}$/.test(k)&&k!='time'){const x=num(w.current[k]);c[k]=/^(ft|feet)$/.test(cu[k])&&x!=null?x*.3048:x}
  for(const k of ['temperature_2m','apparent_temperature','relative_humidity_2m','dew_point_2m','wind_speed_10m','wind_direction_10m','wind_gusts_10m','precipitation','cloud_cover','weather_code','is_day','pressure_msl'])if(c[k]==null)c[k]=0;
  for(const k of ['apparent_temperature','relative_humidity_2m','dew_point_2m','precipitation_probability','precipitation','weather_code','is_day','uv_index','visibility','pressure_msl','cloud_cover','cloud_cover_low','wind_speed_10m','wind_direction_10m','wind_gusts_10m','wind_speed_80m','wind_speed_120m'])hourly[k]??=hourly.time.map(()=>null);
@@ -138,26 +139,28 @@ function tidy(w){if(!w||!w.current||!ISO.test(w.current.time))return null;const 
 function tidyAQ(a){if(!a)return null;const h=a.h||table(a.hourly);return {us_aqi:num(a.current?a.current.us_aqi:a.us_aqi),h:h&&h.time&&h.us_aqi?h:null}}
 let fxBusy=false; // the free forecast service has turned this network away until midnight UTC
 function renderAll(){renderToday();ACT.render();renderDrone()}
-async function fetchWx(l,withKp){const at='latitude='+(+l.lat).toFixed(3)+'&longitude='+(+l.lon).toFixed(3); // about 100 metres: close enough for a forecast, and no closer than it needs to be
+// early gets the forecast by itself when the alerts, air quality or Kp are slow to answer, so the page never waits on them
+const inNWS=l=>[[23,50,-130,-64],[50,72,-180,-129],[17,24,-162,-153],[16,20,-68.5,-63.5],[12,22,143,147],[-16,-13,-172,-167]].some(([a,b,c,d])=>l.lat>=a&&l.lat<=b&&l.lon>=c&&l.lon<=d); // the states, Hawaii, Puerto Rico, Guam and Samoa: nobody else's place is sent there
+async function fetchWx(l,withKp,early){const at='latitude='+(+l.lat).toFixed(3)+'&longitude='+(+l.lon).toFixed(3); // about 100 metres: close enough for a forecast, and no closer than it needs to be
  const u='https://api.open-meteo.com/v1/forecast?'+at+
  '&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,cloud_cover,visibility,weather_code,is_day,pressure_msl'+
  '&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,is_day,uv_index,visibility,pressure_msl,cloud_cover,cloud_cover_low,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_80m,wind_speed_120m,snowfall,snow_depth'+
  '&daily=sunrise,sunset,daylight_duration,temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code'+
  '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=16&past_days=1';
- const j=u=>fetch(u).then(r=>r.json());
- const [a,b,c,k]=await Promise.allSettled([j(u),
-  j('https://air-quality-api.open-meteo.com/v1/air-quality?'+at+'&current=us_aqi&hourly=us_aqi,pm2_5,ozone,dust,alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=5&timezone=auto'),
-  j('https://api.weather.gov/alerts/active?point='+(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3)),
-  withKp?j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'):Promise.reject(0)]);
- const w=a.status=='fulfilled'?tidy(a.value):null;fxBusy=a.status=='fulfilled'&&a.value&&a.value.error&&/limit/i.test(a.value.reason);if(!w)return null;
+ const j=(u,ms)=>fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(ms||10000)}:{}).then(r=>r.json()),fx=j(u,20000).catch(()=>null),j2=u=>j(u).then(x=>x&&(x.error||x.status>=500)?Promise.reject(x):x).catch(()=>new Promise(r=>setTimeout(r,1500)).then(()=>j(u))),more=Promise.allSettled([ // the alert and air services drop a request now and then, so they get a second try
+  j2('https://air-quality-api.open-meteo.com/v1/air-quality?'+at+'&current=us_aqi&hourly=us_aqi,pm2_5,ozone,dust,alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=5&timezone=auto'),
+  inNWS(l)&&withKp!=='plan'?j2('https://api.weather.gov/alerts/active?point='+(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3)):{features:[]},
+  withKp&&withKp!=='plan'?j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'):Promise.reject(0)]);
+ const a=await fx,w=tidy(a);fxBusy=!!(a&&a.error&&/limit/i.test(a.reason));if(!w)return null;
+ const t=early&&setTimeout(()=>early(w),400),[b,c,k]=await more;clearTimeout(t);
  // NOAA serves rows as objects ({Kp}) now; older responses were arrays ([time,Kp])
  let KP=null;if(k.status=='fulfilled'&&Array.isArray(k.value)&&k.value.length){const r=k.value[k.value.length-1],v=parseFloat(Array.isArray(r)?r[1]:r.Kp);if(!isNaN(v))KP=v}
- return {W:w,AQ:b.status=='fulfilled'?tidyAQ(b.value):null,AL:c.status=='fulfilled'&&Array.isArray(c.value.features)?c.value.features.slice(0,20).map(f=>f.properties||{}).map(x=>({event:x.event,expires:x.expires,headline:x.headline,description:x.description,instruction:x.instruction})):[],KP}}
+ return {W:w,AQ:b.status=='fulfilled'?tidyAQ(b.value):null,AL:c.status=='fulfilled'&&Array.isArray(c.value.features)?c.value.features.slice(0,20).map(f=>f.properties||{}).map(x=>({event:x.event,expires:x.expires,headline:x.headline,description:x.description,instruction:x.instruction})):[],KP,alErr:c.status!='fulfilled'||!(c.value&&c.value.features)&&c.value&&c.value.status>=500}}
 async function load(){
  const l=loc;lastTry=Date.now();showName(loc.name);if(l.name!=LT.place){LT={st:'wait',place:l.name};ltLevel=-1;ltgDraw()}lightning();
  // a saved forecast shows at once while the latest loads, so the app opens instantly and works with no signal
  if(!W&&!showSaved(l,true))waiting();
- const r=await fetchWx(l,1);
+ const r=await fetchWx(l,1,w=>{if(l!==loc||W)return;W=w;AQ=undefined;AL=[];KP=null;SAVED=null;offBanner();setIdx();renderAll();$('h1').textContent='Weather for '+loc.name;$('upd').textContent=inNWS(l)?'Loading alerts and air quality…':'Loading air quality…'});
  if(l!==loc)return; // location changed while loading
  if(!r){
   if(showSaved(l,false))return;
@@ -168,7 +171,7 @@ async function load(){
  setIdx();
  renderAll();
  if(droneSeen)droneData();
- $('h1').textContent='Weather for '+loc.name;$('upd').textContent='Updated '+tf(Date.now())+'.';
+ $('h1').textContent='Weather for '+loc.name;$('upd').textContent='Updated '+tf(Date.now())+'.'+(r.alErr?' Weather alerts did not load.':'');
  if(map&&!mk.getLatLng().equals([loc.lat,loc.lon])){RX.home();mk.setLatLng([loc.lat,loc.lon])} // recentre only when the place changed, not on every refresh
  if(map&&window.WXL){tropPanel();if($('radar').classList.contains('on'))lyApply()}
  if(window.RX)RX.data()
@@ -311,11 +314,11 @@ function renderToday(){
  $('today').classList.toggle('go',sunAnim||!$('today').classList.contains('on'));sunAnim=false;
  const al=AL.map(a=>`<details class="alert"><summary>${esc(a.event)}<small>${a.expires?'until '+new Date(a.expires).toLocaleString([], {timeZone:W.timezone,weekday:'short',hour:'numeric',minute:'2-digit',...H()}):''}</small></summary><p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p></details>`).join('');
  // forecast sentences
- const diff=r0(Math.min(...h.temperature_2m.slice(i,i+12))-d.temperature_2m_min[0]),what=k=>isSnow(h.weather_code[k])?'Snow':'Rain';
+ const diff=r0(Math.min(...h.temperature_2m.slice(i,i+12))-d.temperature_2m_min[0]),what=k=>isSnow(h.weather_code[k])?'Snow':'Rain',when=k=>(h.time[k].slice(0,10)==c.time.slice(0,10)?'':+h.time[k].slice(11,13)<6?'overnight ':'tomorrow ')+'around '+tf(h.time[k]);
  const out1=`Tonight’s low will be ${Math.abs(diff)<=1?'about the same as':diff<0?'cooler than':'warmer than'} last night’s.`;
  let out2='No rain expected in the next 24 hours.';
- if(A[i]>0.004){let e=i;while(e<i+24&&A[e]>0.004)e++;out2=e==i+24?`${what(i)} is likely for the next 24 hours.`:`${what(i)} is likely to end around ${tf(h.time[e])}.`}
- else{const n=P.slice(i,i+24).findIndex(v=>v>=50);if(n>=0)out2=`${what(i+n)} is likely around ${tf(h.time[i+n])}.`}
+ if(A[i]>0.004){let e=i;while(e<i+24&&A[e]>0.004)e++;out2=e==i+24?`${what(i)} is likely for the next 24 hours.`:`${what(i)} is likely to end ${when(e)}.`}
+ else{const n=P.slice(i,i+24).findIndex(v=>v>=50);if(n>=0)out2=`${what(i+n)} is likely ${when(i+n)}.`}
  // sun by day, moon by night
  const sr=new Date(d.sunrise[T]),ss=new Date(d.sunset[T]),m=moon(),night=!c.is_day&&m;
  const sun=night?arc(m.rise,m.set,m.dt,0)+`<div class="sunl"><span>Moonrise ${tz(m.rise)}</span><span>Moonset ${tz(m.set)}</span></div><p class="note">${m.name}. Sunrise at ${tf(now>ss&&d.sunrise[T+1]||sr)}</p>`
@@ -335,7 +338,7 @@ function renderToday(){
  <section class="d10"><h2>Next ${days.length} days</h2><div class="p"><div class="list" role="list">${rows}</div></div></section>
  <section class="rnw"><h2>Right now</h2><div class="tiles" role="list">
  ${tile('Wind',spdU(c.wind_speed_10m),'from '+dir(c.wind_direction_10m)+', gusts '+spd(c.wind_gusts_10m),`<svg class="wa" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${c.wind_direction_10m+180}deg)"><path fill="currentColor" d="M12 2.500 18.500 20 12 16 5.500 20Z"/></svg>`)}
- ${tile('Humidity',hum+'%',`Dew point ${deg(dew)}, ${dew<55?'dry':dew<65?'a bit humid':dew<70?'muggy':'oppressive'}`,meter(hum))}
+ ${tile('Humidity',hum+'%',`Dew point ${deg(dew)}${dew<55?(hum>=70?'':', dry'):', '+(dew<65?'a bit humid':dew<70?'muggy':'oppressive')}`,meter(hum))}
  ${tile('UV index',uv<1?'Under 1':r0(uv),uv<3?'Low':uv<6?'Moderate, wear sunscreen':uv<8?'High, wear sunscreen':uv<11?'Very high, seek shade':'Extreme, seek shade',meter(uv/11*100,'uv'))}
  ${tile('Air quality',aq==null?'No reading':r0(aq),aq==null?'It did not load':aq<=50?'Good':aq<=100?'Moderate':aq<=150?'Unhealthy for sensitive groups':aq<=200?'Unhealthy':aq<=300?'Very unhealthy':'Hazardous',aq==null?'':meter(aq/300*100,'aqm'))}
  ${tile('Rain, next 24 hours',tot<.005?'None':rainU(tot),c.precipitation>0?'Now '+rainU(c.precipitation)+' an hour':'Dry right now')}
