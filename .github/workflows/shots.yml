@@ -1,0 +1,76 @@
+# Scratch only, never merged: pictures of the widget. The first job can only read; the second runs no code from the repository and puts the pictures on this branch.
+name: Shots
+on:
+  push:
+    branches: [claude/lock-widget-scratch]
+permissions: {}
+jobs:
+  draw:
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the widget's rules
+        working-directory: ios
+        run: |
+          mkdir -p build
+          swiftc WeatherDXWidget/Model.swift tests/main.swift -o build/check 2>&1 | tee build/log
+          build/check 2>&1 | tee -a build/log
+      - name: Draw
+        working-directory: ios
+        run: |
+          set -o pipefail
+          APP=build/Shots.app; mkdir -p $APP build/src out
+          for f in Art Looks Model Shapes Views WeatherDXWidget; do sed 's/^@main$//' WeatherDXWidget/$f.swift > build/src/$f.swift; done
+          cp shots/Shots.swift build/src/
+          xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -target arm64-apple-ios17.0-simulator \
+            -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" build/src/*.swift -o $APP/Shots 2>&1 | tee -a build/log
+          cat > $APP/Info.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
+          <key>CFBundleIdentifier</key><string>com.weatherdx.shots</string><key>CFBundleExecutable</key><string>Shots</string>
+          <key>CFBundleName</key><string>Shots</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string>
+          <key>CFBundleShortVersionString</key><string>1</string><key>UILaunchScreen</key><dict/><key>MinimumOSVersion</key><string>17.0</string>
+          <key>UIDeviceFamily</key><array><integer>1</integer></array></dict></plist>
+          P
+          codesign -s - --force $APP
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[(k,x['name'],x['udid']) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'] in ('iPhone 16','iPhone 17','iPhone 15')]
+          print(c[-1],file=sys.stderr); print(c[-1][2])" 2>> build/log)
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
+          xcrun simctl install "$ID" $APP
+          for p in lock-rain lock-cloudy cases1 cases2 inline home1 home2 live; do
+            xcrun simctl launch --terminate-running-process "$ID" com.weatherdx.shots $p
+            sleep $([ $p = live ] && echo 15 || echo 6)
+            xcrun simctl io "$ID" screenshot out/$p.png
+          done
+      - name: Keep the log
+        if: always()
+        working-directory: ios
+        run: mkdir -p out; cp build/log out/log.txt || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: shots
+          path: ios/out
+  keep:
+    if: always()
+    needs: draw
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shots
+          path: shots-out
+      - run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add shots-out && git commit -qm "Pictures" && git push origin HEAD:claude/lock-widget-scratch
