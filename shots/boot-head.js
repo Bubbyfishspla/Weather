@@ -1,0 +1,5 @@
+// scratch: the app walks through these states by itself, 45 seconds each; a small square at the right edge says which one is showing, blue while it settles
+(()=>{const S=[['plains','day','partly','sunflower',0],['launch','day','storm','',0],['chair','day','snow','',0],['above','dawn','cloudy','',0],['iso','night','rain','',0],['plains','dawn','clear','wheat',330]];
+try{localStorage.setItem('set',JSON.stringify({look:'plains',vplains:'day',field:'sunflower'}));localStorage.setItem('loc',JSON.stringify({lat:40,lon:-98,name:'Testville, Texas'}))}catch(e){}
+addEventListener('load',()=>setTimeout(()=>{const dot=document.createElement('u');dot.style.cssText='position:fixed;right:0;top:50%;width:4px;height:4px;z-index:9999';document.body.append(dot);
+ let i=0,kind='partly';window.wxKind=()=>kind;const go=()=>{const k=i%S.length,[l,p,w,f,y]=S[k];kind=w;SET.look=l;SET['v'+l]=p;if(f)SET.field=f;applySet(true);dot.style.background='#00f';scrollTo(0,0);setTimeout(()=>scrollTo(0,y),3000);setTimeout(()=>{dot.style.background=`rgb(${k*12},255,0)`},7000);i++};go();setInterval(go,45000)},4000))})();
