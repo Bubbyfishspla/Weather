@@ -195,6 +195,57 @@ describe('the drone card says what stops a flight', { concurrency: 3 }, () => {
   });
 });
 
+// the main sentence, read off a made-up day: hours is [hour of the day, code, chance, inches of water, inches of snow, gusts], counted from today's midnight
+describe('the words on Today', { concurrency: 2 }, () => {
+  const say = (p, now, hours, temp) => p.evaluate(([now, hours, temp]) => {
+    const h = W.hourly, i0 = h.time.indexOf(W.current.time.slice(0, 10) + 'T00:00');
+    h.time.forEach((_, k) => { h.precipitation[k] = h.snowfall[k] = 0; h.precipitation_probability[k] = 3; h.weather_code[k] = 1; h.wind_gusts_10m[k] = 9; h.temperature_2m[k] = temp ? temp[(k - i0 + 240) % 24] + (k < i0 + 12 ? temp[24] : 0) : 60; });
+    for (const [q, c, p, mm, sn, g] of hours) h.weather_code[i0 + q] = c, h.precipitation_probability[i0 + q] = p, h.precipitation[i0 + q] = mm, h.snowfall[i0 + q] = sn || 0, h.wind_gusts_10m[i0 + q] = g || 9;
+    W.current.time = W.current.time.slice(0, 11) + String(now).padStart(2, '0') + ':20'; W.current.weather_code = h.weather_code[i0 + now]; setIdx();
+    return { wet: wetText(), night: nightText(), day: fallU(dayFall(W, W.current.time.slice(0, 10))).join(' and ') };
+  }, [now, hours, temp]);
+  const span = (a, b, ...x) => Array.from({ length: b - a }, (_, k) => [a + k, ...x]);
+
+  test('the sentence names storms, ice and snow, their hours and their chance', async () => {
+    const a = await app({ tab: 'today' });
+    await a.page.waitForSelector('#today .lead');
+    const is = async (now, hours, want) => assert.equal((await say(a.page, now, hours)).wet, want);
+    await is(9, [], 'No rain expected in the next 24 hours.');
+    await is(9, span(17, 20, 95, 78, .3, 0, 57), 'Thunderstorms are likely from 5pm to 8pm, 78%, with gusts to 57 mph.');
+    await is(9, span(17, 19, 95, 45, .1), 'There is a 45% chance of thunderstorms between 5pm and 7pm.');
+    await is(9, [...span(12, 14, 61, 70, .05), ...span(17, 20, 95, 80, .4)], 'Rain is likely from noon to 2pm, 70%. Thunderstorms are likely from 5pm to 8pm, 80%.');
+    await is(6, span(4, 9, 56, 65, .01), 'Freezing drizzle is likely to end around 9am. Ice on roads and steps.');
+    await is(9, span(26, 29, 66, 60, .05), 'Freezing rain is likely overnight from 2am to 5am, 60%. Ice on roads and steps.');
+    await is(7, span(15, 34, 73, 92, .05, .4), 'Snow is likely from 3pm to 10am tomorrow, 92%, about 8 in.');
+    await is(9, span(17, 18, 61, 25, .01), 'Rain is unlikely in the next 24 hours, 25% at most.');
+    await is(9, span(9, 13, 73, 90, .05, .5), 'Snow is likely to end around 1pm, about 2 in more.');
+    assert.equal((await say(a.page, 7, span(15, 20, 73, 92, .05, 1))).day, '5 in of snow');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('tonight’s low is the coming night’s, at any hour, next to last night’s', async () => {
+    const a = await app({ tab: 'today' });
+    await a.page.waitForSelector('#today .lead');
+    // coldest at 6 am; every hour before noon today is 7 degrees warmer than the same hour a day later
+    const day = Array.from({ length: 24 }, (_, q) => 31 + Math.min(Math.abs(q - 6), 24 - Math.abs(q - 6)) * 2);
+    for (const now of [7, 12, 20]) assert.equal((await say(a.page, now, [], [...day, 7])).night, 'Tonight’s low is 31° around 6am, colder than last night’s 38°.', 'at ' + now);
+    assert.match((await say(a.page, 9, [], [...day, 0])).night, /31° around 6am, about the same as last night’s 31°/);
+    await a.close();
+  });
+
+  test('the ring on Radar runs from the cold color at L to the warm one at H, and light drizzle is not "no rain"', async () => {
+    const a = await app({ tab: 'radar', weather: { now: { weather_code: 51, precipitation: .01, precipitation_probability: 65 } } });
+    await a.page.waitForSelector('#rxsum .rxring path');
+    const r = await a.page.evaluate(() => { const p = [...document.querySelectorAll('.rxring g path')], x = e => +e.getAttribute('d').slice(1).split(' ')[0], hue = e => +e.getAttribute('stroke').match(/hsl\(([\d.]+)/)[1]; return { left: x(p[0]) < 40, right: x(p[p.length - 1]) > 40, colder: hue(p[0]) > hue(p[p.length - 1]) }; });
+    assert.deepEqual(r, { left: true, right: true, colder: true });
+    await a.page.click('#rxGrip');
+    await a.page.waitForSelector('#rxnext p');
+    assert.match(await a.page.textContent('#rxnext p'), /^Drizzle now/);
+    await a.close();
+  });
+});
+
 describe('when things go wrong', { concurrency: 2 }, () => {
   test('the forecast service is down: it says so and offers another try', async () => {
     const a = await app({ weather: { down: h => h === 'api.open-meteo.com' } });

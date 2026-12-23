@@ -16,6 +16,8 @@ let SET=(s=>{if(s&&s.look=='frog'){s.look='frogd';s.vfrogd='photo'}if(s&&s.tab==
 const WU={mph:[1,'mph'],kmh:[1.609344,'km/h'],kt:[.868976,'kn'],ms:[.44704,'m/s']};
 const deg=f=>r0(SET.temp=='C'?(f-32)*5/9:f)+'°',su=()=>WU[SET.wind][1],spd=m=>r0(m*WU[SET.wind][0]),spdU=m=>spd(m)+' '+su();
 const rainU=i=>SET.rain=='mm'?(i*25.4).toFixed(1)+' mm':i.toFixed(2)+' in',rainS=i=>SET.rain=='mm'?(i*25.4).toFixed(1)+'mm':i.toFixed(2)+'″';
+// snow on the ground, in inches or centimeters: to the half below 3 inches and whole above, because no forecast knows it closer
+const snowN=i=>{const v=SET.rain=='mm'?i*2.54:i;return v<.1?'under 0.1':v<1?v.toFixed(1):v<3?String(r0(v*2)/2):String(r0(v))},snowU=i=>snowN(i)+(SET.rain=='mm'?' cm':' in'),snowS=i=>snowN(i).replace('under ','<')+(SET.rain=='mm'?'cm':'″');
 window.spdU=spdU; // the hurricane center in layers.js uses it too
 // a place read back from storage or from a search: only a latitude, a longitude and a name
 // the place button: the town in bold, the state or country small under it
@@ -28,7 +30,7 @@ let W,AQ,AL=[],SATS=null,KP=null,I=0,T=1,map,mk;
 const D=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dir=d=>D[r0(d/22.5)%16];
 // WMO weather code -> [icon kind, label]
 function WC(c,day=1){
- const [k,tx]=c==0?['clear','Sunny']:c<=2?['partly','Partly cloudy']:c==3?['cloud','Cloudy']:c<=48?['fog','Fog']:c<=57?['drizzle','Drizzle']:c<=67?['rain','Rain']:c<=77?['snow','Snow']:c<=82?['rain','Showers']:c<=86?['snow','Snow showers']:['storm','Thunderstorms'];
+ const [k,tx]=c==0?['clear','Sunny']:c<=2?['partly','Partly cloudy']:c==3?['cloud','Cloudy']:c<=48?['fog','Fog']:c<=55?['drizzle','Drizzle']:c<=57?['ice','Freezing drizzle']:c<=65?['rain','Rain']:c<=67?['ice','Freezing rain']:c<=77?['snow','Snow']:c<=82?['rain','Showers']:c<=86?['snow','Snow showers']:['storm','Thunderstorms'];
  return [k,!day&&c==0?'Clear':tx]}
 // Weather icons are drawn here, not emoji, so they look the same on every phone and follow the page colours.
 const CLOUD='<path fill="currentColor" d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 9.1 4.5 4.5 0 0 1 17 18Z"/>',
@@ -39,6 +41,7 @@ const CLOUD='<path fill="currentColor" d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 
   fog:()=>'<path d="M4 8h16M7 12.5h13M4 17h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
   drizzle:()=>UP+'<path d="M9.5 18l-1 2.6M15 18l-1 2.6" fill="none" stroke="var(--lo)" stroke-width="2" stroke-linecap="round"/>',
   rain:()=>UP+'<path d="M8 17.8l-1.6 4M12.6 17.8l-1.6 4M17.2 17.8l-1.6 4" fill="none" stroke="var(--lo)" stroke-width="2" stroke-linecap="round"/>',
+  ice:()=>UP+'<path d="M8.6 17.8l-1.6 4" fill="none" stroke="var(--lo)" stroke-width="2" stroke-linecap="round"/><path d="M15.500 17v6M12.900 18.500l5.200 3M18.100 18.500l-5.200 3" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/>',
   snow:()=>UP+'<g fill="currentColor"><circle cx="7.6" cy="19.4" r="1.3"/><circle cx="12.3" cy="21.3" r="1.3"/><circle cx="17" cy="19.4" r="1.3"/></g>',
   storm:()=>UP+'<path fill="var(--sun)" d="M13.2 14.4l-4 5h3L10.6 23.6l5-5.6h-3l1.6-3.6Z"/>'};
 // label given: the icon stands alone and is named; no label: text sits beside it and the icon is hidden from screen readers
@@ -286,9 +289,9 @@ function pinHere(){if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(p
 let OBS=null,obsAt=0,obsFor='',obsSt='wait';const OBSOK=90*6e4,OBSOLD=4*36e5;
 const CLD={FEW:'a few clouds',SCT:'scattered clouds',BKN:'broken cloud',OVC:'overcast',VV:'sky hidden'};
 // what the National Weather Service knows about a point, kept for a month: its time zone and where its airports are listed. out: the service has no such point, so it is not in the US
-async function nwsPoint(l){const k=(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2),c=store('pt')||{},s=c[k];if(s&&Date.now()-s.t<(s.out?864e5:30*864e5))return s;let o;
- try{const p=(await jget('https://api.weather.gov/points/'+k)).properties||{},u=String(p.observationStations);let z='';if(typeof p.timeZone=='string')try{new Intl.DateTimeFormat('en',{timeZone:p.timeZone});z=p.timeZone}catch(e){}
-  o={t:Date.now(),z,u:/^https:\/\/api\.weather\.gov\/gridpoints\/[\w/,]+\/stations$/.test(u)?u:''}}catch(e){if(e.message!='404')throw e;o={t:Date.now(),out:1}}
+async function nwsPoint(l){const k=(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2),c=store('pt')||{},s=c[k];if(s&&(s.out||s.g!=null)&&Date.now()-s.t<(s.out?864e5:30*864e5))return s;let o;
+ try{const p=(await jget('https://api.weather.gov/points/'+k)).properties||{},u=String(p.observationStations),g=String(p.forecastGridData);let z='';if(typeof p.timeZone=='string')try{new Intl.DateTimeFormat('en',{timeZone:p.timeZone});z=p.timeZone}catch(e){}
+  o={t:Date.now(),z,u:/^https:\/\/api\.weather\.gov\/gridpoints\/[\w/,]+\/stations$/.test(u)?u:'',g:/^https:\/\/api\.weather\.gov\/gridpoints\/[A-Z]{3}\/\d{1,3},\d{1,3}$/.test(g)?g:'',wfo:/^[A-Z]{3}$/.test(p.gridId)?p.gridId:''}}catch(e){if(e.message!='404')throw e;o={t:Date.now(),out:1}}
  store('pt',Object.fromEntries([[k,o],...Object.entries(store('pt')||{}).filter(x=>x[0]!=k).sort((a,b)=>b[1].t-a[1].t).slice(0,11)]));return o}
 async function nearStations(l){
  const k=(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2),c=store('stn')||{};if(c[k]&&Date.now()-c[k].t<30*864e5)return c[k].s;
@@ -349,7 +352,38 @@ const compass=(d,sz)=>`<svg viewBox="0 0 100 100" width="${sz}" height="${sz}" a
 // one value for the next 48 hours at a time, picked with the buttons above it; the sheet behind "All hours" has every value for every day
 const HM={t:['Temperature','Temp'],f:['Feels like','Feels'],p:['Chance of rain','Rain'],w:['Wind and gusts','Wind'],c:['Cloud cover','Cloud'],u:['UV index','UV'],h:['Humidity','Humidity']};
 let hMet=HM[store('hm')]?store('hm'):'t';
-const isSnow=c=>c>=71&&c<=77||c==85||c==86;
+const isSnow=c=>c>=71&&c<=77||c==85||c==86,isIce=c=>c==56||c==57||c==66||c==67;
+// what a weather code falls as, in words. "Rain" also stands for an hour that has a chance and a dry sky
+const wetWord=c=>c>=95?'Thunderstorms':isIce(c)?WC(c)[1]:isSnow(c)?'Snow':c>=51&&c<=55?'Drizzle':'Rain';
+// rain and snow of some hours, in inches: snow is measured on the ground, and the rest of the water is rain
+function fallen(h,a,b){const o={rain:0,snow:0,water:0};for(let k=Math.max(0,a);k<b&&k<h.time.length;k++){const w=h.precipitation[k]||0,s=h.snowfall&&h.snowfall[k]||0;o.water+=w;if(s>0)o.snow+=s;else o.rain+=w}return o}
+// the same in a few characters, for a row of the day list or the hour table: '' when nothing is measurable
+const fallU=o=>[o.snow>=.05?snowU(o.snow)+' of snow':'',o.rain>=.005?rainU(o.rain)+' of rain':''].filter(Boolean);
+const fallS=o=>[o.snow>=.05?snowS(o.snow):'',o.rain>=.005?rainS(o.rain):''].filter(Boolean),dayFall=(w,d)=>{const i=w.hourly.time.indexOf(d+'T00:00');return i<0?{rain:0,snow:0,water:0}:fallen(w.hourly,i,i+24)};
+// The next 24 hours in a sentence or two: what is falling now and when it ends, what is likely first, and a thunderstorm or ice even when another kind of wet comes before it
+function wetText(){const h=W.hourly,c=W.current,i=I,N=Math.min(i+24,h.time.length),P=k=>h.precipitation_probability[k],A=k=>h.precipitation[k]||0,code=k=>h.weather_code[k]||0,
+  wet=k=>P(k)==null?A(k)>.004:P(k)>=50,word=k=>wetWord(code(k)),lv=w=>w=='Thunderstorms'?2:/^Freezing/.test(w)?2:0,are=w=>w=='Thunderstorms'?'are':'is',
+  today=k=>h.time[k].slice(0,10)==c.time.slice(0,10),day=k=>today(k)?'':+h.time[k].slice(11,13)<6?'overnight ':'tomorrow ',at=k=>{const t=h.time[Math.min(k,h.time.length-1)],q=t.slice(11,13);return SET.clock!='24'&&q=='00'?'midnight':SET.clock!='24'&&q=='12'?'noon':hf(t)},out=[],
+  til=(a,b)=>at(b)+(!today(a)||b>=h.time.length||today(b)||+h.time[b].slice(11,13)<6?'':' tomorrow'); // the end of a stretch that began at a: only a later day needs its name
+ const ice=w=>/^Freezing/.test(w)?' Ice on roads and steps.':'',gust=(a,b)=>{let g=0;for(let k=a;k<b;k++)g=Math.max(g,h.wind_gusts_10m[k]||0);return g>=40?', with gusts to '+spdU(g):''};
+ // a stretch of one kind of weather, from its first hour: the words, where it starts and ends, the highest chance and the snow of the whole fall
+ const run=(k,ok)=>{const w=word(k);let e=k,p=0;while(e<h.time.length&&e<k+48&&ok(e)&&word(e)==w){p=Math.max(p,P(e)??0);e++}return {w,a:k,b:e,p,sn:w=='Snow'?fallen(h,k,e).snow:0}};
+ const say=x=>`${x.w} ${are(x.w)} likely ${day(x.a)}${x.b-x.a>1?'from '+at(x.a)+' to '+til(x.a,x.b):'around '+at(x.a)}${x.p?', '+x.p+'%':''}${x.sn>=.1?', about '+snowU(x.sn):''}${x.w=='Thunderstorms'?gust(x.a,x.b):''}.${ice(x.w)}`;
+ let from=i,now='';if(c.weather_code>=51||A(i)>.004){now=c.weather_code>=51?wetWord(c.weather_code):word(i);let e=i+1;while(e<N&&(wet(e)||A(e)>.004)&&(lv(now)?word(e)==now:!lv(word(e))))e++;const s=now=='Snow'?fallen(h,i,e).snow:0;
+  out.push((e>=N?`${now} ${are(now)} likely for the next 24 hours`:`${now} ${are(now)} likely to end ${day(e)}around ${at(e)}`)+(s>=.1?`, about ${snowU(s)} more`:'')+'.'+ice(now));from=e}
+ let a=-1,z=-1;for(let k=from;k<N;k++){if(a<0&&wet(k))a=k;if(z<0&&lv(word(k))&&(P(k)==null?A(k)>.004:P(k)>=20))z=k}
+ const first=a<0?null:run(a,wet);if(first&&!(now&&first.w==now))out.push(say(first));
+ if(z>=0&&!(first&&first.w==word(z)&&z>=first.a&&z<=first.b)&&word(z)!=now){const x=run(z,k=>(P(k)??0)>=20);let l=null;for(let k=x.a;k<x.b;k++)if(wet(k)){l=run(k,wet);break}
+  out.push(l?say(l):`There is a ${x.p}% chance of ${x.w.toLowerCase()} ${day(x.a)}${x.b-x.a>1?'between '+at(x.a)+' and '+til(x.a,x.b):'around '+at(x.a)}.${ice(x.w)}`)}
+ if(!out.length||!first&&z<0){let q=-1;for(let k=from;k<N;k++)if((P(k)??0)>=20&&(q<0||P(k)>P(q)))q=k;
+  if(q>=0)out.push(P(q)>=30?`There is a ${P(q)}% chance of ${word(q).toLowerCase()} ${day(q)}around ${at(q)}.`:`${out.length?'After that, rain':'Rain'} is unlikely in the next 24 hours, ${P(q)}% at most.`);
+  else if(!out.length)out.push(`No rain${Math.min(...h.temperature_2m.slice(i,N).map(t=>t??99))<=34?' or snow':''} expected in the next 24 hours.`)}
+ return out.slice(0,3).join(' ')}
+// The coming night against the last one, both from 6 pm to 8 am. Before 5 in the morning the night that is under way is still "tonight".
+function nightLow(){const h=W.hourly,hr=+W.current.time.slice(11,13),i0=h.time.indexOf(W.current.time.slice(0,10)+'T00:00');if(i0<0)return null;const s=i0+(hr<5?-6:18),low=(a,b)=>{let m=-1;for(let k=Math.max(0,a);k<b&&k<h.time.length;k++)if(h.temperature_2m[k]!=null&&(m<0||h.temperature_2m[k]<h.temperature_2m[m]))m=k;return m},t=low(s,s+14),y=low(s-24,s-10);
+ return t<0?null:{t,y:y<0||s-24<-20?-1:y,lo:h.temperature_2m[t]}}
+function nightText(){const n=nightLow();if(!n)return '';const h=W.hourly,g=v=>SET.temp=='C'?(v-32)*5/9:v,a=n.lo,b=n.y<0?null:h.temperature_2m[n.y],d=b==null?0:r0(g(a))-r0(g(b));
+ return `Tonight’s low is ${deg(a)} around ${hf(h.time[n.t])}${b==null?'':Math.abs(d)<=1?`, about the same as last night’s ${deg(b)}`:`, ${d<0?'colder':'warmer'} than last night’s ${deg(b)}`}.`}
 function hourStrip(){
  const h=W.hourly,N=Math.min(48,h.time.length-I),CW=58,ks=Array.from({length:N},(_,k)=>I+k),val=n=>ks.map(j=>h[n]&&h[n][j]!=null?h[n][j]:0),V=hMet=='t'?val('temperature_2m'):hMet=='f'?val('apparent_temperature'):hMet=='p'?val('precipitation_probability'):hMet=='w'?val('wind_speed_10m'):hMet=='c'?val('cloud_cover'):hMet=='u'?val('uv_index'):val('relative_humidity_2m');
  const line=hMet=='t'||hMet=='f',G2=hMet=='w'?val('wind_gusts_10m'):null,mn=line?Math.min(...V):0,mx=line?Math.max(...V):hMet=='w'?Math.max(20,...G2):hMet=='u'?11:100,H0=104,y=v=>H0-10-(v-mn)/((mx-mn)||1)*(H0-46);
@@ -359,7 +393,7 @@ function hourStrip(){
  const art=line?`<path d="${d}L${x(N-1)} ${H0}L${x(0)} ${H0}Z" class="ar"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`
   :V.map((v,k)=>(G2?`<rect x="${x(k)-7}" width="14" y="${y(G2[k]).toFixed(1)}" height="${(H0-y(G2[k])).toFixed(1)}" rx="4" fill="var(--track)"/>`:'')+(v>0?`<rect x="${x(k)-7}" width="14" y="${y(v).toFixed(1)}" height="${(H0-y(v)).toFixed(1)}" rx="4" fill="${hMet=='u'?'var(--sun)':hMet=='c'?'var(--mut)':hMet=='w'?'var(--acc)':'var(--lo)'}"/>`:'')).join('');
  const lab=V.map((v,k)=>`<text x="${x(k)}" y="${((G2?y(Math.max(v,G2[k])):y(v))-9).toFixed(1)}" text-anchor="middle">${txt(v,k)}</text>`).join('');
- const low=ks.map((j,k)=>`<div>${hMet=='p'&&h.precipitation[j]>.004?rainS(h.precipitation[j]):hMet=='w'?`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${(h.wind_direction_10m[j]||0)+180}deg)"><path fill="currentColor" d="M12 3 18 19 12 15.5 6 19Z"/></svg>${dir(h.wind_direction_10m[j]||0)}`:line&&(h.precipitation_probability[j]??0)>=20?DROP+h.precipitation_probability[j]+'%':''}</div>`).join('');
+ const low=ks.map((j,k)=>`<div>${hMet=='p'&&fallS(fallen(h,j,j+1)).length?fallS(fallen(h,j,j+1))[0]:hMet=='w'?`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${(h.wind_direction_10m[j]||0)+180}deg)"><path fill="currentColor" d="M12 3 18 19 12 15.5 6 19Z"/></svg>${dir(h.wind_direction_10m[j]||0)}`:line&&(h.precipitation_probability[j]??0)>=20?DROP+h.precipitation_probability[j]+'%':''}</div>`).join('');
  return `<div class="strip hs" id="hs" tabindex="0" role="group" aria-label="${HM[hMet][0]}, next ${N} hours, scrolls sideways"><div style="width:${N*CW}px"><div class="cols">${top}</div><svg class="hsv" width="${N*CW}" height="${H0}" aria-hidden="true">${art}${lab}</svg><div class="lab">${low}</div></div></div>`}
 function drawStrip(){const b=$('hsBox');if(!b)return;const o=$('hs'),x=o?o.scrollLeft:0;b.innerHTML=hourStrip();$('hs').scrollLeft=x;document.querySelectorAll('[data-hm]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.hm==hMet))}
 DO.metric=k=>{if(!HM[k])return;hMet=k;store('hm',k);drawStrip()};
@@ -369,10 +403,10 @@ const calm=()=>document.documentElement.classList.contains('calm')||matchMedia('
 function hoursSheet(d){const spot={lat:loc.lat,lng:loc.lon},lt=boltAt(spot),h=W.hourly,D=W.daily,ds=D.time.slice(T,T+10);if(!ds.includes(d))d=ds[0];
  const i=h.time.indexOf(d+'T00:00'),a=d==ds[0]?Math.max(i,I):i;let rows='';
  for(let k=a;k<i+24&&k<h.time.length;k++){if(h.temperature_2m[k]==null)continue;const p=h.precipitation_probability[k]??0,f={st:flyHour(k,spot,lt).s};
-  rows+=`<tr class="${h.is_day[k]?'':'n'}"><th scope="row">${hf(h.time[k])}</th><td><div class="ti">${wi(h.weather_code[k],h.is_day[k],22,1)}<b>${deg(h.temperature_2m[k])}</b><small>${deg(h.apparent_temperature[k])}</small></div></td><td>${p}%${h.precipitation[k]>.004?`<small>${rainS(h.precipitation[k])}</small>`:''}</td><td>${spd(h.wind_speed_10m[k])} ${dir(h.wind_direction_10m[k])}<small>${spd(h.wind_gusts_10m[k])}</small></td><td>${h.cloud_cover[k]??0}%</td><td class="wide">${h.relative_humidity_2m[k]??''}%</td><td class="wide">${r0(h.uv_index[k]||0)}</td><td><i class="dot s${f.st}" role="img" aria-label="${FLY[f.st]}"></i></td></tr>`}
+  rows+=`<tr class="${h.is_day[k]?'':'n'}"><th scope="row">${hf(h.time[k])}</th><td><div class="ti">${wi(h.weather_code[k],h.is_day[k],22,1)}<b>${deg(h.temperature_2m[k])}</b><small>${deg(h.apparent_temperature[k])}</small></div></td><td>${p}%${fallS(fallen(h,k,k+1)).map(x=>`<small>${x}</small>`).join('')}</td><td>${spd(h.wind_speed_10m[k])} ${dir(h.wind_direction_10m[k])}<small>${spd(h.wind_gusts_10m[k])}</small></td><td>${h.cloud_cover[k]??0}%</td><td class="wide">${h.relative_humidity_2m[k]??''}%</td><td class="wide">${r0(h.uv_index[k]||0)}</td><td><i class="dot s${f.st}" role="img" aria-label="${FLY[f.st]}"></i></td></tr>`}
  const n=ds.indexOf(d)+T;
  sheet('Every hour',`<div class="hdays" role="group" aria-label="Day">${ds.map((t,k)=>`<button type="button" data-do="hours ${t}" data-k="h${t}" aria-pressed="${t==d}">${k?new Date(t+'T12:00').toLocaleDateString([], {weekday:'short'})+' '+ +t.slice(8):'Today'}</button>`).join('')}</div>
-  <p class="lead2">${WC(D.weather_code[n])[1]}, high ${deg(D.temperature_2m_max[n])}, low ${deg(D.temperature_2m_min[n])}. Sun ${tf(D.sunrise[n])} to ${tf(D.sunset[n])}.</p>
+  <p class="lead2">${WC(D.weather_code[n])[1]}, high ${deg(D.temperature_2m_max[n])}, low ${deg(D.temperature_2m_min[n])}${(x=>x.length?', '+x.join(' and '):'')(fallU(dayFall(W,d)))}. Sun ${tf(D.sunrise[n])} to ${tf(D.sunset[n])}.</p>
   <table class="htb"><thead><tr><th scope="col"><span class="sr">Hour</span></th><th scope="col">Temp<small>feels</small></th><th scope="col">Rain</th><th scope="col">Wind, ${su()}<small>gusts</small></th><th scope="col">Cloud</th><th scope="col" class="wide">Humid</th><th scope="col" class="wide">UV</th><th scope="col"><span class="sr">Drone rating</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9.500 10.500h5v3.500h-5ZM9.500 11 6 7.500M14.500 11 18 7.500M9.500 13.500 6 17M14.500 13.500 18 17"/></svg></th></tr></thead><tbody>${rows}</tbody></table>
   <p class="lead2 key3"><span><i class="dot s0"></i>Good to fly</span><span><i class="dot s1"></i>Caution</span><span><i class="dot s2"></i>Not recommended</span></p><p class="lead2">${TFR.state()=='ok'?'The drone rating counts the weather, storm warnings and TFRs. The Drone tab also checks the airspace.':'The drone rating counts the weather and storm warnings. The Drone tab also checks TFRs and the airspace.'}</p>`,'hours');
  const on=$('sht').querySelector('.hdays [aria-pressed=true]');if(on)on.parentElement.scrollLeft=on.offsetLeft-on.parentElement.clientWidth/2+on.offsetWidth/2}
@@ -384,12 +418,7 @@ function renderToday(){
  const c=W.current,h=W.hourly,d=W.daily,i=I,P=h.precipitation_probability,A=h.precipitation,now=new Date(c.time);paintSky();
  // the sun animation plays on first load, a new place, a refresh tap or a return to this tab, not on the quiet 10-minute refresh while it is on screen
  $('today').classList.toggle('go',sunAnim||!$('today').classList.contains('on'));sunAnim=false;
- // forecast sentences
- const diff=r0(Math.min(...h.temperature_2m.slice(i,i+12))-d.temperature_2m_min[0]),what=k=>isSnow(h.weather_code[k])?'Snow':'Rain',when=k=>(h.time[k].slice(0,10)==c.time.slice(0,10)?'':+h.time[k].slice(11,13)<6?'overnight ':'tomorrow ')+'around '+tf(h.time[k]);
- const out1=`Tonight’s low will be ${Math.abs(diff)<=1?'about the same as':diff<0?'cooler than':'warmer than'} last night’s.`;
- let out2='No rain expected in the next 24 hours.';
- if(A[i]>0.004){let e=i;while(e<i+24&&A[e]>0.004)e++;out2=e==i+24?`${what(i)} is likely for the next 24 hours.`:`${what(i)} is likely to end ${when(e)}.`}
- else{const n=P.slice(i,i+24).findIndex(v=>v>=50);if(n>=0)out2=`${what(i+n)} is likely ${when(i+n)}.`}
+ const out2=wetText(),out1=nightText(),nl=nightLow(),pm=+c.time.slice(11,13)>=12&&nl; // after noon the low that counts is the coming one
  // sun by day, moon by night
  const sr=new Date(d.sunrise[T]),ss=new Date(d.sunset[T]),m=moon(),night=!c.is_day&&m;
  const sun=night?arc(m.rise,m.set,m.dt,0)+`<div class="sunl"><span>Moonrise ${tz(m.rise)}</span><span>Moonset ${tz(m.set)}</span></div><p class="note">${m.name}. Sunrise at ${tf(now>ss&&d.sunrise[T+1]||sr)}</p>`
@@ -397,11 +426,11 @@ function renderToday(){
  // daily rows: a tap opens every hour of that day
  const days=d.time.map((_,k)=>k).slice(T,T+10).filter(k=>d.temperature_2m_max[k]!=null),all=days.flatMap(k=>[d.temperature_2m_min[k],d.temperature_2m_max[k]]),gmn=Math.min(...all),gs=(Math.max(...all)-gmn)||1;
  const rows=days.map(k=>{const l=d.temperature_2m_min[k],hh=d.temperature_2m_max[k],dn=new Date(d.time[k]+'T12:00');
-  return `<div role="listitem"><button type="button" class="dr" data-do="hours ${d.time[k]}"><span class="d">${k==T?'Today':dn.toLocaleDateString([], {weekday:'short'})+' '+dn.getDate()}</span><span class="pp"><span class="sr">Rain chance</span>${DROP}${d.precipitation_probability_max[k]??0}%</span><span class="tx">${wi(d.weather_code[k],1,24,0)}<span>${WC(d.weather_code[k])[1]}</span></span><span class="l"><span class="sr">Low</span>${deg(l)}</span><span class="rg"><i style="left:${(l-gmn)/gs*100}%;right:${100-(hh-gmn)/gs*100}%;background:linear-gradient(90deg,${col(l)},${col(hh)})"></i></span><span class="hi"><span class="sr">High</span>${deg(hh)}</span></button></div>`}).join('');
+  return `<div role="listitem"><button type="button" class="dr" data-do="hours ${d.time[k]}"><span class="d">${k==T?'Today':dn.toLocaleDateString([], {weekday:'short'})+' '+dn.getDate()}</span><span class="pp"><span class="sr">Chance of ${dayFall(W,d.time[k]).snow>=.05?'snow':'rain'}</span>${DROP}<span>${d.precipitation_probability_max[k]??0}%${fallS(dayFall(W,d.time[k])).slice(0,1).map(x=>`<small>${x}</small>`).join('')}</span></span><span class="tx">${wi(d.weather_code[k],1,24,0)}<span>${WC(d.weather_code[k])[1]}</span></span><span class="l"><span class="sr">Low</span>${deg(l)}</span><span class="rg"><i style="left:${(l-gmn)/gs*100}%;right:${100-(hh-gmn)/gs*100}%;background:linear-gradient(90deg,${col(l)},${col(hh)})"></i></span><span class="hi"><span class="sr">High</span>${deg(hh)}</span></button></div>`}).join('');
  // right now
  const hum=c.relative_humidity_2m,uv=h.uv_index[i]||0,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,vis=c.visibility==null?null:c.visibility/1609.34,dew=c.dew_point_2m,pr=c.pressure_msl*.02953,pr3=(h.pressure_msl[Math.max(0,i-3)]??c.pressure_msl)*.02953;
- const tot=A.slice(i,i+24).reduce((a,b)=>a+(b||0),0);
- $('today').innerHTML=`<div class="hero"><div><div class="t">${deg(c.temperature_2m)}</div><div class="cond">${wi(c.weather_code,c.is_day,34,0)}${WC(c.weather_code,c.is_day)[1]}</div><div class="s">Feels like ${deg(c.apparent_temperature)}. High ${deg(d.temperature_2m_max[T])}, low ${deg(d.temperature_2m_min[T])}.</div></div><div>${sun}</div></div>
+ const tot=fallen(h,i,i+24);
+ $('today').innerHTML=`<div class="hero"><div><div class="t">${deg(c.temperature_2m)}</div><div class="cond">${wi(c.weather_code,c.is_day,34,0)}${WC(c.weather_code,c.is_day)[1]}</div><div class="s">Feels like ${deg(c.apparent_temperature)}. High ${deg(d.temperature_2m_max[T])}, ${pm?'low tonight '+deg(nl.lo):'low '+deg(d.temperature_2m_min[T])}.</div></div><div>${sun}</div></div>
  <p class="lead">${out2} ${out1}</p><p class="mut" id="ncov" hidden></p>
  <div class="tcols"><section class="hbh"><div class="hh"><h2>Hour by hour</h2><button type="button" class="lk2" data-do="hours ${d.time[T]}">All hours</button></div>
   <div class="hmet" role="group" aria-label="What to show">${Object.entries(HM).map(([k,[a,b]])=>`<button type="button" data-do="metric ${k}" data-hm="${k}" aria-pressed="${k==hMet}" aria-label="${a}">${b}</button>`).join('')}</div>
@@ -412,7 +441,7 @@ function renderToday(){
  ${tile('Humidity',hum+'%',`Dew point ${deg(dew)}${dew<55?(hum>=70?'':', dry'):', '+(dew<65?'a bit humid':dew<70?'muggy':'oppressive')}`,meter(hum))}
  ${tile('UV index',uv<1?'Under 1':r0(uv),uv<3?'Low':uv<6?'Moderate, wear sunscreen':uv<8?'High, wear sunscreen':uv<11?'Very high, seek shade':'Extreme, seek shade',meter(uv/11*100,'uv'))}
  ${tile('Air quality',aq==null?'No reading':r0(aq),aq==null?'It did not load':aq<=50?'Good':aq<=100?'Moderate':aq<=150?'Unhealthy for sensitive groups':aq<=200?'Unhealthy':aq<=300?'Very unhealthy':'Hazardous',aq==null?'':meter(aq/300*100,'aqm'))}
- ${tile('Rain, next 24 hours',tot<.005?'None':rainU(tot),c.precipitation>0?'Now '+rainU(c.precipitation)+' an hour':'Dry right now')}
+ ${tot.snow>=.05?tile('Snow, next 24 hours',snowU(tot.snow),tot.rain>=.005?'and '+rainU(tot.rain)+' of rain':'Melted, '+rainU(tot.water)+' of water'):tile('Rain, next 24 hours',tot.rain<.005?'None':rainU(tot.rain),c.precipitation>0?'Now '+rainU(c.precipitation)+' an hour':'Dry right now')}
  ${tile('Visibility',vis==null?'No reading':(vis>=10?r0(vis):vis.toFixed(1))+' mi',vis==null?'':vis>=6?'Clear':vis>=3?'Hazy':'Poor')}
  ${tile('Pressure',SET.pres=='hPa'?r0(c.pressure_msl)+' hPa':pr.toFixed(2)+' inHg',pr<pr3-.005?'Falling':pr>pr3+.005?'Rising':'Steady')}
  ${tile('Cloud cover',c.cloud_cover+'%',c.cloud_cover<20?'Clear sky':c.cloud_cover<60?'Some sun':'Mostly covered',meter(c.cloud_cover))}</div></section></div>`;

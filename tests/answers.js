@@ -34,6 +34,7 @@ async function answer(route, w) {
   if (w.down && w.down(h)) return route.abort('connectionfailed');
   if (h === 'api.open-meteo.com') {
     const n = (u.searchParams.get('latitude') || '').split(',').length, o = forecast(u.searchParams, w);
+    if (u.searchParams.get('minutely_15')) { const t = Math.floor(Date.now() / 9e5) * 900; o.minutely_15 = { time: Array.from({ length: 8 }, (_, i) => t + i * 900), precipitation: Array(8).fill((w.now?.precipitation || 0) / 4) }; }
     return json(n > 1 ? Array.from({ length: n }, () => o) : o);
   }
   if (h === 'air-quality-api.open-meteo.com') {

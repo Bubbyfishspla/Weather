@@ -50,6 +50,7 @@ npm test
 | `index.html`, `app.css` | The page and every look |
 | `boot.js`, `start.js` | What runs first and last: the look before the page draws, updates, refresh |
 | `app.js` | The forecast, Today, Drone, airspace, settings and offline forecasts |
+| `grid.js` | Reads the National Weather Service's hourly grid for a spot: every value for every hour, in the units the app keeps |
 | `danger.js` | Warnings and lightning: what is shown on top of every tab, and what each one means for a sport, a plan or a flight |
 | `activities.js`, `calendar.js`, `google.js`, `places.js` | Sports, plans, calendars and place search |
 | `radar.js`, `layers.js`, `lightning.js`, `tfr.js` | Map layers, storms, lightning and flight restrictions |

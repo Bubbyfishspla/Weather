@@ -129,6 +129,7 @@ html.rx.rxopen #dgr{display:none}
 .list>*{border-top:1px solid var(--ln);margin-top:-1px}
 .dr{display:grid;width:100%;text-align:left;grid-template-columns:calc(76px*var(--grow)) calc(60px*var(--grow)) calc(160px*var(--grow)) calc(40px*var(--grow)) 1fr calc(40px*var(--grow));align-items:center;gap:10px;min-height:50px;padding:10px 0;border-radius:0}.dr:hover{background:var(--track)}.dr .hi{font-weight:600}
 .dr .d{font-weight:600;white-space:nowrap}.dr .pp,.dr .tx{display:flex;align-items:center;gap:6px}.dr .l{text-align:right;color:var(--mut)}
+.dr .pp>span:last-child,.rxdr>span.mut>span{line-height:1.2}:is(.dr,.rxdr) .mut small,.dr .pp small{display:block;color:var(--mut);font-size:calc(12px*var(--grow));white-space:nowrap} /* inches of rain or snow under the chance */
 .rg{position:relative;height:6px;border-radius:3px;background:var(--track)}.rg i{position:absolute;top:0;bottom:0;border-radius:3px}
 /* Sunrise and sunset, next 7 days: each day's daylight is drawn on a midnight-to-midnight bar between its sunrise and sunset */
 .sun7{display:grid;grid-template-columns:calc(76px*var(--grow)) calc(74px*var(--grow)) 1fr calc(74px*var(--grow)) calc(72px*var(--grow));align-items:center;gap:10px;padding:12px 0;white-space:nowrap}
@@ -761,7 +762,7 @@ html:is([data-look=frogd],[data-look=frog]) main .asub{width:fit-content;backgro
 /* the place button: the town, with its state or country small under it */
 #locName{display:grid;line-height:1.12;min-width:0}#locName b{font-weight:600;overflow-wrap:anywhere}#locName small{font-size:calc(12.5px*var(--grow));font-weight:500;color:var(--mut)}
 .status b{overflow-wrap:break-word}
-@media(max-width:360px){.dr{grid-template-columns:calc(58px*var(--grow)) calc(50px*var(--grow)) 26px calc(36px*var(--grow)) 1fr calc(42px*var(--grow));gap:5px}.wt{width:calc(100% + 12px);margin:0 -6px}.wt thead td{width:93px}.wt tbody th button{font-size:calc(12px*var(--grow));letter-spacing:-.02em;padding-right:0}.wt thead th{font-size:calc(11.5px*var(--grow))}.wt td small{font-size:calc(10.5px*var(--grow))}.pr2{grid-template-columns:24px 1fr;row-gap:2px}.px2{grid-column:2;justify-content:flex-start}.status b{font-size:29px}}
+@media(max-width:360px){.dr .pp{gap:3px}.dr{grid-template-columns:calc(58px*var(--grow)) calc(50px*var(--grow)) 26px calc(36px*var(--grow)) 1fr calc(42px*var(--grow));gap:5px}.wt{width:calc(100% + 12px);margin:0 -6px}.wt thead td{width:93px}.wt tbody th button{font-size:calc(12px*var(--grow));letter-spacing:-.02em;padding-right:0}.wt thead th{font-size:calc(11.5px*var(--grow))}.wt td small{font-size:calc(10.5px*var(--grow))}.pr2{grid-template-columns:24px 1fr;row-gap:2px}.px2{grid-column:2;justify-content:flex-start}.status b{font-size:29px}}
 
 /* the small print at the end of the page gets the same panel over a picture */
 :is(html[data-look=fly],html[data-look=frogd],html[data-look=frog]) footer p{width:fit-content;background:var(--card);border-radius:14px;padding:6px 14px;-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}

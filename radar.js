@@ -367,11 +367,11 @@ function tab(m){const L1=m!='map';$('rxtL').setAttribute('aria-selected',L1);$('
 function openSheet(m){const dl=$('rxd');tab(m);d.querySelectorAll('#rxLoops [data-k]').forEach(b=>{b.querySelector('.rxcth').innerHTML=thumb(b.dataset.k);b.setAttribute('aria-checked',LOOPS[b.dataset.k]===cur)});status();if(!dl.open)dl.showModal()}
 
 // ---------- the forecast sheet under the map ----------
-const RING_R=30;
+const RING_R=30; // the color runs along the ring in short arcs from the low, bottom left, to the high, bottom right
 function ring(t,lo,hi){const C=2*Math.PI*RING_R,a=C*.75,p=Math.max(0,Math.min(1,(t-lo)/((hi-lo)||1))),ang=(135+270*p)*Math.PI/180,x=40+RING_R*Math.cos(ang),y=40+RING_R*Math.sin(ang);
- return `<svg class="rxring" viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="rxgr" x1="0" x2="1"><stop offset="0" stop-color="${col(lo)}"/><stop offset="1" stop-color="${col(hi)}"/></linearGradient></defs>
+ return `<svg class="rxring" viewBox="0 0 80 80" aria-hidden="true">
  <circle cx="40" cy="40" r="${RING_R}" fill="none" stroke="var(--track)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${a.toFixed(1)} ${C.toFixed(1)}" transform="rotate(135 40 40)"/>
- <circle class="rxc" cx="40" cy="40" r="${RING_R}" fill="none" stroke="url(#rxgr)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${a.toFixed(1)} ${C.toFixed(1)}" transform="rotate(135 40 40)"/>
+ <g class="rxc" fill="none" stroke-width="7">${Array.from({length:24},(_,k)=>{const at=q=>{const r=(135+270*q)*Math.PI/180;return (40+RING_R*Math.cos(r)).toFixed(2)+' '+(40+RING_R*Math.sin(r)).toFixed(2)};return `<path d="M${at(k/24)}A${RING_R} ${RING_R} 0 0 1 ${at(Math.min(1,(k+1.15)/24))}" stroke="${col(lo+(hi-lo)*(k+.5)/24)}"${k&&k<23?'':' stroke-linecap="round"'}/>`}).join('')}</g>
  <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="var(--tx)" stroke="var(--onsolid)" stroke-width="2"/>
  <text x="40" y="47" text-anchor="middle" font-size="21" font-weight="600" fill="currentColor">${deg(t)}</text>
  <text x="14" y="77" text-anchor="middle" font-size="9" fill="currentColor" opacity=".8">L</text><text x="66" y="77" text-anchor="middle" font-size="9" fill="currentColor" opacity=".8">H</text></svg>`}
@@ -401,7 +401,7 @@ function details(){const box=$('rxdet');if(!box)return;if(!W){box.innerHTML=DGR.
  const chart=`<div class="strip rxch" tabindex="0" role="img" aria-label="Highs and lows for the next ${ks.length} days"><svg width="${ks.length*cw}" height="${H0+18}" viewBox="0 0 ${ks.length*cw} ${H0+18}" aria-hidden="true">${line(hs,'var(--warn)')}${line(ls,'var(--lo)')}${ks.map((k,j)=>`<text x="${j*cw+cw/2}" y="${H0+14}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".8">${j?new Date(dd.time[k]+'T12:00').toLocaleDateString([], {weekday:'short'}):'Today'}</text>`).join('')}</svg></div>`;
  const gl=Math.min(...ls),gs=(Math.max(...hs)-gl)||1;
  const list=ks.map(k=>{const l=dd.temperature_2m_min[k],hh=dd.temperature_2m_max[k],dn=new Date(dd.time[k]+'T12:00');
-  return `<div class="rxdr" role="listitem"><span>${k==T?'Today':dn.toLocaleDateString([], {weekday:'short'})}</span>${wi(dd.weather_code[k],1,22,1)}<span class="mut">${DROP}${dd.precipitation_probability_max[k]??0}%</span><span class="mut">${deg(l)}</span><div class="rg"><i class="rxc" style="left:${(l-gl)/gs*100}%;right:${100-(hh-gl)/gs*100}%;background:linear-gradient(90deg,${col(l)},${col(hh)})"></i></div><span>${deg(hh)}</span></div>`}).join('');
+  return `<div class="rxdr" role="listitem"><span>${k==T?'Today':dn.toLocaleDateString([], {weekday:'short'})}</span>${wi(dd.weather_code[k],1,22,1)}<span class="mut">${DROP}<span>${dd.precipitation_probability_max[k]??0}%${fallS(dayFall(W,dd.time[k])).slice(0,1).map(x=>`<small>${x}</small>`).join('')}</span></span><span class="mut">${deg(l)}</span><div class="rg"><i class="rxc" style="left:${(l-gl)/gs*100}%;right:${100-(hh-gl)/gs*100}%;background:linear-gradient(90deg,${col(l)},${col(hh)})"></i></div><span>${deg(hh)}</span></div>`}).join('');
  const tile=(k,v,s)=>`<div role="listitem"><small>${k}</small><b>${v}</b>${s?`<span>${s}</span>`:''}</div>`;
  box.innerHTML=(al?`<h3>Alerts</h3>${al}`:'')+aqh+`<div id="rxnext"></div>
  <h3>Next 24 hours</h3><div class="strip rxhr" tabindex="0" role="group" aria-label="Hourly forecast, scrolls sideways"><div>${hr}</div></div>
@@ -421,8 +421,9 @@ async function next2(){const box=$('rxnext');if(!box||!W||$('rxmore').hidden)ret
    const m=j.minutely_15;if(!m||!m.time)throw 0;const now=Date.now()/1e3-900;const k=Math.max(0,m.time.findIndex(t=>t>=now));
    OD.m15={key,t:Date.now(),v:m.precipitation.slice(k,k+8),tt:m.time.slice(k,k+8)}}catch(e){OD.m15={key,t:Date.now(),err:1}}}
  const x=OD.m15,b=$('rxnext');if(!b)return;if(x.err||!x.v.length){b.innerHTML='';return}
- const mx=Math.max(.04,...x.v),any=x.v.some(v=>v>=.004);
- b.innerHTML=`<h3>Next 2 hours</h3><div class="p rx2"><p>${any?(x.v[0]>=.004?'Rain now, ':'Rain starting around '+esc(tf(x.tt[x.v.findIndex(v=>v>=.004)]*1e3))+', ')+'up to '+esc(rainU(Math.max(...x.v)*4))+' an hour.':'No rain expected in the next 2 hours.'}</p>
+ const mx=Math.max(.04,...x.v),h=W.hourly,cn=W.current.weather_code,at=t=>{const s=new Date((t+(W.utc_offset_seconds||0))*1e3).toISOString().slice(0,13)+':00',k=h.time.indexOf(s);return k<0?0:h.weather_code[k]||0},W1=.001,f=x.v.findIndex(v=>v>=W1),wn=cn>=51||x.v[0]>=W1,any=f>=0||wn,
+  word=wn?wetWord(cn>=51?cn:at(x.tt[0])):any?wetWord(at(x.tt[f])):'',top=Math.max(...x.v)*4; // light drizzle is about 0.01 in an hour, a quarter of that in each bar
+ b.innerHTML=`<h3>Next 2 hours</h3><div class="p rx2"><p>${any?word+(wn?' now':' starting around '+esc(tf(x.tt[f]*1e3)))+(top>=.005?', up to '+esc(rainU(top))+(word=='Snow'?' of water':'')+' an hour.':', very light.'):'No rain expected in the next 2 hours.'}</p>
   <div class="rx2b" aria-hidden="true">${x.v.map((v,k)=>`<div><i style="height:${Math.max(2,v/mx*100)}%"></i><small>${k%2?'':esc(hf(x.tt[k]*1e3))}</small></div>`).join('')}</div></div>`}
 function srcs(){const b=$('rxsrc');if(b)b.innerHTML=`Forecast from Open-Meteo. Alerts and forecaster notes from the US National Weather Service. Loop: ${esc(cur?cur.attr||'Open-Meteo forecast model':'')}. Each map layer names its source in the key above.`}
 function expand(x){const s=$('rxs'),m=$('rxmore'),g=$('rxGrip');if(x==null)x=m.hidden;m.hidden=!x;g.setAttribute('aria-expanded',x);g.querySelector('.sr').textContent=x?'Hide details':'Show details';
