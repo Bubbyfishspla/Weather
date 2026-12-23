@@ -488,7 +488,7 @@ describe('the drone’s good hours', { concurrency: 3 }, () => {
     h.time.forEach((t, k) => { h.is_day[k] = sun[1] === '24:00' || min(t) >= min('0000-00-00T' + sun[0]) && min(t) < min('0000-00-00T' + sun[1]) ? 1 : 0; });
     for (const [a, b, v] of hours) for (let k = i0 + a; k < i0 + b; k++) for (const x in v) h[x][k] = v[x];
     W.current.time = d + 'T' + time; setIdx(); SET = { ...SDEF, ...set }; ACT.render(); renderDrone();
-    const q = s => document.querySelector(s)?.textContent || '';
+    const q = s => (document.querySelector(s)?.textContent || '').replace(/\u00a0/g, ' ');
     return { head: q('#dw h2'), note: q('.dwl'), card: q('#dw .status'), acts: q('#acts .av'), faded: document.querySelectorAll('.win .n').length };
   }, [time, o]);
   const gusts = { wind_gusts_10m: 45 }, rain = { precipitation_probability: 80, precipitation: .05, weather_code: 61 };
@@ -548,7 +548,7 @@ describe('the drone’s good hours', { concurrency: 3 }, () => {
     assert.equal((await show2('10:00', { hours: [[12, 24, rain]] })).acts, 'Drone flying: best 10am to 12pm');
     assert.equal((await show2('10:00', { set: { dusk: 'on' } })).acts, 'Drone flying: good all day');
     await show2('10:00');
-    const say = (m0, m1) => a.page.evaluate(([m0, m1]) => DWIN.plan(W, W.current.time.slice(0, 10), m0, m1), [m0, m1]);
+    const say = (m0, m1) => a.page.evaluate(([m0, m1]) => DWIN.plan(W, W.current.time.slice(0, 10), m0, m1).replace(/\u00a0/g, ' '), [m0, m1]);
     assert.deepEqual([await say(600, 660), await say(1050, 1110), await say(420, 480), await say(1200, 1260)], ['', 'Goes on after sunset at 6:04 pm', 'Starts before sunrise at 7:26 am', '']);
     assert.deepEqual(a.errors, []);
     await a.close();

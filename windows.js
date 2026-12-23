@@ -39,8 +39,8 @@ function next(w,from,n,good){const t0=lm(w.hourly.time[from]),now=Math.max(t0,cl
 
 // ---------- words ----------
 const day=(m,now)=>{const d=Math.floor(m/DAY)-Math.floor(now/DAY);return d<1?'':d==1?'tomorrow':new Date(m*6e4).toLocaleDateString([],{weekday:'long',timeZone:'UTC'})};
-// 8am, 6:04 pm, noon and midnight, or 08:00 and 18:04
-const at=m=>{const q=((m%DAY)+DAY)%DAY,t='2000-01-01T'+pad(Math.floor(q/60))+':'+pad(q%60);return SET.clock!='24'&&!q?'midnight':SET.clock!='24'&&q==720?'noon':q%60?tf(t):hf(t)};
+// 8am, 6:04 pm, noon and midnight, or 08:00 and 18:04. A time never breaks over two lines
+const at=m=>{const q=((m%DAY)+DAY)%DAY,t='2000-01-01T'+pad(Math.floor(q/60))+':'+pad(q%60);return SET.clock!='24'&&!q?'midnight':SET.clock!='24'&&q==720?'noon':q%60?tf(t).replace(/\s/g,'\u00a0'):hf(t)};
 // "now to 6:04 pm", "tomorrow, 8am to 1pm", "8pm to 3am tomorrow"
 function say(r){const on=r.a<=r.now,d=on?'':day(r.a,r.now),e=day(r.b-1,r.now),from=on?'now':(d?d+', ':'')+at(r.a);
  return r.b-r.a>=DAY?from+(on?', for the next 24 hours':', for at least 24 hours'):`${from} to ${r.open?'at least ':''}${at(r.b)}${e!=d&&r.b%DAY?' '+e:''}`}

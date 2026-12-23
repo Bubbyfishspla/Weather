@@ -173,7 +173,7 @@ function rate(id,X,k,lit){ // lit: they play in the evening, so a field with lig
  const a=X.aq&&X.aq.h?X.aq.h.us_aqi[X.aq.h.time.indexOf(h.time[k])]:null;
  if(a>150)hit(2,'Unhealthy air');else if(a>100)hit(1,'Air is poor for sensitive people');
  if(sp.fly){const r=X.w===W?flyAt(k,k>=I?skyAt(k):{}):fly({solid:v('cloud_cover_low')>=80,ws,g,w120:v('wind_speed_120m')??ws,vis:(v('visibility')??16093)/1609.34,precip:mm,pop:v('precipitation_probability'),temp:T0,dew:v('dew_point_2m')??T0-20,lowC:v('cloud_cover_low'),day,code:c});
-  if(r.st)hit(r.st,r.why[0],r.top=='thunderstorms'?5:0);if(!DWIN.part(X.w,k))DWIN.night()?hit(0,'After dark, so your flashing light must be on'):hit(1,'After dark');return done()}
+  if(r.st)hit(r.st,r.why[0],r.top=='thunderstorms'?5:0);if(!DWIN.part(X.w,k))DWIN.night()?hit(0,'After dark, with a flashing light and night training'):hit(1,'After dark');return done()}
  const [t0,t1,t2,t3]=sp.t;
  if(f<t0)hit(2,'Too cold, feels like '+deg(f));else if(f<t1)hit(1,'Cold, feels like '+deg(f));else if(f>t3)hit(2,'Too hot, feels like '+deg(f));else if(f>t2)hit(1,'Hot, feels like '+deg(f));
  if(ws>sp.w[1]||g>sp.g[1])hit(2,'Strong wind, gusts '+spdU(g));else if(ws>sp.w[0]||g>sp.g[0])hit(1,'Windy, gusts '+spdU(g));
@@ -248,13 +248,13 @@ function wxFor(it,d){if(it.ask){G.PLC.ask(it.adr,render);return {wait:1}}
  const id0=it.k,i=ix(X,day),h=X.w.hourly;let a=Math.floor(m0/60),b=Math.ceil(m1/60);if(it.all){a=8;b=id0=='camp'?32:21}b=Math.min(m1>1440||b>24?h.time.length-i:24,Math.max(a+1,b));
  const g=(n,f)=>f(...h[n].slice(i+a,i+b).map(x=>x??0)),mid=i+Math.min(b-1,Math.floor((a+b-1)/2)),codes=h.weather_code.slice(i+a,i+b),wet=Math.max(...codes);
  const id=it.k&&(S[it.k]||it.k.startsWith('own:'))?it.k:'out',R=[];for(let q=a;q<b;q++){const r=rate(id,X,i+q);if(r)R.push(r)}
- const late=id=='drone'&&!it.all&&!DWIN.night()?DWIN.plan(X.w,day,m0,m1):''; // a flight that starts before sunrise or goes on after sunset, to the minute
+ const dusk=id=='drone'&&!it.all?DWIN.plan(X.w,day,m0,m1):'',late=dusk&&DWIN.night()?dusk+', so a flashing light must be on':dusk; // a flight that starts before sunrise or goes on after sunset, to the minute
  // the time is already set, so being after dark is no news, except for a drone
- const Y=R.flatMap(r=>r[1]).filter(x=>id=='drone'||x[1]!='After dark'),s=Math.max(late?1:0,...Y.map(x=>x[0])),w=Y.filter(x=>x[0]==s).sort((x,y)=>(y[2]||0)-(x[2]||0))[0]; // a storm is named before the heat
+ const Y=R.flatMap(r=>r[1]).filter(x=>id=='drone'||x[1]!='After dark'),s=Math.max(late&&!DWIN.night()?1:0,...Y.map(x=>x[0])),w=Y.filter(x=>x[0]==s).sort((x,y)=>(y[2]||0)-(x[2]||0))[0]; // a storm is named before the heat
  // a warning at a place that is not on the person's own list is not looked up, and one that did not load is said
  const soon=hourMs(X.w,i+a)<Date.now()+864e5,ws=soon&&X.l?DGR.of(X.l).st:'ok';
  const away=X.l&&fkey(X.l)!=fkey(loc),nw=away&&(ws=='no'&&inNWS(X.l)||ws=='err'),nl=away&&inNWS(X.l)&&hourMs(X.w,i+a)<Date.now()+36e5&&hourMs(X.w,i+b-1)+36e5>Date.now()&&DGR.there(X.l).st=='no';
- return {nw:nw&&nl?'Storm warnings and lightning there were not checked':nw?'Storm warnings there were not checked':nl?'Lightning there was not checked':'',X,lo:g('temperature_2m',Math.min),hi:g('temperature_2m',Math.max),fe:h.apparent_temperature[mid],p:g('precipitation_probability',Math.max),g:g('wind_gusts_10m',Math.max),c:wet>=51?wet:h.weather_code[mid],wet:wetWord(wet).toLowerCase(),day:h.is_day[mid],s,why:w?id=='out'?w[1].replace(/^Too (cold|hot)/,'Very $1'):!late?w[1]:w[1]=='After dark'?late:w[1]+'. '+late:late,id}}
+ return {nw:nw&&nl?'Storm warnings and lightning there were not checked':nw?'Storm warnings there were not checked':nl?'Lightning there was not checked':'',X,lo:g('temperature_2m',Math.min),hi:g('temperature_2m',Math.max),fe:h.apparent_temperature[mid],p:g('precipitation_probability',Math.max),g:g('wind_gusts_10m',Math.max),c:wet>=51?wet:h.weather_code[mid],wet:wetWord(wet).toLowerCase(),day:h.is_day[mid],s,why:w?id=='out'?w[1].replace(/^Too (cold|hot)/,'Very $1'):!late?w[1]:/^After dark/.test(w[1])?late:w[1]+'. '+late:late,id}}
 // the place an event's forecast is for, so a wrong match is easy to spot
 const fcFor=it=>it.src!='cal'||!it.adr||it.ask?'':it.at?it.at.name:loc.name;
 
@@ -507,6 +507,8 @@ function sport(id){const X=here(),i=ix(X,sel),x=ACT.sp.find(y=>y.id==id)||{id,t:
  for(let q=a;q<b;q++){const y=rate(id,X,i+q,x.t=='eve');if(y&&!(sel==today()&&q<Math.floor(nowH())))rows.push([q,y])}
  // hours with the same rating and reason become one line
  const G2=[];rows.forEach(([q,y])=>{const w=y[1].map(z=>z[1].split(',')[0]).slice(0,2).join(', ')||'Nothing in the way',m=G2[G2.length-1];if(m&&m.s==y[0]&&m.w==w)m.b=q+1;else G2.push({a:q,b:q+1,s:y[0],w})});
+ // a drone's hours end and start with the daylight, to the minute
+ if(sp.fly&&!DWIN.night())G2.map(m=>[DWIN.part(X.w,i+m.a),DWIN.part(X.w,i+m.b-1)]).forEach(([p,e],j)=>{const m=G2[j];if(!p||!e)return;if(p[0]){m.a+=p[0]/60;if(j)G2[j-1].b=m.a}if(e[1]<60){m.b-=1-e[1]/60;if(G2[j+1])G2[j+1].a=m.b}});
  const lim=sp.fly?`Uses the limits for ${esc(droneName())} from Settings, the 3 mile visibility rule, storm warnings and TFRs. ${DWIN.night()?'After dark you need night training and a flashing light.':'Hours after sunset are left out, unless you choose Fly after sunset in Settings, Drone.'} The Drone tab also checks the airspace, and a new TFR can appear at any time.`:`Good when it feels like ${deg(sp.t[1])} to ${deg(sp.t[2])}, with wind under ${spdU(sp.w[0])} and gusts under ${spdU(sp.g[0])}${sp.lo?', and at least '+spdU(sp.lo)+' of wind':''}.${sp.wet?' Allows time for the ground to dry.':''}${sp.sn==2?' Counts natural snow only, so check your resort: most make their own.':''}${id=='swim'?' Water temperature isn\'t included.':''}`;
  sheet(sp.n,`<p class="sv1">${r&&!r.over&&r.s<3?mark(r.s,WORD[r.s]):''}<b>${dname(sel)}: ${esc(tell(r,x.t))}</b></p><div class="list hrl">${G2.map(m=>`<div class="gr">${mark(m.s,WORD[m.s])}<b>${span(m.a,m.b)}</b><span>${esc(m.w)}</span></div>`).join('')||'<p class="pe0">No hours left in the time you picked.</p>'}</div>
   <p class="lead2">${lim} These are common-sense limits, not league rules.</p><div class="pa">${r&&r.s<2?btn(`act planit ${encodeURIComponent(id)}`,ic('plus',18)+'Plan it for '+span(r.a,Math.min(r.b,r.a+2)),'bt2'):''}${btn('act sports','Edit sports','lk2')}</div>`)}
