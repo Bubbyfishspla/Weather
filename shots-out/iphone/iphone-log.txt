@@ -1,0 +1,8 @@
+com.weatherdx.app: 10000
+01:54:23 light 
+miss 01:55:22
+01:58:11 light 00
+miss 01:59:08
+miss 02:00:04
+miss 02:01:00
+miss 02:01:55
