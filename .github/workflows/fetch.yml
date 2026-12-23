@@ -1,0 +1,25 @@
+# Scratch only, never merged: puts the pictures of an earlier run on this branch. It runs no code from the repository.
+name: Fetch
+on:
+  push:
+    branches: [claude/scenic-scratch]
+    paths: ['.github/workflows/fetch.yml']
+permissions: {}
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: iphone
+          path: shots-out/iphone
+          run-id: 51220725465
+          github-token: ${{ github.token }}
+      - run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add shots-out && git commit -qm "Pictures" && git pull -q --rebase && git push origin HEAD:claude/scenic-scratch
