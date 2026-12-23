@@ -1,0 +1,7 @@
+plains storm sunflower  {"draw_ms":[78,558,96,109],"frames_per_second":7,"layers":18} 
+plains partly corn  {"draw_ms":[73,66,77,2136],"frames_per_second":40,"layers":19} 
+launch storm   {"draw_ms":[106,72,80,91],"frames_per_second":57,"layers":23} 
+chair partly   {"draw_ms":[111,160,103,170],"frames_per_second":63,"layers":18} 
+above cloudy   {"draw_ms":[124,162,128,254],"frames_per_second":62,"layers":13} 
+iso storm   {"draw_ms":[131,378,376,346],"frames_per_second":56,"layers":15} 
+plains storm wheat wide {"draw_ms":[94,77,87,91],"frames_per_second":51,"layers":18} 
