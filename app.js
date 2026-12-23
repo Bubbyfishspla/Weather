@@ -9,8 +9,8 @@ function sheet(title,html,keep,close='Done'){const d=$('sht'),same=d.open&&keep&
  if(f)[...d.querySelectorAll('[data-k]')].find(x=>x.dataset.k==f)?.focus({preventScroll:true})}
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 // Settings: the look, units, clock, the tab the app opens on, motion and the drone's wind limits. Kept on the phone; each choice applies at once.
-const SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',text:'m',drone:'mid',vsky:'live',vchart:'sectional',vtopo:'quad',vsea:'harbor',vnight:'red',vfly:'auto',vfrogd:'auto',windfx:'move',icon:'classic',follow:'off'},
- SOK={look:['sky','chart','topo','sea','night','fly','frogd'],vfly:['auto','dawn','day','night'],vfrogd:['auto','dawn','day','night','photo'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],follow:['off','on'],icon:['classic','sky','golden','aurora','storm','chart','topo','sea','night'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','acts','drone','radar'],motion:['full','calm'],text:['m','l','xl'],drone:['small','mid','large','own','neo','neo2','flip','mini2se','mini3','mini4','mini5','avata2','air3','air3s','mavic3','mavic4']};
+const SUNV=['auto','dawn','day','night'],SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',text:'m',drone:'mid',vsky:'live',vchart:'sectional',vtopo:'quad',vsea:'harbor',vnight:'red',vfly:'auto',vfrogd:'auto',vplains:'auto',vlaunch:'auto',vchair:'auto',vabove:'auto',viso:'auto',field:'wheat',windfx:'move',icon:'classic',follow:'off'},
+ SOK={look:['sky','chart','topo','sea','night','fly','frogd',...SCENES],vplains:SUNV,vlaunch:SUNV,vchair:SUNV,vabove:SUNV,viso:SUNV,field:['wheat','grass','corn','sunflower'],vfly:['auto','dawn','day','night'],vfrogd:['auto','dawn','day','night','photo'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],follow:['off','on'],icon:['classic','sky','golden','aurora','storm','chart','topo','sea','night'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','acts','drone','radar'],motion:['full','calm'],text:['m','l','xl'],drone:['small','mid','large','own','neo','neo2','flip','mini2se','mini3','mini4','mini5','avata2','air3','air3s','mavic3','mavic4']};
 let SET=(s=>{if(s&&s.look=='frog'){s.look='frogd';s.vfrogd='photo'}if(s&&s.tab=='hourly')s.tab='today';const o={...SDEF};for(const k in SDEF)if(s&&SOK[k].includes(s[k]))o[k]=s[k];return o})(store('set'));
 // Units. The forecast always arrives in °F, mph and inches; these turn a value into the chosen unit only where it is shown, so the drone rules and every threshold keep working in one set of units.
 const WU={mph:[1,'mph'],kmh:[1.609344,'km/h'],kt:[.868976,'kn'],ms:[.44704,'m/s']};
@@ -235,7 +235,7 @@ function ltgDraw(){const el=$('ltg');if(!el)return drawStrikes();el.innerHTML=lt
  if(lv!=ltLevel&&(lv>0||ltLevel>0))$('ltgsay').textContent=lv==2?'Lightning warning: strikes within 10 miles.':lv==1?'Lightning within 30 miles.':'No lightning within 30 miles.';
  const tb=document.querySelector('nav button[data-t=today]');if(lv>0)tb.dataset.lt=lv;else delete tb.dataset.lt;
  tb.querySelector('.sr')?.remove();if(lv>0)tb.insertAdjacentHTML('beforeend',`<span class="sr">, lightning within ${lv==2?10:30} miles</span>`);
- ltLevel=lv;ltNear=d;drawStrikes();
+ ltLevel=lv;ltNear=d;drawStrikes();if(W)scene();
  const k=W&&pin!==undefined?boltAt(pin||{lat:loc.lat,lng:loc.lon}).why:'';if(W&&k!==ltWhy&&!document.querySelector('#dw :focus-visible')){ltWhy=k;renderDrone()}}
 let ltWhy='';
 // Strikes on the radar map: newest are bright yellow, then orange, then a faded red; dashed rings mark 10 and 30 miles from the place.
@@ -311,7 +311,7 @@ function sky(){const c=W.current,d=W.daily,k=c.weather_code,n=+new Date(c.time),
   :k>=45?(day?['#475059','#5c666f','#5e6870']:['#171c23','#282f38','#3a434d']):k>=3?(day?['#37444f','#4d5b69','#586778']:['#10151f','#1e2633','#313c4b'])
   :tw?['#241f52','#6b3a56','#a4492f',g('rgba(255,170,90,.2)')]:!day?['#070d26','#121c45','#22306a',g('rgba(170,190,255,.12)')]:['#0f3f86','#1c5aa3','#2766ac',g('rgba(255,236,180,.2)')]}
 function paintSky(){const [a,b,c,g]=sky(),st=document.body.style;st.setProperty('--sky1',a);st.setProperty('--sky2',b);st.setProperty('--sky3',c);
- st.setProperty('--glow',g?g[2]:'transparent');if(g){st.setProperty('--sx',g[0].toFixed(0)+'%');st.setProperty('--sy',g[1].toFixed(0)+'%')}flyPhase();paintBar()}
+ st.setProperty('--glow',g?g[2]:'transparent');if(g){st.setProperty('--sx',g[0].toFixed(0)+'%');st.setProperty('--sy',g[1].toFixed(0)+'%')}flyPhase();scene();paintBar()}
 // Path of the sun (or moon) from rise to set, with the body drawn where it is now.
 function arc(a,b,now,sun){
  let aa=a?+a:0,bb=b?+b:0;if(a&&b&&bb<aa)bb+=864e5;
@@ -735,7 +735,17 @@ function flyPhase(){if(!W)return;const c=W.current,d=W.daily,n=+new Date(c.time)
  document.documentElement.dataset.sky=p;try{localStorage.setItem('fp',p)}catch(e){}}
 // the Flyway and Frog valley drawings are 45 KB, so they load the first time one of those looks is on
 function art(f){if(window.frogBuild)return f();let s=$('artjs');if(!s){s=document.createElement('script');s.id='artjs';s.src='art.js';document.head.appendChild(s)}s.addEventListener('load',f)}
-function applySet(redraw){const h=document.documentElement;h.dataset.look=SET.look;h.dataset.v=SET['v'+SET.look];if(SET.look=='fly'){flyPhase();art(()=>flyBuild())}if(SET.look=='frogd'){flyPhase();if(SET.vfrogd=='photo'){h.dataset.look='frog';h.dataset.v='auto'}else art(()=>frogBuild())}h.classList.toggle('calm',SET.motion=='calm');h.dataset.text=SET.text;setIcon(SET.icon);paintBar();setDlim();
+// The drawn scenes (Plains, Launch day, First chair, Above the clouds, Isobars) follow the weather and the sun. What the weather is doing now, in the seven kinds they know, by the same codes as the words on Today; lightning within 10 miles counts as a storm.
+function wxKind(){const k=W.current.weather_code,b=LT.st=='ok'&&LT.now.best;return k>=95||b&&b.mi<=10?'storm':isSnow(k)?'snow':k>=51?'rain':k>=45?'fog':k==3?'cloudy':k>=1?'partly':'clear'}
+// the numbers behind it, for scenes/kit.js; null until a forecast has loaded
+window.SCNOW=()=>{if(!W||!W.current)return null;const c=W.current,d=W.daily,k=c.weather_code,n=+new Date(c.time),r=+new Date(d.sunrise[T]),s=+new Date(d.sunset[T]),y=n<r?s-864e5:s,z=n<r?r:+new Date(d.sunrise[T+1]||0)||r+864e5,has=v=>v==null?undefined:v,o={rise:Math.abs(n-r)<Math.abs(n-s),sun:Math.max(0,Math.min(1,(n-r)/((s-r)||1))),night:Math.max(0,Math.min(1,(n-y)/((z-y)||1))),
+ amt:/^(51|56|71|77)$/.test(k)?.3:/^(53|61|66|80|85)$/.test(k)?.5:/^(55|65|67|75|82|86|96|99)$/.test(k)?1:.7,cloud:has(c.cloud_cover),wind:has(c.wind_speed_10m),gust:has(c.wind_gusts_10m),temp:has(c.temperature_2m),pres:has(c.pressure_msl),left:(((c.wind_direction_10m??270)%360)+360)%360<180,fixed:SET['v'+SET.look]!='auto'};
+ for(const q in o)if(o[q]===undefined)delete o[q];return o};
+window.SCSET=null;
+function scene(){WXTONE(W&&W.current?wxKind():(()=>{try{return localStorage.getItem('fw')}catch(e){return ''}})());const h=document.documentElement;if(!h.dataset.scn){if(window.SCN)SCN.off();return}
+ window.SCSET=SET;if(W)try{localStorage.setItem('fw',h.dataset.wx)}catch(e){}
+ const add=f=>{const id='scn-'+f;if($(id))return;const s=document.createElement('script');s.id=id;s.src='scenes/'+f+'.js';s.async=false;document.head.appendChild(s)};add('kit');add(SET.look);if(window.SCN)SCN.show()}
+function applySet(redraw){const h=document.documentElement;h.dataset.look=SET.look;h.dataset.v=SET['v'+SET.look];if(SET.look=='fly'){flyPhase();art(()=>flyBuild())}if(SET.look=='frogd'){flyPhase();if(SET.vfrogd=='photo'){h.dataset.look='frog';h.dataset.v='auto'}else art(()=>frogBuild())}if(SCENES.includes(SET.look))flyPhase();scene();h.classList.toggle('calm',SET.motion=='calm');h.dataset.text=SET.text;setIcon(SET.icon);paintBar();setDlim();
  if(!redraw)return;
  if(W){renderAll()}
  ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(map)RX.redraw();if(typeof windL!='undefined'&&windL&&windL._map)windL._reset();slide(1)}

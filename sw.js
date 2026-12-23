@@ -2,10 +2,12 @@
 // Weather data is never cached here. The page itself saves each place's forecast (see "Offline forecasts" in app.js) and labels it as saved when it shows it.
 // Change V with every release: an installed app checks this file each time it comes back on screen,
 // and a new V is what tells it to load the new version and drop the old copies.
-const V = 'wx-v41';
-const SHELL = ['./', 'index.html', 'app.css', 'boot.js', 'app.js', 'activities.js', 'calendar.js', 'google.js', 'places.js', 'start.js', 'art.js', 'lightning.js', 'layers.js', 'tfr.js', 'radar.js',
+const V = 'wx-v42';
+const SHELL = ['./', 'index.html', 'app.css', 'scenes.css', 'boot.js', 'app.js', 'activities.js', 'calendar.js', 'google.js', 'places.js', 'start.js', 'art.js', 'lightning.js', 'layers.js', 'tfr.js', 'radar.js',
   // Leaflet (maps), SunCalc (sun and moon) and satellite.js (orbits), kept with the app
   'lib/leaflet.css', 'lib/leaflet.js', 'lib/suncalc.js', 'lib/satellite.min.js', 'lib/images/layers.png', 'lib/images/layers-2x.png', 'lib/images/marker-icon.png', 'lib/images/marker-icon-2x.png', 'lib/images/marker-shadow.png',
+  // the drawn scenes; their pictures are kept the first time one is shown, like the photos below
+  ...['kit', 'plains', 'launch', 'chair', 'above', 'iso'].map(k => 'scenes/' + k + '.js'),
   'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png',
   'contour-tall.svg', 'contour-wide.svg', 'rose.svg', 'sea.svg', 'stars.svg',
   // the about, privacy, terms and data sources pages
@@ -67,7 +69,7 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Background photos (the Cloud frog look): saved copy first; the first time one loads it is kept, so the look still shows with no signal.
+  // Background photos (the Cloud frog look) and the drawn scenes' pictures: saved copy first; the first time one loads it is kept, so the look still shows with no signal.
   // They are not in SHELL, so nobody downloads a photo for a look they never pick.
   if (/\.(webp|avif)$/.test(url.pathname)) {
     e.respondWith(here(req).then(r => r || fetch(req).then(res => keep(req, res))));

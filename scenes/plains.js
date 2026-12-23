@@ -1,0 +1,1 @@
+SCN.reg('plains',{async build(k,s,L){const g=k.pick(s,{dawn:'#e2ab76',day:'#e6c263','day-grey':'#cfb879','day-snow':'#eef2f6','day-storm':'#5f5937',night:'#28315d'});return[await k.sky(s,L),k.bolts(s,L),k.full(L,`<rect y="${L.hz}" width="${L.W}" height="${L.H}" fill="${g}"/>`),s.w=='fog'?k.fog(s,L):[],k.fall(s,L)]}});

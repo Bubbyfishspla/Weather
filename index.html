@@ -23,6 +23,7 @@
 <link rel="preload" href="app.css" as="style">
 <script src="boot.js"></script>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="scenes.css">
 </head><body>
 <!-- the stripes that fill a TFR on the maps: close together for one in effect, wide apart for one that starts later -->
 <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
@@ -30,6 +31,7 @@
  <pattern id="tfrSoon" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="18" height="18" fill="#d4002a" fill-opacity=".05"/><rect width="2.4" height="18" fill="#d4002a" fill-opacity=".45"/></pattern></defs></svg>
 <div id="fly" aria-hidden="true"></div>
 <div id="frv" aria-hidden="true"></div>
+<div id="scn" aria-hidden="true"></div>
 <div id="cap" aria-hidden="true"><i><b class="orb"></b><b class="st"></b></i></div>
 <button class="skip" data-do="skip">Skip to the forecast</button>
 <header>
@@ -118,6 +120,11 @@
   <label class="lc"><input type="radio" name="look" value="night"><span class="pv night" aria-hidden="true">72°<i></i></span><b>Night vision</b><small>One color on black, so your eyes stay used to the dark.</small></label>
   <label class="lc"><input type="radio" name="look" value="fly"><span class="pv fly" aria-hidden="true">72°<i></i></span><b>Flyway</b><small>Ducks and geese crossing a pastel sky over mountains and meadow.</small></label>
   <label class="lc"><input type="radio" name="look" value="frogd"><span class="pv frogd" aria-hidden="true">72°<i></i></span><b>Frog valley</b><small>The cloud frog over a green river gorge, drawn flat or realistic.</small></label>
+  <label class="lc"><input type="radio" name="look" value="plains"><span class="pv plains" aria-hidden="true">72°<i></i></span><b>Plains</b><small>A tractor and hay on an open field, under the sky you have now.</small></label>
+  <label class="lc"><input type="radio" name="look" value="launch"><span class="pv launch" aria-hidden="true">72°<i></i></span><b>Launch day</b><small>A rocket on its pad by the water, in today's weather.</small></label>
+  <label class="lc"><input type="radio" name="look" value="chair"><span class="pv chair" aria-hidden="true">72°<i></i></span><b>First chair</b><small>A chairlift up to a snowy peak, in today's weather.</small></label>
+  <label class="lc"><input type="radio" name="look" value="above"><span class="pv above" aria-hidden="true">72°<i></i></span><b>Above the clouds</b><small>Planes crossing over a sea of cloud that is as thick as yours.</small></label>
+  <label class="lc"><input type="radio" name="look" value="iso"><span class="pv iso" aria-hidden="true">72°<i></i></span><b>Isobars</b><small>A drawn weather map whose lines crowd together in wind. It is not your real pressure map.</small></label>
   <p class="lookd" id="lookD"></p>
  </fieldset>
  <fieldset class="vg" data-for="sky"><legend>Sky colors</legend>
@@ -156,6 +163,42 @@
   <label class="vc"><input type="radio" name="vfrogd" value="day"><span class="vs" style="background:linear-gradient(#9fd0f2,#eaf6ee);box-shadow:none"><i style="background:#fff"></i></span><b>Daytime</b><small>Blue sky, a white frog, green hills</small></label>
   <label class="vc"><input type="radio" name="vfrogd" value="night"><span class="vs" style="background:linear-gradient(#1b2647,#3e5584);box-shadow:none"><i style="background:#6a78a8"></i></span><b>Night</b><small>Deep blue, a moonlit frog</small></label>
   <label class="vc"><input type="radio" name="vfrogd" value="photo"><span class="vs" style="background:url(bg/frog-tall.webp) 66% 12%/cover;box-shadow:none"><i style="background:#fff"></i></span><b>Realistic</b><small>The real frog cloud, as sunrise, day or night from the sun</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="plains"><legend>Field</legend>
+  <label class="vc"><input type="radio" name="field" value="wheat"><span class="vs" style="background:linear-gradient(#c6e4f5 45%,#f1d37c 45%,#d3aa4d);box-shadow:none"><i style="background:#e2604c"></i></span><b>Wheat</b><small>Golden rows after the harvest</small></label>
+  <label class="vc"><input type="radio" name="field" value="grass"><span class="vs" style="background:linear-gradient(#c6e4f5 45%,#a9cf7e 45%,#6fa65a);box-shadow:none"><i style="background:#e2604c"></i></span><b>Grassy plain</b><small>Long green grass that bends in the wind</small></label>
+  <label class="vc"><input type="radio" name="field" value="corn"><span class="vs" style="background:linear-gradient(#c6e4f5 45%,#7fb04f 45%,#3f7a3a);box-shadow:none"><i style="background:#f0cf5a"></i></span><b>Corn</b><small>Tall green rows of corn</small></label>
+  <label class="vc"><input type="radio" name="field" value="sunflower"><span class="vs" style="background:linear-gradient(#c6e4f5 45%,#f5c02f 45%,#6f9a3c 85%);box-shadow:none"><i style="background:#7a4a1e"></i></span><b>Sunflowers</b><small>Rows of sunflowers in bloom</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="plains"><legend>Plains sky</legend>
+  <label class="vc"><input type="radio" name="vplains" value="auto"><span class="vs" style="background:linear-gradient(90deg,#f8cdb6 33%,#93cbee 33% 66%,#18214e 66%);box-shadow:none"><i style="background:#fff1cf"></i></span><b>Follows the sun</b><small>Sunrise, day or night from the sun where you are, and the weather</small></label>
+  <label class="vc"><input type="radio" name="vplains" value="dawn"><span class="vs" style="background:linear-gradient(#86a9cf,#f8cdb6 60%,#ffdcaa);box-shadow:none"><i style="background:#fff4d8"></i></span><b>Sunrise</b><small>Always a low sun; still follows the weather</small></label>
+  <label class="vc"><input type="radio" name="vplains" value="day"><span class="vs" style="background:linear-gradient(#62b2e6,#eaf5f3);box-shadow:none"><i style="background:#fffbe0"></i></span><b>Daytime</b><small>Always daylight; still follows the weather</small></label>
+  <label class="vc"><input type="radio" name="vplains" value="night"><span class="vs" style="background:linear-gradient(#0d1433,#465187);box-shadow:none"><i style="background:#f7f0d8"></i></span><b>Night</b><small>Always dark; still follows the weather</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="launch"><legend>Launch day sky</legend>
+  <label class="vc"><input type="radio" name="vlaunch" value="auto"><span class="vs" style="background:linear-gradient(90deg,#f6b8a8 33%,#9ed2f0 33% 66%,#1a2350 66%);box-shadow:none"><i style="background:#fff1cf"></i></span><b>Follows the sun</b><small>Sunrise, day or night from the sun where you are, and the weather</small></label>
+  <label class="vc"><input type="radio" name="vlaunch" value="dawn"><span class="vs" style="background:linear-gradient(#86a9d8,#f6b8a8 60%,#ffd29c);box-shadow:none"><i style="background:#fff4d8"></i></span><b>Sunrise</b><small>Always a low sun; still follows the weather</small></label>
+  <label class="vc"><input type="radio" name="vlaunch" value="day"><span class="vs" style="background:linear-gradient(#62b3e8,#e8f5f8);box-shadow:none"><i style="background:#fffbe0"></i></span><b>Daytime</b><small>Always daylight; still follows the weather</small></label>
+  <label class="vc"><input type="radio" name="vlaunch" value="night"><span class="vs" style="background:linear-gradient(#0b1130,#3f4a80);box-shadow:none"><i style="background:#f7f0d8"></i></span><b>Night</b><small>Always dark; still follows the weather</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="chair"><legend>First chair sky</legend>
+  <label class="vc"><input type="radio" name="vchair" value="auto"><span class="vs" style="background:linear-gradient(90deg,#e9c3da 33%,#8fcaf3 33% 66%,#18224d 66%);box-shadow:none"><i style="background:#fff1cf"></i></span><b>Follows the sun</b><small>Sunrise, day or night from the sun where you are, and the weather</small></label>
+  <label class="vc"><input type="radio" name="vchair" value="dawn"><span class="vs" style="background:linear-gradient(#8c9ddb,#e9c3da 60%,#ffd3c0);box-shadow:none"><i style="background:#fff4d8"></i></span><b>Sunrise</b><small>Always a low sun; still follows the weather</small></label>
+  <label class="vc"><input type="radio" name="vchair" value="day"><span class="vs" style="background:linear-gradient(#5fb0ea,#e4f3fb);box-shadow:none"><i style="background:#fffbe0"></i></span><b>Daytime</b><small>Always daylight; still follows the weather</small></label>
+  <label class="vc"><input type="radio" name="vchair" value="night"><span class="vs" style="background:linear-gradient(#0c1330,#43528c);box-shadow:none"><i style="background:#f7f0d8"></i></span><b>Night</b><small>Always dark; still follows the weather</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="above"><legend>Above the clouds sky</legend>
+  <label class="vc"><input type="radio" name="vabove" value="auto"><span class="vs" style="background:linear-gradient(90deg,#f0bfc0 33%,#8cc6ec 33% 66%,#1a2350 66%);box-shadow:none"><i style="background:#fff1cf"></i></span><b>Follows the sun</b><small>Sunrise, day or night from the sun where you are, and the cloud</small></label>
+  <label class="vc"><input type="radio" name="vabove" value="dawn"><span class="vs" style="background:linear-gradient(#7f9bd0,#f0bfc0 55%,#ffd9ad);box-shadow:none"><i style="background:#fff4d8"></i></span><b>Sunrise</b><small>Always a low sun; still follows the cloud</small></label>
+  <label class="vc"><input type="radio" name="vabove" value="day"><span class="vs" style="background:linear-gradient(#5da9e0,#eaf5f9);box-shadow:none"><i style="background:#fffbe0"></i></span><b>Daytime</b><small>Always daylight; still follows the cloud</small></label>
+  <label class="vc"><input type="radio" name="vabove" value="night"><span class="vs" style="background:linear-gradient(#0e1434,#525d97);box-shadow:none"><i style="background:#f7f0d8"></i></span><b>Night</b><small>Always dark; still follows the cloud</small></label>
+ </fieldset>
+ <fieldset class="vg" data-for="iso"><legend>Isobars colors</legend>
+  <label class="vc"><input type="radio" name="viso" value="auto"><span class="vs" style="background:linear-gradient(90deg,#e8b9c4 33%,#b9dcf0 33% 66%,#1d2a63 66%);box-shadow:none"><i style="background:#fff1cf"></i></span><b>Follows the sun</b><small>Sunrise, day or night from the sun where you are, and the wind</small></label>
+  <label class="vc"><input type="radio" name="viso" value="dawn"><span class="vs" style="background:linear-gradient(#c39fce,#f3c7b8);box-shadow:none"><i style="background:#fff4d8"></i></span><b>Sunrise</b><small>Always a low sun; still follows the wind</small></label>
+  <label class="vc"><input type="radio" name="viso" value="day"><span class="vs" style="background:linear-gradient(#b9dcf0,#eef4e4);box-shadow:none"><i style="background:#fffbe0"></i></span><b>Daytime</b><small>Always daylight; still follows the wind</small></label>
+  <label class="vc"><input type="radio" name="viso" value="night"><span class="vs" style="background:linear-gradient(#141c49,#2c3f7e);box-shadow:none"><i style="background:#f7f0d8"></i></span><b>Night</b><small>Always dark; still follows the wind</small></label>
  </fieldset>
  <fieldset class="vg" data-for="night"><legend>Night vision colors</legend>
   <label class="vc"><input type="radio" name="vnight" value="red"><span class="vs night" style="background:#000;color:#ff5c45;box-shadow:inset 0 0 0 1px rgba(255,92,69,0.3)"><i style="background:#ff5c45"></i></span><b>Red</b><small>Red light, best for keeping night vision</small></label>
