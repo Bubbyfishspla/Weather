@@ -4,7 +4,7 @@ Local weather, rain radar, plans and drone flying conditions, in one app that op
 
 **Open it:** <https://weather-dx.vercel.app>
 
-Weather warnings and lightning near you stand on top of every tab, the worst first, also when the forecast does not load.
+Weather warnings and lightning near you stand on top of every tab, the worst first, also when the forecast does not load. In the US a backup forecast from the National Weather Service steps in when the usual service does not answer.
 
 - **Today:** now, the next hours and the next 10 days.
 - **Activities:** the best hours for your sports and plans, with your calendar if you link it.
@@ -51,6 +51,7 @@ npm test
 | `boot.js`, `start.js` | What runs first and last: the look before the page draws, updates, refresh |
 | `app.js` | The forecast, Today, Drone, airspace, settings and offline forecasts |
 | `grid.js` | Reads the National Weather Service's hourly grid for a spot: every value for every hour, in the units the app keeps |
+| `backup.js` | The backup forecast: when the usual service refuses or fails, a place in the US gets the National Weather Service's grid as its forecast. It says what that grid leaves out, and never rates a drone hour as good without it |
 | `danger.js` | Warnings and lightning: what is shown on top of every tab, and what each one means for a sport, a plan or a flight |
 | `activities.js`, `calendar.js`, `google.js`, `places.js` | Sports, plans, calendars and place search |
 | `radar.js`, `layers.js`, `lightning.js`, `tfr.js` | Map layers, storms, lightning and flight restrictions |

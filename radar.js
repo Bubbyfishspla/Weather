@@ -407,11 +407,11 @@ function details(){const box=$('rxdet');if(!box)return;if(!W){box.innerHTML=DGR.
  <h3>Next 24 hours</h3><div class="strip rxhr" tabindex="0" role="group" aria-label="Hourly forecast, scrolls sideways"><div>${hr}</div></div>
  <h3>Next ${ks.length} days</h3>${chart}<div class="p rxdl"><div class="list" role="list">${list}</div></div>
  <h3>Details</h3><div class="rxgrid" role="list">
- ${tile('Feels like',deg(c.apparent_temperature))}${tile('Pressure',SET.pres=='hPa'?r0(c.pressure_msl)+' hPa':pr.toFixed(2)+' inHg')}
+ ${tile('Feels like',deg(c.apparent_temperature))}${tile('Pressure',BK.on()?'Unknown':SET.pres=='hPa'?r0(c.pressure_msl)+' hPa':pr.toFixed(2)+' inHg',BK.on()?'not in this forecast':'')}
  ${tile('Humidity',c.relative_humidity_2m+'%')}${tile('Dew point',deg(c.dew_point_2m))}
- ${tile('Wind',spdU(c.wind_speed_10m),'from '+dir(c.wind_direction_10m))}${tile('Gusts',spdU(c.wind_gusts_10m))}
- ${tile('Visibility',(vis>=10?r0(vis):vis.toFixed(1))+' mi')}${tile('Air quality',aq==null?'–':aq,aq==null?'':esc(WXL.aqBand(aq)[1]))}
- ${tile('UV index',uv<1?'0':r0(uv),uv<3?'Low':uv<6?'Moderate':uv<8?'High':uv<11?'Very high':'Extreme')}${m?tile('Moon',m.name):''}
+ ${tile('Wind',spdU(c.wind_speed_10m),'from '+dir(c.wind_direction_10m))}${c.wind_gusts_10m==null?tile('Gusts','Unknown','not in this forecast'):tile('Gusts',spdU(c.wind_gusts_10m))}
+ ${BK.on()&&c.visibility==null?tile('Visibility','Unknown','not in this forecast'):tile('Visibility',(vis>=10?r0(vis):vis.toFixed(1))+' mi')}${tile('Air quality',aq==null?'–':aq,aq==null?'':esc(WXL.aqBand(aq)[1]))}
+ ${BK.on()?tile('UV index','Unknown','not in this forecast'):tile('UV index',uv<1?'0':r0(uv),uv<3?'Low':uv<6?'Moderate':uv<8?'High':uv<11?'Very high':'Extreme')}${m?tile('Moon',m.name):''}
  ${tile('Sunrise',tf(dd.sunrise[T]))}${tile('Sunset',tf(dd.sunset[T]))}</div>`;
  next2()}
 // the next 2 hours of rain, every 15 minutes: a separate small request, only while the details are open
@@ -425,7 +425,7 @@ async function next2(){const box=$('rxnext');if(!box||!W||$('rxmore').hidden)ret
   word=wn?wetWord(cn>=51?cn:at(x.tt[0])):any?wetWord(at(x.tt[f])):'',top=Math.max(...x.v)*4; // light drizzle is about 0.01 in an hour, a quarter of that in each bar
  b.innerHTML=`<h3>Next 2 hours</h3><div class="p rx2"><p>${any?word+(wn?' now':' starting around '+esc(tf(x.tt[f]*1e3)))+(top>=.005?', up to '+esc(rainU(top))+(word=='Snow'?' of water':'')+' an hour.':', very light.'):'No rain expected in the next 2 hours.'}</p>
   <div class="rx2b" aria-hidden="true">${x.v.map((v,k)=>`<div><i style="height:${Math.max(2,v/mx*100)}%"></i><small>${k%2?'':esc(hf(x.tt[k]*1e3))}</small></div>`).join('')}</div></div>`}
-function srcs(){const b=$('rxsrc');if(b)b.innerHTML=`Forecast from Open-Meteo. Alerts and forecaster notes from the US National Weather Service. Loop: ${esc(cur?cur.attr||'Open-Meteo forecast model':'')}. Each map layer names its source in the key above.`}
+function srcs(){const b=$('rxsrc');if(b)b.innerHTML=`${BK.on()?'Backup forecast from the US National Weather Service, because the usual one did not answer.':'Forecast from Open-Meteo.'} Alerts and forecaster notes from the US National Weather Service. Loop: ${esc(cur?cur.attr||'Open-Meteo forecast model':'')}. Each map layer names its source in the key above.`}
 function expand(x){const s=$('rxs'),m=$('rxmore'),g=$('rxGrip');if(x==null)x=m.hidden;m.hidden=!x;g.setAttribute('aria-expanded',x);g.querySelector('.sr').textContent=x?'Hide details':'Show details';
  d.documentElement.classList.toggle('rxopen',x);if(x){details();afd();srcs();s.scrollTop=0}}
 // pull the sheet up or down by its handle or its summary; a short tap on the handle toggles it

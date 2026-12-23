@@ -476,6 +476,127 @@ test('units follow Settings', async () => {
   await a.close();
 });
 
+// the usual forecast service refuses, and the National Weather Service's grid takes its place
+describe('the backup forecast', { concurrency: 2 }, () => {
+  const line = /^Backup forecast from the National Weather Service, because the usual one did not answer\.$/;
+  const backup = p => p.waitForFunction(() => W && BK.on() && !SAVED);
+  const word = (coverage, weather, intensity = null) => ({ coverage, weather, intensity });
+
+  test('a new phone: every tab works on it, and what the grid does not have is said to be missing', async () => {
+    const a = await app({ width: 320, weather: { limit: true, grid: {} } });
+    await backup(a.page);
+    assert.match(await a.page.textContent('#off'), line);
+    const today = await a.page.textContent('#today');
+    assert.match(today, /70°/); assert.match(today, /UV index\s*Unknown\s*Not in this forecast/); assert.match(today, /Pressure\s*Unknown\s*Not in this forecast/);
+    assert.ok(await a.page.evaluate(() => W.daily.time.length >= 7 && W.hourly.time.length === W.daily.time.length * 24 && W.hourly.uv_index.every(v => v === null) && W.current.pressure_msl === null));
+    for (const tab of TABS) {
+      await a.page.evaluate(t => { location.hash = t; }, tab);
+      await a.page.waitForSelector(shown[tab], { state: 'attached' });
+      await a.page.waitForTimeout(300);
+      assert.deepEqual(await a.page.evaluate(pastEdge), [], tab);
+    }
+    await a.page.evaluate(() => { DO.hours(W.daily.time[T]); $('sht').close(); DO.metric('u'); RX.expand(true); });
+    assert.match(await a.page.textContent('#hsBox'), /UV index is not in this forecast/);
+    assert.match(await a.page.textContent('#rxdet'), /UV indexUnknown/);
+    assert.doesNotMatch(await a.page.textContent('main'), /NaN|undefined|null/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  const cases = [
+    ['a calm day', [], /^Use caution.*Wind higher up is not in this forecast/s],
+    ['strong wind', [[-6, 30, { windSpeed: 45, windGust: 70 }]], /^Not recommended.*Winds above the limits/s],
+    ['a forecast ceiling of 400 ft', [[-6, 30, { skyCover: 100, ceilingHeight: 122 }]], /^Not recommended.*Cloud at about 400 ft leaves no height/s],
+    ['a gray sky with no ceiling given', [[-6, 30, { skyCover: 90 }]], /^Use caution.*Wind higher up and cloud height are not in this forecast/s],
+    ['no visibility and no gusts', [[-6, 30, { visibility: null, windGust: null }]], /^Use caution.*Wind higher up, gusts and visibility are not in this forecast/s],
+    ['a slight chance of thunderstorms', [[-6, 30, { probabilityOfPrecipitation: 20, weather: [word('slight_chance', 'thunderstorms')] }]], /^Use caution.*A thunderstorm is possible/s],
+  ];
+  for (const [name, hours, says] of cases) test('the drone rating on ' + name, async () => {
+    const a = await app({ tab: 'drone', weather: { limit: true, grid: { hours } } });
+    await backup(a.page);
+    await a.page.waitForFunction(() => /^(?!Checking)./.test(document.querySelector('#dw .status')?.textContent || ''));
+    const s = await a.page.textContent('#dw');
+    assert.match(s, says); assert.match(s, /No hour is rated good/); assert.doesNotMatch(s, /260 ft|Good to fly/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('the forecasters’ words become the sentence on Today', async () => {
+    const a = await app({ weather: { limit: true, grid: {} } });
+    await backup(a.page);
+    const say = hours => a.page.evaluate(async hours => {
+      const g = await NG.load(loc), p = JSON.parse(JSON.stringify(g.p)), h0 = Math.floor(Date.now() / 36e5) * 36e5;
+      for (const [a, b, v] of hours) for (const k in v) for (const x of p[k].values) { const q = (Date.parse(x.validTime.split('/')[0]) - h0) / 36e5; if (q >= a && q < b) x.value = v[k]; }
+      W = BK.make({ ...g, p }, loc, 'Etc/GMT+6', []); setIdx();
+      return { text: wetText().replace(/ (today|tomorrow|overnight)/g, ''), now: W.current.weather_code, codes: [...new Set(W.hourly.weather_code.slice(I, I + 6))] };
+    }, hours);
+    assert.match((await say([])).text, /^No rain expected/);
+    let r = await say([[1, 5, { probabilityOfPrecipitation: 80, weather: [word('likely', 'rain_showers', 'moderate'), word('slight_chance', 'thunderstorms')] }]]);
+    assert.match(r.text, /^Rain is likely .*80%\. Thunderstorms are possible too\.$/); assert.ok(r.codes.includes(95));
+    r = await say([[0, 5, { probabilityOfPrecipitation: 35, quantitativePrecipitation: 1, weather: [word('chance', 'snow', 'light')] }]]);
+    assert.match(r.text, /^There is a 35% chance of snow/); assert.ok(r.now < 4, 'a chance of snow is not snow now');
+    r = await say([[0, 5, { probabilityOfPrecipitation: 90, weather: [word('definite', 'freezing_rain', 'light'), word('likely', 'sleet', 'light')] }]]);
+    assert.match(r.text, /^Freezing rain is likely to end/); assert.equal(r.now, 66);
+    r = await say([[1, 4, { probabilityOfPrecipitation: 60, weather: [word('likely', 'sleet', 'light')] }]]);
+    assert.match(r.text, /^Sleet is likely .* Ice on roads and steps\./);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('rain before the grid began, snow on the ground and wind higher up count as unknown in the sports, never as fine', async () => {
+    const a = await app({ tab: 'acts', weather: { limit: true, grid: { back: 0 } } });
+    await backup(a.page);
+    const why = id => a.page.evaluate(id => ACT.rate(id, { w: W, aq: null, l: loc }, I), id);
+    for (const [id, says] of [['mtb', 'Earlier rain is not in this forecast'], ['ski', 'Snow depth is not in this forecast'], ['drone', 'Wind higher up is not in this forecast']]) { const [n, r] = await why(id); assert.ok(n >= 1 && r.some(x => x[1] === says), id + ': ' + JSON.stringify(r)); }
+    assert.ok((await a.page.evaluate(() => ACT.rate('soccer', { w: W, aq: null, l: loc }, I + 24)))[1].every(x => !/forecast/.test(x[1])));
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('a saved forecast under 3 hours old stays, an older one gives way and is not lost, and the usual service takes over again', async () => {
+    const weather = { grid: {} }, a = await app({ weather });
+    await a.page.waitForFunction(() => W && !BK.on() && store('fc'));
+    weather.limit = true;
+    await a.page.evaluate(() => load());
+    assert.match(await a.page.textContent('#off'), /^Saved forecast/);
+    const age = h => a.page.evaluate(h => { const f = store('fc'); for (const k in f) f[k].t = Date.now() - h * 36e5; store('fc', f); }, h);
+    await age(5);
+    await a.page.evaluate(() => load());
+    assert.match(await a.page.textContent('#off'), line);
+    // last night comes from the saved forecast, which is still there, and the backup has a copy of its own
+    assert.ok(await a.page.evaluate(() => W.hourly.time[0] < W.daily.time[T] && W.hourly.temperature_2m[0] != null && Object.values(store('fc')).every(x => !x.W.src) && Object.values(store('fcb')).length === 1));
+    weather.down = () => true; // no service at all: the newer of the two copies shows, and says what it is
+    await a.page.reload();
+    await a.page.waitForFunction(() => /^Saved backup forecast from the National Weather Service, downloaded/.test(document.querySelector('#off').textContent));
+    weather.down = null; weather.limit = false;
+    await a.page.evaluate(() => load());
+    assert.deepEqual(await a.page.evaluate(() => [BK.on(), $('off').hidden, store('fcb')]), [false, true, {}]);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('another place while the service is down gets its own backup, and a place outside the US none', async () => {
+    const a = await app({ weather: { limit: true, grid: {} } });
+    await backup(a.page);
+    await a.page.evaluate(() => { W.current.temperature_2m = 1; setLoc({ lat: 41, lon: -97, name: 'Otherville, Kansas' }); });
+    await backup(a.page);
+    assert.match(await a.page.textContent('#today'), /70°/); assert.equal(await a.page.textContent('#h1'), 'Weather for Otherville, Kansas');
+    await a.page.evaluate(() => setLoc({ lat: 48.8, lon: 2.3, name: 'Farville, France' }));
+    await a.page.waitForSelector('#today [role=alert]');
+    assert.doesNotMatch(await a.page.textContent('#today'), /Weather Service/);
+    assert.ok(await a.page.evaluate(() => $('off').hidden));
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('when neither service answers, the message says so', async () => {
+    const a = await app({ weather: { limit: true } });
+    await a.page.waitForSelector('#today [role=alert]');
+    assert.match(await a.page.textContent('#today'), /daily limit.*backup from the National Weather Service did not load either.*Reload forecast/s);
+    await a.close();
+  });
+});
+
 describe('accessibility rules (WCAG A and AA)', { concurrency: 3 }, () => {
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   for (const set of [{ look: 'sky' }, { look: 'topo' }, ...CHARTS.map(([look, v]) => ({ look, ['v' + look]: v })), { look: 'fly', vfly: 'day' }, { look: 'plains', vplains: 'day' }, { look: 'launch', vlaunch: 'dawn' }, { look: 'chair', vchair: 'night' }, { look: 'above', vabove: 'day' }, { look: 'iso', viso: 'day' }]) test(Object.values(set).join(', '), async () => {
