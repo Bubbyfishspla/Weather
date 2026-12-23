@@ -1,0 +1,16 @@
+com.weatherdx.app: 9605
+23:05:50 light 00
+23:06:22 light 00
+23:06:50 light 01
+23:07:11 light 02
+23:07:38 light 02
+23:08:27 light 03
+23:08:44 light 04
+23:08:56 light 04
+23:09:08 light 04
+23:09:37 light 05
+23:10:03 light 05
+23:10:15 light 06
+23:10:26 light 06
+23:10:40 light 06
+23:10:48 light 07
