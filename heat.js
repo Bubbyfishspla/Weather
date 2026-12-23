@@ -13,10 +13,10 @@ const has=id=>SPORT.test(id)||BAND.test(id);
 const level=w=>w<82?0:w<87?1:w<90?2:w<=92?3:4,BAD=[0,0,1,2,2];
 const num=w=>SET.temp=='C'?((w-32)*5/9).toFixed(1)+'°C':String(w),band=n=>[`under ${num(82)}`,`${num(82)} to ${num(86.9)}`,`${num(87)} to ${num(89.9)}`,`${num(90)} to ${num(92)}`,`over ${num(92)}`][n];
 // in one line. f: 1 for football, 2 for football next to other sports, 0 for no football: the gear part of the rule is football's alone
-const line=(n,f)=>['normal practice, 3 breaks of 3 minutes an hour','care with hard or long drills, 3 breaks of 4 minutes an hour',
+const line=(n,f)=>['no heat limits, 3 breaks of 3 minutes an hour','care with hard or long drills, 3 breaks of 4 minutes an hour',
  `two hours at most, ${['','helmet, shoulder pads and shorts, ','football in helmet, shoulder pads and shorts, '][f]}4 breaks of 4 minutes an hour`,`one hour at most, ${['','no gear, ','no football gear, '][f]}20 minutes of breaks`,'no outdoor workouts'][n];
 // in full, for the sheet
-const full=(n,f)=>['Normal practice. At least 3 breaks of 3 minutes an hour.','Take care with hard or long drills, and watch players at risk. At least 3 breaks of 4 minutes an hour.',
+const full=(n,f)=>['No heat limits. At least 3 breaks of 3 minutes an hour.','Take care with hard or long drills, and watch players at risk. At least 3 breaks of 4 minutes an hour.',
  `Two hours at most. ${f?'Helmet, shoulder pads and shorts, and no gear for conditioning. ':''}At least 4 breaks of 4 minutes an hour.`,`One hour at most. ${f?'No gear and no conditioning. ':''}20 minutes of breaks in that hour.`,'No outdoor workouts, walk-throughs included. Wait for a cooler hour.'][n];
 const cap=t=>t[0].toUpperCase()+t.slice(1),foot=id=>id=='football'?1:0,dot=n=>`<i class="dot s${BAD[n]}" aria-hidden="true"></i>`;
 

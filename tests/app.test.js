@@ -509,7 +509,7 @@ describe('heat rules', { concurrency: 3 }, () => {
 
   test('each level starts where the rule says, and holds the rating down', async () => {
     const mild = { now: { temperature_2m: 76, apparent_temperature: 78 } }, a = await app({ tab: 'acts', store: team(1), weather: { ...mild, wbgt: 80 } });
-    await says(a, /Normal practice, 3 breaks of 3 minutes/);
+    await says(a, /No heat limits, 3 breaks of 3 minutes/);
     assert.deepEqual(await a.page.evaluate(() => [81.9, 82, 86.9, 87, 89.9, 90, 92, 92.1].map(HEAT._.level)), [0, 1, 1, 2, 2, 3, 3, 4]);
     await a.close();
     for (const [wbgt, bad, word] of [[84, 0, 'Care with hard or long drills'], [88, 1, 'Two hours at most, helmet, shoulder pads and shorts'], [92, 2, 'One hour at most, no gear'], [93, 2, 'No outdoor workouts']]) {
