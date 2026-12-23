@@ -373,7 +373,7 @@ function ring(t,lo,hi){const C=2*Math.PI*RING_R,a=C*.75,p=Math.max(0,Math.min(1,
  <text x="14" y="77" text-anchor="middle" font-size="9" fill="currentColor" opacity=".8">L</text><text x="66" y="77" text-anchor="middle" font-size="9" fill="currentColor" opacity=".8">H</text></svg>`}
 const arrow=(from,sz)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${from+180}deg)"><path fill="currentColor" d="M12 3 18 19 12 15.5 6 19Z"/></svg>`;
 function summary(){const box=$('rxsum');if(!box)return;
- if(!W){box.innerHTML=`<div class="rxhd"><button class="rxpl" data-loc>${esc(loc.name)}<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></div><p class="mut" style="margin:4px 2px 8px">Loading the forecast…</p>`;return}
+ if(!W){box.innerHTML=`<div class="rxhd"><button class="rxpl" data-loc>${esc(loc.name)}<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></div><p class="mut" style="margin:4px 2px 8px">${noFx?'The forecast did not load. <button type="button" class="lk2" data-do="reload">Try again</button>':'Loading the forecast…'}</p>`;return}
  const c=W.current,h=W.hourly,dd=W.daily,n=Math.min(24,h.time.length-I),T24=h.temperature_2m.slice(I,I+n);
  let hiK=I,loK=I;for(let k=I+1;k<I+n;k++){if(h.temperature_2m[k]>h.temperature_2m[hiK])hiK=k;if(h.temperature_2m[k]<h.temperature_2m[loK])loK=k}
  const lo=Math.min(dd.temperature_2m_min[T],...T24),hi=Math.max(dd.temperature_2m_max[T],...T24),pp=Math.max(0,...h.precipitation_probability.slice(I,I+12).map(v=>v||0));
@@ -386,7 +386,7 @@ function summary(){const box=$('rxsum');if(!box)return;
 function details(){const box=$('rxdet');if(!box||!W)return;
  const c=W.current,h=W.hourly,dd=W.daily,i=I,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,uv=h.uv_index[i]||0,vis=(c.visibility??0)/1609.34,m=moon(),pr=c.pressure_msl*.02953;
  // alerts
- const al=AL.map(a=>`<details class="alert"><summary>${esc(a.event)}<small>${a.expires?'until '+esc(new Date(a.expires).toLocaleString([], {timeZone:W.timezone,weekday:'short',hour:'numeric',minute:'2-digit',...(SET.clock=='24'?{hourCycle:'h23'}:{hour12:true})})):''}</small></summary><p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p></details>`).join('');
+ const al=AL.map(a=>`<details class="alert"><summary>${esc(a.event)}<small>${a.ends||a.expires?'until '+esc(new Date(a.ends||a.expires).toLocaleString([], {timeZone:W.timezone,weekday:'short',hour:'numeric',minute:'2-digit',...(SET.clock=='24'?{hourCycle:'h23'}:{hour12:true})})):''}</small></summary><p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p></details>`).join('');
  // air quality on the EPA scale, 0 to 300
  const aqh=aq==null?'':`<h3>Air quality</h3><div class="rxaq"><b>${aq}</b><span>${esc(WXL.aqBand(aq)[1])}</span></div><div class="rxbar rxc" style="background:linear-gradient(90deg,${WXL.AQB.slice(0,5).map(([,,cc],k)=>`rgb(${cc}) ${k*20+10}%`).join(',')})"><i style="left:${Math.min(100,aq/300*100)}%"></i></div>`;
  // next 24 hours

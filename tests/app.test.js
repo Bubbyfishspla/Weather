@@ -35,13 +35,124 @@ describe('the drone rating', { concurrency: 3 }, () => {
     ['strong wind at 400 ft only', { wind_speed_120m: 40 }, 'Not recommended', /Winds above the limits/],
     ['2.5 miles of visibility', { visibility: 13200 }, 'Not recommended', /3 mile Part 107 minimum/],
     ['rain', { precipitation: 0.1 }, /caution/i, /Precipitation/],
-    ['a low overcast', { cloud_cover_low: 90, temperature_2m: 52, dew_point_2m: 50 }, /caution/i, /Low cloud ceiling/],
+    ['a low overcast', { cloud_cover_low: 90, temperature_2m: 52, dew_point_2m: 50 }, 'Not recommended', /leaves no height to fly/],
   ];
   for (const [name, now, word, why] of cases) test(name, async () => {
     const a = await app({ tab: 'drone', weather: { now } });
     const s = await a.page.textContent('#dw .status');
     typeof word === 'string' ? assert.ok(s.includes(word), s) : assert.match(s, word);
     assert.match(s, why);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
+// what comes first when something is dangerous, on every tab
+const soon = (event, from = -10, to = 60, more = {}) => ({ event, headline: event + ' for the test place', description: 'Made up.', onset: new Date(Date.now() + from * 6e4).toISOString(), ends: new Date(Date.now() + to * 6e4).toISOString(), expires: new Date(Date.now() + to * 6e4).toISOString(), ...more });
+const rows = p => p.$$eval('#dgr .dg', a => a.map(e => e.querySelector('b').textContent));
+// strikes `mi` miles from the test place, as the satellite reader would give them; `stopped` is how many minutes ago its data ended
+const strike = (p, mi, stopped = 0) => p.evaluate(async ([mi, stopped]) => {
+  const t = Date.now() - stopped * 6e4;
+  GLM.newest = () => t; GLM.update = async () => ({ newest: t });
+  GLM.near = (lat, lon, min) => { const on = Date.now() - t <= min * 6e4, n = r => on && mi <= r ? 1 : 0; return { best: on ? { mi, bearing: 200, t } : null, n10: n(10), n30: n(30), last10: n(10) ? t : 0, last30: n(30) ? t : 0 }; };
+  while (ltBusy) await new Promise(r => setTimeout(r, 50)); // the app's own first look, which finds nothing to read here
+  await lightning();
+}, [mi, stopped]);
+const sports = { act: { sp: [{ id: 'football', d: [0, 1, 2, 3, 4, 5, 6], t: 'any' }], al: [] } };
+describe('danger first', { concurrency: 3 }, () => {
+  test('warnings stand on top of every tab, the worst first, and nothing scrolls past them', async () => {
+    const a = await app({ width: 320, weather: { alerts: [soon('Heat Advisory'), soon('Tornado Watch'), soon('Severe Thunderstorm Warning'), soon('Tornado Warning')] } });
+    await a.page.waitForSelector('#dgr .dg');
+    await strike(a.page, 900);
+    assert.deepEqual(await rows(a.page), ['Tornado Warning', 'Severe Thunderstorm Warning', 'Tornado Watch', 'Heat Advisory']);
+    for (const tab of TABS) {
+      await a.page.evaluate(t => { location.hash = t; }, tab);
+      await a.page.waitForSelector('#' + tab + '.on', { state: 'attached' });
+      const [y, box, seen] = await a.page.evaluate(() => { const r = document.querySelector('#dgr .dg').getBoundingClientRect(); return [scrollY, r.top > 0 && r.bottom < innerHeight, document.elementFromPoint(r.left + 60, r.top + 15).closest('.dg') === document.querySelector('#dgr .dg')]; });
+      assert.deepEqual([y, box, seen], [0, true, true], tab);
+    }
+    await a.page.reload();
+    await a.page.waitForSelector(shown.today, { state: 'attached' });
+    assert.equal(await a.page.evaluate(() => scrollY), 0);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('without a forecast the warnings, lightning, Radar and the place search are still there', async () => {
+    const a = await app({ weather: { down: h => h === 'api.open-meteo.com', alerts: [soon('Severe Thunderstorm Warning')] } });
+    await a.page.waitForSelector('#today [role=alert]');
+    await a.page.waitForSelector('#dgr .dg');
+    await strike(a.page, 4);
+    assert.deepEqual(await rows(a.page), ['Lightning 4 mi away', 'Severe Thunderstorm Warning']);
+    assert.ok(!/offline/i.test(await a.page.textContent('#off')));
+    await a.page.click('nav [data-t=radar]');
+    await a.page.waitForFunction(() => /did not load/.test(document.querySelector('#rxsum').textContent));
+    assert.deepEqual(await rows(a.page), ['Lightning 4 mi away', 'Severe Thunderstorm Warning']);
+    await a.page.click('#rxsum [data-loc]');
+    assert.ok(await a.page.locator('dialog[open] input').first().isVisible());
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('lightning close by: go inside on Activities, and no flying', async () => {
+    const a = await app({ tab: 'acts', store: sports });
+    await a.page.waitForSelector(shown.acts, { state: 'attached' });
+    await strike(a.page, 6);
+    await a.page.waitForFunction(() => /^Stay inside until/.test(document.querySelector('#acts .av').textContent));
+    const cards = await a.page.textContent('#acts');
+    assert.match(cards, /Walk the dog\s*Not now/); assert.doesNotMatch(cards, /Sunscreen|Umbrella/);
+    assert.match(await a.page.textContent('#dw .status'), /Not recommended.*Lightning 6 mi away/s);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('lightning data that stops with strikes close by keeps counting', async () => {
+    const a = await app({ tab: 'drone' });
+    await a.page.waitForSelector(shown.drone);
+    await strike(a.page, 6, 20);
+    assert.match((await rows(a.page))[0], /^Lightning data stopped at/);
+    assert.match(await a.page.textContent('#dw .status'), /Not recommended.*Lightning data stopped/s);
+    await a.close();
+  });
+
+  test('a warning for later counts for the hours it covers, and an advisory for heat takes yard work off the list', async () => {
+    const a = await app({ tab: 'acts', store: sports, weather: { alerts: [soon('Severe Thunderstorm Warning', -10, 45), soon('Heat Advisory', -10, 900)] } });
+    await a.page.waitForFunction(() => /^Stay inside until/.test(document.querySelector('#acts .av')?.textContent || ''));
+    assert.match(await a.page.textContent('#acts'), /Yard work\s*Skip it/);
+    await a.close();
+  });
+
+  test('warnings and lightning that could not be checked are said to be, and the drone is not green', async () => {
+    const a = await app({ tab: 'drone', weather: { down: h => h === 'api.weather.gov' } });
+    await a.page.waitForFunction(() => /could not be checked/.test(document.querySelector('#dgr').textContent));
+    await a.page.waitForFunction(() => /Use caution.*warnings.*could not be checked/s.test(document.querySelector('#dw .status').textContent));
+    await a.close();
+  });
+
+  test('a warning kept on the phone shows with no signal, until its own end', async () => {
+    const al = { '40.000,-98.000': { t: Date.now() - 36e5, list: [soon('Tornado Warning', -80, -5), soon('Flood Warning', -80, 300)] } };
+    const a = await app({ store: { al }, weather: { down: () => true } });
+    await a.page.waitForSelector('#dgr .dg');
+    const r = await rows(a.page);
+    assert.ok(r.includes('Flood Warning') && !r.includes('Tornado Warning'), r.join());
+    assert.match(await a.page.textContent('#dgr'), /could not be checked/);
+    await a.close();
+  });
+});
+
+describe('the drone card says what stops a flight', { concurrency: 3 }, () => {
+  const cases = [
+    ['cloud measured at 500 ft', { obs: { layers: [['BKN', 500]] } }, /^Not recommended.*leaves no height to fly/s],
+    ['cloud measured at 700 ft', { obs: { layers: [['OVC', 700]] } }, /^Use caution.*200 ft/s],
+    ['an airport reading from two hours ago with low cloud, and a forecast that still has it', { obs: { layers: [['OVC', 400]], age: 120 }, now: { cloud_cover_low: 60 } }, /^Not recommended/],
+    ['controlled airspace', { air: { cls: 'D', ceiling: 200 } }, /^FAA approval needed.*Class D.*200 ft/s],
+    ['a 0 ft square', { air: { cls: 'C', ceiling: 0 } }, /^Not recommended.*0 ft.*separate request/s],
+  ];
+  for (const [name, weather, says] of cases) test(name, async () => {
+    const a = await app({ tab: 'drone', weather });
+    await a.page.waitForFunction(() => /^(?!Checking)./.test(document.querySelector('#dw .status')?.textContent || '') && AIRS.st !== 'wait');
+    if (weather.obs) await a.page.waitForFunction(() => OBS);
+    assert.match(await a.page.textContent('#dw .status'), says);
     assert.deepEqual(a.errors, []);
     await a.close();
   });
@@ -65,7 +176,7 @@ describe('when things go wrong', { concurrency: 2 }, () => {
   test('text from outside never becomes part of the page', async () => {
     const evil = '<img src=x class=evil onerror="window.evil=1">';
     const a = await app({ store: { loc: { lat: 40, lon: -98, name: evil + ', Texas' } }, weather: { alerts: [{ event: evil, headline: evil, description: evil, instruction: evil, expires: new Date(Date.now() + 36e5).toISOString() }] } });
-    await a.page.waitForFunction(() => document.querySelector('#today').textContent.includes('<img src=x')); // it is there as plain text
+    await a.page.waitForFunction(() => document.querySelector('#dgr').textContent.includes('<img src=x')); // it is there as plain text
     assert.deepEqual(await a.page.evaluate(() => [document.querySelectorAll('.evil').length, window.evil]), [0, undefined]);
     await a.close();
   });

@@ -24,7 +24,10 @@ function forecast(q, w) {
   return o;
 }
 
-// `w` is what one test asks for: { now: {values}, alerts: [..], down: host => true }
+// the closest airport's own instruments: { layers: [['OVC', feet]], vis: miles, age: minutes }
+const reading = o => ({ properties: { timestamp: new Date(Date.now() - (o.age ?? 20) * 6e4).toISOString(), cloudLayers: o.layers.map(([amount, ft]) => ({ amount, base: { value: ft == null ? null : ft / 3.28084 } })), visibility: { value: (o.vis ?? 10) * 1609.34 } } });
+
+// `w` is what one test asks for: { now: {values}, alerts: [..], down: host => true, obs: an airport reading, air: { cls, ceiling } at the pin, tfr: [..] }
 async function answer(route, w) {
   const u = new URL(route.request().url()), h = u.host, head = { 'access-control-allow-origin': '*' };
   const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: head, body: JSON.stringify(o) });
@@ -38,9 +41,16 @@ async function answer(route, w) {
     return json({ ...o, current: { ...o.current, us_aqi: 42 } });
   }
   if (h === 'api.weather.gov' && u.pathname.startsWith('/alerts')) return json({ features: (w.alerts || []).map(properties => ({ properties })) });
+  if (h === 'api.weather.gov' && w.obs) {
+    if (u.pathname.startsWith('/points/')) return json({ properties: { observationStations: 'https://api.weather.gov/gridpoints/TST/5,5/stations' } });
+    if (u.pathname.endsWith('/stations')) return json({ features: [{ geometry: { coordinates: [-98.05, 40.02] }, properties: { stationIdentifier: 'KTST', name: 'Test Field' } }] });
+    if (u.pathname.endsWith('/observations/latest')) return json(reading(w.obs));
+  }
   if (h === 'services.swpc.noaa.gov') return json([{ time_tag: 'now', Kp: 2.33 }]);
-  if (h === 'weather-dx.vercel.app') return json({ v: 1, at: Date.now(), ok: { shapes: true, list: true, unread: 0 }, tfr: [FAR], no: [] });
+  if (h === 'weather-dx.vercel.app') return json({ v: 1, at: Date.now(), ok: { shapes: true, list: true, unread: 0 }, tfr: [FAR, ...(w.tfr || [])], no: [] });
   if (/\.(png|jpe?g|webp)$|tile|WMS|wms|export/.test(u.pathname)) return route.fulfill({ status: 200, contentType: 'image/png', headers: head, body: PIXEL });
+  if (/arcgis\.com$/.test(h) && w.air && /Class_Airspace/.test(u.pathname) && w.air.cls) return json({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { NAME: 'TEST CLASS ' + w.air.cls, CLASS: w.air.cls }, geometry: null }] });
+  if (/arcgis\.com$/.test(h) && w.air && /FacilityMap/.test(u.pathname)) return json({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { CEILING: w.air.ceiling, APT1_FAAID: 'TST', APT1_LAANC: 1 }, geometry: null }] });
   if (/arcgis\.com$/.test(h)) return json({ type: 'FeatureCollection', features: [] });
   return json({}, 404); // every other service is simply not there, and the app has to cope
 }

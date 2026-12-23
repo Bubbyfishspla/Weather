@@ -45,6 +45,8 @@
 <nav aria-label="Sections"><span class="ind" aria-hidden="true"></span><button data-t="today"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.500"/><path d="M9 2.500V4M2.500 9H4M4.400 4.400l1.100 1.100M13.600 4.400l-1.100 1.100M4.400 13.600l1.100-1.100"/><path d="M10 20.500a3.500 3.500 0 0 1 .3-7 5 5 0 0 1 9.300 1.500 2.800 2.800 0 0 1-.6 5.500Z"/></svg><span class="nl">Today</span></button><button data-t="acts"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M8 3v4M16 3v4M3.500 10h17M7.500 14h5M10.500 17h6"/></svg><span class="nl">Activities</span></button><button data-t="drone"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9.500 10.500h5v3.500h-5ZM9.500 11 6 7.500M14.500 11 18 7.500M9.500 13.500 6 17M14.500 13.500 18 17"/><ellipse cx="5.500" cy="7" rx="3" ry="1.300"/><ellipse cx="18.500" cy="7" rx="3" ry="1.300"/><ellipse cx="5.500" cy="17.500" rx="3" ry="1.300"/><ellipse cx="18.500" cy="17.500" rx="3" ry="1.300"/></svg><span class="nl">Drone</span></button><button data-t="radar"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><path d="M12 12 18 5.700"/><circle cx="7.800" cy="9" r=".6"/></svg><span class="nl">Radar</span></button></nav>
 <main id="main" tabindex="-1">
  <h1 class="sr" id="h1">Weather</h1>
+ <!-- warnings, lightning and what could not be checked: danger.js fills it, and it stays above every tab -->
+ <section id="dgr" aria-label="Warnings" hidden></section>
  <p class="off" id="off" role="status" hidden></p>
  <section class="page" id="today"></section>
  <section class="page" id="acts"></section>
@@ -102,7 +104,7 @@
      <p class="tsrc" id="rxsrc"></p></div></div></div></section>
 </main>
 <footer>
- <p id="upd" role="status"></p><p class="sr" id="ltgsay" role="status"></p>
+ <p id="upd" role="status"></p><p class="sr" id="ltgsay" role="status"></p><p class="sr" id="dgsay" role="alert"></p>
  <p>Weather by <a href="https://open-meteo.com">Open-Meteo</a>, with the National Weather Service, NOAA, FAA and others. Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors and Esri. <a href="sources.html">All sources and licenses</a></p>
  <p class="fl"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms of use</a></p></footer>
 <dialog id="dlg" aria-label="Choose a location"><label for="q">Search for a city</label><input id="q" placeholder="For example, Denver" autocomplete="off"><div id="res" aria-live="polite"></div>
@@ -272,6 +274,7 @@
 <script defer src="calendar.js"></script>
 <script defer src="google.js"></script>
 <script defer src="places.js"></script>
+<script defer src="danger.js"></script>
 <script defer src="app.js"></script>
 <script defer src="activities.js"></script>
 <script defer src="start.js"></script></body></html>

@@ -90,17 +90,34 @@ h2{font:600 calc(22px*var(--grow))/1.2 var(--disp);letter-spacing:-.01em;margin:
 details.alert{background:var(--st2);color:var(--onst);border-radius:var(--r);padding:12px 16px;margin-top:10px}
 details.alert summary{font-weight:600}details.alert summary small{color:inherit;opacity:.85;font-weight:400;margin-left:8px}
 details.alert p{margin:8px 0 0;white-space:pre-line;font-size:calc(14px*var(--grow))}
-/* Lightning: a card when strikes are within 30 miles (amber) or 10 miles (red), otherwise nothing. The bolt flickers once when the card appears or strikes come closer. */
-.ltg{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r);padding:12px 16px;margin-top:10px;background:var(--card)}
-.ltg.l2{background:var(--st2);color:var(--onst)}.ltg.l1{background:var(--st1);color:var(--onst)}
-.ltg svg{flex:none;width:26px;height:26px;margin-top:1px}
-.ltg b{display:block;font-size:calc(17px*var(--grow));font-weight:650}.ltg p{margin:2px 0 0;font-size:calc(14px*var(--grow))}.ltg small{display:block;margin-top:6px;color:inherit;opacity:.82}
-.ltg.l0{padding:10px 16px;align-items:center}.ltg.l0 svg{width:20px;height:20px}.ltg.l0 p{margin:0;color:var(--mut)}
-.ltg.new svg{animation:zap .5s steps(1) both}
+/* Danger first (danger.js): one row for each warning, lightning, and anything that could not be checked, above every tab. Red: lightning within 10 miles and warnings. Amber: distant lightning and watches.
+   A panel with an amber edge: advisories. Plain small text: a gap in the data on a quiet day. A tap opens the full text. */
+main .page{scroll-margin-top:200vh} /* the address names the open tab, and the browser scrolls to it: this keeps the warnings above it on screen */
+#dgr{display:grid;gap:6px;margin:10px 0 0;grid-template-columns:minmax(0,1fr)}#dgr[hidden]{display:none}
+.dg{border-radius:var(--r);background:var(--card);color:var(--tx);box-shadow:inset 0 1px 0 var(--hl),0 0 0 var(--bw,0px) var(--bd,transparent);overflow:hidden}
+.dg.d3{background:var(--st2);color:var(--onst);--sun:#ffd76b;--mut:var(--onst)}.dg.d2{background:var(--st1);color:var(--onst);--sun:#ffd76b;--mut:var(--onst)}
+.dg.d1{border-left:5px solid var(--warn)}
+.dg summary{display:flex;align-items:center;gap:12px;min-height:48px;padding:9px 12px 9px 14px;list-style:none}.dg summary::-webkit-details-marker{display:none}.dg.d1 summary{padding-left:9px}
+.dg summary>svg:first-child{flex:none;width:24px;height:24px}.dg.d1 summary>svg:first-child{color:var(--warn)}
+.dgt{flex:1;min-width:0;line-height:1.3}.dgt b{display:block;font-size:calc(17px*var(--grow));font-weight:650}.dgt span{display:block;font-size:calc(14.500px*var(--grow))}
+.dg summary .ic{width:20px;height:20px;transition:transform .2s}.dg[open] summary .ic{transform:rotate(180deg)}
+.dgb{padding:0 16px 12px 50px;font-size:calc(14px*var(--grow))}.dgb p{margin:0 0 8px;white-space:pre-line;overflow-wrap:break-word}.dgb p:last-child{margin:0}
+.dg.d0{margin:0;padding:8px 14px;font-size:calc(14px*var(--grow))}
+.dg.xt{display:none}#dgr.all .dg.xt{display:block}
+.dgm{justify-self:start;min-height:44px;padding:0 14px;border-radius:22px;background:var(--card);font-size:calc(14px*var(--grow));font-weight:600;text-align:left;box-shadow:0 0 0 var(--bw,0px) var(--bd,transparent)}.dgm .dgx,#dgr.few .dgm{display:none}.dgp[hidden]{display:none}
+.dg.new summary>svg:first-child{animation:zap .5s steps(1) both}
 @keyframes zap{0%,40%{opacity:1}20%,60%{opacity:.15}}
-/* the Today tab carries a dot while lightning is within 30 miles (amber) or 10 miles (red), so the warning reaches the other tabs too */
-nav button[data-lt]::after{content:"";position:absolute;top:5px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--strip,var(--sky1))}
-nav button[data-lt="2"]::after{background:var(--bad)}
+/* over the radar map there is room for the worst one; a tap on the small button beside it shows the rest */
+html.rx #dgr{position:fixed;z-index:23;top:calc(var(--rxt,0px) + 40px);left:max(12px,env(safe-area-inset-left,0px));right:calc(max(12px,env(safe-area-inset-right,0px)) + 58px);margin:0;max-height:calc(100dvh - var(--rxt,0px) - 40px - var(--rxb,76px) - 12px);overflow-y:auto;overscroll-behavior:contain;border-radius:var(--r)}
+html.rx #dgr.quiet .d0{justify-self:start;padding:8px 14px;border-radius:18px}html.rx #dgr.quiet .d0 span{display:none}
+html.rx #dgr:not(.all) .dg:nth-child(n+2),html.rx #dgr:not(.quiet) .dg.d0{display:none}html.rx #dgr.all .dg{display:block}
+html.rx .dg{box-shadow:0 4px 16px rgba(0,0,0,.3)}html.rx .dg:not(.d3,.d2){background:var(--nav);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.rx #dgr .dgm{display:block;background:var(--nav);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);min-height:36px}html.rx .dgm .dgx{display:inline}html.rx .dgm .dgp{display:none}
+html.rx.rxopen #dgr{display:none}
+@media(min-width:761px){html.rx #dgr{left:50%;right:auto;width:min(520px,calc(100vw - 180px));transform:translateX(-50%);top:calc(var(--rxt,0px) + 68px)}}
+/* a phone on its side: beside the panel, not over it. A very short one: smaller, so the map key stays free */
+@media(min-width:761px) and (max-width:1000px) and (max-height:625px){html.rx #dgr{left:calc(max(16px,env(safe-area-inset-left,0px)) + 432px);right:calc(max(12px,env(safe-area-inset-right,0px)) + 58px);width:auto;transform:none}}
+@media(max-width:480px) and (max-height:620px){html.rx .dg summary{padding:7px 8px 7px 12px}html.rx .dg summary>svg:first-child{display:none}html.rx .dgt b{font-size:calc(15px*var(--grow))}html.rx .dgt span{font-size:calc(13px*var(--grow))}html.rx #dgr{gap:4px}}
 
 .strip{position:relative;overflow-x:auto;background:var(--card);border-radius:var(--r)} /* relative, so its screen-reader text stays inside the scroller and cannot widen the page */
 .cols,.lab{display:flex}
@@ -170,6 +187,8 @@ i.si{background:var(--lo)}
 .status{border-radius:var(--r);padding:22px 20px;color:var(--onst);margin-top:12px}
 .status b{display:block;font:600 40px/1.05 var(--disp);letter-spacing:-.02em}
 .status span{display:block;margin-top:6px}
+/* the approval a drone needs here, set apart from the weather */
+.status .apr{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,currentColor 14%,transparent);font-weight:600}.status .apr .ic{margin-top:2px}.status .apr span{margin:0}
 .status.s0{background:var(--st0)}.status.s1{background:var(--st1)}.status.s2{background:var(--st2)}
 /* do the weather models agree: one dot for each model, and the gust chart behind it */
 .mdl{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;border-radius:0;border-top:1px solid var(--ln);text-align:left;font-size:calc(15px*var(--grow));line-height:1.3}.mdl>span:nth-child(2){flex:1}.mdl .ic{flex:none}
@@ -374,7 +393,6 @@ dialog .r{display:block;width:100%;text-align:left;padding:13px 6px;border-botto
 dialog .act{display:flex;justify-content:space-between;margin-top:10px}dialog .act button{min-height:44px;padding:0 6px;font-weight:600;text-decoration:underline;text-underline-offset:2px}
 
 @media(max-width:760px){
- nav button[data-lt]::after{top:6px;right:calc(50% - 20px)}
  nav{top:auto;left:0;right:0;transform:none;bottom:0;border-radius:0;gap:0;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);border-top:1px solid var(--ln);box-shadow:none}
  nav .ind{top:0;height:3px;border-radius:0 0 3px 3px}
  nav button{flex:1;flex-direction:column;gap:3px;height:54px;padding:4px 0 0;border-radius:0;font-size:calc(12px*var(--grow));line-height:1.1;color:var(--mut)}nav .ic{width:22px;height:22px}
@@ -504,13 +522,13 @@ html[data-look=frog] #today .hero>div:last-child{border-radius:var(--r);padding:
 html[data-look=frog] main .lead{border-radius:var(--r);padding:12px 16px}
 html[data-look=frog] main h2:not(.sr){width:fit-content;padding:5px 14px;border-radius:999px}
 html[data-look=frog] #today .hero>div:first-child{text-shadow:var(--fglow)}
-html[data-look=frog] :is(#locBtn,.ib,.p,.ltg,.strip,.rxgrid>div,.off,dialog){-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
+html[data-look=frog] :is(#locBtn,.ib,.p,.dg,.dgm,.strip,.rxgrid>div,.off,dialog){-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
 html[data-look=frogd] #today .hero>div:last-child,html[data-look=frogd] main :is(.lead,h2:not(.sr)){background:var(--card);-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
 html[data-look=frogd] #today .hero>div:last-child{border-radius:var(--r);padding:12px 14px 10px}
 html[data-look=frogd] main .lead{border-radius:var(--r);padding:12px 16px}
 html[data-look=frogd] main h2:not(.sr){width:fit-content;padding:5px 14px;border-radius:999px}
 html[data-look=frogd] #today .hero>div:first-child{text-shadow:var(--fglow)}
-html[data-look=frogd] :is(#locBtn,.ib,.p,.ltg,.strip,.rxgrid>div,.off,dialog){-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
+html[data-look=frogd] :is(#locBtn,.ib,.p,.dg,.dgm,.strip,.rxgrid>div,.off,dialog){-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
 #frv::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,var(--fveil) 75%)}
 html[data-look=frog]:is([data-v=dawn],[data-v=auto][data-sky=dawn]) .chk input:checked,html[data-look=frog]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:not([data-sky])) .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 @keyframes fk{from{transform:translate3d(-48vw,0,0)}to{transform:translate3d(112vw,var(--dy),0)}}

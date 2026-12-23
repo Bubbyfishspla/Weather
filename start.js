@@ -11,7 +11,8 @@ if('serviceWorker' in navigator&&location.protocol=='https:'){const SW=navigator
   // the app opens from its saved copy, so it asks for a new version each time it starts
   if(had){checked=Date.now();r.update().catch(()=>{});setTimeout(()=>{if(!reloading&&!r.installing&&SW.controller)SW.controller.postMessage('check')},6000)}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>6e4){checked=Date.now();r.update().catch(()=>{})}})}).catch(()=>{}))}
-setInterval(lightning,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lightning()});addEventListener('online',lightning);
+setInterval(()=>{DGR.tick();lightning()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)DGR.tick(1)});['online','offline'].forEach(e=>addEventListener(e,()=>DGR.tick(1))); // warnings have a timer of their own, so they don't wait for the forecast
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)lightning()});addEventListener('online',lightning);
 addEventListener('online',()=>{net();load()});addEventListener('offline',net);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(SAVED||Date.now()-lastTry>6e5))load()});
 ACT.start();load().finally(()=>setTimeout(()=>libs().catch(()=>{}),800)); // the maps' code comes after the first forecast
