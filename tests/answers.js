@@ -41,8 +41,8 @@ async function answer(route, w) {
     return json({ ...o, current: { ...o.current, us_aqi: 42 } });
   }
   if (h === 'api.weather.gov' && u.pathname.startsWith('/alerts')) return json({ features: (w.alerts || []).map(properties => ({ properties })) });
+  if (h === 'api.weather.gov' && u.pathname.startsWith('/points/')) return w.abroad ? json({}, 404) : json({ properties: { timeZone: 'America/Chicago', observationStations: 'https://api.weather.gov/gridpoints/TST/5,5/stations' } });
   if (h === 'api.weather.gov' && w.obs) {
-    if (u.pathname.startsWith('/points/')) return json({ properties: { observationStations: 'https://api.weather.gov/gridpoints/TST/5,5/stations' } });
     if (u.pathname.endsWith('/stations')) return json({ features: [{ geometry: { coordinates: [-98.05, 40.02] }, properties: { stationIdentifier: 'KTST', name: 'Test Field' } }] });
     if (u.pathname.endsWith('/observations/latest')) return json(reading(w.obs));
   }

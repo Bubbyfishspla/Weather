@@ -39,6 +39,7 @@ describe('the drone rating', { concurrency: 3 }, () => {
   ];
   for (const [name, now, word, why] of cases) test(name, async () => {
     const a = await app({ tab: 'drone', weather: { now } });
+    await a.page.waitForFunction(() => /^(?!Checking)./.test(document.querySelector('#dw .status')?.textContent || ''));
     const s = await a.page.textContent('#dw .status');
     typeof word === 'string' ? assert.ok(s.includes(word), s) : assert.match(s, word);
     assert.match(s, why);
@@ -54,7 +55,7 @@ const rows = p => p.$$eval('#dgr .dg', a => a.map(e => e.querySelector('b').text
 const strike = (p, mi, stopped = 0) => p.evaluate(async ([mi, stopped]) => {
   const t = Date.now() - stopped * 6e4;
   GLM.newest = () => t; GLM.update = async () => ({ newest: t });
-  GLM.near = (lat, lon, min) => { const on = Date.now() - t <= min * 6e4, n = r => on && mi <= r ? 1 : 0; return { best: on ? { mi, bearing: 200, t } : null, n10: n(10), n30: n(30), last10: n(10) ? t : 0, last30: n(30) ? t : 0 }; };
+  GLM.covers = () => true; GLM.near = (lat, lon, min, ref = Date.now()) => { const on = ref - t <= min * 6e4, n = r => on && mi <= r ? 1 : 0; return { best: on ? { mi, bearing: 200, t } : null, n10: n(10), n30: n(30), last10: n(10) ? t : 0, last30: n(30) ? t : 0 }; };
   while (ltBusy) await new Promise(r => setTimeout(r, 50)); // the app's own first look, which finds nothing to read here
   await lightning();
 }, [mi, stopped]);
@@ -129,6 +130,38 @@ describe('danger first', { concurrency: 3 }, () => {
     await a.close();
   });
 
+  test('strikes seen in the first look still count when the data then stops, and when the place gets another name', async () => {
+    const a = await app();
+    await strike(a.page, 4, 3);
+    await a.page.evaluate(() => { loc.name = 'Another name, Texas'; DGR.put(); });
+    assert.match((await rows(a.page))[0], /^Lightning 4 mi away/);
+    await a.page.evaluate(async () => { const now = Date.now; Date.now = () => now() + 4 * 6e4; GLM.update = async () => { throw new Error('down'); }; await lightning(); DGR.tick(1); });
+    assert.match((await rows(a.page))[0], /^Lightning data stopped at/);
+    await a.close();
+  });
+
+  test('an evacuation is never "stay inside" or "avoid driving", and grounds a drone', async () => {
+    const a = await app({ tab: 'acts', store: sports, weather: { alerts: [soon('Evacuation - Immediate'), soon('Severe Thunderstorm Warning')] } });
+    await a.page.waitForFunction(() => /^Evacuation: do what local officials say/.test(document.querySelector('#acts .av')?.textContent || ''));
+    assert.doesNotMatch(await a.page.textContent('#acts'), /Avoid driving|Stay inside/);
+    assert.match(await a.page.textContent('#dw .status'), /Not recommended/);
+    await a.close();
+  });
+
+  test('a plan that goes past midnight counts the warnings after midnight', async () => {
+    const day = new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 10), mid = Date.parse(day + 'T00:00Z') + 30 * 36e5; // the next midnight in the test place
+    const a = await app({ tab: 'acts', store: { plans: [{ id: 'p', t: 'Bonfire', d: day, a: '23:58', b: '02:00', k: '' }] }, weather: { alerts: [{ ...soon('Severe Thunderstorm Warning'), onset: new Date(mid + 5 * 6e4).toISOString(), ends: new Date(mid + 36e5).toISOString() }] } });
+    await a.page.waitForFunction(() => /Bonfire.*2:00 am.*Severe Thunderstorm Warning/s.test(document.querySelector('#acts').textContent));
+    await a.close();
+  });
+
+  test('a place the weather service does not know is not told that no storms are close', async () => {
+    const a = await app({ tab: 'drone', weather: { abroad: true } });
+    await a.page.waitForFunction(() => /cover the US only/.test(document.querySelector('#dw .status')?.textContent || ''));
+    assert.match(await a.page.textContent('#ncov'), /not available for this place/);
+    await a.close();
+  });
+
   test('a warning kept on the phone shows with no signal, until its own end', async () => {
     const al = { '40.000,-98.000': { t: Date.now() - 36e5, list: [soon('Tornado Warning', -80, -5), soon('Flood Warning', -80, 300)] } };
     const a = await app({ store: { al }, weather: { down: () => true } });
@@ -145,6 +178,10 @@ describe('the drone card says what stops a flight', { concurrency: 3 }, () => {
     ['cloud measured at 500 ft', { obs: { layers: [['BKN', 500]] } }, /^Not recommended.*leaves no height to fly/s],
     ['cloud measured at 700 ft', { obs: { layers: [['OVC', 700]] } }, /^Use caution.*200 ft/s],
     ['an airport reading from two hours ago with low cloud, and a forecast that still has it', { obs: { layers: [['OVC', 400]], age: 120 }, now: { cloud_cover_low: 60 } }, /^Not recommended/],
+    ['a sky that is hidden, with no height given', { obs: { layers: [['VV', null]], vis: 0.25 } }, /^Not recommended/],
+    ['cloud with no height given', { obs: { layers: [['OVC', null]] } }, /^Use caution.*not how high/s],
+    ['fog and no cloud report', { obs: { layers: [], vis: 1 } }, /^Not recommended.*3 mile/s],
+    ['low cloud in a reading from 100 minutes ago that the forecast knows nothing of', { obs: { layers: [['OVC', 200]], age: 100 } }, /^Use caution.*last reported cloud at 200 ft/s],
     ['controlled airspace', { air: { cls: 'D', ceiling: 200 } }, /^FAA approval needed.*Class D airspace.*200 ft/s],
     ['a 0 ft square', { air: { cls: 'C', ceiling: 0 } }, /^Not recommended.*0 ft.*separate request/s],
   ];
@@ -262,7 +299,7 @@ describe('the drawn scenes', { concurrency: 3 }, () => {
   test('lightning close by turns the scene into a storm, and another look puts the scene away', async () => {
     const a = await app({ store: { set: { look: 'plains', motion: 'calm' } } });
     await drawn(a.page);
-    await a.page.evaluate(() => { const t = Date.now(), best = { mi: 4, bearing: 200, t }; LT = { st: 'ok', place: loc.name, now: { best, n10: 1, n30: 1 }, all: { best, n10: 1, n30: 1, last10: t }, newest: t }; ltgDraw(); });
+    await a.page.evaluate(() => { const t = Date.now(), best = { mi: 4, bearing: 200, t }; GLM.covers = () => true; GLM.near = () => ({ best, n10: 1, n30: 1, last10: t, last30: t }); LT = { st: 'ok', k: fkey(loc), now: { best, n10: 1, n30: 1 }, all: { best, n10: 1, n30: 1, last10: t }, newest: t }; ltgDraw(); });
     await a.page.waitForFunction(() => document.documentElement.dataset.wx === 'storm' && /"storm"/.test(document.documentElement.dataset.drawn));
     await a.page.evaluate(() => { SET.look = 'topo'; applySet(1); });
     assert.deepEqual(await a.page.evaluate(() => [document.querySelectorAll('#scn > *, #cap .scc').length, document.documentElement.dataset.scn, document.documentElement.dataset.tone]), [0, undefined, undefined]);

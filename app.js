@@ -75,7 +75,8 @@ function fly(x,lim=limits()){
  const b100=r0(base/100)*100;
  if(ceil&&b100<=500&&(x.base!=null||x.lowC>=60)){up(2);why.push(`${b100<100?'Cloud down to the ground':`Cloud at ${x.base!=null?'':'about '}${b100} ft`} leaves no height to fly, because you must stay 500 ft below it`)}
  else if(ceil&&b100<900){up(1);why.push(b100<=500?'Low cloud ceiling':`Low cloud ceiling, so stay below ${b100-500} ft`)}
- if(x.few!=null&&x.few<900&&!(ceil&&b100<900)){up(1);why.push(`A few clouds at ${r0(x.few/100)*100} ft, so stay well clear of them`)}
+ if(x.few!=null&&r0(x.few/100)<9&&!(ceil&&b100<=500&&st==2)){up(1);why.push(`A few clouds at ${r0(x.few/100)*100} ft, so stay well clear of them`)}
+ if(x.hid){up(1);why.push('The airport reports cloud but not how high it is, so check it yourself')}
  if(x.base==null&&x.solid){up(1);why.push('Low cloud covers the sky and its height was not measured, so check it yourself')}
  if(x.ws>lim.x[0]||x.g>lim.x[1]||x.w120>lim.x[2]){up(2);why.push('Winds above the limits for your drone')}
  else if(x.ws>lim.c[0]||x.g>lim.c[1]||x.w120>lim.c[2]){up(1);why.push('Elevated winds for your drone')}
@@ -96,18 +97,29 @@ function fly(x,lim=limits()){
  const m=LIMS.mid;console.assert(fly(ok,m).st==0&&fly({...ok,g:25},m).st==1&&fly({...ok,ws:25},m).st==2&&fly({...ok,vis:2.5},m).st==2&&fly({...ok,pop:70},m).st==1&&fly({...ok,g:25},LIMS.small).st==2&&fly({...ok,g:25},LIMS.large).st==0
  &&fly({...ok,code:95,pop:40},m).st==2&&fly({...ok,code:95},m).st==1&&fly({...ok,code:66},m).st==2&&fly({...ok,code:73},m).st==1&&fly({...ok,temp:5,dew:-20},m).st==2&&fly({...ok,temp:35,dew:10},m).st==0
  &&fly({...ok,base:400},m).st==2&&fly({...ok,base:492},m).st==2&&fly({...ok,base:700},m).st==1&&fly({...ok,base:1200},m).st==0&&fly({...ok,base:1e6,lowC:100,dew:69},m).st==0&&fly({...ok,lowC:90,dew:68},m).st==2&&fly({...ok,lowC:40,dew:68},m).st==1&&fly({...ok,base:1e6,few:300},m).st==1,'fly() self-check failed')}
-function flyAt(k,over){const h=W.hourly;return fly({ws:h.wind_speed_10m[k],g:h.wind_gusts_10m[k],w120:h.wind_speed_120m[k],vis:h.visibility[k]/1609.34,precip:h.precipitation[k],pop:h.precipitation_probability[k],temp:h.temperature_2m[k],dew:h.dew_point_2m[k],lowC:h.cloud_cover_low[k],day:h.is_day[k],code:h.weather_code[k],...over})}
+// one forecast hour. sky: what was measured (skyAt). When a measured cloud height is carried into a later hour, the forecast's own estimate counts as well and the worse of the two wins
+function flyAt(k,sky={}){const h=W.hourly,low=h.cloud_cover_low[k],{both,...over}=sky,go=x=>fly({ws:h.wind_speed_10m[k],g:h.wind_gusts_10m[k],w120:h.wind_speed_120m[k],vis:(h.visibility[k]??16093)/1609.34,precip:h.precipitation[k],pop:h.precipitation_probability[k],temp:h.temperature_2m[k],dew:h.dew_point_2m[k]??h.temperature_2m[k]-20,lowC:low,solid:low>=80,day:h.is_day[k],code:h.weather_code[k],...x});
+ if(!both)return go(over);const a=go({...over,solid:false}),b=go({...over,base:null,solid:false});return b.st>a.st?b:a}
+// The airport's cloud and visibility for hour k of the forecast. The Drone tab, Activities and the hourly table all ask here, so they agree.
+// ob: a reading from the last 90 minutes. bad: an older one, up to 4 hours, that saw low cloud or fog. It counts as long as the forecast has low cloud, and is a caution when the forecast has none: old data never makes a rating better.
+function obsNow(){const had=OBS&&obsFor==fkey(loc)&&Date.now()-OBS.t<=OBSOLD?OBS:null,ob=had&&Date.now()-had.t<=OBSOK&&!(SAVED&&!navigator.onLine)?had:null;
+ return {ob,bad:!ob&&had&&(had.base!=null&&had.base<900||had.hid||had.vis!=null&&had.vis<3)?had:null}}
+function skyAt(k){const h=W.hourly,{ob,bad}=obsNow(),low=j=>h.cloud_cover_low[j]??0,use=ob&&ob.seen?ob:bad&&low(I)>=30&&bad.base!=null&&bad.base<900?bad:null,gap=j=>Math.max(0,h.temperature_2m[j]-(h.dew_point_2m[j]??h.temperature_2m[j]-20))*227;
+ if(k==I){const mv=(h.visibility[k]??16093)/1609.34,o={vis:ob&&ob.vis!=null?ob.vis:bad&&bad.vis!=null&&low(I)>=30?Math.min(mv,bad.vis):mv};if(use)Object.assign(o,{base:use.base,few:use.few,hid:use.hid});return o}
+ if(k<I||!use||use.base==null||use.base>=1e6||use.base>=900&&k-I>6)return {};
+ for(let j=I+1;j<=k;j++)if(low(j)<30)return {}; // measured cloud stays in the coming hours until the forecast has the low cloud gone. It rises and sinks as the forecast lets it
+ return {base:Math.max(0,use.base+gap(k)-gap(I)),both:1}}
 // What is happening now, which no forecast hour can know: National Weather Service warnings and lightning seen from space.
 // A warning counts from when it starts until it ends. Only the ones that matter in the air are here.
-const AIRW=[[/^(Tornado|Severe Thunderstorm|Extreme Wind|High Wind|Dust Storm|Ice Storm|Blizzard|Snow Squall|Hurricane|Hurricane Force Wind|Tropical Storm|Typhoon|Storm) Warning$/,2],[/^((Tornado|Severe Thunderstorm|High Wind|Hurricane|Tropical Storm) Watch|(Wind|Lake Wind|Dense Fog|Freezing Fog|Dust|Blowing Dust|Dense Smoke) Advisory|Winter Storm Warning)$/,1]];
-function warnAt(t,t2=t+1){let r={st:0,why:''};for(const a of AL){const s=(AIRW.find(x=>x[0].test(a.event||''))||[0,0])[1],from=Date.parse(a.onset)||0,to=Date.parse(a.ends||a.expires)||1/0;if(s>r.st&&t2>from&&t<to)r={st:s,why:a.event+' in effect',to};}return r}
+const AIRW=[[/^(Tornado|Severe Thunderstorm|Extreme Wind|High Wind|Dust Storm|Ice Storm|Blizzard|Snow Squall|Hurricane|Hurricane Force Wind|Tropical Storm|Typhoon|Storm|Tsunami|Volcano|Ashfall|Fire|Civil Danger|Law Enforcement|Shelter In Place|Hazardous Materials|Radiological Hazard|Nuclear Power Plant) Warning$|^Evacuation/,2],[/^((Tornado|Severe Thunderstorm|High Wind|Hurricane|Tropical Storm) Watch|(Wind|Lake Wind|Dense Fog|Freezing Fog|Dust|Blowing Dust|Dense Smoke) Advisory|Freezing Rain Advisory|Winter Weather Advisory|(Winter Storm|Flash Flood|Lake Effect Snow|Blowing Dust) Warning)$/,1]];
+function warnAt(t,t2=t+1,list=AL){let r={st:0,why:''};for(const a of list){const s=(AIRW.find(x=>x[0].test(a.event||''))||[0,0])[1],from=Date.parse(a.onset)||0,to=a.open?1/0:Date.parse(a.ends||a.expires)||1/0;if(s>r.st&&t2>from&&t<to)r={st:s,why:a.event+' in effect',to};}return r}
 // one hour at a spot, with everything the app knows: the weather, TFRs, warnings and lightning. The Drone tab, Activities and the hourly table all use it, so they give one answer. x is the TFR part, y the storm part
 const hourMs=(w,k)=>Date.parse(w.hourly.time[k]+'Z')-(w.utc_offset_seconds||0)*1e3;
-function flyHour(k,spot,over,lt=boltAt(spot)){const now=Date.now(),t0=hourMs(W,k),w=flyAt(k,over).st,x=TFR.hour(spot,t0),y=t0+36e5<=now?0:Math.max(warnAt(Math.max(t0,now),t0+36e5).st,lt.st&&t0<lt.to?lt.st:0);return {s:Math.max(w,x,y),x,y}}
+function flyHour(k,spot,lt=boltAt(spot)){const now=Date.now(),t0=hourMs(W,k),w=flyAt(k,skyAt(k)).st,x=TFR.hour(spot,t0),y=t0+36e5<=now?0:Math.max(warnAt(Math.max(t0,now),t0+36e5).st,lt.st&&t0<lt.to?lt.st:0);return {s:Math.max(w,x,y),x,y}}
 // The 30-minute rule: nobody flies until 30 minutes after the last strike within 10 miles. A storm within 30 miles is a caution, because lightning can strike 10 miles ahead of it.
 // Strikes that were close when the data stopped keep counting until newer data arrives.
-function boltAt(p){const s=DGR.sky();if(s.st=='old')return {st:s.lv,why:`Lightning data stopped at ${DGR.clock(s.t)} with strikes ${s.b?mi(s.b.mi)+' away':'close by'}`,to:Date.now()+36e5,off:1};if(s.st!='ok')return {st:0,why:'',off:1};
- const a=GLM.near(p.lat,p.lng,30),b=GLM.near(p.lat,p.lng,10);
+function boltAt(p){const s=DGR.sky();if(s.st=='old')return {st:s.lv,why:`Lightning data stopped at ${DGR.clock(s.t)} with strikes ${s.b?mi(s.b.mi)+' away':'close by'}`,to:Date.now()+36e5,off:1};if(s.st!='ok')return {st:0,why:'',off:1,wait:s.st=='wait'};
+ const ref=Math.min(Date.now(),LT.newest),a=GLM.near(p.lat,p.lng,30,ref),b=GLM.near(p.lat,p.lng,10,ref);
  if(a.n10)return {st:2,why:`Lightning ${b.best&&b.best.mi<=10?mi(b.best.mi)+' away':'within 10 miles in the last 30 minutes'}. Clear at ${DGR.clock(a.last10+18e5)} if no more strikes come close`,to:a.last10+18e5};
  return b.n30?{st:1,why:`Lightning ${mi(b.best.mi)} away, so be ready to land`,to:Date.now()+36e5}:{st:0,why:''}}
 
@@ -143,13 +155,13 @@ function offBanner(){const b=$('off');clearTimeout(offT);if(!SAVED){b.hidden=tru
  // while the latest loads, a saved copy from the last hours shows without a banner, so the page doesn't jump; if it is still loading after 5 seconds the banner explains
  if(SAVED.trying&&navigator.onLine&&Date.now()-SAVED.t<12*36e5&&!SAVED.slow){b.hidden=true;const s=SAVED;offT=setTimeout(()=>{if(SAVED===s){s.slow=1;offBanner()}},5000);net();return}
  b.hidden=false;b.innerHTML=`<b>Saved forecast</b>, downloaded ${whenT(SAVED.t)} (${agoT(SAVED.t)}). `+(SAVED.trying?'Checking for the latest…':
-  (navigator.onLine?'The latest did not load'+(fxBusy?', because the free forecast service is over its daily limit for your network. ':'. '):'You are offline. ')+'Conditions for now are this forecast’s prediction for the current hour, not a live reading. '
-   +(navigator.onLine?DGR.live()&&DGR.sky().st=='ok'?'Warnings, lightning and Radar are live.':'':'Radar and the maps come back when you have a connection.'));net()}
+  (navigator.onLine?'The latest did not load'+(fxBusy?`, because the free forecast service is over its ${LIMW[fxBusy][0]} limit for your network. `:'. '):'You are offline. ')+'Conditions for now are this forecast’s prediction for the current hour, not a live reading. '
+   +(navigator.onLine?DGR.live()&&DGR.sky().st=='ok'?'Warnings and lightning are live.':'':'Radar and the maps come back when you have a connection.'));net()}
 // offline: no connection. Hides what needs the internet and leaves the Radar tab if it was open. A forecast that did not load takes only itself away.
 function net(){const off=!navigator.onLine,was=document.documentElement.classList.contains('offline');
  document.documentElement.classList.toggle('offline',off);
  $('q').disabled=off;$('q').placeholder=off?'Search needs a connection':'For example, Denver';
- if(off&&$('radar').classList.contains('on'))show('today');else if(off!=was)slide(1);
+ if(off&&$('radar').classList.contains('on')){history.replaceState(null,'','#today');show('today')}else if(off!=was)slide(1);
  if(!dlBusy){$('dlb').disabled=off;if(off!=was||!$('dls').textContent)dlText(off)}}
 const dlText=off=>$('dls').textContent=off?'Downloading needs a connection.':'Updates the saved forecast for each of your saved places.';
 // shows a saved forecast; false if there is none or it has run out
@@ -157,7 +169,7 @@ function showSaved(l,trying){const s=fcGet(l);if(!s||!s.W||!s.W.hourly)return fa
  const t=tidy(s.W),w=t&&rebase(t);if(!w)return false; // copies saved by older versions still have feet and their units, which tidy() puts right
  const age=Date.now()-s.t;
  W=w;AQ=age<3*36e5?tidyAQ(s.AQ):null;KP=age<6*36e5?num(s.KP):null; // air quality and Kp are readings, so they are only shown while fairly fresh
- SAVED={t:s.t,trying};setIdx();renderAll();offBanner();
+ SAVED={t:s.t,trying};noFx=0;setIdx();renderAll();offBanner();RX.data();
  $('h1').textContent='Weather for '+l.name;$('upd').textContent='Forecast saved '+whenT(s.t)+'.';
  if(droneSeen)droneData();return true}
 // Whatever a weather server sends is checked here before anything uses it: times must look like times and everything else must be a number or nothing,
@@ -174,7 +186,10 @@ function tidy(w){if(!w||!w.current||!ISO.test(w.current.time))return null;const 
  let zone='UTC';try{new Intl.DateTimeFormat('en',{timeZone:w.timezone});zone=String(w.timezone)}catch(e){}
  return {timezone:zone,utc_offset_seconds:num(w.utc_offset_seconds)||0,current:c,hourly,daily}} // the units are left out, so a saved forecast is never converted twice
 function tidyAQ(a){if(!a)return null;const h=a.h||table(a.hourly);return {us_aqi:num(a.current?a.current.us_aqi:a.us_aqi),h:h&&h.time&&h.us_aqi?h:null}}
-let noFx=0,fxBusy=false; // noFx: there is no forecast to show, because it did not load. fxBusy: the free forecast service has turned this network away until midnight UTC
+let noFx=0,fxBusy='',loadN=0,loadOK=0; // noFx: there is no forecast to show, because it did not load. fxBusy: the free forecast service has turned this network away for a day, an hour or a minute
+const LIMW={day:['daily','Try another network, or again after midnight UTC.'],hour:['hourly','Try again in an hour.'],min:['one-minute','Try again in a minute.']};
+// the words where the forecast would have been. Drawn again when the connection comes or goes
+function noFxText(){if(!noFx||W)return;$('today').innerHTML=$('acts').innerHTML=$('dw').innerHTML=`<div class="msg" role="alert">${fcGet(loc)?`The saved forecast for ${esc(loc.name)} has run out, and the latest did not load.`:`The forecast for ${esc(loc.name)} did not load.`} ${!navigator.onLine?'You are offline.':fxBusy?`The free forecast service is over its ${LIMW[fxBusy][0]} limit for your network. ${LIMW[fxBusy][1]}`:'The forecast service did not answer.'}<br><button class="btn" data-do="reload">Reload forecast</button></div>`}
 function renderAll(){renderToday();ACT.render();renderDrone();DGR.put()}
 // early gets the forecast by itself when the air quality or Kp are slow to answer, so the page never waits on them
 const inNWS=l=>[[23,50,-130,-64],[50,72,-180,-129],[17,24,-162,-153],[16,20,-68.5,-63.5],[12,22,143,147],[-16,-13,-172,-167]].some(([a,b,c,d])=>l.lat>=a&&l.lat<=b&&l.lon>=c&&l.lon<=d); // the states, Hawaii, Puerto Rico, Guam and Samoa: nobody else's place is sent there
@@ -184,25 +199,28 @@ async function fetchWx(l,withKp,early){const {at,u}=WXU(l),e=window.WXEARLY; // 
   j2('https://air-quality-api.open-meteo.com/v1/air-quality?'+at+'&current=us_aqi&hourly=us_aqi,pm2_5,ozone,dust,alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=5&timezone=auto'),
   withKp?null:inNWS(l)?DGR.ask(l):[], // null: not asked for here
   withKp&&withKp!=='plan'?j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'):Promise.reject(0)]);
- const a=await fx,w=tidy(a);fxBusy=!!(a&&a.error&&/limit/i.test(a.reason));if(!w)return null;
+ const a=await fx,w=tidy(a);fxBusy=a&&a.error&&/limit/i.test(a.reason)?/minute/i.test(a.reason)?'min':/hour/i.test(a.reason)?'hour':'day':'';if(!w)return null;
  const t=early&&setTimeout(()=>early(w),400),[b,c,k]=await more;clearTimeout(t);
  // NOAA serves rows as objects ({Kp}) now; older responses were arrays ([time,Kp])
  let KP=null;if(k.status=='fulfilled'&&Array.isArray(k.value)&&k.value.length){const r=k.value[k.value.length-1],v=parseFloat(Array.isArray(r)?r[1]:r.Kp);if(!isNaN(v))KP=v}
  return {W:w,AQ:b.status=='fulfilled'?tidyAQ(b.value):null,AL:c.status=='fulfilled'?c.value:null,KP}}
 async function load(){
- const l=loc;lastTry=Date.now();showName(loc.name);if(droneSeen)pinHere();if(l.name!=LT.place){LT={st:'wait',place:l.name};ltLevel=-1;ltgDraw()}lightning();DGR.load(l,1);
+ const l=loc,me=++loadN;lastTry=Date.now();showName(loc.name);if(droneSeen)pinHere();
+ if(LT.k!=fkey(l)){LT=window.GLM&&GLM.covers&&GLM.covers(l.lat,l.lon)&&GLM.newest()?ltLook(l,''):{st:'wait',k:fkey(l),at:Date.now()};ltLevel=-1;$('ltgsay').textContent='';ltgDraw()}
+ lightning();DGR.load(l,1);if(ACT.flies())obsData();
  if(map&&!mk.getLatLng().equals([l.lat,l.lon])){RX.home();mk.setLatLng([l.lat,l.lon])} // recentre only when the place changed, not on every refresh; it doesn't wait for the forecast
  // a saved forecast shows at once while the latest loads, so the app opens instantly and works with no signal
  if(!W){noFx=0;if(!showSaved(l,true)){waiting();RX.data()}}
  const r=await fetchWx(l,1,w=>{if(l!==loc||W)return;W=w;AQ=undefined;KP=null;SAVED=null;offBanner();setIdx();renderAll();$('h1').textContent='Weather for '+loc.name;$('upd').textContent='Loading air quality…'});
- if(l!==loc)return; // location changed while loading
+ if(l!==loc||me<loadOK)return; // the place changed while loading, or a newer request has answered already
  if(!r){
+  if(me!=loadN)return; // a newer request is on its way
   if(map&&window.WXL)tropPanel();
   if(showSaved(l,false))return;
   if(W&&!SAVED)$('upd').textContent='Could not refresh. Showing the forecast from the last update.';
-  else{W=null;SAVED=null;noFx=1;offBanner();$('today').innerHTML=$('acts').innerHTML=$('dw').innerHTML=`<div class="msg" role="alert">${fcGet(l)?`The saved forecast for ${esc(loc.name)} has run out, and the latest did not load.`:`The forecast for ${esc(loc.name)} did not load.`} ${fxBusy?'The free forecast service is over its daily limit for your network. Try another network, or again after midnight UTC.':navigator.onLine?'The forecast service did not answer. Radar and search still work.':'You are offline.'}<br><button class="btn" data-do="reload">Reload forecast</button></div>`;RX.data();DGR.put()}
+  else{W=null;SAVED=null;noFx=1;offBanner();noFxText();$('h1').textContent='Weather for '+loc.name;$('upd').textContent='The forecast did not load.';RX.data();DGR.put()}
   return}
- ({W,AQ,KP}=r);SAVED=null;noFx=0;offBanner();fcSave(l,r);
+ loadOK=me;({W,AQ,KP}=r);SAVED=null;noFx=0;offBanner();fcSave(l,r);
  setIdx();
  renderAll();
  if(droneSeen)droneData();
@@ -218,7 +236,8 @@ let droneSeen=false,sunAnim=true;
 // Amber: a strike within 30 miles in the last 10 minutes, so the card goes away once the storm is past 30 miles. Farther: no card.
 // When the data stops while strikes are close, the card stays and says so (danger.js).
 const BOLT='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--sun)" d="M13.5 2 5 13.5h5.6L9.2 22 19 9.6h-5.8L15.6 2Z"/></svg>';
-let LT={st:'wait',place:loc.name},ltBusy=0,ltAt=0,ltLevel=-1,ltNear=1e9;
+// LT is the look at one place, told apart by its coordinates, since two places can have one name. part: some of the files are missing, so it can show a strike but not say that there is none
+let LT={st:'wait',k:fkey(loc),at:Date.now()},ltBusy=0,ltAt=0,ltLevel=-1,ltNear=1e9;
 const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'just now':m+' min ago'};
 const mi=d=>d<1?'under 1 mi':r0(d)+' mi';
 // What the strikes mean, and the card that says so on top of every tab, are in danger.js.
@@ -227,15 +246,15 @@ function ltgDraw(){DGR.seen();const s=DGR.sky();
  const lv=s.st=='ok'||s.st=='old'?s.lv:-1,d=s.st=='ok'&&LT.now.best?LT.now.best.mi:1e9;
  DGR.draw(lv>0&&(lv>ltLevel||d<ltNear-2));DGR.put();
  if(lv==2&&ltLevel<2&&ltLevel>-1&&navigator.vibrate)navigator.vibrate([120,80,120]);
- if(lv!=ltLevel&&(lv>0||ltLevel>0))$('ltgsay').textContent=lv==2?'Lightning warning: strikes within 10 miles.':lv==1?'Lightning within 30 miles.':'No lightning within 30 miles.';
+ if(lv!=ltLevel&&(lv>0||ltLevel>0))$('ltgsay').textContent=lv==2?'Lightning warning: strikes within 10 miles.':lv==1?'Lightning within 30 miles.':lv<0?'Lightning could not be checked.':'No lightning within 30 miles.';
  ltLevel=lv;ltNear=d;drawStrikes();if(W)scene();
- const k=W&&pin!==undefined?boltAt(pin||{lat:loc.lat,lng:loc.lon}).why:'';if(W&&k!==ltWhy&&!document.querySelector('#dw :focus-visible')){ltWhy=k;renderDrone()}}
+ const k=W&&pin!==undefined?boltAt(pin||{lat:loc.lat,lng:loc.lon}).why:'';if(W&&k!==ltWhy){ltWhy=k;renderDrone()}}
 let ltWhy='';
 // Strikes on the radar map: newest are bright yellow, then orange, then a faded red; dashed rings mark 10 and 30 miles from the place.
 let LG,ltOn=store('ltOn')!==false;const AGE=[[5,'#fff36b',1],[15,'#ff9a2e',.9],[30,'#e0453a',.6]];
 function drawStrikes(){if(!map||!window.L)return;
  if(!LG)LG=L.layerGroup().addTo(map);LG.clearLayers();
- const ok=LT.st=='ok'&&LT.place==loc.name,k=$('lk');
+ const ok=LT.st=='ok'&&LT.k==fkey(loc),k=$('lk'),sk=DGR.sky();
  if(!ltOn){k.textContent='Lightning is hidden on the map.';return}
  if(!ok){k.textContent=LT.st=='out'?'Lightning tracking is off for this place.':LT.st=='wait'?'Loading lightning…':'Lightning is not available right now.';return}
  const r=L.canvas({padding:.2}),now=Date.now(),p=GLM.points(30);
@@ -244,48 +263,55 @@ function drawStrikes(){if(!map||!window.L)return;
   const a=(now-p[i+2])/6e4,[,c,o]=AGE.find(x=>a<=x[0])||AGE[2];
   L.circleMarker([p[i],p[i+1]],{renderer:r,interactive:false,radius:a<=5?4.5:3.5,weight:1,color:'#1a1a1a',opacity:o,fillColor:c,fillOpacity:o}).addTo(LG);n++}
  const b=LT.now.best||LT.all.best;
- const c30=LT.all.n30;k.innerHTML=`<span>${c30?c30+' strike'+(c30==1?'':'s'):'No strikes'} within 30 mi in the last 30 min${b?`; nearest ${mi(b.mi)} ${dir(b.bearing)}`:''}.</span>`+(n?AGE.map(([m,c],j)=>`<span><i style="background:${c}"></i>${j?AGE[j-1][0]+'–'+m:'Under '+m} min</span>`).join('')+'<span>Rings: 10 and 30 mi</span>':'')}
+ const c30=LT.all.n30;if(sk.st!='ok'){k.textContent=sk.st=='wait'?'Loading lightning…':`Lightning data stopped${sk.t?' at '+DGR.clock(sk.t):''}, so newer strikes are missing.`;return}
+ k.innerHTML=`<span>${c30?c30+' strike'+(c30==1?'':'s'):'No strikes'} within 30 mi in the last 30 min${b?`; nearest ${mi(b.mi)} ${dir(b.bearing)}`:''}.</span>`+(n?AGE.map(([m,c],j)=>`<span><i style="background:${c}"></i>${j?AGE[j-1][0]+'–'+m:'Under '+m} min</span>`).join('')+'<span>Rings: 10 and 30 mi</span>':'')}
 RX.init(); // builds the radar tab's layer sheet, whose switches the lines below wire up
 $('ltb').onclick=()=>{ltOn=!ltOn;store('ltOn',ltOn);$('ltb').setAttribute('aria-checked',ltOn);drawStrikes();RX.status()};$('ltb').setAttribute('aria-checked',ltOn);
+const ltLook=(l,part)=>{const newest=GLM.newest(),ref=Math.min(Date.now(),newest);return {st:'ok',k:fkey(l),part,newest,now:GLM.near(l.lat,l.lon,10,ref),all:GLM.near(l.lat,l.lon,30,ref)}}; // the minutes count back from the newest data
 async function lightning(){
- if(ltBusy||document.hidden)return;
- const l=loc,set=x=>{if(l===loc)LT={place:l.name,...x}};
+ if(document.hidden||ltBusy&&Date.now()-ltBusy<9e4)return; // a look that got stuck doesn't block the next one for ever
+ const l=loc,k=fkey(l),here=()=>k==fkey(loc),set=x=>{if(here())LT={k,at:Date.now(),...x}},read=part=>{if(here())LT=ltLook(l,part)};
  if(!window.GLM||!window.DecompressionStream){set({st:'na'});return ltgDraw()}
  if(!GLM.sat(l.lat,l.lon)){set({st:'out'});return ltgDraw()}
- const read=()=>set({st:'ok',now:GLM.near(l.lat,l.lon,10),all:GLM.near(l.lat,l.lon,30),newest:GLM.newest()});
  // on a first look at a place, show what is known every few files while the older ones are still coming in
- let n=0;const early=LT.st=='ok'&&LT.place==l.name?null:()=>{if(++n%6==3&&l===loc){read();ltgDraw()}};
- ltBusy=1;ltAt=Date.now();
- try{const r=await GLM.update(l.lat,l.lon,early);if(r.newest)read();else set({st:'err'})}
- catch(e){if(!(LT.st=='ok'&&LT.place==l.name)){if(l===loc&&GLM.newest())read();else set({st:'err'})}} // offline or a failed list: keep the last answer, or the strikes kept on the device, which then show their age
- ltBusy=0;if(l===loc)ltgDraw();else lightning()}
+ let n=0;const early=LT.st=='ok'&&LT.k==k&&!LT.part?null:()=>{if(me==ltBusy&&++n%6==3&&here()){read('wait');ltgDraw()}},me=ltBusy=ltAt=Date.now();
+ try{const r=await GLM.update(l.lat,l.lon,early);if(me!=ltBusy)return;if(r.newest)read(r.bad>5?'err':'');else set({st:'err'})}
+ catch(e){if(me!=ltBusy)return;if(!(LT.st=='ok'&&LT.k==k&&!LT.part)){if(GLM.newest()&&(!GLM.covers||GLM.covers(l.lat,l.lon)))read('err');else set({st:'err'})}} // offline or a failed list: keep the last answer, or the strikes kept on the device, which then show their age
+ ltBusy=0;if(here())ltgDraw();else lightning()}
 // The pin follows a new place, but a refresh leaves it where you put it. It is checked at once: airspace and TFRs don't wait for the forecast.
-function pinHere(){if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(pin)}}
+function pinHere(){if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(pin)}else if(AIRS.st=='err'||AIRS.st=='part')checkPin(pin)} // a check that failed is made again with every refresh
 // Measured cloud and visibility: the nearest airport's own instruments, from the National Weather Service. Used for now only, when it is close and fresh; every later hour is still the forecast.
 // Airports that don't report cloud are passed over. The list of the nearest ones is kept for a month, since airports don't move.
 // obsSt: wait, ok, old (the newest is over 90 minutes old), none (no airport close by reports cloud), err (it did not load)
 let OBS=null,obsAt=0,obsFor='',obsSt='wait';const OBSOK=90*6e4,OBSOLD=4*36e5;
 const CLD={FEW:'a few clouds',SCT:'scattered clouds',BKN:'broken cloud',OVC:'overcast',VV:'sky hidden'};
+// what the National Weather Service knows about a point, kept for a month: its time zone and where its airports are listed. out: the service has no such point, so it is not in the US
+async function nwsPoint(l){const k=(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2),c=store('pt')||{},s=c[k];if(s&&Date.now()-s.t<(s.out?864e5:30*864e5))return s;let o;
+ try{const p=(await jget('https://api.weather.gov/points/'+k)).properties||{},u=String(p.observationStations);let z='';if(typeof p.timeZone=='string')try{new Intl.DateTimeFormat('en',{timeZone:p.timeZone});z=p.timeZone}catch(e){}
+  o={t:Date.now(),z,u:/^https:\/\/api\.weather\.gov\/gridpoints\/[\w/,]+\/stations$/.test(u)?u:''}}catch(e){if(e.message!='404')throw e;o={t:Date.now(),out:1}}
+ store('pt',Object.fromEntries([[k,o],...Object.entries(store('pt')||{}).filter(x=>x[0]!=k).sort((a,b)=>b[1].t-a[1].t).slice(0,11)]));return o}
 async function nearStations(l){
  const k=(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2),c=store('stn')||{};if(c[k]&&Date.now()-c[k].t<30*864e5)return c[k].s;
- const w=await jget('https://api.weather.gov/points/'+k),u=String(w.properties&&w.properties.observationStations);if(!/^https:\/\/api\.weather\.gov\/gridpoints\/[\w/,]+\/stations$/.test(u))throw 0;
- const j=await jget(u);if(!Array.isArray(j.features))throw 0;
+ const w=await nwsPoint(l);if(w.out)return [];if(!w.u)throw 0;
+ const j=await jget(w.u);if(!Array.isArray(j.features))throw 0;
  const s=j.features.map(f=>{const q=f&&f.geometry&&f.geometry.coordinates,o=f&&f.properties||{};if(!Array.isArray(q)||!/^[A-Z0-9]{3,5}$/.test(o.stationIdentifier)||!isFinite(q[0])||!isFinite(q[1]))return null;
   const x=(q[0]-l.lon)*Math.cos(l.lat*Math.PI/180)*69.05,y=(q[1]-l.lat)*69.05;return {id:o.stationIdentifier,n:String(o.name||o.stationIdentifier).slice(0,70),d:Math.hypot(x,y),b:(Math.atan2(x,y)*180/Math.PI+360)%360}})
   .filter(x=>x&&x.d<=25).sort((a,b)=>a.d-b.d).slice(0,4).map(x=>({...x,d:+x.d.toFixed(1),b:r0(x.b)}));
- const keep=Object.entries(c).sort((a,b)=>b[1].t-a[1].t).slice(0,7);store('stn',Object.fromEntries([[k,{t:Date.now(),s}],...keep]));return s}
+ const keep=Object.entries(c).sort((a,b)=>b[1].t-a[1].t).slice(0,7);if(s.length)store('stn',Object.fromEntries([[k,{t:Date.now(),s}],...keep]));return s} // an empty list may be a fault of the moment, so it is not kept
 async function jget(u){const r=await fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(10000)}:{});if(!r.ok)throw new Error(r.status);return r.json()}
-// one reading: cloud height in feet (1e6 when the sky is clear below 12,000 ft), visibility in miles; null when it is hours old or has no cloud report
-function readObs(j,s){const o=j&&j.properties;if(!o)return null;const t=Date.parse(o.timestamp),L=o.cloudLayers,ft=x=>num(x&&x.base&&x.base.value)==null?null:x.base.value*3.28084;
- if(isNaN(t)||t>Date.now()+6e5||Date.now()-t>OBSOLD||!Array.isArray(L)||!L.length)return null;
- const top=L.filter(x=>x&&/^(BKN|OVC|VV)$/.test(x.amount)&&ft(x)!=null).sort((a,b)=>ft(a)-ft(b))[0],few=L.filter(x=>x&&/^(FEW|SCT)$/.test(x.amount)&&ft(x)!=null).sort((a,b)=>ft(a)-ft(b))[0];
- if(!top&&!few&&!L.some(x=>x&&/^(CLR|SKC|NSC|NCD)$/.test(x.amount)))return null;
- const v=num(o.visibility&&o.visibility.value);return {s,t,base:top?ft(top):1e6,amt:top?CLD[top.amount]:'',few:few&&(!top||ft(few)<ft(top))?ft(few):null,famt:few?CLD[few.amount]:'',vis:v==null?null:v/1609.34}}
+// One reading: base is the cloud height in feet, 1e6 when the sky is clear below 12,000 ft and null when no cloud was reported (seen: 0). hid: cloud was reported without a height. vis is in miles. A sky that is hidden (VV) with no height is cloud at the ground
+function readObs(j,s){const o=j&&j.properties;if(!o)return null;const t=Date.parse(o.timestamp),L=(Array.isArray(o.cloudLayers)?o.cloudLayers:[]).filter(x=>x&&typeof x.amount=='string'),ft=x=>num(x.base&&x.base.value)==null?null:x.base.value*3.28084;
+ if(isNaN(t)||t>Date.now()+6e5||Date.now()-t>OBSOLD)return null;
+ const v=num(o.visibility&&o.visibility.value),vis=v==null?null:v/1609.34,C=L.filter(x=>/^(BKN|OVC|VV)$/.test(x.amount)),top=C.filter(x=>ft(x)!=null).sort((a,b)=>ft(a)-ft(b))[0],few=L.filter(x=>/^(FEW|SCT)$/.test(x.amount)&&ft(x)!=null).sort((a,b)=>ft(a)-ft(b))[0];
+ const vv=C.some(x=>x.amount=='VV'&&ft(x)==null),blind=!vv&&C.some(x=>ft(x)==null)&&!(top&&ft(top)<900),seen=C.length||few||L.some(x=>/^(CLR|SKC|NSC|NCD)$/.test(x.amount))?1:0;if(!seen&&vis==null)return null;
+ return {s,t,seen,base:vv?0:top?ft(top):C.length||!seen?null:1e6,hid:blind?1:0,amt:vv?CLD.VV:top?CLD[top.amount]:C.length?CLD[C[0].amount]:'',few:few&&(!top||ft(few)<ft(top))&&!vv?ft(few):null,famt:few?CLD[few.amount]:'',vis}}
 async function obsData(){const l=loc,k=fkey(l);if(!inNWS(l))return;if(obsFor!=k){OBS=null;obsSt='wait'}else if(Date.now()-obsAt<5*6e4)return;
- obsFor=k;obsAt=Date.now();let got=null,bad=0;const late=setTimeout(()=>{if(l===loc&&obsSt=='wait'&&W)renderDrone()},OBSWAIT+100);
- // the nearest airport with a reading from the last 90 minutes; with none, the newest older one
- try{for(const s of await nearStations(l)){if(l!==loc)return;let o=null;try{o=readObs(await jget('https://api.weather.gov/stations/'+s.id+'/observations/latest'),s)}catch(e){bad++}if(o&&(!got||o.t>got.t))got=o;if(o&&Date.now()-o.t<=OBSOK)break}}catch(e){bad++;obsAt=Date.now()-4*6e4}
- clearTimeout(late);if(l===loc){if(got&&(!OBS||got.t>=OBS.t))OBS=got;else if(OBS&&Date.now()-OBS.t>OBSOLD)OBS=null;obsSt=OBS?Date.now()-OBS.t<=OBSOK?'ok':'old':bad?'err':'none';if(W)renderDrone()}}
+ obsFor=k;obsAt=Date.now();const R=[],ok=o=>Date.now()-o.t<=OBSOK;let bad=0;const late=setTimeout(()=>{if(l===loc&&obsSt=='wait'&&W)renderDrone()},OBSWAIT+100);
+ // the nearest airport with cloud from the last 90 minutes; with none, the newest older one
+ try{for(const s of await nearStations(l)){if(l!==loc)return;let o=null;try{o=readObs(await jget('https://api.weather.gov/stations/'+s.id+'/observations/latest'),s)}catch(e){bad++}if(o)R.push(o);if(o&&o.seen&&ok(o))break}}catch(e){bad++;obsAt=Date.now()-4*6e4}
+ let got=R.find(o=>o.seen&&ok(o))||null;const v=R.find(o=>o.vis!=null&&ok(o)),old=R.filter(o=>o.seen).sort((a,b)=>b.t-a.t)[0];
+ if(!got)got=v&&!(old&&old.base!=null&&old.base<900)?v:old||null;if(got&&v&&v!==got&&(got.vis==null||v.vis<got.vis))got={...got,vis:v.vis}; // the closest visibility counts too, when it is the worse one
+ clearTimeout(late);if(l===loc){if(got&&(!OBS||got.t>=OBS.t))OBS=got;else if(OBS&&Date.now()-OBS.t>OBSOLD)OBS=null;obsSt=OBS?ok(OBS)?'ok':'old':bad?'err':'none';if(W){renderDrone();if(ACT.flies())ACT.render()}}}
 const OBSWAIT=12e3; // after this long without an answer the rating stops waiting for the airport and says that it is missing
 async function droneData(){
  pinHere();drawAir();obsData();modelData(); // times are given in the place's own zone, which comes with its forecast
@@ -342,7 +368,7 @@ const calm=()=>document.documentElement.classList.contains('calm')||matchMedia('
 // every hour of one day in a table
 function hoursSheet(d){const spot={lat:loc.lat,lng:loc.lon},lt=boltAt(spot),h=W.hourly,D=W.daily,ds=D.time.slice(T,T+10);if(!ds.includes(d))d=ds[0];
  const i=h.time.indexOf(d+'T00:00'),a=d==ds[0]?Math.max(i,I):i;let rows='';
- for(let k=a;k<i+24&&k<h.time.length;k++){if(h.temperature_2m[k]==null)continue;const p=h.precipitation_probability[k]??0,f={st:flyHour(k,spot,{},lt).s};
+ for(let k=a;k<i+24&&k<h.time.length;k++){if(h.temperature_2m[k]==null)continue;const p=h.precipitation_probability[k]??0,f={st:flyHour(k,spot,lt).s};
   rows+=`<tr class="${h.is_day[k]?'':'n'}"><th scope="row">${hf(h.time[k])}</th><td><div class="ti">${wi(h.weather_code[k],h.is_day[k],22,1)}<b>${deg(h.temperature_2m[k])}</b><small>${deg(h.apparent_temperature[k])}</small></div></td><td>${p}%${h.precipitation[k]>.004?`<small>${rainS(h.precipitation[k])}</small>`:''}</td><td>${spd(h.wind_speed_10m[k])} ${dir(h.wind_direction_10m[k])}<small>${spd(h.wind_gusts_10m[k])}</small></td><td>${h.cloud_cover[k]??0}%</td><td class="wide">${h.relative_humidity_2m[k]??''}%</td><td class="wide">${r0(h.uv_index[k]||0)}</td><td><i class="dot s${f.st}" role="img" aria-label="${FLY[f.st]}"></i></td></tr>`}
  const n=ds.indexOf(d)+T;
  sheet('Every hour',`<div class="hdays" role="group" aria-label="Day">${ds.map((t,k)=>`<button type="button" data-do="hours ${t}" data-k="h${t}" aria-pressed="${t==d}">${k?new Date(t+'T12:00').toLocaleDateString([], {weekday:'short'})+' '+ +t.slice(8):'Today'}</button>`).join('')}</div>
@@ -376,7 +402,7 @@ function renderToday(){
  const hum=c.relative_humidity_2m,uv=h.uv_index[i]||0,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,vis=c.visibility==null?null:c.visibility/1609.34,dew=c.dew_point_2m,pr=c.pressure_msl*.02953,pr3=(h.pressure_msl[Math.max(0,i-3)]??c.pressure_msl)*.02953;
  const tot=A.slice(i,i+24).reduce((a,b)=>a+(b||0),0);
  $('today').innerHTML=`<div class="hero"><div><div class="t">${deg(c.temperature_2m)}</div><div class="cond">${wi(c.weather_code,c.is_day,34,0)}${WC(c.weather_code,c.is_day)[1]}</div><div class="s">Feels like ${deg(c.apparent_temperature)}. High ${deg(d.temperature_2m_max[T])}, low ${deg(d.temperature_2m_min[T])}.</div></div><div>${sun}</div></div>
- <p class="lead">${out2} ${out1}</p>
+ <p class="lead">${out2} ${out1}</p><p class="mut" id="ncov" hidden></p>
  <div class="tcols"><section class="hbh"><div class="hh"><h2>Hour by hour</h2><button type="button" class="lk2" data-do="hours ${d.time[T]}">All hours</button></div>
   <div class="hmet" role="group" aria-label="What to show">${Object.entries(HM).map(([k,[a,b]])=>`<button type="button" data-do="metric ${k}" data-hm="${k}" aria-pressed="${k==hMet}" aria-label="${a}">${b}</button>`).join('')}</div>
   <div class="hsw"><div id="hsBox">${hourStrip()}</div><button type="button" class="sn l" data-do="nudge -1" aria-label="Earlier hours"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button><button type="button" class="sn r" data-do="nudge 1" aria-label="Later hours"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button></div></section>
@@ -424,20 +450,20 @@ DO.models=()=>{if(!modOK())return;const r=modRate(I,I+24),h=W.hourly;let cap=1;w
 
 // ---------- Drone ----------
 // the cloud line: how much height is left, then what is up there. A few low clouds don't make a ceiling, but the 500 ft rule counts them too
-function cloudRow(ob,f,room,txt){
- const est=[tone(!f.ceil?'No low cloud':room>=400?'400 ft usable':room>0?'Stay below '+room+' ft':'Ceiling too low',!f.ceil||room>=400?0:room>0?1:2),f.ceil?'ceiling '+txt.toLowerCase()+', estimate':''];
- if(!ob)return est;
- const few=ob.few!=null,low=few?ob.few:ob.base,old=Date.now()-ob.t>OBSOK?', '+agoT(ob.t):'';if(low>=1e6)return [tone('No cloud below 12,000 ft',0),''];
- const at=(few?ob.famt:ob.amt)+' at '+(r0(low/100)*100).toLocaleString()+' ft'+old;
- return few&&low<900&&!(ob.base<900)?[tone('Stay clear of low clouds',1),at]:ob.base<900?[est[0],ob.amt+' at '+txt+old]:[tone('400 ft usable',0),at]}
-function renderDrone(){
- const c=W.current,h=W.hourly,d=W.daily,i=I,mv=(c.visibility??16093)/1609.34,lowC=h.cloud_cover_low[i],now=new Date(c.time),ss=new Date(d.sunset[T]),sr=new Date(d.sunrise[T]);
- // the airport reading. One that is over 90 minutes old no longer clears anything, but low cloud or fog that it saw counts until the forecast has the low cloud gone
- const had=OBS&&obsFor==fkey(loc)&&Date.now()-OBS.t<=OBSOLD?OBS:null,ob=had&&Date.now()-had.t<=OBSOK&&!(SAVED&&!navigator.onLine)?had:null,old=!ob&&had&&lowC>=30&&(had.base<900||had.vis!=null&&had.vis<3)?had:null,use=ob||(old&&old.base<900?old:null);
- const vis=ob&&ob.vis!=null?ob.vis:old&&old.vis!=null&&old.vis<3?Math.min(mv,old.vis):mv,us=inNWS(loc),obsWait=us&&!ob&&obsFor==fkey(loc)&&obsSt=='wait'&&Date.now()-obsAt<OBSWAIT;
- const over={ws:c.wind_speed_10m,g:c.wind_gusts_10m,vis,precip:c.precipitation,temp:c.temperature_2m,dew:c.dew_point_2m,day:c.is_day,code:c.weather_code??h.weather_code[i],base:use?use.base:null,few:ob?ob.few:null,solid:!use&&!ob&&!obsWait&&lowC>=80};
- const f=flyAt(i,over);
- const ceilTxt=f.base>12000?'Above 12,000 ft':(use?'':'About ')+(r0(f.base/100)*100).toLocaleString()+' ft';
+function cloudRow(ob,f,room,txt,low){
+ const guess=!ob||ob.base==null,est=[tone(!f.ceil?low>=80?'Low cloud, height unknown':'No low cloud':room>=400?'400 ft usable':room>0?'Stay below '+room+' ft':guess&&low<60?'Low cloud is possible':'Ceiling too low',!f.ceil?low>=80&&guess?1:0:room>=400?guess&&low>=80?1:0:room>0||guess&&low<60?1:2),f.ceil?'ceiling '+txt.toLowerCase()+(guess?', estimate':''):''];
+ if(guess)return ob&&ob.hid?[tone('Low cloud, height unknown',1),ob.amt+', no height reported']:est;
+ const few=ob.few!=null,lo=few?ob.few:ob.base,old=Date.now()-ob.t>OBSOK?', '+agoT(ob.t):'';if(lo>=1e6)return [tone('No cloud below 12,000 ft',0),''];
+ const ft=v=>(r0(v/100)*100).toLocaleString()+' ft',up=few?`${ob.famt} at ${ft(ob.few)}`:'',top=ob.base<1e6?`${ob.amt} at ${ft(ob.base)}`:'',near=few&&r0(ob.few/100)<9;
+ return r0(ob.base/100)<9?[est[0],(near?up+', ':'')+top+old]:near?[tone('Stay clear of low clouds',1),up+old]:[tone('400 ft usable',0),(up||top)+old]}
+// a redraw keeps the keyboard where it was
+function renderDrone(){const el=$('dw'),a=document.activeElement,k=a&&el.contains(a)?a.dataset.do:'';drawDrone();if(k){const b=[...el.querySelectorAll('[data-do]')].find(x=>x.dataset.do==k);if(b)b.focus({preventScroll:true})}}
+function drawDrone(){
+ const c=W.current,h=W.hourly,d=W.daily,i=I,now=new Date(c.time),ss=new Date(d.sunset[T]),sr=new Date(d.sunrise[T]);
+ const {ob,bad}=obsNow(),mea=skyAt(i),lowC=h.cloud_cover_low[i]??0,use=mea.base!=null||mea.hid?ob||bad:null,cov=DGR.of(loc).st!='out',obsWait=cov&&inNWS(loc)&&!ob&&obsFor==fkey(loc)&&obsSt=='wait'&&Date.now()-obsAt<OBSWAIT;
+ const vis=ob&&ob.vis!=null||bad&&mea.vis<3?mea.vis:(c.visibility??16093)/1609.34;
+ const f=flyAt(i,{...mea,ws:c.wind_speed_10m,g:c.wind_gusts_10m,vis,precip:c.precipitation,temp:c.temperature_2m,dew:c.dew_point_2m,day:c.is_day,code:c.weather_code??h.weather_code[i],...(obsWait?{solid:false}:{})});
+ const ceilTxt=f.base>12000?'Above 12,000 ft':(mea.base!=null?'':'About ')+(r0(f.base/100)*100).toLocaleString()+' ft';
  // Part 107: 3 statute miles visibility and 500 ft below cloud (107.51); civil twilight is 30 minutes either side of the sun (107.29)
  const room=f.ceil?r0(f.base/100)*100-500:400,tw=18e5,light=now<sr-tw||now>+ss+tw?2:now<sr||now>ss?1:0;
  // next 24h, hour by hour; "window" = first run of good daylight hours
@@ -447,32 +473,32 @@ function renderDrone(){
  // a forecast from hours ago can't promise a good flight now
  const agoH=(Date.now()-(SAVED?SAVED.t:hourMs({hourly:{time:[c.time]},utc_offset_seconds:W.utc_offset_seconds},0)))/36e5,late={st:agoH>=3?1:0,why:agoH>=3?`This forecast is ${r0(agoH)} hours old`:''};
  // warnings that could not be checked, or lightning when storms are possible: not known is never green
- const chk=us&&al=='err'?`Storm warnings ${lt.off?'and lightning ':''}could not be checked, so watch the sky`:lt.off&&DGR.risk()?'Lightning could not be checked and storms are possible, so watch the sky':'';
- const now2=[wn,lt].sort((a,b)=>b.st-a.st),wx=Math.max(f.st,q.wait?0:q.st,wn.st,lt.st,late.st),st0=Math.max(wx,chk?1:0,ar.wait?0:ar.st),waits=[q.wait&&'TFRs',ar.wait&&'airspace',obsWait&&'the nearest airport’s cloud reading'].filter(Boolean),st=Math.max(st0,waits.length?1:0);
- const seen=old?`The newest airport reading is from ${agoT(old.t)}, so look at the sky before you fly`:!us||ob||obsWait?'':`${obsSt=='err'||obsSt=='wait'?'The airport reading of cloud and visibility did not load':'No airport within 25 miles has measured cloud and visibility in the last 90 minutes'}, so those come from the forecast`;
- const why=[...now2.map(x=>x.why),q.wait?'':q.why,ar.why,chk,late.why,...f.why,st0==1||old?seen:''].filter(Boolean);
- const calm='Wind, visibility, cloud and rain are all within limits'+(!us?'. Storm warnings and airspace cover the US only, so watch the sky':LT.st=='wait'||al=='wait'?'. Checking for storms':lt.off?'. Lightning could not be checked, so watch the sky':', and no storms are close')+(seen?'. '+seen:'');
- const apr=st0==1&&!waits.length&&!wx&&!chk&&ar.need&&ar.only,head=waits.length&&st0<2?'Checking…':apr?'FAA approval needed':FLY[st],text=(waits.length&&st0<2?`Still checking ${waits.length>1?waits.slice(0,-1).join(', ')+' and '+waits[waits.length-1]:waits[0]}. `:'')+(why.length?esc(why.join('. ')):calm);
+ const ltx=lt.off&&!lt.wait&&!lt.st,chk=al=='err'?`Storm warnings ${ltx&&LT.st!='out'?'and lightning ':''}could not be checked, so watch the sky`:ltx&&LT.st!='out'&&DGR.risk()?'Lightning could not be checked and storms are possible, so watch the sky':'';
+ // low cloud or fog in an older reading that the forecast knows nothing of
+ const was=bad&&!use&&bad.base!=null&&bad.base<900?`cloud at ${r0(bad.base/100)*100} ft`:bad&&!use&&bad.hid?'cloud of unknown height':bad&&bad.vis!=null&&bad.vis<3&&vis>=3?`${bad.vis.toFixed(1)} mi of visibility`:'',oldw=was?`${bad.s.n} last reported ${was}, ${agoT(bad.t)}, and nothing newer has come, so look at the sky before you fly`:'';
+ const now2=[wn,lt].sort((a,b)=>b.st-a.st),sure=Math.max(f.st,wn.st,lt.st,late.st),wx=Math.max(sure,q.wait?0:q.st),st0=Math.max(wx,chk||oldw?1:0,ar.wait?0:ar.st),waits=[q.wait&&'TFRs',ar.wait&&'airspace',al=='wait'&&'storm warnings',lt.wait&&'lightning',obsWait&&'the nearest airport’s cloud reading'].filter(Boolean),st=Math.max(st0,waits.length?1:0);
+ const seen=!cov||!inNWS(loc)||obsWait||ob&&ob.seen||oldw?'':bad?`The newest airport reading is from ${agoT(bad.t)}, so look at the sky before you fly`:`${ob?'No airport within 25 miles has measured cloud in the last 90 minutes, so that comes':obsSt=='err'||obsSt=='wait'?'The airport reading of cloud and visibility did not load, so those come':'No airport within 25 miles has measured cloud and visibility in the last 90 minutes, so those come'} from the forecast`;
+ const why=[...now2.map(x=>x.why),q.wait?'':q.why,ar.why,chk,late.why,...f.why,oldw,st0==1||bad?seen:''].filter(Boolean);
+ const calm='Wind, visibility, cloud and rain are all within limits'+(al=='out'?'. Storm warnings and airspace checks cover the US only, so watch the sky':LT.st=='out'?'. Lightning is not tracked here, so watch the sky':ltx?'. Lightning could not be checked, so watch the sky':waits.length?'':', and no storms are close')+(seen?'. '+seen:'');
+ const apr=st0==1&&!waits.length&&!wx&&!chk&&!oldw&&ar.need&&ar.only,head=waits.length&&st0<2?'Checking…':apr?'FAA approval needed':FLY[st],text=(waits.length&&st0<2?`Still checking ${waits.length>1?waits.slice(0,-1).join(', ')+' and '+waits[waits.length-1]:waits[0]}. `:'')+(why.length?esc(why.join('. ')):calm);
  const need=ar.need?`<span class="apr"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.500" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>${esc(apr?ar.brief:ar.need)}.${ar.zero?' Flying here takes a separate request to the FAA.':''}</span></span>`:'';
- // low cloud that was measured stays in the coming hours, rising only as fast as the forecast lets it, until the forecast has it gone (6 hours at most)
- const gap=k=>Math.max(0,h.temperature_2m[k]-h.dew_point_2m[k])*227;let stay=use&&use.base<900;
- for(let k=i;k<i+24&&k<h.time.length;k++){if(k-i>6||h.cloud_cover_low[k]<30)stay=false;
-  const r=k==i?{s:wx,x:TFR.hour(spot,hourMs(W,k)),y:Math.max(wn.st,lt.st)}:flyHour(k,spot,stay?{base:use.base+Math.max(0,gap(k)-gap(i))}:{},lt),good=r.s==0&&h.is_day[k];
+ for(let k=i;k<i+24&&k<h.time.length;k++){
+  const x=TFR.hour(spot,hourMs(W,k)),r=k==i?{s:Math.max(sure,x),x,y:Math.max(wn.st,lt.st)}:flyHour(k,spot,lt),good=r.s==0&&h.is_day[k];
   win+=`<div class="${h.is_day[k]?'':'n'}"><i class="s${r.s}" title="${hf(h.time[k])}: ${FLY[r.s]}${r.x?' (TFR)':r.y?' (storm)':''}"></i>${(k-i)%3?'':hf(h.time[k])}</div>`;
   if(good&&a<0)a=k;if(a>=0&&b<0&&!good)b=k}
- const winTxt=a<0?'No good daylight window in the next 24 hours':`Next good ${ar.st==2?'weather':'window'}${q.miss||q.wait?ar.st==2?'':' for weather':''}: ${a==i?'now':hf(h.time[a])} to ${hf(h.time[b<0?Math.min(i+24,h.time.length-1):b])}${ar.need&&ar.st<2?', with FAA approval':''}`;
- const alt=[['33 ft',c.wind_speed_10m],['260 ft',h.wind_speed_80m[i]??0],['400 ft',h.wind_speed_120m[i]??0]],mxw=Math.max(30,...alt.map(x=>x[1]));
+ const part=q.miss||q.wait||al=='err'||al=='wait',winTxt=a<0?'No good daylight window in the next 24 hours':`Next good ${ar.st==2?'weather':'window'}${part&&ar.st!=2?' for weather':''}: ${a==i?'now':hf(h.time[a])} to ${hf(h.time[b<0?Math.min(i+24,h.time.length-1):b])}${ar.need&&ar.st<2?', with FAA approval':''}`;
+ const alt=[['33 ft',c.wind_speed_10m],['260 ft',h.wind_speed_80m[i]??0],['400 ft',h.wind_speed_120m[i]??0]],mxw=Math.max(30,...alt.map(x=>x[1])),visTxt=vis<3?(Math.floor(vis*10)/10).toFixed(1):vis.toFixed(1);
  $('dw').innerHTML=`<div class="status s${st}"><b>${head}</b>${need}<span>${text}.</span><button type="button" class="dfor" data-do="mydrone">For ${esc(droneName())}<i>Change</i></button></div>
- <h2>${winTxt}</h2><div class="p dwin"><div class="win" role="img" aria-label="${winTxt}">${win}</div><div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Caution</span><span class="lg"><i class="s2"></i>Not recommended</span><span class="sp"></span><small>Faded is night${q.miss||q.wait?'. TFRs are not in these hours':''}${us&&al=='err'?'. Warnings are not in these hours':''}${ar.st?'. Airspace is not in these hours':''}</small></div>${modelRow(a,b)}</div>
+ <h2>${winTxt}</h2><div class="p dwin"><div class="win" role="img" aria-label="${winTxt}">${win}</div><div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Caution</span><span class="lg"><i class="s2"></i>Not recommended</span><span class="sp"></span><small>Faded is night${q.miss||q.wait?'. TFRs are not in these hours':''}${al=='err'||al=='wait'?'. Warnings are not in these hours':''}${ar.st?'. Airspace is not in these hours':''}</small></div>${modelRow(a,b)}</div>
  <div class="two"><div><h2>Wind</h2><div class="p"><div class="compass">${compass(c.wind_direction_10m,112)}<div><div class="big">${spdU(c.wind_speed_10m)}</div><div class="mut" style="margin-top:6px">From ${dir(c.wind_direction_10m)} (${r0(c.wind_direction_10m)}°), gusts ${spdU(c.wind_gusts_10m)}</div></div></div>
  <div class="list" role="list">${alt.map(([l,v])=>`<div class="ab" role="listitem"><span>${l}</span><div class="bar"><i style="width:${v/mxw*100}%"></i></div><b>${spdU(v)}</b></div>`).join('')}</div></div></div>
  <div><div class="hh"><h2>Part 107 limits</h2>${INFB('p107')}</div><div class="p"><div class="list" role="list">
- ${kv('Visibility, 3 mi minimum',tone(ob&&ob.vis>=9.9?'10 mi or more':vis.toFixed(1)+' mi',vis<3?2:0),vis<3?'below minimum':'')}
- ${kv('Cloud, stay 500 ft below',...cloudRow(use||ob,f,room,ceilTxt))}
+ ${kv('Visibility, 3 mi minimum',tone(ob&&ob.vis>=9.9?'10 mi or more':visTxt+' mi',vis<3?2:0),vis<3?'below minimum':'')}
+ ${kv('Cloud, stay 500 ft below',...cloudRow(use,f,room,ceilTxt,lowC))}
  ${kv('Light',tone(['Daylight','Civil twilight','Night'][light],light?1:0),light==0?'sunset '+tf(ss):light==1?'anti-collision light required':'light and night training required')}
  ${kv('Cloud cover',c.cloud_cover+'%')}
  ${kv('GPS satellites',SATS==null?'Unavailable':tone(SATS+' in view',SATS>=8?0:SATS>=6?1:2))}
- ${kv('Kp index',KP==null?'Unavailable':tone(KP.toFixed(1),KP<4?0:KP<5?1:2),KP==null?'':KP<4?'Good':KP<5?'Fair':KP<7?'Degraded':'Poor')}</div>${ob?`<p class="mut obs">Cloud and visibility measured at ${esc(ob.s.n)}, ${mi(ob.s.d)} ${dir(ob.s.b)}, ${ago(ob.t)}. Later hours are the forecast.</p>`:seen||obsWait?`<p class="mut obs">${obsWait?'Checking the nearest airport…':old?`Measured at ${esc(old.s.n)}, ${mi(old.s.d)} ${dir(old.s.b)}, ${agoT(old.t)}. No airport close by has a newer reading.`:seen+'. Look at the sky before you fly.'}</p>`:''}</div></div></div>`;
+ ${kv('Kp index',KP==null?'Unavailable':tone(KP.toFixed(1),KP<4?0:KP<5?1:2),KP==null?'':KP<4?'Good':KP<5?'Fair':KP<7?'Degraded':'Poor')}</div>${ob?`<p class="mut obs">${ob.seen&&ob.vis!=null?'Cloud and visibility':ob.seen?'Cloud':'Visibility'} measured at ${esc(ob.s.n)}, ${mi(ob.s.d)} ${dir(ob.s.b)}, ${ago(ob.t)}. ${ob.seen&&ob.vis!=null?'Later hours are':(ob.seen?'Visibility':'Cloud')+' and later hours are'} the forecast.</p>`:seen||obsWait||bad?`<p class="mut obs">${obsWait?'Checking the nearest airport…':bad?`Measured at ${esc(bad.s.n)}, ${mi(bad.s.d)} ${dir(bad.s.b)}, ${agoT(bad.t)}. No airport close by has a newer reading.`:seen+'. Look at the sky before you fly.'}</p>`:''}</div></div></div>`;
 }
 // status dot plus text: colour is never the only signal, and white text keeps its contrast on every sky
 const tone=(t,s)=>`<i class="dot s${s}" aria-hidden="true"></i>${t}`;
@@ -508,7 +534,7 @@ const AIR=[
  {n:'Controlled airspace',u:svc('Class_Airspace'),w:"(CLASS IN ('B','C','D') AND (LOWER_VAL=0 OR LOWER_VAL IS NULL)) OR LOCAL_TYPE='CLASS_E2'",f:'NAME,CLASS',z:7,c:'#2f8fe8',o:.08,line:2,/* light fill and a firm outline, so the grid colours inside stay true */
   adv:p=>[p.NAME,'Class '+p.CLASS+' down to the surface. Get authorization through LAANC or FAADroneZone before you fly.',1]},
  {n:'LAANC altitude grid',u:svc('FAA_UAS_FacilityMap_Data'),f:'CEILING,APT1_FAAID,APT1_LAANC',z:11,max:2000,/* from zoom 11 a screen holds under 2,000 cells even over a big city */
-  adv:p=>['UAS Facility Map: '+p.CEILING+' ft','The highest altitude the FAA will authorize here without further review'+(p.APT1_FAAID?' ('+p.APT1_FAAID+(p.APT1_LAANC?', LAANC available':', request in FAADroneZone')+')':'')+'.',p.CEILING?1:2]},
+  adv:p=>num(p.CEILING)==null?['UAS Facility Map: no height given','Look the limit up in a LAANC app or FAADroneZone before you fly.',1]:['UAS Facility Map: '+p.CEILING+' ft','The highest altitude the FAA will authorize here without further review'+(p.APT1_FAAID?' ('+p.APT1_FAAID+(p.APT1_LAANC?', LAANC available':', request in FAADroneZone')+')':'')+'.',p.CEILING?1:2]},
  {n:'Restricted airspace',u:svc('Special_Use_Airspace'),w:"LOWER_VAL='0'",f:'NAME,TYPE_CODE,TIMESOFUSE',z:6,c:'#d6453d',o:.3,
   adv:p=>[p.NAME,(SUA[p.TYPE_CODE]||'Special use airspace')+' from the surface. Times of use: '+String(p.TIMESOFUSE||'not published').toLowerCase()+'.',/^[RP]$/.test(p.TYPE_CODE)?2:1]},
  {n:'National security',u:svc('DoD_Mar_13'),f:'Base,Floor,Ceiling',z:7,c:'#e8632b',o:.35,adv:p=>mil(p)},
@@ -521,7 +547,7 @@ const AIR=[
  console.assert(sev('Controlled airspace',{NAME:'X',CLASS:'D'})==1&&sev('LAANC altitude grid',{CEILING:0})==2&&sev('LAANC altitude grid',{CEILING:200})==1
   &&sev('Restricted airspace',{NAME:'R-1',TYPE_CODE:'R'})==2&&sev('National security',{Base:'X',Floor:'Surface',Ceiling:"400'"})==2&&sev('FRIA',{title:'X'})==0,'airspace advice self-check failed')}
 const gridCol=c=>c>=400?'#2e9e4f':c>=300?'#8cbf3f':c>=200?'#e6c229':c>=100?'#f08a24':c>0?'#e25a2c':'#c62f2f';
-const aq=(a,geo,n,extra='')=>fetch(a.u+'/query?where='+encodeURIComponent(a.w||'1=1')+'&'+geo+'&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields='+a.f+'&resultRecordCount='+n+extra+'&f=geojson').then(r=>r.json()).then(j=>{if(!j.features)throw 0;return j.features});
+const aq=(a,geo,n,extra='')=>fetch(a.u+'/query?where='+encodeURIComponent(a.w||'1=1')+'&'+geo+'&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields='+a.f+'&resultRecordCount='+n+extra+'&f=geojson',AbortSignal.timeout?{signal:AbortSignal.timeout(12000)}:{}).then(r=>r.json()).then(j=>{if(!j.features)throw 0;return j.features});
 
 // The pin starts on the chosen place; tapping the airspace map moves it. Every layer is asked what covers that point.
 // AIRS is the answer for the pin in short: st is wait, ok, part (some layers are missing) or err; adv the advisories with the worst first; need the approval a drone needs here, and max the height the FAA gives it for without a review
@@ -536,26 +562,34 @@ async function checkPin(p){
  const dlon=Math.min(10,.17/Math.cos(pin.lat*Math.PI/180)); // 10 nm east and west: a degree of longitude shrinks toward the poles
  if(pinMk)pinMk.setLatLng(pin);
  airH=`<p class="mut" style="margin:12px 0">Checking airspace at ${pos}…</p>`;AIRS={st:'wait',adv:[]};drawAir();TFR.load();if(W)renderDrone(); // the rating follows the pin
- const res=await Promise.allSettled([...AIR.map(a=>aq(a,'geometryType=esriGeometryPoint&geometry='+pin.lng+','+pin.lat,20,'&returnGeometry=false')),aq(APT,box(pin.lng-dlon,pin.lat-.17,pin.lng+dlon,pin.lat+.17),200)]);
- if(me!==pinSeq)return;
- const ok=k=>res[k].status=='fulfilled',lost=res.filter(r=>r.status!='fulfilled').length,again='<button class="reset" data-do="pinagain">Check this spot again</button>';
- if(lost==res.length){airH=`<p style="margin:12px 0">Airspace data for ${pos} did not load. The FAA server is shared and is sometimes busy for a minute. Until it loads, read the sectional chart on the map.<br>${again}</p>`;AIRS={st:'err',adv:[]};drawAir();if(W)renderDrone();return}
- const adv=AIR.flatMap((a,k)=>ok(k)?res[k].value.map(f=>a.adv(f.properties)):[]).sort((x,y)=>y[2]-x[2]),free=ok(1)&&ok(2)&&!adv.some(x=>x[2]); // nothing here asks for caution; an empty result is also what a pin outside the US returns, so it is never worded as permission
- const near=ok(AIR.length)&&res[AIR.length].value.map(f=>({...f.properties,d:nm(f.geometry.coordinates[1],f.geometry.coordinates[0])})).filter(x=>x.d[0]<=10).sort((x,y)=>x.d[0]-y.d[0])[0]; // the box corners reach past 10 nm
- const item=([t,d,s])=>`<div class="adv" role="listitem"><i class="dot s${s||'i'}" role="img" aria-label="${['Information','Caution','Restricted'][s]}"></i><div><b>${esc(t)}</b><small>${esc(d)}</small></div></div>`;
- airH=`<div class="list" role="list">${kv('Other airspace',adv.length?tone(adv.length+(adv.length>1?' advisories':' advisory'),adv[0][2]||'i'):tone('No advisories','i'))}
- ${adv.map(item).join('')}${free?`<div class="adv" role="listitem"><i class="dot si" role="img" aria-label="Information"></i><div><b>No controlled airspace found here in FAA data</b><small>FAA data covers the US only. Outside the US, check with the local aviation authority.</small></div></div>`:''}
- ${kv('Nearest airport or heliport',near?esc(near.NAME)+' ('+esc(near.IDENT)+')':ok(AIR.length)?'None within 10 nm':'Unavailable',near?near.d[0].toFixed(1)+' nm '+near.d[1]:'')}</div>
- ${lost?`<p class="mut" style="margin:10px 0">Some airspace layers did not load, so this list may be incomplete.</p>${again}`:''}`;drawAir();
- const ctl=ok(1)&&res[1].value.map(f=>f.properties)[0],cells=ok(2)?res[2].value.map(f=>num(+f.properties.CEILING)).filter(v=>v!=null):[]; // the pin can sit on the line between two cells: the lower one counts
- AIRS={st:AIR.every((a,k)=>ok(k))?'ok':'part',adv,need:ctl||cells.length?{cls:ctl?String(ctl.CLASS||'').slice(0,2):'',max:cells.length?Math.min(...cells):null}:null};if(W)renderDrone();
+ // every layer answers in its own time. An answer that forbids flying counts at once, so one slow layer can't hold back a known 0 ft
+ const res=[...AIR,APT].map(()=>({})),tell=end=>{if(me!==pinSeq)return;
+  const ok=k=>res[k].status=='fulfilled',got=AIR.flatMap((a,k)=>ok(k)?res[k].value.map(f=>({a,v:a.adv(f.properties)})):[]).sort((x,y)=>y.v[2]-x.v[2]),adv=got.map(x=>x.v),miss=AIR.filter((a,k)=>!ok(k)&&a.n!='FRIA'); // where Remote ID can be off (FRIA) never stops a flight
+  const ctl=ok(1)?res[1].value.map(f=>String(f.properties.CLASS||'').slice(0,2)).sort()[0]:null,cells=ok(2)?res[2].value.map(f=>num(f.properties.CEILING)).filter(v=>v!=null):[]; // the pin can sit on the line between two squares: the lower one counts. B is stricter than C, D and E
+  const laanc=ok(2)&&res[2].value.length>0&&res[2].value.every(f=>+f.properties.APT1_LAANC);
+  AIRS={st:!end?'wait':miss.length==AIR.length-1?'err':miss.length?'part':'ok',adv,near:got.filter(x=>x.v[2]==1&&/^(Restricted airspace|National security)/.test(x.a.n)).map(x=>x.v[0]),need:ctl||ok(2)&&res[2].value.length?{cls:ctl||'',max:cells.length?Math.min(...cells):null,laanc,unk:!ok(2)}:null};
+  if(!end){if(W)renderDrone();return}
+  const lost=res.filter(r=>r.status!='fulfilled').length,again='<button class="reset" data-do="pinagain">Check this spot again</button>';
+  if(AIRS.st=='err')airH=`<p style="margin:12px 0">Airspace data for ${pos} did not load. The FAA server is shared and is sometimes busy for a minute. Until it loads, pick Sectional chart with the layers button on the map, or look in a LAANC app.<br>${again}</p>`;
+  else{const free=ok(1)&&ok(2)&&!adv.some(x=>x[2]); // nothing here asks for caution; an empty result is also what a pin outside the US returns, so it is never worded as permission
+   const near=ok(AIR.length)&&res[AIR.length].value.map(f=>({...f.properties,d:nm(f.geometry.coordinates[1],f.geometry.coordinates[0])})).filter(x=>x.d[0]<=10).sort((x,y)=>x.d[0]-y.d[0])[0]; // the box corners reach past 10 nm
+   const item=([t,d,s])=>`<div class="adv" role="listitem"><i class="dot s${s||'i'}" role="img" aria-label="${['Information','Caution','Restricted'][s]}"></i><div><b>${esc(t)}</b><small>${esc(d)}</small></div></div>`;
+   airH=`<div class="list" role="list">${kv('Other airspace',adv.length?tone(adv.length+(adv.length>1?' advisories':' advisory'),adv[0][2]||'i'):AIRS.st=='ok'?tone('No advisories','i'):tone('Only partly checked',1))}
+  ${adv.map(item).join('')}${free?`<div class="adv" role="listitem"><i class="dot si" role="img" aria-label="Information"></i><div><b>No controlled airspace found here in FAA data</b><small>FAA data covers the US only. Outside the US, check with the local aviation authority.</small></div></div>`:''}
+  ${kv('Nearest airport or heliport',near?esc(near.NAME)+' ('+esc(near.IDENT)+')':ok(AIR.length)?'None within 10 nm':'Unavailable',near?near.d[0].toFixed(1)+' nm '+near.d[1]:'')}</div>
+  ${lost?`<p class="mut" style="margin:10px 0">Some airspace layers did not load, so this list may be incomplete.</p>${again}`:''}`}
+  drawAir();if(W){renderDrone();if(ACT.flies())ACT.render()}};
+ await Promise.allSettled([...AIR.map(a=>aq(a,'geometryType=esriGeometryPoint&geometry='+pin.lng+','+pin.lat,20,'&returnGeometry=false')),aq(APT,box(pin.lng-dlon,pin.lat-.17,pin.lng+dlon,pin.lat+.17),200)].map((p,k)=>p.then(value=>{res[k]={status:'fulfilled',value};if(k<AIR.length&&value.length)tell()},()=>{res[k]={status:'rejected'}})));
+ tell(1);
 }
 // what the airspace at the pin means for the rating. need: the approval, in words for the card. Unchecked airspace holds the rating at caution, like unchecked TFRs
 function airRate(p){if(!TFR.look(p).us)return {st:0,why:''};
- if(AIRS.st=='wait')return {st:1,why:'',wait:1};
- const n=AIRS.need,zero=n&&n.max===0,top=AIRS.adv.find(a=>a[2]==2&&!/^UAS Facility Map/.test(a[0])),miss=AIRS.st=='err'?'Airspace could not be checked, so look at the chart below first':AIRS.st=='part'?'Airspace was only partly checked, so look at the chart below first':'',
-  park=AIRS.adv.find(a=>/^National Park Service/.test(a[1])),need=n?zero?'No automatic FAA approval here: the FAA’s map says 0 ft':`FAA approval needed${n.cls?` for Class ${n.cls} airspace`:''}${n.max?`, up to ${n.max} ft without a review`:''}`:'';
- return {st:zero||top?2:n||miss||park?1:0,need,zero,brief:n?`${n.cls?`Class ${n.cls} airspace. `:''}${n.max?`The FAA approves up to ${n.max} ft here without a further review`:'Ask the FAA for it before you fly'}`:'',only:!miss&&!top&&!park,why:[top?top[0]+(/restriction|area/i.test(top[0])?'':', a restricted area'):'',park?'Flying from national park land needs a permit':'',miss].filter(Boolean).join('. ')}}
+ const n=AIRS.need,zero=!!n&&n.max===0,top=AIRS.adv.filter(a=>a[2]==2&&!/^UAS Facility Map/.test(a[0])),err=AIRS.st=='err'||AIRS.st=='part',miss=AIRS.st=='err'?'Airspace could not be checked, so look it up before you fly':AIRS.st=='part'?'Airspace was only partly checked, so look it up before you fly':'';
+ if(AIRS.st=='wait'&&!zero&&!top.length)return {st:1,why:'',wait:1};
+ const park=AIRS.adv.find(a=>/^National Park Service/.test(a[1])),near=AIRS.near||[],cls=n&&n.cls?`Class ${n.cls} airspace`:'',how=n&&n.max?n.laanc?`LAANC can approve up to ${n.max} ft at once`:`ask in FAADroneZone, for up to ${n.max} ft`:n&&n.unk?'the height limit did not load, and it can be 0 ft':'',
+  need=!n?'':zero?`No automatic FAA approval${cls?' in this '+cls:' here'}: the FAA’s map says 0 ft`:`FAA approval needed${cls?' for '+cls:''}${how?': '+how:''}`;
+ return {st:zero||top.length?2:n||miss||park||near.length?1:0,need,zero,brief:n?`${cls?cls+'. ':''}${how?how[0].toUpperCase()+how.slice(1):'Ask the FAA for it before you fly'}`:'',only:!miss&&!top.length&&!park&&!near.length,
+  why:[...top.slice(0,2).map(a=>a[0]+(/restriction|area/i.test(a[0])?'':/^P-/.test(a[0])?', a prohibited area':', a restricted area')),park?'Flying from national park land needs a permit':'',...near.slice(0,2).map(t=>t+' starts at the ground here, so check its times'),miss].filter(Boolean).join('. ')}}
 function initAir(){
  if(amap){amap.invalidateSize();return}
  amap=L.map('amap',{fadeAnimation:false,markerZoomAnimation:false}).setView(pin||[loc.lat,loc.lon],11);WXPRUNE(amap);
@@ -699,7 +733,7 @@ function mapTab(t){const open=()=>{if($(t).classList.contains('on'))t=='radar'?i
 function show(t){if(!TABS.includes(t)||t=='radar'&&document.documentElement.classList.contains('offline'))t='today';
  document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t==t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(on)document.title=b.querySelector('.nl').textContent+' | Weather DX'});
  if(t=='today'&&!$('today').classList.contains('on'))$('today').classList.add('go');
- TABS.forEach(x=>$(x).classList.toggle('on',x==t));RX.shown(t=='radar');slide();if(t=='drone'&&!droneSeen){droneSeen=true;pinHere();if(W)droneData()}if(t=='radar'||t=='drone')mapTab(t);window.scrollTo(0,0)}
+ TABS.forEach(x=>$(x).classList.toggle('on',x==t));RX.shown(t=='radar');slide();if(t=='drone'){if(!droneSeen){droneSeen=true;pinHere();if(W)droneData()}else if(W)renderDrone()}if(t=='radar'||t=='drone')mapTab(t);window.scrollTo(0,0)}
 // the background shown again behind the iPhone's clock (see #cap in app.css) is only needed while something is scrolled under it
 // The two charts are busy drawings. While Today's loose words slide over one, it fades towards its paper, so they stay easy to read (see html.dim in scenes.css).
 const capOn=()=>{const h=document.documentElement,e=scrollY>30&&CHARTS.includes(h.dataset.look)&&document.querySelector('#today.on .lead');$('cap').classList.toggle('on',scrollY>4);h.classList.toggle('dim',!!e&&e.getBoundingClientRect().bottom>0)};addEventListener('scroll',capOn,{passive:true});capOn();
@@ -754,7 +788,7 @@ function flyPhase(){if(!W)return;const c=W.current,d=W.daily,n=+new Date(c.time)
 // the Flyway and Frog valley drawings are 45 KB, so they load the first time one of those looks is on
 function art(f){if(window.frogBuild)return f();let s=$('artjs');if(!s){s=document.createElement('script');s.id='artjs';s.src='art.js';document.head.appendChild(s)}s.addEventListener('load',f)}
 // The drawn scenes (Plains, Launch day, First chair, Above the clouds, Isobars) follow the weather and the sun. What the weather is doing now, in the seven kinds they know, by the same codes as the words on Today; lightning within 10 miles counts as a storm.
-function wxKind(){const k=W.current.weather_code,b=LT.st=='ok'&&LT.now.best;return k>=95||b&&b.mi<=10?'storm':isSnow(k)?'snow':k>=51?'rain':k>=45?'fog':k==3?'cloudy':k>=1?'partly':'clear'}
+function wxKind(){const k=W.current.weather_code;return k>=95||DGR.sky().lv==2?'storm':isSnow(k)?'snow':k>=51?'rain':k>=45?'fog':k==3?'cloudy':k>=1?'partly':'clear'}
 // the numbers behind it, for scenes/kit.js; null until a forecast has loaded
 window.SCNOW=()=>{if(!W||!W.current)return null;const c=W.current,d=W.daily,k=c.weather_code,n=+new Date(c.time),r=+new Date(d.sunrise[T]),s=+new Date(d.sunset[T]),y=n<r?s-864e5:s,z=n<r?r:+new Date(d.sunrise[T+1]||0)||r+864e5,has=v=>v==null?undefined:v,o={rise:Math.abs(n-r)<Math.abs(n-s),sun:Math.max(0,Math.min(1,(n-r)/((s-r)||1))),night:Math.max(0,Math.min(1,(n-y)/((z-y)||1))),
  amt:/^(51|56|71|77)$/.test(k)?.3:/^(53|61|66|80|85)$/.test(k)?.5:/^(55|65|67|75|82|86|96|99)$/.test(k)?1:.7,cloud:has(c.cloud_cover),wind:has(c.wind_speed_10m),gust:has(c.wind_gusts_10m),temp:has(c.temperature_2m),pres:has(c.pressure_msl),left:(((c.wind_direction_10m??270)%360)+360)%360<180,dir:has(c.wind_direction_10m),dew:has(c.dew_point_2m),fixed:SCENES.includes(SET.look)&&SET['v'+SET.look]!='auto'};
