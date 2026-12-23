@@ -84,7 +84,7 @@ SCN.reg('chart-ifr',{build(k,s,L){
 
  /* things with a place of their own */
  if(!L.wide&&!tab){R.boxes.push([0,p.Y(1386),W,H]);if(w=='storm')R.boxes.push([20,p.Y(488),500,p.Y(552)])} // on phones the next heading and its buttons stand there
- take(...pl.plot,132*z,126*z);take(...pl.note,136*z,14*z,pl.turn||0);if(pl.remote)R.take(pl.remote[0],pl.remote[1],104*z,44*z);pl.port.forEach(([x,y,c,t,[dx,dy]])=>{R.take(x,y,28*z,28*z);R.take(x+dx*z,y+(dy+7)*z,78*z,34*z)});pl.vor.forEach((v,i)=>{const w=(i?116:130)*z;v[6]&&R.take(lim(v[0]+v[6][0]*z,w/2+16*z,W-w/2-18*z),v[1]+v[6][1]*z,w,(i?42:50)*z)});
+ take(...pl.plot,132*z,126*z);if(pl.remote)R.take(pl.remote[0],pl.remote[1],104*z,44*z);pl.port.forEach(([x,y,c,t,[dx,dy]])=>{R.take(x,y,28*z,28*z);R.take(x+dx*z,y+(dy+7)*z,78*z,34*z)});pl.vor.forEach((v,i)=>{const w=(i?116:130)*z;v[6]&&R.take(lim(v[0]+v[6][0]*z,w/2+16*z,W-w/2-18*z),v[1]+v[6][1]*z,w,(i?42:50)*z)});
 
  /* airways, and over them the green marker: a broad stroke with darker edges and a few dry streaks */
  for(const c of'ib')ln+=path(legs.filter(l=>l.ink==c).map(l=>k.line([l.a,l.b])).join(''),Q[c],c=='i'?2:2.2);

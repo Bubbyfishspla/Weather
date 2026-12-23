@@ -31,8 +31,7 @@ function plan(L,p,s){if(L.wide)return wide(L,p,s);
   marksL:[[...P(652,1066),'SPIRE'],[...P(704,489),'TANK']],arrows:[[...P(118,664),0],[...P(122,732),180]],bar:L.W*L.u>760?null:P(314,192),
   rain:[m([[438,262],[600,232],[770,246],[815,420],[806,690],[740,850],[600,968],[400,1034],[210,1036],[50,960],[6,800],[70,650],[250,636],[420,600],[452,470],[404,350]])],
   squall:m([[610,214],[720,206],[830,300],[830,620],[770,860],[640,990],[440,1050],[230,1070],[40,1040],[-30,960],[110,900],[270,826],[410,720],[520,600],[580,470],[560,340]]),line:m([[96,880],[240,802],[376,700],[486,584],[548,462],[530,340],[580,206]]),
-  fogs:[[...P(150,740),430,190],[...P(470,480),300,165]],signs:m([[722,712],[592,702],[150,966],[446,806]]),
-note:P(27,1002)}}
+  fogs:[[...P(150,740),430,190],[...P(470,480),300,165]],signs:m([[722,712],[592,702],[150,966],[446,806]])}}
 
 const sheet=(k,s)=>{const o={...PAPER[s.dark?'dark':'light']},[g,w]=SKY[s.w],d=o.dark,G=d?['#101a24','#17232e','#21303c','#2b3d4a']:s.w=='storm'?['#e2e6e5','#ccd4d8','#b3bfc6','#98a8b2']:s.w=='fog'?['#dfe5e4','#c9d3d7','#b1c0c8','#9bafba']:['#eaedea','#d8dfe2','#c3ced5','#abbcc6'];
  o.sea=o.sea.map((c,i)=>k.mix(c,G[i],g));o.halo=o.sea[0];const l=c=>k.mix(k.mix(c,d?'#26282a':'#d9d6cc',g*.45),d?'#3f4b5a':'#fbfdfd',w);for(const q of['land','dry','block'])o[q]=l(o[q]);if(s.w=='snow'){o.in=d?'#5d6f82':'#ffffff';o.hill=d?'#8a98a6':'#93a3ad'}return o};
@@ -53,7 +52,7 @@ function wide(L,p,s){const{W,H}=L,Y=p.Y,z=1/L.u,g0=p.open.gap[0],g1=p.open.gap[2
   names:[[[[X(.45),Y(200)],[X(.64),Y(215)],[X(.86),Y(244)]],'LANTERN HEAD',{size:16,gap:1.600,w:600}],[[o(.42,74),o(.63,74),o(.84,74)],'HOLLIN BAY',{size:17,gap:4,italic:1}],[[[X(.66),Y(268)],[X(.80),Y(279)],[X(.97),Y(294)]],'THIMBLE COVE',{size:11.500,gap:.4,italic:1,w:600}]],
   labs:[[m*.52,Y(240),'PENNY I.',{size:11.500,w:600}],[X(.86),Y(314)+38,'SPINDLE LEDGE',{size:11.500,w:600,slant:12}],[W-Math.min(76,m*.45),B[1]+34,'QUILLBY',{size:18,face:'serif',w:600,gap:1.500}],[e+70,B[1]+96,'OTTERBY R',{size:11.500,w:600,slant:12}]],
   wreck:[X(.70),Y(296)],anch:[[24,Y(330)+6],[m-34,Y(322)],[m-26,Y(330)+88],[20,Y(330)+94]],cable:[[[m*.40,Y(210)],[m*.34,Y(130)],[m*.44,Y(60)],[m*.40,-10]],[[m*.56,Y(210)],[m*.50,Y(130)],[m*.60,Y(60)],[m*.56,-10]]],
-  marksL:[[W-m*.55,Y(392),'SPIRE'],[W-m*.62,Y(300),'TANK']],arrows:[[...o(.60,37),0],[...o(.80,-36),180]],bar:[26,H-42],note:[27,H-150],rest:.3,
+  marksL:[[W-m*.55,Y(392),'SPIRE'],[W-m*.62,Y(300),'TANK']],arrows:[[...o(.60,37),0],[...o(.80,-36),180]],bar:[26,H-42],rest:.3,
   rain:[[[X(.28),Y(84)],[X(.5),Y(52)],[X(.8),Y(58)],[g1+80*z,Y(66)],[e-200*z,Y(56)],[e,Y(60)],[W-20,Y(90)],[W+30,Y(240)],[W+20,640],[W-m*.4,790],[e-60,840],[W*.62,800],[X(.7),Y(470)],[X(.3),Y(404)],[X(.06),Y(330)],[X(.10),Y(200)]],[[-30,430],[50,404],[m-20,440],[m+20,600],[m,760],[m*.5,830],[-30,820]]],
   squall:[[X(.74),Y(66)],[g1+90*z,Y(56)],[e-100*z,Y(70)],[W-10,Y(60)],[W+40,Y(300)],[W+30,700],[W-m*.4,850],[e-80,870],[W*.6,830],[X(.55),Y(470)],[X(.52),Y(380)],[X(.62),Y(300)],[X(.64),Y(200)],[X(.60),Y(120)]],line:[[X(.40),Y(480)],[X(.44),Y(384)],[X(.53),Y(300)],[X(.54),Y(200)],[X(.50),Y(120)],[X(.56),Y(40)]],
   fogs:[[X(.22),Y(270),gw*.5,140*z],[30,560,m*1.1,240]],signs:bare?[[g1+20*z,Y(92)],[g1+170*z,Y(456)],[e-190*z,Y(456)]]:[[g1-6*z,Y(92)],[W-m*.3,B[1]+150],[W-m*.42,Y(180)],[g1+170*z,Y(456)]]};
@@ -155,7 +154,7 @@ SCN.reg('sea-harbor',{async build(k,s,L){
  marks+=`<path d="${G.cable.map(q=>{const l=C.even(C.bend(q,3),2.500,false);return k.line(C.beside(l,0).map((e,i)=>[e[0]+Math.sin(i*1.05)*2.600,e[1]]).filter(e=>wet(...e)))}).join('')}" ${mg} stroke-width="1.300"/>`;for(const c of G.cable)for(const q of C.even(c,14,false))R.take(...q,14,14);
  marks+=G.arrows.map(([x,y,a])=>{R.take(x,y,52,18);const v=C.near([[0,0],[1,1]],0,0)+Math.atan2(G.chan[2][1]-G.chan[1][1],G.chan[2][0]-G.chan[1][0])/RAD;return`<path d="M-22 -3.500H8V-8L22 0L8 8V3.500H-22Z" transform="translate(${xy([x,y])}) rotate(${f(v+a)})" ${mg} stroke-width="1.500" stroke-linejoin="round"/>`}).join('');
 
- const[bx,by]=G.bar||[0,0],bw=L.wide?Math.min(110,p.words[4][0]-40):120;if(G.bar)R.take(bx+bw/2,by+2,bw+16,44);R.take(...G.note,22,170);
+ const[bx,by]=G.bar||[0,0],bw=L.wide?Math.min(110,p.words[4][0]-40):120;if(G.bar)R.take(bx+bw/2,by+2,bw+16,44);
 
  /* depths: figures scattered as a surveyor leaves them, closer together where a ship has to look out */
  // each figure of a long list has its own place, so all the depths are one piece of lettering
