@@ -153,7 +153,7 @@ const has=(X,d)=>{const i=ix(X,d);return i>=0&&X.w.hourly.temperature_2m[i+12]!=
 function danger(id,X,k){const l=X.l||loc,t0=hourMs(X.w,k),t1=t0+36e5,now=Date.now();if(t1<=now||t0>now+8*864e5)return [];
  if(!spec(id).fly)return DGR.hour(l,t0,t1,id);
  // a drone goes by the Drone tab's own list of warnings, by the lightning there, and by the flight bans and the airspace at its pin
- const o=[],mine=fkey(l)==fkey(loc),spot=mine&&pin&&pinFor===loc?pin:{lat:l.lat,lng:l.lon},st=TFR.state(),A=DGR.of(l),w=warnAt(Math.max(t0,now),t1,A.list);
+ const o=[],mine=fkey(l)==fkey(loc),spot=mine&&pin&&pinFor===loc&&!G.SPOTS.far()?pin:{lat:l.lat,lng:l.lon},st=TFR.state(),A=DGR.of(l),w=warnAt(Math.max(t0,now),t1,A.list);
  if(w.st)o.push([w.st,w.why.replace(/ in effect$/,''),9]);else if(A.st=='err'&&t0<now+864e5)o.push([1,'Storm warnings could not be checked',2]);
  if(mine){const lt=boltAt(spot);if(lt.st&&t0<lt.to)o.push([lt.st,lt.why.split('.')[0].replace(/, so .*/,''),9])}else{const s=DGR.there(l);if(s.lv==2&&t0<s.clear||s.lv==1&&t0<now+36e5)o.push([s.lv,`Lightning ${s.b?mi(s.b.mi):'30 mi'} away`,9])}
  const b=TFR.hour(spot,t0);if(b)o.push([b,b>1?'Flight ban (TFR)':'A TFR here needs a look',8]);else if(st!='ok'&&t0<now+864e5&&TFR.look(spot).us)o.push([1,st=='wait'?'Checking flight bans':'Flight bans could not be fully checked',1]);
@@ -508,7 +508,7 @@ function sport(id){const X=here(),i=ix(X,sel),x=ACT.sp.find(y=>y.id==id)||{id,t:
 function editPlan(p,isNew){const ps=[loc,...fcPlaces().filter(l=>fkey(l)!=fkey(loc))],atk=p.at?fkey(p.at):fkey(loc);if(p.at&&!ps.some(l=>fkey(l)==atk))ps.push(p.at);const mine=ACT.sp.map(x=>x.id),rest=Object.keys(S).filter(k=>k!='out'&&!mine.includes(k)),o=(k)=>`<option value="${esc(k)}" ${p.k==k?'selected':''}>${esc(spec(k).n)}</option>`;
  sheet(isNew?'Add a plan':'Edit plan',`<form class="pf" data-form="plan" data-id="${esc(isNew?'':p.id)}"><label>What<input name="t" required maxlength="80" value="${esc(p.t)}" placeholder="For example, soccer game" autocomplete="off"></label>
   <label>Date<input type="date" name="d" required value="${esc(p.d)}"></label><div class="two2"><label>Starts<input type="time" name="a" value="${esc(p.a)}"></label><label>Ends<input type="time" name="b" value="${esc(p.b)}"></label></div><p class="lead2">Leave the times empty for all day.</p>
-  <label>Where<select name="at">${ps.map((l,q)=>`<option value="${q}" ${fkey(l)==atk?'selected':''}>${esc(l.name)}</option>`).join('')}</select></label>
+  <label>Where<select name="at">${G.SPOTS.options(ps,atk)}</select></label>${G.SPOTS.finder}
   <label>Rate the weather for<select name="k"><option value="">Match it to the name</option>${mine.length?`<optgroup label="Your sports">${mine.map(o).join('')}</optgroup>`:''}<optgroup label="All sports">${rest.map(o).join('')}</optgroup></select></label>
   <label class="ck"><input type="checkbox" name="rep" ${p.rep?'checked':''}>Repeat every week</label>
   <div class="pa">${`<button class="btn">${isNew?'Add plan':'Save'}</button>`}${isNew?'':btn('act del '+encodeURIComponent(p.id),'Delete','lk2')}</div></form>`,'','Cancel');planPlaces=ps}

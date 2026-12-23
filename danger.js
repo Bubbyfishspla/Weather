@@ -6,7 +6,7 @@
 //  - a warning counts from its start to its end, and only for the place it was asked for
 (function(G){
 'use strict';
-const MIN=6e4,GAP=15*MIN,OLD=5*MIN,HOLD=120*MIN,KEEP=8;
+const MIN=6e4,GAP=15*MIN,OLD=5*MIN,HOLD=120*MIN,KEEP=21; // KEEP: the 20 saved places and the one on screen
 
 // ---------- the warnings ----------
 // A: the list for the place on screen. st: wait, ok, err (the last try failed), out (not a US place). t: when the last good list came
