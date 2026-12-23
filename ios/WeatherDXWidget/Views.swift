@@ -370,6 +370,7 @@ struct WidgetBody: View {
 }
 
 // The Lock Screen: the weather now, today's high and low, and the chance of rain. The phone picks the colours.
+// Nothing here is dimmed: over a photo, a .secondary style is about half see-through and hard to read. Size and weight tell the parts apart.
 struct LockViews {
     let f: Lock?
     let loadError: Bool
@@ -406,13 +407,13 @@ struct LockViews {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 5) {
                     Image(systemName: icon).font(.system(size: 17))
-                    Text("\(f.temp)°").font(.system(size: 20, weight: .medium)).lineLimit(1).layoutPriority(1)
+                    Text("\(f.temp)°").font(.system(size: 20, weight: .semibold)).lineLimit(1).layoutPriority(1)
                     if let old = f.old {
-                        Text("\(Text(Date(ms: old), style: .relative)) ago").font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                        Text("\(Text(Date(ms: old), style: .relative)) ago").font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
                 Text(f.sky).font(.system(size: 16)).lineLimit(1).minimumScaleFactor(0.65)
-                (Text(f.range).foregroundStyle(.secondary) + Text(f.chance.map { "  " + $0 } ?? "")).font(.system(size: 16)).lineLimit(1).minimumScaleFactor(0.65)
+                (Text(f.range).fontWeight(.medium) + Text(f.chance.map { "  " + $0 } ?? "")).font(.system(size: 16)).lineLimit(1).minimumScaleFactor(0.65)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
@@ -420,7 +421,7 @@ struct LockViews {
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Weather DX").font(.system(size: 16, weight: .semibold))
-                Text(waiting).font(.system(size: 16)).foregroundStyle(.secondary)
+                Text(waiting).font(.system(size: 16))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
