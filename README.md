@@ -51,6 +51,7 @@ npm test
 | `activities.js`, `calendar.js`, `google.js`, `places.js` | Sports, plans, calendars and place search |
 | `radar.js`, `layers.js`, `lightning.js`, `tfr.js` | Map layers, storms, lightning and flight restrictions |
 | `art.js` | The drawn scenes of the Flyway and Frog valley looks |
+| `scenes.css`, `scenes/` | The Plains, Launch day, First chair, Above the clouds and Isobars looks. `kit.js` holds what they share (sky, sun, clouds, rain, snow, fog, lightning), each look has a file of its own, and the pictures are gray and get their colors from the hour and the weather |
 | `sw.js` | The offline copy and updates |
 | `api/tfr.js` | A small server function that reads the FAA's flight restriction list |
 | `lib/` | Leaflet, SunCalc and satellite.js, kept with the app |

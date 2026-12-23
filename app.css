@@ -442,7 +442,7 @@ html[data-look=fly]:is([data-v=day],[data-v=auto][data-sky=day],[data-v=auto]:no
 /* the scene behind the page: a sun or moon, a few drifting clouds, stars at night, and flocks built by flyBuild(). Only transforms move, and nothing moves with Reduced motion. */
 #fly{display:none}
 html[data-look=fly] #fly{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
-html:not([data-look=fly]) #cap .orb,html:not([data-look=frogd]) #cap svg{display:none}
+html:not([data-look=fly]) #cap .orb,html:not([data-look=frogd]) #cap i>svg{display:none}
 html.rx #fly{display:none} /* the radar map covers the page, so the birds rest */
 :is(#fly,#cap) .orb{position:absolute;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
 :is(#fly,#cap) .st{position:absolute;inset:0 0 40%;display:none;background:linear-gradient(#fff,rgba(255,255,255,.15));-webkit-mask:url(stars.svg) 0 0/420px 420px repeat;mask:url(stars.svg) 0 0/420px 420px repeat;opacity:.6;animation:twinkle 7s ease-in-out infinite alternate}

@@ -84,6 +84,58 @@ describe('when things go wrong', { concurrency: 2 }, () => {
   });
 });
 
+// the drawn scenes follow the weather and the sun
+const SCENES = ['plains', 'launch', 'chair', 'above', 'iso'];
+const drawn = p => p.waitForFunction(() => document.documentElement.dataset.drawn && document.querySelectorAll('#scn > *').length > 1);
+describe('the drawn scenes', { concurrency: 3 }, () => {
+  const kinds = [[0, 'clear'], [2, 'partly'], [3, 'cloudy'], [45, 'fog'], [63, 'rain'], [73, 'snow'], [95, 'storm']];
+  for (const look of SCENES) test(look + ' draws every kind of weather, by day and by night, with no errors', async () => {
+    for (const [code, kind] of kinds) {
+      const a = await app({ weather: { now: { weather_code: code, is_day: 1 } }, store: { set: { look, ['v' + look]: code % 2 ? 'night' : 'day', motion: 'calm' } } });
+      const failed = []; a.page.on('console', m => { if (/^scene/.test(m.text())) failed.push(m.text()); });
+      await drawn(a.page);
+      assert.equal(await a.page.evaluate(() => document.documentElement.dataset.wx), kind);
+      assert.deepEqual([a.errors, failed], [[], []]);
+      await a.close();
+    }
+  });
+
+  test('each kind of field is a different picture', async () => {
+    const a = await app({ store: { set: { look: 'plains', vplains: 'day', motion: 'calm' } } }), seen = new Set();
+    await drawn(a.page);
+    for (const field of ['wheat', 'grass', 'corn', 'sunflower']) {
+      const was = await a.page.evaluate(() => document.documentElement.dataset.drawn);
+      await a.page.evaluate(f => { SET.field = f; applySet(1); }, field);
+      if (field !== 'wheat') await a.page.waitForFunction(w => document.documentElement.dataset.drawn !== w, was);
+      seen.add((await a.page.screenshot({ clip: { x: 0, y: 540, width: 390, height: 200 } })).toString('base64'));
+    }
+    assert.equal(seen.size, 4);
+    await a.close();
+  });
+
+  test('lightning close by turns the scene into a storm, and another look puts the scene away', async () => {
+    const a = await app({ store: { set: { look: 'plains', motion: 'calm' } } });
+    await drawn(a.page);
+    await a.page.evaluate(() => { const t = Date.now(), best = { mi: 4, bearing: 200, t }; LT = { st: 'ok', place: loc.name, now: { best, n10: 1, n30: 1 }, all: { best, n10: 1, n30: 1, last10: t }, newest: t }; ltgDraw(); });
+    await a.page.waitForFunction(() => document.documentElement.dataset.wx === 'storm' && /"storm"/.test(document.documentElement.dataset.drawn));
+    await a.page.evaluate(() => { SET.look = 'topo'; applySet(1); });
+    assert.deepEqual(await a.page.evaluate(() => [document.querySelectorAll('#scn > *, #cap .scc').length, document.documentElement.dataset.scn, document.documentElement.dataset.tone]), [0, undefined, undefined]);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('nothing moves with Reduced motion, also when it is chosen while a scene is on', async () => {
+    for (const look of SCENES) {
+      const a = await app({ store: { set: { look, motion: 'full' } } });
+      await drawn(a.page);
+      await a.page.waitForFunction(() => document.getElementById('scn').getAnimations({ subtree: true }).some(x => x.playState === 'running'));
+      await a.page.evaluate(() => { SET.motion = 'calm'; applySet(1); });
+      await a.page.waitForFunction(() => !document.getElementById('scn').getAnimations({ subtree: true }).some(x => x.playState === 'running'));
+      await a.close();
+    }
+  });
+});
+
 // how far apart two pictures are at the point where they differ most, from 0 to 255
 const farthest = async two => {
   const [a, b] = await Promise.all(two.map(async s => {
@@ -95,7 +147,7 @@ const farthest = async two => {
 };
 // the installed iPhone app draws under the clock: the background has to reach the top of the screen with no edge, also when the page is scrolled
 describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
-  for (const [look, v] of [['topo', 'forest'], ['sky', 'golden'], ['chart', 'ifr'], ['frogd', 'day']]) test(look, async () => {
+  for (const [look, v] of [['topo', 'forest'], ['sky', 'golden'], ['chart', 'ifr'], ['frogd', 'day'], ['plains', 'day'], ['launch', 'dawn'], ['chair', 'day'], ['above', 'day'], ['iso', 'day']]) test(look, async () => {
     const a = await app({ iphone: true, store: { set: { look, ['v' + look]: v, motion: 'calm' } } });
     await a.page.waitForSelector(shown.today, { state: 'attached' });
     const cap = () => a.page.evaluate(() => { const c = document.getElementById('cap'); return [getComputedStyle(c).visibility, c.offsetHeight]; });
@@ -103,6 +155,7 @@ describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
     await a.page.evaluate(() => scrollTo(0, 300));
     await a.page.waitForFunction(() => getComputedStyle(document.getElementById('cap')).visibility === 'visible');
     if (look === 'frogd') await a.page.waitForSelector('#cap svg', { state: 'attached' });
+    if (SCENES.includes(look)) await a.page.waitForSelector('#cap .scc > *', { state: 'attached' });
     // with the words hidden, the top looks the same with and without it
     await a.page.evaluate(() => { for (const e of document.querySelectorAll('header, nav, main, footer')) e.style.opacity = 0; });
     await a.page.waitForTimeout(300);
@@ -124,7 +177,7 @@ test('units follow Settings', async () => {
 
 describe('accessibility rules (WCAG A and AA)', { concurrency: 3 }, () => {
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-  for (const set of [{ look: 'sky' }, { look: 'chart' }, { look: 'topo' }, { look: 'sea' }, { look: 'fly', vfly: 'day' }]) test(set.look, async () => {
+  for (const set of [{ look: 'sky' }, { look: 'chart' }, { look: 'topo' }, { look: 'sea' }, { look: 'fly', vfly: 'day' }, { look: 'plains', vplains: 'day' }, { look: 'launch', vlaunch: 'dawn' }, { look: 'chair', vchair: 'night' }, { look: 'above', vabove: 'day' }, { look: 'iso', viso: 'day' }]) test(set.look, async () => {
     const a = await app({ store: { set } });
     await a.page.waitForSelector(shown.today, { state: 'attached' });
     for (const tab of TABS) {
