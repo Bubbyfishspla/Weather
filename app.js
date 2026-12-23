@@ -684,7 +684,8 @@ function show(t){if(!TABS.includes(t)||t=='radar'&&document.documentElement.clas
  if(t=='today'&&!$('today').classList.contains('on'))$('today').classList.add('go');
  TABS.forEach(x=>$(x).classList.toggle('on',x==t));RX.shown(t=='radar');slide();if(t=='drone'&&!droneSeen){droneSeen=true;pinHere();if(W)droneData()}if(t=='radar'||t=='drone')mapTab(t);window.scrollTo(0,0)}
 // the background shown again behind the iPhone's clock (see #cap in app.css) is only needed while something is scrolled under it
-const capOn=()=>$('cap').classList.toggle('on',scrollY>4);addEventListener('scroll',capOn,{passive:true});capOn();
+// The two charts are busy drawings. While Today's loose words slide over one, it fades towards its paper, so they stay easy to read (see html.dim in scenes.css).
+const capOn=()=>{const h=document.documentElement,e=scrollY>30&&CHARTS.includes(h.dataset.look)&&document.querySelector('#today.on .lead');$('cap').classList.toggle('on',scrollY>4);h.classList.toggle('dim',!!e&&e.getBoundingClientRect().bottom>0)};addEventListener('scroll',capOn,{passive:true});capOn();
 // tab indicator: placed at once the first time and on resize, glides when the tab changes
 const NAV=document.querySelector('nav'),IND=NAV.querySelector('.ind');let slidAt=0;
 function slide(now){const b=NAV.querySelector('button.on');if(!b)return;
@@ -739,13 +740,13 @@ function art(f){if(window.frogBuild)return f();let s=$('artjs');if(!s){s=documen
 function wxKind(){const k=W.current.weather_code,b=LT.st=='ok'&&LT.now.best;return k>=95||b&&b.mi<=10?'storm':isSnow(k)?'snow':k>=51?'rain':k>=45?'fog':k==3?'cloudy':k>=1?'partly':'clear'}
 // the numbers behind it, for scenes/kit.js; null until a forecast has loaded
 window.SCNOW=()=>{if(!W||!W.current)return null;const c=W.current,d=W.daily,k=c.weather_code,n=+new Date(c.time),r=+new Date(d.sunrise[T]),s=+new Date(d.sunset[T]),y=n<r?s-864e5:s,z=n<r?r:+new Date(d.sunrise[T+1]||0)||r+864e5,has=v=>v==null?undefined:v,o={rise:Math.abs(n-r)<Math.abs(n-s),sun:Math.max(0,Math.min(1,(n-r)/((s-r)||1))),night:Math.max(0,Math.min(1,(n-y)/((z-y)||1))),
- amt:/^(51|56|71|77)$/.test(k)?.3:/^(53|61|66|80|85)$/.test(k)?.5:/^(55|65|67|75|82|86|96|99)$/.test(k)?1:.7,cloud:has(c.cloud_cover),wind:has(c.wind_speed_10m),gust:has(c.wind_gusts_10m),temp:has(c.temperature_2m),pres:has(c.pressure_msl),left:(((c.wind_direction_10m??270)%360)+360)%360<180,fixed:SET['v'+SET.look]!='auto'};
+ amt:/^(51|56|71|77)$/.test(k)?.3:/^(53|61|66|80|85)$/.test(k)?.5:/^(55|65|67|75|82|86|96|99)$/.test(k)?1:.7,cloud:has(c.cloud_cover),wind:has(c.wind_speed_10m),gust:has(c.wind_gusts_10m),temp:has(c.temperature_2m),pres:has(c.pressure_msl),left:(((c.wind_direction_10m??270)%360)+360)%360<180,dir:has(c.wind_direction_10m),dew:has(c.dew_point_2m),fixed:SCENES.includes(SET.look)&&SET['v'+SET.look]!='auto'};
  for(const q in o)if(o[q]===undefined)delete o[q];return o};
 window.SCSET=null;
 function scene(){WXTONE(W&&W.current?wxKind():(()=>{try{return localStorage.getItem('fw')}catch(e){return ''}})());const h=document.documentElement;if(!h.dataset.scn){if(window.SCN)SCN.off();return}
  window.SCSET=SET;if(W)try{localStorage.setItem('fw',h.dataset.wx)}catch(e){}
- const add=f=>{const id='scn-'+f;if($(id))return;const s=document.createElement('script');s.id=id;s.src='scenes/'+f+'.js';s.async=false;document.head.appendChild(s)};add('kit');add(SET.look);if(window.SCN)SCN.show()}
-function applySet(redraw){const h=document.documentElement;h.classList.toggle('calm',SET.motion=='calm');h.dataset.look=SET.look;h.dataset.v=SET['v'+SET.look];if(SET.look=='fly'){flyPhase();art(()=>flyBuild())}if(SET.look=='frogd'){flyPhase();if(SET.vfrogd=='photo'){h.dataset.look='frog';h.dataset.v='auto'}else art(()=>frogBuild())}if(SCENES.includes(SET.look))flyPhase();scene();h.dataset.text=SET.text;setIcon(SET.icon);paintBar();setDlim();
+ const add=f=>{const id='scn-'+f;if($(id))return;const s=document.createElement('script');s.id=id;s.src='scenes/'+f+'.js';s.async=false;document.head.appendChild(s)};const ch=CHARTS.includes(SET.look);add('kit');if(ch)add('carto');add(ch?SET.look+'-'+SET['v'+SET.look]:SET.look);if(window.SCN)SCN.show()}
+function applySet(redraw){const h=document.documentElement;h.classList.toggle('calm',SET.motion=='calm');h.dataset.look=SET.look;h.dataset.v=SET['v'+SET.look];if(SET.look=='fly'){flyPhase();art(()=>flyBuild())}if(SET.look=='frogd'){flyPhase();if(SET.vfrogd=='photo'){h.dataset.look='frog';h.dataset.v='auto'}else art(()=>frogBuild())}if(SCENES.includes(SET.look)||CHARTS.includes(SET.look))flyPhase();scene();h.dataset.text=SET.text;setIcon(SET.icon);paintBar();setDlim();
  if(!redraw)return;
  if(W){renderAll()}
  ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(map)RX.redraw();if(typeof windL!='undefined'&&windL&&windL._map)windL._reset();slide(1)}
@@ -767,7 +768,7 @@ $('bSet').onclick=openSettings;
 // the short summary beside each group's name in Settings
 function setSum(){const n=(k,v)=>STG.querySelector(`input[name="${k}"][value="${v}"]`)?.closest('label')?.querySelector('b')?.textContent||'',t=(id,x)=>{const e=$(id);if(e)e.textContent=x},a=ACT.summary();
  t('lookD',STG.querySelector('input[name=look]:checked')?.closest('label').querySelector('small').textContent||'');t('varD',STG.querySelector(`input[name="v${SET.look}"]:checked`)?.closest('label').querySelector('small').textContent||'');
- t('s-look',n('look',SET.look)+', '+n('v'+SET.look,SET['v'+SET.look]).toLowerCase());t('s-units',`°${SET.temp}, ${su()}, ${SET.rain=='mm'?'mm':'inches'}, ${SET.clock}-hour`);t('s-act',a.sports.length?a.sports.length+(a.sports.length==1?' sport':' sports'):'Not set up');
+ t('s-look',n('look',SET.look)+', '+n('v'+SET.look,SET['v'+SET.look]).toLowerCase().replace('ifr','IFR'));t('s-units',`°${SET.temp}, ${su()}, ${SET.rain=='mm'?'mm':'inches'}, ${SET.clock}-hour`);t('s-act',a.sports.length?a.sports.length+(a.sports.length==1?' sport':' sports'):'Not set up');
  t('s-drone',{small:'Small',mid:'Mid-size',large:'Large'}[SET.drone]||droneName());t('s-map',SET.follow=='on'?'Follows the map':'Stays on my place');t('s-app','Opens on '+{today:'Today',acts:'Activities',drone:'Drone',radar:'Radar'}[SET.tab]);
  $('actSp').textContent=a.sports.length?a.sports.join(', '):'None picked yet';$('actAl').textContent=a.al.length?a.al.join(', '):'Showing everything';$('actCal').textContent=a.cal?a.cal+(a.cal==1?' calendar linked':' calendars linked'):'Not linked'}
 window.actSet=setSum;

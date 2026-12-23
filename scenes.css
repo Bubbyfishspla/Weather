@@ -24,6 +24,10 @@ html:not([data-scn]) .scc{display:none}
 @keyframes spulse{from{opacity:.45}to{opacity:1}}
 @keyframes sblink{0%,6%{opacity:1}7%,100%{opacity:0}}
 @keyframes sfall{to{transform:translate3d(0,0,0)}}
+/* for the two charts (see carto.js): slide a little and fade, slide there and back, a ring that spreads */
+@keyframes sdrift{0%{opacity:0;transform:translate(calc(var(--gx)*-1),calc(var(--gy)*-1))}24%,72%{opacity:1}100%{opacity:0;transform:translate(var(--gx),var(--gy))}}
+@keyframes screep{from{transform:translate(calc(var(--gx)*-1),calc(var(--gy)*-1))}to{transform:translate(var(--gx),var(--gy))}}
+@keyframes sspread{0%{opacity:0;transform:scale(.15)}12%{opacity:.9}100%{opacity:0;transform:scale(1)}}
 /* a strike: two quick beats, then dark again for about ten seconds */
 @keyframes sflash{0%{opacity:0}.6%{opacity:1}2%{opacity:.35}3.2%{opacity:.95}7%{opacity:0}100%{opacity:0}}
 /* words straight on the picture get a soft light or shade round them; section headings and loose rows get a panel, so nothing in the picture runs behind them */
@@ -42,6 +46,11 @@ html[data-scn] :is(.ds,.ah){border-radius:var(--r);box-shadow:0 0 0 var(--bw,0px
 html[data-scn] main .ah :is(h2:not(.sr),.inf,.lk2){background:none;padding-left:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-scn] :is(#locBtn,.ib,.p,.ltg,.strip,.rxgrid>div,.off,dialog){-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
 html[data-scn]:is([data-tone=dawn],[data-tone=day],[data-tone=grey],[data-tone=dusk]) .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html:is([data-look=chart],[data-look=sea]) :is(#scn,.scc){transition:opacity .35s}html.dim :is(#scn,.scc){opacity:.42} /* while Today's words slide over it (see capOn in app.js) */
+/* the two charts: panels are square-cornered boxes with a fine border, like the data boxes on a chart, and words stand clear of the lines by a rim of paper colour */
+html[data-scn]:is([data-look=chart],[data-look=sea]) :is(main h2:not(.sr),main .lk2,main .asub,footer p){border-radius:var(--r)}
+html[data-scn]:is([data-look=chart],[data-look=sea]) :is(main h2:not(.sr),main .hh .lk2,main .inf,main .asub,footer p:not(:empty)){box-shadow:inset 0 0 0 var(--bw) var(--bd)}
+html[data-scn]:is([data-look=chart],[data-look=sea]) main .ah :is(h2:not(.sr),.inf,.lk2){box-shadow:none}
 html[data-look=plains] #stg .vg[data-for=plains],html[data-look=launch] #stg .vg[data-for=launch],html[data-look=chair] #stg .vg[data-for=chair],html[data-look=above] #stg .vg[data-for=above],html[data-look=iso] #stg .vg[data-for=iso]{display:grid}
 /* the samples in the look picker */
 .pv.plains{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 36'%3E%3Cpath d='M0 23H60V36H0Z' fill='%23f1d37c'/%3E%3Cpath d='M30 20L6 36H12ZM30 20L22 36H27ZM30 20L36 36H42ZM30 20L52 36H60V34Z' fill='%23d3aa4d'/%3E%3Cg fill='%23e2bd62' stroke='%23b0843a' stroke-width='.7'%3E%3Ccircle cx='47' cy='21' r='3.4'/%3E%3Ccircle cx='53.500' cy='21' r='3.400'/%3E%3Ccircle cx='50.200' cy='15.500' r='3.400'/%3E%3C/g%3E%3C/svg%3E") 0 100%/100% auto no-repeat,linear-gradient(#93cbee,#eaf5f3 70%);color:#112c44}

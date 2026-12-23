@@ -1,15 +1,19 @@
-// Scenes: what the five drawn looks (Plains, Launch day, First chair, Above the clouds, Isobars) share. Loaded the first time one of them is on; each scene is in its own file beside this one.
+// Scenes: what the drawn looks (Plains, Launch day, First chair, Above the clouds, Isobars and the eight charts) share. Loaded the first time one of them is on; each scene is in its own file beside this one, and the charts share carto.js too.
 // It reads the weather and the sun once, in one way, so every scene is cloudy when it is cloudy, wet when it rains and dark at night, and it draws the sky, clouds, rain, snow, fog and lightning they stand under.
 // Sizes are in units: an upright screen is 804 units wide (two per point on an iPhone), a wide one is 900 units high. --u is one unit in pixels.
 // Only transforms and opacity move, always on elements of their own, and nothing moves with Reduced motion: every moving thing has a resting place (--x) that makes a finished picture.
 (()=>{
 const H=document.documentElement,box=document.getElementById('scn'),cap=document.getElementById('cap'),SC={},f=n=>+n.toFixed(1);
-let key='',next='',run=0;
+let key='',next='',run=0,shown='';
+// the file and the name a picture goes by: the look, and for the two charts also the paper it is drawn on
+const nameOf=()=>{const{look,v}=H.dataset;return window.CHARTS&&CHARTS.includes(look)?look+'-'+v:look};
+
+const DARK=matchMedia('(prefers-color-scheme:dark)');
 
 /* ---- the weather and the sun ---- */
 // p dawn (within 45 minutes of sunrise or sunset), day or night; rise true near sunrise; sun 0 at sunrise to 1 at sunset; night 0 at sunset to 1 at sunrise; moon 0 new, .5 full, 1 new
 // w clear, partly, cloudy, fog, rain, snow or storm; amt how hard it rains or snows, 0 to 1; cloud %, wind and gust mph, left true when the wind blows things to the left; field the Plains field type
-function state(){const p=H.dataset.p,c=window.SCNOW?SCNOW():null,d=new Date(),s={p,w:H.dataset.wx||'partly',look:H.dataset.look,calm:H.classList.contains('calm')||matchMedia('(prefers-reduced-motion:reduce)').matches,rise:d.getHours()<12,sun:.4,night:.4,amt:.6,cloud:45,wind:6,gust:9,left:false,temp:60,pres:1015,
+function state(){const p=H.dataset.p,c=window.SCNOW?SCNOW():null,d=new Date(),s={p,w:H.dataset.wx||'partly',look:H.dataset.look,v:H.dataset.v,dark:DARK.matches,calm:H.classList.contains('calm')||matchMedia('(prefers-reduced-motion:reduce)').matches,rise:d.getHours()<12,sun:.4,night:.4,amt:.6,cloud:45,wind:6,gust:9,left:false,temp:60,pres:1015,dir:270,dew:50,
   moon:((d/864e5-10962.6)/29.530588%1+1)%1,field:(window.SCSET||{}).field||'wheat',...c};
  if(p=='day')s.sun=Math.min(.94,Math.max(.06,s.fixed?.42:s.sun));if(p=='dawn')s.sun=s.rise?0:1;if(p=='night'&&s.fixed)s.night=.4;
  return s}
@@ -122,14 +126,16 @@ function top(e,yes){if(yes)e.dataset.cap=1;return e}
 // a copy of a layer, with only the top of its pictures
 function twin(e){const c=e.cloneNode(true),a=e.querySelectorAll('canvas');c.querySelectorAll('canvas').forEach((x,i)=>{const o=a[i];x.width=o.width;x.height=o.height;x.getContext('2d').drawImage(o,0,0)});return c}
 const K={rnd,f,mix,line,poly,curve,lg,rg,el,U,full,part,put,fly,anim,at,pic,tint,image,canvas,top,mood,pick,skyCols,sky,fleet,bolts,fall,fog,sunAt,moonAt,moonSvg,ATLAS};
-async function show(force){const look=H.dataset.look,d=SC[look];if(!H.dataset.scn||!d)return;const s=state(),L=layout();
+async function show(force){const look=nameOf(),d=SC[look];if(shown&&shown!=look){shown='';clear()}if(!H.dataset.scn||!d)return;const s=state(),L=layout();
  // redrawn only when something it shows has changed
- const k=JSON.stringify([look,s.p,s.w,s.rise,Math.round(s.sun*24),Math.round(s.night*12),Math.round(s.amt*4),Math.round(s.cloud/20),Math.round(s.wind/5),Math.round(s.gust/8),Math.round(s.pres/4),s.left,s.field,s.calm,L.wide,Math.round(L.W/12),Math.round(L.H/24),Math.round(L.u*50)]);
+ const k=JSON.stringify([look,s.p,s.w,s.rise,Math.round(s.sun*24),Math.round(s.night*12),Math.round(s.amt*4),Math.round(s.cloud/20),Math.round(s.wind/5),Math.round(s.gust/8),Math.round(s.pres/4),s.left,s.field,s.calm,CHARTS.includes(s.look)&&[s.dark,Math.round(s.dir/15),Math.round(s.temp),Math.round(s.dew)],L.wide,Math.round(L.W/12),Math.round(L.H/24),Math.round(L.u*50)]);
  if((k==key||k==next)&&!force)return;const my=++run;next=k;let ls;
  await new Promise(r=>document.hidden?setTimeout(r):requestAnimationFrame(()=>setTimeout(r))); // the forecast's words are on the screen before the picture is drawn
  if(my!=run)return;try{ls=(await d.build(K,s,L)).flat().filter(Boolean)}catch(e){if(my==run)key=next='';if(e)console.warn('scene',e);return}
- if(my!=run||H.dataset.look!=look)return;key=k;next='';for(const e of[box,cap.firstElementChild])e.style.setProperty('--u',L.u+'px');box.replaceChildren(...ls);
+ if(my!=run||nameOf()!=look)return;key=k;next='';shown=look;for(const e of[box,cap.firstElementChild])e.style.setProperty('--u',L.u+'px');box.replaceChildren(...ls);
  let c=cap.querySelector('.scc');if(!c){c=el('scc');cap.firstElementChild.append(c)}c.replaceChildren(...(cap.offsetHeight?ls.filter(e=>e.dataset.cap).map(twin):[]));H.dataset.drawn=k}
+const clear=()=>{key=next='';box.replaceChildren();cap.querySelector('.scc')?.remove()};
+DARK.addEventListener('change',()=>show()); // Sectional and Harbor follow the phone's light or dark setting
 let rs=0;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>show(),180)});
-window.SCN={reg:(n,d)=>{SC[n]=d;if(H.dataset.look==n)show()},has:n=>!!SC[n],show,off:()=>{run++;key=next='';box.replaceChildren();cap.querySelector('.scc')?.remove()},kit:K,state,layout};
+window.SCN={reg:(n,d)=>{SC[n]=d;if(nameOf()==n)show()},has:n=>!!SC[n],show,off:()=>{run++;key=next=shown='';clear()},kit:K,state,layout};
 })();

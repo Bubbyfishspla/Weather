@@ -86,6 +86,7 @@ describe('when things go wrong', { concurrency: 2 }, () => {
 
 // the drawn scenes follow the weather and the sun
 const SCENES = ['plains', 'launch', 'chair', 'above', 'iso'];
+const CHARTS = ['sectional', 'ifr', 'tac', 'nightops'].map(v => ['chart', v]).concat(['harbor', 'admiralty', 'deep', 'arctic'].map(v => ['sea', v]));
 const drawn = p => p.waitForFunction(() => document.documentElement.dataset.drawn && document.querySelectorAll('#scn > *').length > 1);
 describe('the drawn scenes', { concurrency: 3 }, () => {
   const kinds = [[0, 'clear'], [2, 'partly'], [3, 'cloudy'], [45, 'fog'], [63, 'rain'], [73, 'snow'], [95, 'storm']];
@@ -96,6 +97,40 @@ describe('the drawn scenes', { concurrency: 3 }, () => {
       await drawn(a.page);
       assert.equal(await a.page.evaluate(() => document.documentElement.dataset.wx), kind);
       assert.deepEqual([a.errors, failed], [[], []]);
+      await a.close();
+    }
+  });
+
+  // a chart takes its hour from the sun alone, so for night and sunrise the made-up forecast gets another clock
+  for (const [look, v] of CHARTS) test(look + ', ' + v + ' draws every kind of weather with no errors', async () => {
+    for (const [code, kind] of kinds) {
+      const a = await app({ weather: { now: { weather_code: code, is_day: 1 } }, store: { set: { look, ['v' + look]: v, motion: 'calm' } } });
+      const failed = []; a.page.on('console', m => { if (/^scene/.test(m.text())) failed.push(m.text()); });
+      await drawn(a.page);
+      assert.deepEqual(await a.page.evaluate(() => [document.documentElement.dataset.wx, document.documentElement.dataset.v, document.documentElement.dataset.p]), [kind, v, 'day']);
+      const hour = code % 2 ? 'night' : 'dawn';
+      await a.page.evaluate(h => { W.current.is_day = h === 'night' ? 0 : 1; W.current.time = h === 'night' ? W.daily.time[T] + 'T23:30' : W.daily.sunrise[T]; flyPhase(); scene(); }, hour);
+      await a.page.waitForFunction(h => document.documentElement.dataset.p === h && document.documentElement.dataset.drawn.includes(h) && document.querySelectorAll('#scn > *').length > 1, hour);
+      assert.deepEqual([a.errors, failed], [[], []]);
+      await a.close();
+    }
+  });
+
+  test('only the chosen chart is loaded, another version replaces it, and Sectional and Harbor follow light and dark', async () => {
+    for (const [look, first, next] of [['chart', 'sectional', 'tac'], ['sea', 'harbor', 'deep']]) {
+      const a = await app({ store: { set: { look, ['v' + look]: first, motion: 'calm' } } });
+      const loaded = () => a.page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name.match(/scenes\/([\w-]+)\.js/)?.[1]).filter(Boolean).sort());
+      const was = () => a.page.evaluate(() => document.documentElement.dataset.drawn), changed = w => a.page.waitForFunction(w => document.documentElement.dataset.drawn && document.documentElement.dataset.drawn !== w && document.querySelectorAll('#scn > *').length > 1, w);
+      await drawn(a.page);
+      assert.deepEqual(await loaded(), ['carto', look + '-' + first, 'kit'].sort());
+      let w = await was();
+      await a.page.emulateMedia({ colorScheme: 'dark' });
+      await changed(w);
+      w = await was();
+      await a.page.evaluate(([k, v]) => { SET[k] = v; applySet(1); }, ['v' + look, next]);
+      await changed(w);
+      assert.deepEqual(await loaded(), ['carto', look + '-' + first, look + '-' + next, 'kit'].sort());
+      assert.deepEqual(a.errors, []);
       await a.close();
     }
   });
@@ -125,8 +160,8 @@ describe('the drawn scenes', { concurrency: 3 }, () => {
   });
 
   test('nothing moves with Reduced motion, also when it is chosen while a scene is on', async () => {
-    for (const look of SCENES) {
-      const a = await app({ store: { set: { look, motion: 'full' } } });
+    for (const [look, v] of [...SCENES.map(l => [l]), ...CHARTS]) {
+      const a = await app({ store: { set: { look, ...(v && { ['v' + look]: v }), motion: 'full' } } });
       await drawn(a.page);
       await a.page.waitForFunction(() => document.getElementById('scn').getAnimations({ subtree: true }).some(x => x.playState === 'running'));
       await a.page.evaluate(() => { SET.motion = 'calm'; applySet(1); });
@@ -136,18 +171,24 @@ describe('the drawn scenes', { concurrency: 3 }, () => {
   });
 });
 
-// how far apart two pictures are at the point where they differ most, from 0 to 255
-const farthest = async two => {
-  const [a, b] = await Promise.all(two.map(async s => {
+// how far apart two pictures are where they differ most, from 0 to 255: pixel by pixel, or as the average of squares of n pixels
+const farthest = async ([one, two, n]) => {
+  const [a, b] = await Promise.all([one, two].map(async s => {
     const i = await createImageBitmap(new Blob([Uint8Array.from(atob(s), c => c.charCodeAt(0))], { type: 'image/png' })), x = new OffscreenCanvas(i.width, i.height).getContext('2d');
     x.drawImage(i, 0, 0);
-    return x.getImageData(0, 0, i.width, i.height).data;
+    return x.getImageData(0, 0, i.width, i.height);
   }));
-  return a.reduce((m, v, k) => Math.max(m, Math.abs(v - b[k])), 0);
+  let most = 0;
+  for (let y = 0; y + n <= a.height; y += n) for (let x = 0; x + n <= a.width; x += n) for (let c = 0; c < 3; c++) {
+    let d = 0;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const p = ((y + j) * a.width + x + i) * 4 + c; d += a.data[p] - b.data[p]; }
+    most = Math.max(most, Math.abs(d) / n / n);
+  }
+  return most;
 };
 // the installed iPhone app draws under the clock: the background has to reach the top of the screen with no edge, also when the page is scrolled
 describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
-  for (const [look, v] of [['topo', 'forest'], ['sky', 'golden'], ['chart', 'ifr'], ['frogd', 'day'], ['plains', 'day'], ['launch', 'dawn'], ['chair', 'day'], ['above', 'day'], ['iso', 'day']]) test(look, async () => {
+  for (const [look, v] of [['topo', 'forest'], ['sky', 'golden'], ['frogd', 'day'], ['plains', 'day'], ['launch', 'dawn'], ['chair', 'day'], ['above', 'day'], ['iso', 'day'], ...CHARTS]) test(look + ', ' + v, async () => {
     const a = await app({ iphone: true, store: { set: { look, ['v' + look]: v, motion: 'calm' } } });
     await a.page.waitForSelector(shown.today, { state: 'attached' });
     const cap = () => a.page.evaluate(() => { const c = document.getElementById('cap'); return [getComputedStyle(c).visibility, c.offsetHeight]; });
@@ -155,14 +196,16 @@ describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
     await a.page.evaluate(() => scrollTo(0, 300));
     await a.page.waitForFunction(() => getComputedStyle(document.getElementById('cap')).visibility === 'visible');
     if (look === 'frogd') await a.page.waitForSelector('#cap svg', { state: 'attached' });
-    if (SCENES.includes(look)) await a.page.waitForSelector('#cap .scc > *', { state: 'attached' });
+    if (SCENES.includes(look) || CHARTS.some(c => c[0] === look)) await a.page.waitForSelector('#cap .scc > *', { state: 'attached' });
     // with the words hidden, the top looks the same with and without it
     await a.page.evaluate(() => { for (const e of document.querySelectorAll('header, nav, main, footer')) e.style.opacity = 0; });
-    await a.page.waitForTimeout(300);
+    await a.page.waitForTimeout(500); // the charts fade a little while words slide over them
     const top = async () => (await a.page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 80 } })).toString('base64'), on = await top();
     await a.page.evaluate(() => { document.getElementById('cap').style.display = 'none'; });
     // a layer of its own rounds gradients and the edge pixels of a drawing a little differently (up to 11 of 255 on a single pixel); a missing line or cloud is well past that
-    assert.ok(await a.page.evaluate(farthest, [on, await top()]) <= 16, 'the background behind the clock differs from the page behind it');
+    // the charts are full of small letters, whose edges are rounded differently on every pixel, so they are compared in squares of 5 pixels
+    const chart = CHARTS.some(c => c[0] === look);
+    assert.ok(await a.page.evaluate(farthest, [on, await top(), chart ? 5 : 1]) <= (chart ? 5 : 16), 'the background behind the clock differs from the page behind it');
     await a.close();
   });
 });
@@ -177,7 +220,7 @@ test('units follow Settings', async () => {
 
 describe('accessibility rules (WCAG A and AA)', { concurrency: 3 }, () => {
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-  for (const set of [{ look: 'sky' }, { look: 'chart' }, { look: 'topo' }, { look: 'sea' }, { look: 'fly', vfly: 'day' }, { look: 'plains', vplains: 'day' }, { look: 'launch', vlaunch: 'dawn' }, { look: 'chair', vchair: 'night' }, { look: 'above', vabove: 'day' }, { look: 'iso', viso: 'day' }]) test(set.look, async () => {
+  for (const set of [{ look: 'sky' }, { look: 'topo' }, ...CHARTS.map(([look, v]) => ({ look, ['v' + look]: v })), { look: 'fly', vfly: 'day' }, { look: 'plains', vplains: 'day' }, { look: 'launch', vlaunch: 'dawn' }, { look: 'chair', vchair: 'night' }, { look: 'above', vabove: 'day' }, { look: 'iso', viso: 'day' }]) test(Object.values(set).join(', '), async () => {
     const a = await app({ store: { set } });
     await a.page.waitForSelector(shown.today, { state: 'attached' });
     for (const tab of TABS) {
