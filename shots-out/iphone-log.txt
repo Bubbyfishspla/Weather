@@ -1,0 +1,20 @@
+com.weatherdx.app: 10608
+05:01:50 light 
+05:02:15 light 
+05:02:32 light 
+05:02:45 light 
+05:03:13 light 
+05:04:21 light 00
+05:06:06 light 02
+05:07:33 light 04
+05:08:47 light 06
+05:09:58 light 00
+05:10:57 light 02
+05:11:42 light 03
+05:12:19 light 04
+05:12:46 light 05
+05:13:21 light 06
+05:13:53 light 07
+05:14:20 light 
+05:14:56 light 00
+05:15:30 light 01
