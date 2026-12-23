@@ -421,7 +421,7 @@ async function next2(){const box=$('rxnext');if(!box||!W||$('rxmore').hidden)ret
  b.innerHTML=`<h3>Next 2 hours</h3><div class="p rx2"><p>${any?(x.v[0]>=.004?'Rain now, ':'Rain starting around '+esc(tf(x.tt[x.v.findIndex(v=>v>=.004)]*1e3))+', ')+'up to '+esc(rainU(Math.max(...x.v)*4))+' an hour.':'No rain expected in the next 2 hours.'}</p>
   <div class="rx2b" aria-hidden="true">${x.v.map((v,k)=>`<div><i style="height:${Math.max(2,v/mx*100)}%"></i><small>${k%2?'':esc(hf(x.tt[k]*1e3))}</small></div>`).join('')}</div></div>`}
 function srcs(){const b=$('rxsrc');if(b)b.innerHTML=`Forecast from Open-Meteo. Alerts and forecaster notes from the US National Weather Service. Loop: ${esc(cur?cur.attr||'Open-Meteo forecast model':'')}. Each map layer names its source in the key above.`}
-function expand(x){const s=$('rxs'),m=$('rxmore'),g=$('rxGrip');if(x==null)x=m.hidden;m.hidden=!x;setTimeout(cross,0);g.setAttribute('aria-expanded',x);g.querySelector('.sr').textContent=x?'Hide details':'Show details';
+function expand(x){const s=$('rxs'),m=$('rxmore'),g=$('rxGrip');if(x==null)x=m.hidden;m.hidden=!x;g.setAttribute('aria-expanded',x);g.querySelector('.sr').textContent=x?'Hide details':'Show details';
  d.documentElement.classList.toggle('rxopen',x);if(x){details();afd();srcs();s.scrollTop=0}}
 // pull the sheet up or down by its handle or its summary; a short tap on the handle toggles it
 function drag(){const s=$('rxs');let y0=null,moved=0;
@@ -452,11 +452,15 @@ function init(){
 // Follow the map (a setting): after the person drags the map, the place becomes the spot under the cross
 let fT,fDrag=0,fSeq=0;
 const fOn=()=>typeof SET!='undefined'&&SET.follow=='on';
-// the middle of the part of the map you can see: below the status bar strip and, on phones, above the dock
-function fPoint(){const dk=$('rxdock'),m=map.getContainer().getBoundingClientRect(),t=parseFloat(getComputedStyle(document.body,'::after').height)||0,
- b=dk&&innerWidth<=760?dk.getBoundingClientRect().top:m.height;
- return [m.width/2,b-t>40?(t+b)/2:m.height/2]}
-function cross(){const x=$('rxX');if(!x||!map)return;const v=fOn()&&on();x.toggleAttribute('hidden',!v);if(v)x.style.top=r0(fPoint()[1])+'px'}
+// The cross has one spot on the screen, set in app.css. Nothing the panel does moves it, so everything here asks the cross itself where it is.
+function fPoint(){const x=$('rxX').getBoundingClientRect(),m=map.getContainer().getBoundingClientRect();return L.point(x.left+x.width/2-m.left,x.top+x.height/2-m.top)}
+function cross(){const x=$('rxX');if(x&&map)x.toggleAttribute('hidden',!(fOn()&&on()))}
+// moves the map so that a place lies under the cross; the map stays put when it is there already
+let spot,spotSize;
+function put(l,z){if(z==null)z=map.getZoom();const p=fPoint();spot=l;spotSize=map.getSize();
+ if(z!=map.getZoom()||map.latLngToContainerPoint(l).distanceTo(p)>1)map.setView(map.unproject(map.project(l,z).subtract(p).add(spotSize.divideBy(2)),z),z,{animate:false})}
+// remembers what is under the cross, so that turning the phone or opening the tab again puts the same place back there
+function mark(){if(on()&&spotSize&&map.getSize().equals(spotSize))spot=map.containerPointToLatLng(fPoint())}
 const ll=(v,p,n)=>Math.abs(v).toFixed(2)+'°'+(v>=0?p:n);
 async function follow(){if(!fOn()||!map||!on())return;
  const c=map.containerPointToLatLng(fPoint());if(G.WXL&&WXL.miles(loc.lat,loc.lon,c.lat,c.lng)<1)return;
@@ -469,17 +473,17 @@ function start(){init();
  map.on('zoomstart',()=>{if(playing)play(false)});
  map.on('dragstart',()=>{fDrag=1;clearTimeout(fT)});
  map.on('moveend',()=>{if(!fDrag)return;fDrag=0;clearTimeout(fT);fT=setTimeout(follow,600)});
- addEventListener('resize',cross);if(G.ResizeObserver&&$('rxdock'))new ResizeObserver(()=>cross()).observe($('rxdock'));cross();
+ map.on('moveend',mark);map.on('resize',()=>{if(on()&&spot)put(spot)});cross();
  map.on('moveend',()=>{clearTimeout(mvT);mvT=setTimeout(()=>{if(!on())return;grids();if(OV.fire)fires();if(OV.avi)avi()},400)});
  wxMaps().catch(()=>{}).then(()=>{bar();setLoop(store('loop')||'radar');G.clouds&&G.clouds()}); /* the cloud layer uses the same list of pictures */apply();summary()}
 // the page's forecast changed (new place or refresh)
 function data(){summary();if(!$('rxmore').hidden){details();afd()}if(map&&on()){bar();if(OV.afd)afd()}}
-function shown(v){d.documentElement.classList.toggle('rx',v);cross();if(!v){play(false);d.documentElement.classList.remove('rxopen')}else if(map){map.invalidateSize();apply()}}
+function shown(v){d.documentElement.classList.toggle('rx',v);cross();if(!v){play(false);d.documentElement.classList.remove('rxopen')}else if(map){const l=spot;map.invalidateSize();if(l)put(l);apply()}}
 function redraw(){cross();bar();if(F.length)showF(fi);summary();if(!$('rxmore').hidden)details();apply()}
 // the keys of this file's layers that are on, for the page's key list
 function keys(){return Object.keys(OK).filter(k=>OV[k]&&OK[k]).map(k=>OK[k])}
-// the place in the middle of the part of the map that the sheet leaves showing
-function home(z){if(!map)return;map.setView([loc.lat,loc.lon],z||map.getZoom(),{animate:false});
- if(on()){const off=map.getSize().y/2-fPoint()[1];if(Math.abs(off)>1)map.panBy([0,r0(off)],{animate:false})}cross()} // the place sits in the middle of the visible map, under the cross
+// the place under the cross; while another tab is open there is nothing to measure, so shown() does it when the map is back
+function home(z){if(!map)return;if(z==null)z=map.getZoom();const l=L.latLng(loc.lat,loc.lon);
+ if(on())put(l,z);else{spot=l;map.setView(l,z,{animate:false})}cross()}
 G.RX={init,keys,home,start,data,shown,redraw,tap,status,expand,setLoop,openSheet,LOOPS,OV};
 })(typeof window!='undefined'?window:globalThis);
