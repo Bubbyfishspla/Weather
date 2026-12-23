@@ -86,6 +86,7 @@ describe('when things go wrong', { concurrency: 2 }, () => {
 
 // the drawn scenes follow the weather and the sun
 const SCENES = ['plains', 'launch', 'chair', 'above', 'iso'];
+const CHARTS = ['sectional', 'ifr', 'tac', 'nightops'].map(v => ['chart', v]).concat(['harbor', 'admiralty', 'deep', 'arctic'].map(v => ['sea', v]));
 const drawn = p => p.waitForFunction(() => document.documentElement.dataset.drawn && document.querySelectorAll('#scn > *').length > 1);
 describe('the drawn scenes', { concurrency: 3 }, () => {
   const kinds = [[0, 'clear'], [2, 'partly'], [3, 'cloudy'], [45, 'fog'], [63, 'rain'], [73, 'snow'], [95, 'storm']];
@@ -96,6 +97,40 @@ describe('the drawn scenes', { concurrency: 3 }, () => {
       await drawn(a.page);
       assert.equal(await a.page.evaluate(() => document.documentElement.dataset.wx), kind);
       assert.deepEqual([a.errors, failed], [[], []]);
+      await a.close();
+    }
+  });
+
+  // a chart takes its hour from the sun alone, so for night and sunrise the made-up forecast gets another clock
+  for (const [look, v] of CHARTS) test(look + ', ' + v + ' draws every kind of weather with no errors', async () => {
+    for (const [code, kind] of kinds) {
+      const a = await app({ weather: { now: { weather_code: code, is_day: 1 } }, store: { set: { look, ['v' + look]: v, motion: 'calm' } } });
+      const failed = []; a.page.on('console', m => { if (/^scene/.test(m.text())) failed.push(m.text()); });
+      await drawn(a.page);
+      assert.deepEqual(await a.page.evaluate(() => [document.documentElement.dataset.wx, document.documentElement.dataset.v, document.documentElement.dataset.p]), [kind, v, 'day']);
+      const hour = code % 2 ? 'night' : 'dawn';
+      await a.page.evaluate(h => { W.current.is_day = h === 'night' ? 0 : 1; W.current.time = h === 'night' ? W.daily.time[T] + 'T23:30' : W.daily.sunrise[T]; flyPhase(); scene(); }, hour);
+      await a.page.waitForFunction(h => document.documentElement.dataset.p === h && document.documentElement.dataset.drawn.includes(h) && document.querySelectorAll('#scn > *').length > 1, hour);
+      assert.deepEqual([a.errors, failed], [[], []]);
+      await a.close();
+    }
+  });
+
+  test('only the chosen chart is loaded, another version replaces it, and Sectional and Harbor follow light and dark', async () => {
+    for (const [look, first, next] of [['chart', 'sectional', 'tac'], ['sea', 'harbor', 'deep']]) {
+      const a = await app({ store: { set: { look, ['v' + look]: first, motion: 'calm' } } });
+      const loaded = () => a.page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name.match(/scenes\/([\w-]+)\.js/)?.[1]).filter(Boolean).sort());
+      const was = () => a.page.evaluate(() => document.documentElement.dataset.drawn), changed = w => a.page.waitForFunction(w => document.documentElement.dataset.drawn && document.documentElement.dataset.drawn !== w && document.querySelectorAll('#scn > *').length > 1, w);
+      await drawn(a.page);
+      assert.deepEqual(await loaded(), ['carto', look + '-' + first, 'kit'].sort());
+      let w = await was();
+      await a.page.emulateMedia({ colorScheme: 'dark' });
+      await changed(w);
+      w = await was();
+      await a.page.evaluate(([k, v]) => { SET[k] = v; applySet(1); }, ['v' + look, next]);
+      await changed(w);
+      assert.deepEqual(await loaded(), ['carto', look + '-' + first, look + '-' + next, 'kit'].sort());
+      assert.deepEqual(a.errors, []);
       await a.close();
     }
   });
@@ -125,8 +160,8 @@ describe('the drawn scenes', { concurrency: 3 }, () => {
   });
 
   test('nothing moves with Reduced motion, also when it is chosen while a scene is on', async () => {
-    for (const look of SCENES) {
-      const a = await app({ store: { set: { look, motion: 'full' } } });
+    for (const [look, v] of [...SCENES.map(l => [l]), ...CHARTS]) {
+      const a = await app({ store: { set: { look, ...(v && { ['v' + look]: v }), motion: 'full' } } });
       await drawn(a.page);
       await a.page.waitForFunction(() => document.getElementById('scn').getAnimations({ subtree: true }).some(x => x.playState === 'running'));
       await a.page.evaluate(() => { SET.motion = 'calm'; applySet(1); });
@@ -136,18 +171,24 @@ describe('the drawn scenes', { concurrency: 3 }, () => {
   });
 });
 
-// how far apart two pictures are at the point where they differ most, from 0 to 255
-const farthest = async two => {
-  const [a, b] = await Promise.all(two.map(async s => {
+// how far apart two pictures are where they differ most, from 0 to 255: pixel by pixel, or as the average of squares of n pixels
+const farthest = async ([one, two, n]) => {
+  const [a, b] = await Promise.all([one, two].map(async s => {
     const i = await createImageBitmap(new Blob([Uint8Array.from(atob(s), c => c.charCodeAt(0))], { type: 'image/png' })), x = new OffscreenCanvas(i.width, i.height).getContext('2d');
     x.drawImage(i, 0, 0);
-    return x.getImageData(0, 0, i.width, i.height).data;
+    return x.getImageData(0, 0, i.width, i.height);
   }));
-  return a.reduce((m, v, k) => Math.max(m, Math.abs(v - b[k])), 0);
+  let most = 0;
+  for (let y = 0; y + n <= a.height; y += n) for (let x = 0; x + n <= a.width; x += n) for (let c = 0; c < 3; c++) {
+    let d = 0;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const p = ((y + j) * a.width + x + i) * 4 + c; d += a.data[p] - b.data[p]; }
+    most = Math.max(most, Math.abs(d) / n / n);
+  }
+  return most;
 };
 // the installed iPhone app draws under the clock: the background has to reach the top of the screen with no edge, also when the page is scrolled
 describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
-  for (const [look, v] of [['topo', 'forest'], ['sky', 'golden'], ['chart', 'ifr'], ['frogd', 'day'], ['plains', 'day'], ['launch', 'dawn'], ['chair', 'day'], ['above', 'day'], ['iso', 'day']]) test(look, async () => {
+  for (const [look, v] of [['topo', 'forest'], ['sky', 'golden'], ['frogd', 'day'], ['plains', 'day'], ['launch', 'dawn'], ['chair', 'day'], ['above', 'day'], ['iso', 'day'], ...CHARTS]) test(look + ', ' + v, async () => {
     const a = await app({ iphone: true, store: { set: { look, ['v' + look]: v, motion: 'calm' } } });
     await a.page.waitForSelector(shown.today, { state: 'attached' });
     const cap = () => a.page.evaluate(() => { const c = document.getElementById('cap'); return [getComputedStyle(c).visibility, c.offsetHeight]; });
@@ -155,14 +196,75 @@ describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
     await a.page.evaluate(() => scrollTo(0, 300));
     await a.page.waitForFunction(() => getComputedStyle(document.getElementById('cap')).visibility === 'visible');
     if (look === 'frogd') await a.page.waitForSelector('#cap svg', { state: 'attached' });
-    if (SCENES.includes(look)) await a.page.waitForSelector('#cap .scc > *', { state: 'attached' });
+    if (SCENES.includes(look) || CHARTS.some(c => c[0] === look)) await a.page.waitForSelector('#cap .scc > *', { state: 'attached' });
     // with the words hidden, the top looks the same with and without it
     await a.page.evaluate(() => { for (const e of document.querySelectorAll('header, nav, main, footer')) e.style.opacity = 0; });
-    await a.page.waitForTimeout(300);
+    await a.page.waitForTimeout(500); // the charts fade a little while words slide over them
     const top = async () => (await a.page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 80 } })).toString('base64'), on = await top();
     await a.page.evaluate(() => { document.getElementById('cap').style.display = 'none'; });
     // a layer of its own rounds gradients and the edge pixels of a drawing a little differently (up to 11 of 255 on a single pixel); a missing line or cloud is well past that
-    assert.ok(await a.page.evaluate(farthest, [on, await top()]) <= 16, 'the background behind the clock differs from the page behind it');
+    // the charts are full of small letters, whose edges are rounded differently on every pixel, so they are compared in squares of 5 pixels
+    const chart = CHARTS.some(c => c[0] === look);
+    assert.ok(await a.page.evaluate(farthest, [on, await top(), chart ? 5 : 1]) <= (chart ? 5 : 16), 'the background behind the clock differs from the page behind it');
+    await a.close();
+  });
+});
+
+// where the cross is, where the pin's tip is, and what covers the cross, all in pixels on the screen
+const cross = () => { const x = document.getElementById('rxX').getBoundingClientRect(), m = map.getContainer().getBoundingClientRect(), t = map.latLngToContainerPoint([loc.lat, loc.lon]), at = [x.left + x.width / 2, x.top + x.height / 2];
+  return { at, tip: [m.left + t.x, m.top + t.y], seen: getComputedStyle(document.getElementById('rxX')).visibility === 'visible', dock: document.getElementById('rxdock').getBoundingClientRect().toJSON(), place: [loc.lat, loc.lon] }; };
+const near = (a, b, msg) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1.5, `${msg}: ${a} and ${b}`);
+const covered = s => s.at[0] + 14 > s.dock.left && s.at[0] - 14 < s.dock.right && s.at[1] + 14 > s.dock.top && s.at[1] - 14 < s.dock.bottom;
+
+describe('the cross on the radar map keeps one spot', { concurrency: 3 }, () => {
+  for (const [name, width, height, iphone] of [['a phone', 390, 844], ['the iPhone app', 402, 874, true], ['a small phone', 320, 568], ['a phone on its side', 874, 402, true], ['a tablet', 820, 1180], ['a computer', 1280, 800]]) test(name, async () => {
+    const a = await app({ tab: 'radar', width, height, iphone, store: { set: { follow: 'on' } } }), p = a.page, asked = [];
+    await p.waitForSelector('#rxsum .rxs1');
+    const first = await p.evaluate(cross);
+    assert.ok(first.seen); assert.ok(!covered(first), 'the closed panel covers the cross');
+    near(first.tip, first.at, 'the pin is not under the cross');
+    if (width <= 760) { const top = await p.evaluate(() => document.getElementById('cap').getBoundingClientRect().height); near([0, first.at[1] * 2], [0, top + first.dock.top], 'not in the middle of the map above the panel'); }
+
+    // the details, the color key: nothing moves, and no new forecast is asked for
+    p.on('request', r => { if (/api\.open-meteo\.com\/v1\/forecast/.test(r.url()) && /daily=/.test(r.url())) asked.push(r.url()); });
+    for (const [what, act] of [['details open', () => RX.expand(true)], ['details closed', () => RX.expand(false)], ['no color key', () => { document.getElementById('rxlg').hidden = true; }]]) {
+      await p.evaluate(act); await p.waitForTimeout(800);
+      const s = await p.evaluate(cross);
+      assert.deepEqual(s.at, first.at, what + ' moved the cross'); near(s.tip, s.at, what); assert.deepEqual(s.place, first.place, what);
+    }
+    assert.deepEqual(asked, []);
+
+    // drag the map while the forecast is held back: the place becomes the spot under the cross, and the cross waits where it is
+    let go; const held = new Promise(ok => { go = ok; });
+    await p.route(/api\.open-meteo\.com\/v1\/forecast/, async r => { await held; await r.fallback(); });
+    await p.route(/nominatim/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ address: { county: 'Sample County', state: 'Texas' } }) }));
+    const [x, y] = first.at;
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x - 40, y + 30, { steps: 5 }); await p.waitForTimeout(150); await p.mouse.move(x - 41, y + 30); await p.waitForTimeout(150); await p.mouse.up();
+    await p.waitForFunction(() => /Loading the forecast/.test(document.getElementById('rxsum').textContent));
+    const wait = await p.evaluate(cross);
+    assert.notDeepEqual(wait.place, first.place); assert.deepEqual(wait.at, first.at, 'the cross moved while loading'); near(wait.tip, wait.at, 'the new place is not under the cross');
+    go(); await p.waitForSelector('#rxsum .rxs1'); await p.waitForTimeout(300);
+    const loaded = await p.evaluate(cross);
+    assert.deepEqual(loaded.at, first.at, 'the forecast moved the cross'); assert.deepEqual(loaded.place, wait.place); near(loaded.tip, loaded.at, 'after loading');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('the place is under it again after a turn of the phone, and when it was changed on another tab', async () => {
+    const a = await app({ tab: 'radar', store: { set: { follow: 'on' } } }), p = a.page;
+    await p.waitForSelector('#rxsum .rxs1');
+    for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
+      await p.setViewportSize(size); await p.waitForTimeout(600);
+      const s = await p.evaluate(cross); near(s.tip, s.at, `at ${size.width} by ${size.height}`); assert.ok(!covered(s));
+    }
+    await p.evaluate(() => document.querySelector('nav [data-t=today]').click());
+    await p.waitForFunction(() => !document.getElementById('radar').classList.contains('on'));
+    await p.evaluate(() => setLoc({ lat: 41, lon: -99, name: 'Sampleton, Texas' }));
+    await p.waitForFunction(() => W && document.querySelector('h1').textContent.includes('Sampleton'));
+    await p.evaluate(() => document.querySelector('nav [data-t=radar]').click());
+    await p.waitForFunction(() => document.getElementById('radar').classList.contains('on')); await p.waitForTimeout(400);
+    const s = await p.evaluate(cross); assert.deepEqual(s.place, [41, -99]); near(s.tip, s.at, 'the new place');
+    assert.deepEqual(a.errors, []);
     await a.close();
   });
 });
@@ -177,7 +279,7 @@ test('units follow Settings', async () => {
 
 describe('accessibility rules (WCAG A and AA)', { concurrency: 3 }, () => {
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-  for (const set of [{ look: 'sky' }, { look: 'chart' }, { look: 'topo' }, { look: 'sea' }, { look: 'fly', vfly: 'day' }, { look: 'plains', vplains: 'day' }, { look: 'launch', vlaunch: 'dawn' }, { look: 'chair', vchair: 'night' }, { look: 'above', vabove: 'day' }, { look: 'iso', viso: 'day' }]) test(set.look, async () => {
+  for (const set of [{ look: 'sky' }, { look: 'topo' }, ...CHARTS.map(([look, v]) => ({ look, ['v' + look]: v })), { look: 'fly', vfly: 'day' }, { look: 'plains', vplains: 'day' }, { look: 'launch', vlaunch: 'dawn' }, { look: 'chair', vchair: 'night' }, { look: 'above', vabove: 'day' }, { look: 'iso', viso: 'day' }]) test(Object.values(set).join(', '), async () => {
     const a = await app({ store: { set } });
     await a.page.waitForSelector(shown.today, { state: 'attached' });
     for (const tab of TABS) {

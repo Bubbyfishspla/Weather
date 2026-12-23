@@ -114,9 +114,9 @@
  <details class="sg" open><summary><b>Look</b><span id="s-look"></span></summary><div class="sgb">
  <fieldset class="looks"><legend class="sr">Look</legend>
   <label class="lc"><input type="radio" name="look" value="sky"><span class="pv sky" aria-hidden="true">72°<i></i></span><b>Sky</b><small>The page takes the color of the sky.</small></label>
-  <label class="lc"><input type="radio" name="look" value="chart"><span class="pv chart" aria-hidden="true">72°<i></i></span><b>Flight chart</b><small>Chart paper, airspace magenta and a VOR rose.</small></label>
+  <label class="lc"><input type="radio" name="look" value="chart"><span class="pv chart" aria-hidden="true">72°</span><b>Flight chart</b><small>A drawn flying chart that follows your weather and the sun. The land and the storm cells on it are made up.</small></label>
   <label class="lc"><input type="radio" name="look" value="topo"><span class="pv topo" aria-hidden="true">72°<i></i></span><b>Topo map</b><small>Contour lines and earth colors.</small></label>
-  <label class="lc"><input type="radio" name="look" value="sea"><span class="pv sea" aria-hidden="true">72°<i></i></span><b>Nautical chart</b><small>Soundings, depth lines and a compass rose.</small></label>
+  <label class="lc"><input type="radio" name="look" value="sea"><span class="pv sea" aria-hidden="true">72°</span><b>Nautical chart</b><small>A drawn sea chart that follows your weather, wind and the sun. The coast and depths on it are made up.</small></label>
   <label class="lc"><input type="radio" name="look" value="night"><span class="pv night" aria-hidden="true">72°<i></i></span><b>Night vision</b><small>One color on black, so your eyes stay used to the dark.</small></label>
   <label class="lc"><input type="radio" name="look" value="fly"><span class="pv fly" aria-hidden="true">72°<i></i></span><b>Flyway</b><small>Ducks and geese crossing a pastel sky over mountains and meadow.</small></label>
   <label class="lc"><input type="radio" name="look" value="frogd"><span class="pv frogd" aria-hidden="true">72°<i></i></span><b>Frog valley</b><small>The cloud frog over a green river gorge, drawn flat or realistic.</small></label>
@@ -133,11 +133,11 @@
   <label class="vc"><input type="radio" name="vsky" value="twilight"><span class="vs sky" style="background:radial-gradient(90% 50% at 50% 110%,rgba(255,140,120,.25),transparent 65%),linear-gradient(#060a22,#1c1f5a 55%,#563977);color:#fff;box-shadow:none"><i style="background:#ffd27a"></i></span><b>Twilight</b><small>Deep blue with the first stars</small></label>
   <label class="vc"><input type="radio" name="vsky" value="aurora"><span class="vs sky" style="background:linear-gradient(#020a16,#04182c 55%,#072a40);color:#fff;box-shadow:none"><i style="background:#ffe58a"></i></span><b>Aurora</b><small>Northern lights drifting overhead</small></label>
  </fieldset>
- <fieldset class="vg" data-for="chart"><legend>Flight chart colors</legend>
-  <label class="vc"><input type="radio" name="vchart" value="sectional"><span class="vs chart" style="background:linear-gradient(135deg,#eceee3 50%,#111a25 50%);color:#15233b;box-shadow:inset 0 0 0 1px rgba(21,35,59,0.25)"><i style="background:#a3196f"></i></span><b>Sectional</b><small>Follows your phone's light or dark setting</small></label>
-  <label class="vc"><input type="radio" name="vchart" value="ifr"><span class="vs chart" style="background:linear-gradient(#f6f8f6,#e9efec);color:#0f2a3d;box-shadow:inset 0 0 0 1px rgba(15,42,61,0.25)"><i style="background:#00745e"></i></span><b>IFR enroute</b><small>White paper with low-altitude blue and green</small></label>
-  <label class="vc"><input type="radio" name="vchart" value="tac"><span class="vs chart" style="background:linear-gradient(#f1ead8,#e1e8de);color:#1b2232;box-shadow:inset 0 0 0 1px rgba(27,34,50,0.25)"><i style="background:#b0127a"></i></span><b>Terminal</b><small>Warm paper, brighter magenta, blue water</small></label>
-  <label class="vc"><input type="radio" name="vchart" value="nightops"><span class="vs chart" style="background:linear-gradient(#0a0f1c,#0f1a30);color:#dff6ff;box-shadow:inset 0 0 0 1px rgba(223,246,255,0.25)"><i style="background:#ff4fb0"></i></span><b>Night ops</b><small>Dark cockpit with cyan grid lines</small></label>
+ <fieldset class="vg" data-for="chart"><legend>Flight chart version</legend>
+  <label class="vc"><input type="radio" name="vchart" value="sectional"><span class="vs"></span><b>Sectional</b><small>Pilots' chart of hills, towns and airports. Follows your phone's light or dark setting</small></label>
+  <label class="vc"><input type="radio" name="vchart" value="ifr"><span class="vs"></span><b>IFR enroute</b><small>White paper with airways, beacons and a marked route</small></label>
+  <label class="vc"><input type="radio" name="vchart" value="tac"><span class="vs"></span><b>Terminal</b><small>Big-city airspace up close, with jets landing into your wind</small></label>
+  <label class="vc"><input type="radio" name="vchart" value="nightops"><span class="vs"></span><b>Night ops</b><small>A dark cockpit's moving map over city lights</small></label>
  </fieldset>
  <fieldset class="vg" data-for="topo"><legend>Topo map colors</legend>
   <label class="vc"><input type="radio" name="vtopo" value="quad"><span class="vs topo" style="background:linear-gradient(135deg,#e3e8d6 50%,#192017 50%);color:#212a1b;box-shadow:inset 0 0 0 1px rgba(33,42,27,0.25)"><i style="background:#a24e19"></i></span><b>Quad sheet</b><small>Follows your phone's light or dark setting</small></label>
@@ -145,11 +145,11 @@
   <label class="vc"><input type="radio" name="vtopo" value="alpine"><span class="vs topo" style="background:linear-gradient(#eaf0f4,#d5e0e9);color:#17283a;box-shadow:inset 0 0 0 1px rgba(23,40,58,0.25)"><i style="background:#c0352a"></i></span><b>Alpine</b><small>Glacier blue with red trail ink</small></label>
   <label class="vc"><input type="radio" name="vtopo" value="forest"><span class="vs topo" style="background:linear-gradient(#0f1a14,#16251b);color:#e6efe3;box-shadow:inset 0 0 0 1px rgba(230,239,227,0.25)"><i style="background:#e6b84d"></i></span><b>Forest</b><small>Deep green with moss contours</small></label>
  </fieldset>
- <fieldset class="vg" data-for="sea"><legend>Nautical chart colors</legend>
-  <label class="vc"><input type="radio" name="vsea" value="harbor"><span class="vs sea" style="background:linear-gradient(135deg,#f4f7f2 50%,#08182a 50%);color:#10263a;box-shadow:inset 0 0 0 1px rgba(16,38,58,0.25)"><i style="background:#b51f72"></i></span><b>Harbor</b><small>Follows your phone's light or dark setting</small></label>
-  <label class="vc"><input type="radio" name="vsea" value="admiralty"><span class="vs sea" style="background:linear-gradient(#f0e5c8,#dcc79c);color:#2a1d10;box-shadow:inset 0 0 0 1px rgba(42,29,16,0.25)"><i style="background:#8e2a1c"></i></span><b>Admiralty</b><small>Old sea chart paper in sepia</small></label>
-  <label class="vc"><input type="radio" name="vsea" value="deep"><span class="vs sea" style="background:linear-gradient(#052238,#010b14);color:#d7f6f6;box-shadow:inset 0 0 0 1px rgba(215,246,246,0.25)"><i style="background:#3ee0c8"></i></span><b>Deep water</b><small>Ocean night with teal soundings</small></label>
-  <label class="vc"><input type="radio" name="vsea" value="arctic"><span class="vs sea" style="background:linear-gradient(#fbfdfe,#dceef7);color:#0d2233;box-shadow:inset 0 0 0 1px rgba(13,34,51,0.25)"><i style="background:#c8364a"></i></span><b>Arctic</b><small>Pack ice white and cold blue</small></label>
+ <fieldset class="vg" data-for="sea"><legend>Nautical chart version</legend>
+  <label class="vc"><input type="radio" name="vsea" value="harbor"><span class="vs"></span><b>Harbor</b><small>Depths, buoys, a lighthouse and warning flags. Follows your phone's light or dark setting</small></label>
+  <label class="vc"><input type="radio" name="vsea" value="admiralty"><span class="vs"></span><b>Admiralty</b><small>Old engraved sea chart with a ship and a great compass rose</small></label>
+  <label class="vc"><input type="radio" name="vsea" value="deep"><span class="vs"></span><b>Deep water</b><small>The ocean floor from above, with a survey ship and glowing life at night</small></label>
+  <label class="vc"><input type="radio" name="vsea" value="arctic"><span class="vs"></span><b>Arctic</b><small>Polar ice chart with drifting floes, an icebreaker and northern lights</small></label>
  </fieldset>
  <fieldset class="vg" data-for="fly"><legend>Flyway sky</legend>
   <label class="vc"><input type="radio" name="vfly" value="auto"><span class="vs" style="background:linear-gradient(90deg,#ffd2c4 33%,#c6e3f5 33% 66%,#3c3b77 66%);box-shadow:none"><i style="background:#fff1cf"></i></span><b>Follows the sun</b><small>Sunrise, day or night colors, from the sun where you are</small></label>

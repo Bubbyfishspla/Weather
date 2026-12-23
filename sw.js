@@ -2,14 +2,14 @@
 // Weather data is never cached here. The page itself saves each place's forecast (see "Offline forecasts" in app.js) and labels it as saved when it shows it.
 // Change V with every release: an installed app checks this file each time it comes back on screen,
 // and a new V is what tells it to load the new version and drop the old copies.
-const V = 'wx-v42';
+const V = 'wx-v43';
 const SHELL = ['./', 'index.html', 'app.css', 'scenes.css', 'boot.js', 'app.js', 'activities.js', 'calendar.js', 'google.js', 'places.js', 'start.js', 'art.js', 'lightning.js', 'layers.js', 'tfr.js', 'radar.js',
   // Leaflet (maps), SunCalc (sun and moon) and satellite.js (orbits), kept with the app
   'lib/leaflet.css', 'lib/leaflet.js', 'lib/suncalc.js', 'lib/satellite.min.js', 'lib/images/layers.png', 'lib/images/layers-2x.png', 'lib/images/marker-icon.png', 'lib/images/marker-icon-2x.png', 'lib/images/marker-shadow.png',
   // the drawn scenes; their pictures are kept the first time one is shown, like the photos below
-  ...['kit', 'plains', 'launch', 'chair', 'above', 'iso'].map(k => 'scenes/' + k + '.js'),
+  ...['kit', 'plains', 'launch', 'chair', 'above', 'iso', 'carto', 'chart-sectional', 'chart-ifr', 'chart-tac', 'chart-nightops', 'sea-harbor', 'sea-admiralty', 'sea-deep', 'sea-arctic'].map(k => 'scenes/' + k + '.js'),
   'manifest.webmanifest', 'apple-touch-icon.png?v=2', 'icon-192.png', 'icon-512.png',
-  'contour-tall.svg', 'contour-wide.svg', 'rose.svg', 'sea.svg', 'stars.svg',
+  'contour-tall.svg', 'contour-wide.svg', 'stars.svg',
   // the about, privacy, terms and data sources pages
   'about.html', 'privacy.html', 'terms.html', 'sources.html', 'legal.css',
   // the small app icon pictures, so Settings shows them with no signal
