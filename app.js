@@ -453,7 +453,7 @@ function renderDrone(){
  const why=[...now2.map(x=>x.why),q.wait?'':q.why,ar.why,chk,late.why,...f.why,st0==1||old?seen:''].filter(Boolean);
  const calm='Wind, visibility, cloud and rain are all within limits'+(!us?'. Storm warnings and airspace cover the US only, so watch the sky':LT.st=='wait'||al=='wait'?'. Checking for storms':lt.off?'. Lightning could not be checked, so watch the sky':', and no storms are close')+(seen?'. '+seen:'');
  const apr=st0==1&&!waits.length&&!wx&&!chk&&ar.need&&ar.only,head=waits.length&&st0<2?'Checking…':apr?'FAA approval needed':FLY[st],text=(waits.length&&st0<2?`Still checking ${waits.length>1?waits.slice(0,-1).join(', ')+' and '+waits[waits.length-1]:waits[0]}. `:'')+(why.length?esc(why.join('. ')):calm);
- const need=ar.need?`<span class="apr"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.500" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>${esc(ar.need)}.${ar.zero?' Flying here takes a separate request to the FAA.':''}</span></span>`:'';
+ const need=ar.need?`<span class="apr"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.500" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>${esc(apr?ar.brief:ar.need)}.${ar.zero?' Flying here takes a separate request to the FAA.':''}</span></span>`:'';
  // low cloud that was measured stays in the coming hours, rising only as fast as the forecast lets it, until the forecast has it gone (6 hours at most)
  const gap=k=>Math.max(0,h.temperature_2m[k]-h.dew_point_2m[k])*227;let stay=use&&use.base<900;
  for(let k=i;k<i+24&&k<h.time.length;k++){if(k-i>6||h.cloud_cover_low[k]<30)stay=false;
@@ -555,7 +555,7 @@ function airRate(p){if(!TFR.look(p).us)return {st:0,why:''};
  if(AIRS.st=='wait')return {st:1,why:'',wait:1};
  const n=AIRS.need,zero=n&&n.max===0,top=AIRS.adv.find(a=>a[2]==2&&!/^UAS Facility Map/.test(a[0])),miss=AIRS.st=='err'?'Airspace could not be checked, so look at the chart below first':AIRS.st=='part'?'Airspace was only partly checked, so look at the chart below first':'',
   park=AIRS.adv.find(a=>/^National Park Service/.test(a[1])),need=n?zero?'No automatic FAA approval here: the FAA’s map says 0 ft':`FAA approval needed${n.cls?` for Class ${n.cls} airspace`:''}${n.max?`, up to ${n.max} ft without a review`:''}`:'';
- return {st:zero||top?2:n||miss||park?1:0,need,zero,only:!miss&&!top&&!park,why:[top?top[0]+(/restriction|area/i.test(top[0])?'':', a restricted area'):'',park?'Flying from national park land needs a permit':'',miss].filter(Boolean).join('. ')}}
+ return {st:zero||top?2:n||miss||park?1:0,need,zero,brief:n?`${n.cls?`Class ${n.cls} airspace. `:''}${n.max?`The FAA approves up to ${n.max} ft here without a further review`:'Ask the FAA for it before you fly'}`:'',only:!miss&&!top&&!park,why:[top?top[0]+(/restriction|area/i.test(top[0])?'':', a restricted area'):'',park?'Flying from national park land needs a permit':'',miss].filter(Boolean).join('. ')}}
 function initAir(){
  if(amap){amap.invalidateSize();return}
  amap=L.map('amap',{fadeAnimation:false,markerZoomAnimation:false}).setView(pin||[loc.lat,loc.lon],11);WXPRUNE(amap);

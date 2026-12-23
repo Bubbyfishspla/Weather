@@ -62,8 +62,8 @@ function risk(){if(LAST&&LAST.k==fkey(loc)&&LAST.lv&&Date.now()-LAST.t<HOLD)retu
  return !W||W.hourly.weather_code.slice(I,I+4).some(c=>c>=95)}
 
 // ---------- times ----------
-// in the clock of the place on screen. With no forecast there is no time zone, so a warning's own offset is used
-function say(ms,iso,o){const z=W&&W.timezone,m=/([+-])(\d\d):?(\d\d)$/.exec(iso||'');if(z)return new Date(ms).toLocaleString([],{timeZone:z,...o});
+// in the clock of the place on screen: the forecast's time zone, or a saved forecast's. With neither, a warning's own offset is used, for the lightning too
+function say(ms,iso,o){const z=W?W.timezone:((fcGet(loc)||{}).W||{}).timezone,m=/([+-])(\d\d):?(\d\d)$/.exec(iso||A.list.map(a=>a.ends||a.expires).find(Boolean)||'');if(z)return new Date(ms).toLocaleString([],{timeZone:z,...o});
  return m?new Date(ms+(m[1]=='-'?-1:1)*(+m[2]*60+ +m[3])*MIN).toLocaleString([],{timeZone:'UTC',...o}):new Date(ms).toLocaleString([],o)}
 const clock=(ms,iso)=>say(ms,iso,{hour:'numeric',minute:'2-digit',...H()}).toLowerCase().replace(/\s/g,'\u00a0'); // the time never breaks over two lines
 function when(ms,iso){const t=Date.now(),d=x=>say(x,iso,{year:'numeric',month:'numeric',day:'numeric'});

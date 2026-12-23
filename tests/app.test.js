@@ -145,7 +145,7 @@ describe('the drone card says what stops a flight', { concurrency: 3 }, () => {
     ['cloud measured at 500 ft', { obs: { layers: [['BKN', 500]] } }, /^Not recommended.*leaves no height to fly/s],
     ['cloud measured at 700 ft', { obs: { layers: [['OVC', 700]] } }, /^Use caution.*200 ft/s],
     ['an airport reading from two hours ago with low cloud, and a forecast that still has it', { obs: { layers: [['OVC', 400]], age: 120 }, now: { cloud_cover_low: 60 } }, /^Not recommended/],
-    ['controlled airspace', { air: { cls: 'D', ceiling: 200 } }, /^FAA approval needed.*Class D.*200 ft/s],
+    ['controlled airspace', { air: { cls: 'D', ceiling: 200 } }, /^FAA approval needed.*Class D airspace.*200 ft/s],
     ['a 0 ft square', { air: { cls: 'C', ceiling: 0 } }, /^Not recommended.*0 ft.*separate request/s],
   ];
   for (const [name, weather, says] of cases) test(name, async () => {
