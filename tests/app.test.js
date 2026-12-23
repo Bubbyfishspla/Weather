@@ -167,6 +167,65 @@ describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
   });
 });
 
+// where the cross is, where the pin's tip is, and what covers the cross, all in pixels on the screen
+const cross = () => { const x = document.getElementById('rxX').getBoundingClientRect(), m = map.getContainer().getBoundingClientRect(), t = map.latLngToContainerPoint([loc.lat, loc.lon]), at = [x.left + x.width / 2, x.top + x.height / 2];
+  return { at, tip: [m.left + t.x, m.top + t.y], seen: getComputedStyle(document.getElementById('rxX')).visibility === 'visible', dock: document.getElementById('rxdock').getBoundingClientRect().toJSON(), place: [loc.lat, loc.lon] }; };
+const near = (a, b, msg) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1.5, `${msg}: ${a} and ${b}`);
+const covered = s => s.at[0] + 14 > s.dock.left && s.at[0] - 14 < s.dock.right && s.at[1] + 14 > s.dock.top && s.at[1] - 14 < s.dock.bottom;
+
+describe('the cross on the radar map keeps one spot', { concurrency: 3 }, () => {
+  for (const [name, width, height, iphone] of [['a phone', 390, 844], ['the iPhone app', 402, 874, true], ['a small phone', 320, 568], ['a phone on its side', 874, 402, true], ['a tablet', 820, 1180], ['a computer', 1280, 800]]) test(name, async () => {
+    const a = await app({ tab: 'radar', width, height, iphone, store: { set: { follow: 'on' } } }), p = a.page, asked = [];
+    await p.waitForSelector('#rxsum .rxs1');
+    const first = await p.evaluate(cross);
+    assert.ok(first.seen); assert.ok(!covered(first), 'the closed panel covers the cross');
+    near(first.tip, first.at, 'the pin is not under the cross');
+    if (width <= 760) { const top = await p.evaluate(() => document.getElementById('cap').getBoundingClientRect().height); near([0, first.at[1] * 2], [0, top + first.dock.top], 'not in the middle of the map above the panel'); }
+
+    // the details, the color key: nothing moves, and no new forecast is asked for
+    p.on('request', r => { if (/api\.open-meteo\.com\/v1\/forecast/.test(r.url()) && /daily=/.test(r.url())) asked.push(r.url()); });
+    for (const [what, act] of [['details open', () => RX.expand(true)], ['details closed', () => RX.expand(false)], ['no color key', () => { document.getElementById('rxlg').hidden = true; }]]) {
+      await p.evaluate(act); await p.waitForTimeout(800);
+      const s = await p.evaluate(cross);
+      assert.deepEqual(s.at, first.at, what + ' moved the cross'); near(s.tip, s.at, what); assert.deepEqual(s.place, first.place, what);
+    }
+    assert.deepEqual(asked, []);
+
+    // drag the map while the forecast is held back: the place becomes the spot under the cross, and the cross waits where it is
+    let go; const held = new Promise(ok => { go = ok; });
+    await p.route(/api\.open-meteo\.com\/v1\/forecast/, async r => { await held; await r.fallback(); });
+    await p.route(/nominatim/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ address: { county: 'Sample County', state: 'Texas' } }) }));
+    const [x, y] = first.at;
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x - 40, y + 30, { steps: 5 }); await p.waitForTimeout(150); await p.mouse.move(x - 41, y + 30); await p.waitForTimeout(150); await p.mouse.up();
+    await p.waitForFunction(() => /Loading the forecast/.test(document.getElementById('rxsum').textContent));
+    const wait = await p.evaluate(cross);
+    assert.notDeepEqual(wait.place, first.place); assert.deepEqual(wait.at, first.at, 'the cross moved while loading'); near(wait.tip, wait.at, 'the new place is not under the cross');
+    go(); await p.waitForSelector('#rxsum .rxs1'); await p.waitForTimeout(300);
+    const loaded = await p.evaluate(cross);
+    assert.deepEqual(loaded.at, first.at, 'the forecast moved the cross'); assert.deepEqual(loaded.place, wait.place); near(loaded.tip, loaded.at, 'after loading');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('the place is under it again after a turn of the phone, and when it was changed on another tab', async () => {
+    const a = await app({ tab: 'radar', store: { set: { follow: 'on' } } }), p = a.page;
+    await p.waitForSelector('#rxsum .rxs1');
+    for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
+      await p.setViewportSize(size); await p.waitForTimeout(600);
+      const s = await p.evaluate(cross); near(s.tip, s.at, `at ${size.width} by ${size.height}`); assert.ok(!covered(s));
+    }
+    await p.evaluate(() => document.querySelector('nav [data-t=today]').click());
+    await p.waitForFunction(() => !document.getElementById('radar').classList.contains('on'));
+    await p.evaluate(() => setLoc({ lat: 41, lon: -99, name: 'Sampleton, Texas' }));
+    await p.waitForFunction(() => W && document.querySelector('h1').textContent.includes('Sampleton'));
+    await p.evaluate(() => document.querySelector('nav [data-t=radar]').click());
+    await p.waitForFunction(() => document.getElementById('radar').classList.contains('on')); await p.waitForTimeout(400);
+    const s = await p.evaluate(cross); assert.deepEqual(s.place, [41, -99]); near(s.tip, s.at, 'the new place');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
 test('units follow Settings', async () => {
   const a = await app({ tab: 'drone', store: { set: { temp: 'C', wind: 'kmh' } } });
   assert.match(await a.page.textContent('#dw'), /8 km\/h/); // 5 mph
