@@ -8,7 +8,7 @@ Weather warnings and lightning near you stand on top of every tab, the worst fir
 
 - **Today:** now, the next hours and the next 10 days.
 - **Activities:** the best hours for your sports and plans, with your calendar if you link it.
-- **Drone:** a rating against the Part 107 limits and your drone's wind limits, US airspace, flight restrictions and a preflight checklist.
+- **Drone:** a rating against the Part 107 limits and your drone's wind limits, US airspace, flight restrictions, the nearest airport's report and forecast, and a preflight checklist.
 - **Radar:** rain, satellite clouds, wind, storms, hurricanes, wildfires and more on one map.
 
 There are no accounts, ads or tracking. Settings, places and plans stay on your device. It is a planning aid: it does not replace an official warning, an airspace authorization or a preflight briefing.
@@ -52,6 +52,7 @@ npm test
 | `app.js` | The forecast, Today, Drone, airspace, settings and offline forecasts |
 | `grid.js` | Reads the National Weather Service's hourly grid for a spot: every value for every hour, in the units the app keeps |
 | `danger.js` | Warnings and lightning: what is shown on top of every tab, and what each one means for a sport, a plan or a flight |
+| `airport.js` | The nearest airport's report (METAR) and forecast (TAF) for pilots: reads the codes, sorts them into the FAA's flight categories and draws the card on Drone and Today |
 | `activities.js`, `calendar.js`, `google.js`, `places.js` | Sports, plans, calendars and place search |
 | `radar.js`, `layers.js`, `lightning.js`, `tfr.js` | Map layers, storms, lightning and flight restrictions |
 | `art.js` | The drawn scenes of the Flyway and Frog valley looks |

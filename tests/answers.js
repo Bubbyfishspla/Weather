@@ -24,8 +24,8 @@ function forecast(q, w) {
   return o;
 }
 
-// the closest airport's own instruments: { layers: [['OVC', feet]], vis: miles, age: minutes }
-const reading = o => ({ properties: { timestamp: new Date(Date.now() - (o.age ?? 20) * 6e4).toISOString(), cloudLayers: o.layers.map(([amount, ft]) => ({ amount, base: { value: ft == null ? null : ft / 3.28084 } })), visibility: { value: (o.vis ?? 10) * 1609.34 } } });
+// the closest airport's own instruments: { layers: [['OVC', feet]], vis: miles, age: minutes, raw: the line it sent }. quick: a newer 5 minute reading in the same shape, which has no raw line
+const reading = o => ({ properties: { rawMessage: o.raw || '', timestamp: new Date(Date.now() - (o.age ?? 20) * 6e4).toISOString(), cloudLayers: o.layers.map(([amount, ft]) => ({ amount, base: { value: ft == null ? null : ft / 3.28084 } })), visibility: { value: o.vis === null ? null : (o.vis ?? 10) * 1609.34 } } });
 
 // `w` is what one test asks for: { now: {values}, alerts: [..], down: host => true, obs: an airport reading, air: { cls, ceiling } at the pin, tfr: [..] }
 async function answer(route, w) {
@@ -45,7 +45,15 @@ async function answer(route, w) {
   if (h === 'api.weather.gov' && u.pathname.startsWith('/points/')) return w.abroad ? json({}, 404) : json({ properties: { timeZone: 'America/Chicago', observationStations: 'https://api.weather.gov/gridpoints/TST/5,5/stations' } });
   if (h === 'api.weather.gov' && w.obs) {
     if (u.pathname.endsWith('/stations')) return json({ features: [{ geometry: { coordinates: [-98.05, 40.02] }, properties: { stationIdentifier: 'KTST', name: 'Test Field' } }] });
-    if (u.pathname.endsWith('/observations/latest')) return json(reading(w.obs));
+    if (u.pathname.endsWith('/observations/latest')) return json(reading(w.obs.quick || w.obs));
+    if (u.pathname.endsWith('/observations')) return json({ features: [...(w.obs.quick ? [w.obs.quick] : []), w.obs].map(reading) });
+  }
+  // airport forecasts, the newest first: taf: { TST: [text, ...] }, each written 30 minutes before the one after it
+  if (h === 'api.weather.gov' && w.taf) {
+    const m = /^\/products\/(types\/TAF\/locations(?:\/(\w+))?|0{8}-0000-4000-8000-0{9}(\d)(\d\d))$/.exec(u.pathname), all = Object.keys(w.taf);
+    if (m && m[3]) return json({ productText: w.taf[all[+m[3]]][+m[4]] });
+    if (m && m[2]) return json({ '@graph': (w.taf[m[2]] || []).map((_, i) => ({ id: '00000000-0000-4000-8000-000000000' + all.indexOf(m[2]) + String(i).padStart(2, '0'), issuanceTime: new Date(Date.now() - (i + 1) * 18e5).toISOString() })) });
+    if (m) return json({ locations: Object.fromEntries([...Array.from({ length: 60 }, (_, i) => 'Z' + (10 + i)), ...all].map(k => [k, null])) });
   }
   if (h === 'services.swpc.noaa.gov') return json([{ time_tag: 'now', Kp: 2.33 }]);
   if (h === 'weather-dx.vercel.app') return json({ v: 1, at: Date.now(), ok: { shapes: true, list: true, unread: 0 }, tfr: [FAR, ...(w.tfr || [])], no: [] });
