@@ -4,7 +4,7 @@
 // Only transforms and opacity move, always on elements of their own, and nothing moves with Reduced motion: every moving thing has a resting place (--x) that makes a finished picture.
 (()=>{
 const H=document.documentElement,box=document.getElementById('scn'),cap=document.getElementById('cap'),SC={},f=n=>+n.toFixed(1);
-let key='',run=0;
+let key='',next='',run=0;
 
 /* ---- the weather and the sun ---- */
 // p dawn (within 45 minutes of sunrise or sunset), day or night; rise true near sunrise; sun 0 at sunrise to 1 at sunset; night 0 at sunset to 1 at sunrise; moon 0 new, .5 full, 1 new
@@ -85,22 +85,22 @@ async function sky(s,L,o={}){const c=o.cols||skyCols(s),m=mood(s),out=[],r=rnd(9
  if(s.w=='clear'){const n=L.wide?[[7,.24,.86,.7],[7,.52,.90,.55],[7,.80,.87,.65]]:[[7,.36,.905,.6],[7,.62,.92,.5],[7,.52,.88,.4]];return out.concat(await fleet(s,L,n,pal,o))}
  if(s.w=='partly')return out.concat(await fleet(s,L,(L.wide?WIDE:TALL).slice(o.few||0).filter((_,i)=>s.cloud>34||i%2==0),pal,o));
  // a grey sky: one long picture that repeats, drifting on the wind
- const k=L.wide?.82:1,tw=1400*k,th=700*k,low=L.hz*(o.low||(L.wide?.72:.64)),n=s.calm&&L.W<=tw?1:Math.ceil(L.W/tw)+1,im=await tint('ceiling',pal,{times:n}),t=tw/(2.4+s.wind*.22),e=top(image(im,0,low-th,tw*n,th),1);
- out.push(s.left?fly(e,{x0:0,x1:-tw,t}):fly(e,{x0:-tw,x1:0,t}));if(low-th>0)out[0].style.background=c[0];
+ const low=L.hz*(o.low||(L.wide?.72:.64)),k=Math.max(L.wide?.82:1,(low+12)/700),tw=1400*k,th=700*k,n=s.calm&&L.W<=tw?1:Math.ceil(L.W/tw)+1,im=await tint('ceiling',pal,{times:n}),t=tw/(2.4+s.wind*.22),e=top(image(im,0,low-th,tw*n,th),1);
+ out.push(s.left?fly(e,{x0:0,x1:-tw,t}):fly(e,{x0:-tw,x1:0,t}));
  if(s.w=='storm')out.push(...await lit(s,L,low,th,k));return out}
 async function fleet(s,L,list,pal,o){const lo=s.p=='dawn'?'clouds-lo':'clouds-hi';return Promise.all(list.map(async([i,x,y,z],n)=>{const a=ATLAS[i],w=a[2]/1.5*z*(L.wide?.86:1),h=a[3]/1.5*z*(L.wide?.86:1),far=y**1.5,hazy=near1(SKY,mood(s))[3],c=await tint(lo,pal.map(q=>mix(q,hazy,.42*far)),{crop:a}),yy=L.hz*y-h,v=(1.6+s.wind*.16)*(1.5-y)*1.6,span=L.W+w+80,t=span/v,rest=L.W*x-w/2,e=image(c,0,yy,w,h);
  // it starts from its place in the finished picture and carries on round
  return top(s.left?fly(e,{x0:L.W+40,x1:-w-40,t,rest,off:(L.W+40-rest)/v}):fly(e,{x0:-w-40,x1:L.W+40,t,rest,off:(rest+w+40)/v}),yy<130)}))}
 // under a thunderstorm part of the cloud lights up from inside, together with the strikes (see bolts)
-async function lit(s,L,low,th,k){const c=await tint('ceiling',[[0,'#3c4c50'],[.4,'#7d8c80'],[.7,'#cfd2b0'],[1,'#fdf9dc']]),w=360*k,x=L.W*(L.wide?.72:.79),y=low-th*.30,S=1.25/k,q=canvas(w*2*1.25,w*2*1.25),g=q.getContext('2d'),R=q.width/2;g.drawImage(c,(x-w)*S,(y-w-(low-th))*S,w*2*S,w*2*S,0,0,q.width,q.height);
+async function lit(s,L,low,th,k){const w=(L.wide?205:290)*k,x=L.W*(L.wide?.48:.86),y=low-th*(L.wide?.46:.36),S=1.25/k,c=await tint('ceiling',[[0,'#3c4c50'],[.4,'#7d8c80'],[.7,'#cfd2b0'],[1,'#fdf9dc']],{times:Math.max(1,Math.ceil((x+w)*S/1750))}),q=canvas(w*2*1.25,w*2*1.25),g=q.getContext('2d'),R=q.width/2;g.drawImage(c,(x-w)*S,(y-w-(low-th))*S,w*2*S,w*2*S,0,0,q.width,q.height);
  g.globalCompositeOperation='destination-in';const a=g.createRadialGradient(R,R,0,R,R,R);a.addColorStop(0,'rgba(0,0,0,.95)');a.addColorStop(.3,'rgba(0,0,0,.6)');a.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=a;g.fillRect(0,0,q.width,q.height);
  const e=image(q,x-w,y-w,w*2,w*2,'sflash');e.style.setProperty('--t','11s');e.style.setProperty('--dl',at(11));e.style.setProperty('--o','1');return[top(e,y-w<130)]}
-// lightning from the cloud to the ground: two strikes that take turns, one every five seconds or so. x,x2 are where they meet the horizon (0 to 1 of the width); y1 the ground, in units. With Reduced motion the first one stands still.
-function bolts(s,L,{x=.73,x2=.30,y0=L.hz*(L.wide?.44:.52),y1=L.hz+4}={}){if(s.w!='storm')return[];
+// lightning from the cloud to the ground: two strikes that take turns, one every five seconds or so. x,x2 are where they meet the horizon (0 to 1 of the width); y1 the ground, in units. glow is how wide the light around them is (0 to 1). With Reduced motion the first one stands still.
+function bolts(s,L,{x=.73,x2=.30,y0=L.hz*(L.wide?.44:.52),y1=L.hz+4,glow=1}={}){if(s.w!='storm')return[];
  return[[x,11,0,5,1],[x2,11,5.6,23,0]].map(([q,t,off,seed,o])=>{const r=rnd(seed*7919),w=420,h=y1-y0,n=12,p=[];for(let i=0;i<=n;i++){const v=i/n;p.push([w/2+70-90*v+(i&&i<n?(r()-.5)*56:0),v*h+(i&&i<n?(r()-.5)*h*.03:0)])}
   const side=(i,dx,len,m)=>{const a=[p[i]];for(let j=1;j<=m;j++){const v=j/m;a.push([p[i][0]+dx*v+(r()-.5)*26,p[i][1]+len*h*v+(r()-.5)*12])}return line(a)},c1=side(4,130,.30,6),c2=side(6,-128,.34,6);
   const b=[[28,.10],[14,.24],[6,1]].map(([z,a])=>`<g fill="none" stroke="${z>6?'#fff3b8':'#fffdf0'}" stroke-opacity="${a}" stroke-linejoin="round" stroke-linecap="round"><path d="${line(p)}" stroke-width="${z}"/><path d="${c1}" stroke-width="${z*.5}"/><path d="${c2}" stroke-width="${z*.45}"/></g>`).join('');
-  const e=part(L.W*q-w/2,y0,w,h,`<ellipse cx="${w/2}" cy="${h*.46}" rx="${w*.5}" ry="${h*.5}" fill="url(#bg${seed})"/>`+b,{defs:rg('bg'+seed,[[0,'#fff7cf',.55],[.4,'#eee6ae',.2],[1,'#c8cf9a',0]]),cls:'sflash'});
+  const e=part(L.W*q-w/2,y0,w,h,`<ellipse cx="${w/2+28}" cy="${h*.46}" rx="${w*.5*glow}" ry="${h*.5}" fill="url(#bg${seed})"/>`+b,{defs:rg('bg'+seed,[[0,'#fff7cf',.55],[.4,'#eee6ae',.2],[1,'#c8cf9a',0]]),cls:'sflash'});
   e.style.setProperty('--t',t+'s');e.style.setProperty('--dl',at(t,t-off));e.style.setProperty('--o',o);return e})}
 
 /* ---- rain, snow and fog ---- */
@@ -111,7 +111,7 @@ function tile(kind,seed,n,w,h){const k=kind+seed+n;if(DOTS[k])return DOTS[k];con
 // falling rain (rain, storm) or snow, in two depths. Put it last, or before things that stand very close. Its slant and speed follow the wind.
 function fall(s,L){const wet=s.w=='rain'||s.w=='storm',sn=s.w=='snow';if(!wet&&!sn)return[];const w=500,h=620,a=Math.max(-1,Math.min(1,s.wind/34))*(s.left?1:-1),amt=s.w=='storm'?Math.max(.7,s.amt):s.amt;
  const one=(n,seed,t,z,op)=>{const e=el('sfall',`background-image:url(${tile(wet?'rain':z>1?'flake':'dot',seed,Math.round(n*(.45+.75*amt)),w,h)});background-size:${U(w*z)} ${U(h*z)};height:${U(L.H+h*z)};opacity:${op}`);e.style.setProperty('--h',U(h*z));e.style.setProperty('--t',f(t)+'s');e.style.setProperty('--dl',at(t));const o=el('scl sfo',`transform:skewX(${f(a*(wet?22:16))}deg)`);o.append(e);return top(o,1)};
- return wet?[one(46,77,s.w=='storm'?1.1:1.5,.8,(s.p=='night'||s.w=='storm')?.28:.52),one(30,31,s.w=='storm'?.8:1.05,1.25,(s.p=='night'||s.w=='storm')?.34:.60)]:[one(95,91,21,.8,.85),one(60,47,13,1.25,.95)]}
+ return wet?[one(46,77,s.w=='storm'?1.1:1.5,.8,(s.p=='night'||s.w=='storm')?.28:.52),one(30,31,s.w=='storm'?.8:1.05,1.25,(s.p=='night'||s.w=='storm')?.34:.60)]:[s.p=='night'&&el('scl',`background:linear-gradient(transparent ${L.wide?12:f(L.hz/L.H*100)}%,rgba(14,20,50,.30) ${L.wide?36:f(L.hz/L.H*100+6)}%)`),one(95,91,21,.8,s.p=='night'?.32:.85),one(60,47,13,1.25,s.p=='night'?.28:.95)]}
 // fog over the land: a veil that is thickest at the horizon, and banks that drift through it. amt 0 to 1; y the middle of it, in units. Put it in front of what should fade and behind what is near.
 function fog(s,L,{y=L.hz,amt=1}={}){const c=hex(near1({'dawn':'#f3e4dc','day':'#eef1f0','night':'#59627e'},s.p)).join(),v=el('scl',`opacity:${amt};background:linear-gradient(transparent ${f((y-L.H*.26)/L.H*100)}%,rgba(${c},.80) ${f((y-L.H*.03)/L.H*100)}%,rgba(${c},.62) ${f((y+L.H*.05)/L.H*100)}%,transparent ${f((y+L.H*.34)/L.H*100)}%)`);
  return[v,...[[.1,-40,190,1,0],[.62,30,230,1.2,70],[.35,96,170,1.5,120]].map(([x,dy,t,z,off],i)=>{const w=760*z,h=130*z;return fly(el('scp',`left:0;top:${U(y+dy-h/2)};width:${U(w)};height:${U(h)};opacity:${amt*.8};background:radial-gradient(closest-side,rgba(${c},.95),rgba(${c},.5) 45%,transparent)`),{x0:i%2?L.W:-w,x1:i%2?-w:L.W,t,rest:L.W*x-w*.3,off})})]}
@@ -124,10 +124,12 @@ function twin(e){const c=e.cloneNode(true),a=e.querySelectorAll('canvas');c.quer
 const K={rnd,f,mix,line,poly,curve,lg,rg,el,U,full,part,put,fly,anim,at,pic,tint,image,canvas,top,mood,pick,skyCols,sky,fleet,bolts,fall,fog,sunAt,moonAt,moonSvg,ATLAS};
 async function show(force){const look=H.dataset.look,d=SC[look];if(!H.dataset.scn||!d)return;const s=state(),L=layout();
  // redrawn only when something it shows has changed
- const k=JSON.stringify([look,s.p,s.w,s.rise,Math.round(s.sun*24),Math.round(s.night*12),Math.round(s.amt*4),Math.round(s.cloud/20),Math.round(s.wind/5),Math.round(s.gust/8),Math.round(s.pres/4),s.left,s.field,s.calm,L.wide,Math.round(L.W/12),Math.round(L.H/24)]);
- if(k==key&&!force)return;const my=++run;let ls;try{ls=(await d.build(K,s,L)).flat().filter(Boolean)}catch(e){if(my==run)key='';if(e)console.warn('scene',e);return}
- if(my!=run||H.dataset.look!=look)return;key=k;for(const e of[box,cap.firstElementChild])e.style.setProperty('--u',L.u+'px');box.replaceChildren(...ls);
+ const k=JSON.stringify([look,s.p,s.w,s.rise,Math.round(s.sun*24),Math.round(s.night*12),Math.round(s.amt*4),Math.round(s.cloud/20),Math.round(s.wind/5),Math.round(s.gust/8),Math.round(s.pres/4),s.left,s.field,s.calm,L.wide,Math.round(L.W/12),Math.round(L.H/24),Math.round(L.u*50)]);
+ if((k==key||k==next)&&!force)return;const my=++run;next=k;let ls;
+ await new Promise(r=>document.hidden?setTimeout(r):requestAnimationFrame(()=>setTimeout(r))); // the forecast's words are on the screen before the picture is drawn
+ if(my!=run)return;try{ls=(await d.build(K,s,L)).flat().filter(Boolean)}catch(e){if(my==run)key=next='';if(e)console.warn('scene',e);return}
+ if(my!=run||H.dataset.look!=look)return;key=k;next='';for(const e of[box,cap.firstElementChild])e.style.setProperty('--u',L.u+'px');box.replaceChildren(...ls);
  let c=cap.querySelector('.scc');if(!c){c=el('scc');cap.firstElementChild.append(c)}c.replaceChildren(...(cap.offsetHeight?ls.filter(e=>e.dataset.cap).map(twin):[]));H.dataset.drawn=k}
 let rs=0;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>show(),180)});
-window.SCN={reg:(n,d)=>{SC[n]=d;if(H.dataset.look==n)show()},has:n=>!!SC[n],show,off:()=>{run++;key='';box.replaceChildren();cap.querySelector('.scc')?.remove()},kit:K,state,layout};
+window.SCN={reg:(n,d)=>{SC[n]=d;if(H.dataset.look==n)show()},has:n=>!!SC[n],show,off:()=>{run++;key=next='';box.replaceChildren();cap.querySelector('.scc')?.remove()},kit:K,state,layout};
 })();

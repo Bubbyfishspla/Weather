@@ -5,7 +5,7 @@ const git = (...a) => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8'
 const shell = s => { const { V, SHELL } = new Function('self', 'caches', 'location', s + '\nreturn {V, SHELL}')({ addEventListener() {} }, {}, {}); return { V, SHELL }; };
 
 test('every script is valid JavaScript', () => {
-  for (const f of [...fs.readdirSync(ROOT).filter(f => f.endsWith('.js')), 'api/tfr.js']) execFileSync(process.execPath, ['--check', path.join(ROOT, f)]);
+  for (const f of [...fs.readdirSync(ROOT).filter(f => f.endsWith('.js')), 'api/tfr.js', ...fs.readdirSync(path.join(ROOT, 'scenes')).filter(f => f.endsWith('.js')).map(f => 'scenes/' + f)]) execFileSync(process.execPath, ['--check', path.join(ROOT, f)]);
 });
 
 test('every file the offline copy lists exists, and it lists every script and style the page loads', () => {
@@ -14,6 +14,15 @@ test('every file the offline copy lists exists, and it lists every script and st
   const page = read('index.html'), used = [...page.matchAll(/<script[^>]* src="([^"]+)"|<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1] || m[2]);
   assert.ok(used.length > 5);
   for (const f of used) assert.ok(listed.has(f), f + ' is loaded by index.html but is not listed in sw.js, so the app would not open without a signal');
+});
+
+test('every scene is saved for offline use, and every picture it names exists', () => {
+  const { SHELL } = shell(read('sw.js')), all = fs.readdirSync(path.join(ROOT, 'scenes'));
+  for (const f of all.filter(f => f.endsWith('.js'))) {
+    assert.ok(SHELL.includes('scenes/' + f), f + ' is not listed in sw.js');
+    // a name that ends in - is finished by the code (above-far, above-near)
+    for (const [, n] of read('scenes/' + f).matchAll(/tint\('([^']+)'/g)) assert.ok(all.some(x => n.endsWith('-') ? x.startsWith(n) : x === n + '.webp'), f + ' draws with ' + n + ', which is not in scenes/');
+  }
 });
 
 test('the page runs only its own code', () => {

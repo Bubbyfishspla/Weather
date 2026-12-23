@@ -745,7 +745,7 @@ window.SCSET=null;
 function scene(){WXTONE(W&&W.current?wxKind():(()=>{try{return localStorage.getItem('fw')}catch(e){return ''}})());const h=document.documentElement;if(!h.dataset.scn){if(window.SCN)SCN.off();return}
  window.SCSET=SET;if(W)try{localStorage.setItem('fw',h.dataset.wx)}catch(e){}
  const add=f=>{const id='scn-'+f;if($(id))return;const s=document.createElement('script');s.id=id;s.src='scenes/'+f+'.js';s.async=false;document.head.appendChild(s)};add('kit');add(SET.look);if(window.SCN)SCN.show()}
-function applySet(redraw){const h=document.documentElement;h.dataset.look=SET.look;h.dataset.v=SET['v'+SET.look];if(SET.look=='fly'){flyPhase();art(()=>flyBuild())}if(SET.look=='frogd'){flyPhase();if(SET.vfrogd=='photo'){h.dataset.look='frog';h.dataset.v='auto'}else art(()=>frogBuild())}if(SCENES.includes(SET.look))flyPhase();scene();h.classList.toggle('calm',SET.motion=='calm');h.dataset.text=SET.text;setIcon(SET.icon);paintBar();setDlim();
+function applySet(redraw){const h=document.documentElement;h.classList.toggle('calm',SET.motion=='calm');h.dataset.look=SET.look;h.dataset.v=SET['v'+SET.look];if(SET.look=='fly'){flyPhase();art(()=>flyBuild())}if(SET.look=='frogd'){flyPhase();if(SET.vfrogd=='photo'){h.dataset.look='frog';h.dataset.v='auto'}else art(()=>frogBuild())}if(SCENES.includes(SET.look))flyPhase();scene();h.dataset.text=SET.text;setIcon(SET.icon);paintBar();setDlim();
  if(!redraw)return;
  if(W){renderAll()}
  ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(map)RX.redraw();if(typeof windL!='undefined'&&windL&&windL._map)windL._reset();slide(1)}
