@@ -1,0 +1,12 @@
+com.weatherdx.app: 6792
+02:49:13 light 
+02:49:22 light 
+02:49:39 light 
+02:49:47 light 
+02:49:58 light 
+02:50:30 light 
+02:51:55 light 00
+02:52:45 light 01
+02:53:31 light 
+02:54:29 light 
+02:55:21 light 02
