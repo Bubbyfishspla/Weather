@@ -87,9 +87,6 @@ h2{font:600 calc(22px*var(--grow))/1.2 var(--disp);letter-spacing:-.01em;margin:
 @keyframes draw{from{stroke-dashoffset:var(--L)}}
 @keyframes glow{to{transform:scale(1.35);opacity:.1}}
 .lead{font-size:calc(18px*var(--grow));line-height:1.45;max-width:38em;margin:22px 2px 0}
-details.alert{background:var(--st2);color:var(--onst);border-radius:var(--r);padding:12px 16px;margin-top:10px}
-details.alert summary{font-weight:600}details.alert summary small{color:inherit;opacity:.85;font-weight:400;margin-left:8px}
-details.alert p{margin:8px 0 0;white-space:pre-line;font-size:calc(14px*var(--grow))}
 /* Danger first (danger.js): one row for each warning, lightning, and anything that could not be checked, above every tab. Red: lightning within 10 miles and warnings. Amber: distant lightning and watches.
    A panel with an amber edge: advisories. Plain small text: a gap in the data on a quiet day. A tap opens the full text. */
 main .page{scroll-margin-top:200vh} /* the address names the open tab, and the browser scrolls to it: this keeps the warnings above it on screen */
@@ -111,12 +108,13 @@ main .page{scroll-margin-top:200vh} /* the address names the open tab, and the b
 html.rx #dgr{position:fixed;z-index:23;top:calc(var(--rxt,0px) + 40px);left:max(12px,env(safe-area-inset-left,0px));right:calc(max(12px,env(safe-area-inset-right,0px)) + 58px);margin:0;max-height:calc(100dvh - var(--rxt,0px) - 40px - var(--rxb,76px) - 12px);overflow-y:auto;overscroll-behavior:contain;border-radius:var(--r)}
 html.rx #dgr.quiet .d0{justify-self:start;padding:8px 14px;border-radius:18px}html.rx #dgr.quiet .d0 span{display:none}
 html.rx #dgr:not(.all) .dg:nth-child(n+2),html.rx #dgr:not(.quiet) .dg.d0{display:none}html.rx #dgr.all .dg{display:block}
-html.rx .dg{box-shadow:0 4px 16px rgba(0,0,0,.3)}html.rx .dg:not(.d3,.d2){background:var(--nav);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.rx #rxdet .dg{margin:0 0 6px;box-shadow:none}html.rx #dgr .dg{box-shadow:0 4px 16px rgba(0,0,0,.3)}html.rx .dg:not(.d3,.d2){background:var(--nav);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 html.rx #dgr .dgm{display:block;background:var(--nav);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);min-height:36px}html.rx .dgm .dgx{display:inline}html.rx .dgm .dgp{display:none}
 html.rx.rxopen #dgr{display:none}
 @media(min-width:761px){html.rx #dgr{left:50%;right:auto;width:min(520px,calc(100vw - 180px));transform:translateX(-50%);top:calc(var(--rxt,0px) + 68px)}}
 /* a phone on its side: beside the panel, not over it. A very short one: smaller, so the map key stays free */
 @media(min-width:761px) and (max-width:1000px) and (max-height:625px){html.rx #dgr{left:calc(max(16px,env(safe-area-inset-left,0px)) + 432px);right:calc(max(12px,env(safe-area-inset-right,0px)) + 58px);width:auto;transform:none}}
+@media(max-width:760px) and (max-height:430px){html.rx #dgr{top:6px}html.rx #dgr:not(.all) .dg:not([open]) .dgt>span{display:none}html.rx #dgr summary{min-height:44px;padding:4px 12px}html.rx #dgr .dgm{display:none}} /* a small phone on its side has room for the name only; the panel's own button opens the rest */
 @media(max-width:480px) and (max-height:620px){html.rx .dg summary{padding:7px 8px 7px 12px}html.rx .dg summary>svg:first-child{display:none}html.rx .dgt b{font-size:calc(15px*var(--grow))}html.rx .dgt span{font-size:calc(13px*var(--grow))}html.rx #dgr{gap:4px}}
 
 .strip{position:relative;overflow-x:auto;background:var(--card);border-radius:var(--r)} /* relative, so its screen-reader text stays inside the scroller and cannot widen the page */
@@ -281,7 +279,6 @@ html.rxopen .rxgrip{position:sticky;top:0;z-index:2}
 .rxday small{font-size:calc(11px*var(--grow));font-weight:650;letter-spacing:.04em}.rxday span{white-space:nowrap}.rxday span b{font-weight:650}
 @media(max-width:374px){.rxday+.rxday{display:none}}
 #rxmore h3{font:600 calc(17px*var(--grow))/1.2 var(--disp);margin:18px 2px 8px}
-#rxmore details.alert{margin-top:8px}
 .rxaq{display:flex;align-items:baseline;gap:10px}.rxaq b{font:600 28px/1 var(--disp)}
 .rxbar{position:relative;height:8px;border-radius:4px;margin:10px 2px 4px}
 .rxbar i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--tx);box-shadow:0 0 0 2px var(--nav);transform:translateX(-2px)}

@@ -103,10 +103,11 @@ function gaps(){const s=sky(),loud=risk(),o=[],net=navigator.onLine,st=known(),l
 function rows(){const o=sorted(A.list).map((a,i)=>({c:level(a),k:'w'+(a.v||a.event+a.onset),ic:TRI,t:a.event,l:on(a)&&DOIT[a.event]?`${DOIT[a.event]} In effect ${span(a)}.`:span(a)[0].toUpperCase()+span(a).slice(1)+'.',b:`<p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p>`})),b=bolt();
  return [...o,...(b?[b]:[]),...gaps()].sort((x,y)=>x.c-y.c)} // sort keeps the order of equals
 const LOOK=c=>c<3?'d3':c<5?'d2':c<9?'d1':'d0',FOLD=4;
+const rowHTML=(r,x='')=>`<details class="dg ${LOOK(r.c)}${x}" data-k="${esc(r.k)}"><summary>${r.ic}<span class="dgt"><b>${esc(r.t)}</b><span>${esc(r.l)}</span></span>${CHEV}</summary><div class="dgb">${r.b}</div></details>`;
 let html='',all=0,known0=null;
 function draw(flick){const el=$('dgr');if(!el)return;const R=rows(),real=R.filter(r=>r.c<9),more=R.filter((r,i)=>r.c>=4&&r.c<9&&i>=FOLD),names=more.map(r=>r.t);
- const h=R.map((r,i)=>r.c==9?`<p class="dg d0${r.ic?'':' one'}"><b>${esc(r.t)}${/[.]$/.test(r.t)?'':'.'}</b> <span>${r.l}</span></p>`
-  :`<details class="dg ${LOOK(r.c)}${i>=FOLD&&r.c>=4?' xt':''}" data-k="${esc(r.k)}"><summary>${r.ic}<span class="dgt"><b>${esc(r.t)}</b><span>${esc(r.l)}</span></span>${CHEV}</summary><div class="dgb">${r.b}</div></details>`).join('')
+ const h=R.map((r,i)=>r.c==9?`<p class="dg d0${r.ic?'':' one'}"><b>${esc(r.t)}${/[.…]$/.test(r.t)?'':'.'}</b> <span>${r.l}</span></p>`
+  :rowHTML(r,i>=FOLD&&r.c>=4?' xt':'')).join('')
   +(more.length||real.length&&R.length>1?`<button type="button" class="dgm" data-do="dangers" aria-expanded="${!!all}"><span class="dgp"${more.length?'':' hidden'}>${all?'Show fewer':`${more.length} more: ${esc(names.slice(0,2).join(', '))}${names.length>2?' and others':''}`}</span><span class="dgx">${all?'Show fewer':R.length-1+' more'}</span></button>`:'');
  el.classList.toggle('all',!!all);el.classList.toggle('few',!more.length);
  if(h!==html){html=h;const open=[...el.querySelectorAll('details[open]')].map(d=>d.dataset.k),f=document.activeElement,fk=f&&el.contains(f)?f.closest('[data-k]')?.dataset.k||'more':'';
@@ -159,7 +160,7 @@ function inside(){const s=sky(),out=AL.find(a=>on(a)&&/^Evacuation/.test(a.event
 // any other warning in effect that makes this no time to be outdoors: a hurricane, a blizzard, a flash flood, extreme heat or cold
 function hard(){const a=AL.find(a=>on(a)&&means(a.event,'out')==2);return a?{event:a.event,span:span(a)}:null}
 // the same rows for the Radar tab's open panel, which covers the block
-const rowsHTML=()=>rows().map(r=>r.b?`<details class="alert"><summary>${esc(r.t)}<small>${esc(r.l)}</small></summary>${r.b}</details>`:`<p class="mut">${esc(r.t)} ${esc(r.l)}</p>`).join('');
+const rowsHTML=()=>rows().map(r=>r.c<9?rowHTML(r):`<p class="mut">${esc(r.t)}${/[.…]$/.test(r.t)?'':'.'} ${esc(r.l)}</p>`).join('');
 
 G.DGR={more:()=>{all=all?0:1;draw()},risk,load,tick,draw,put,seen,sky,of,hour,inside,lost,kept,forget,keep,ask,clock,live:()=>known()=='ok',hard,there,rowsHTML,out:()=>known()=='out',checked:()=>A.st=='ok'?A.t:0,_:{clean,sorted,level,means,span,rows}};
 })(window);
