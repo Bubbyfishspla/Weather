@@ -1,0 +1,3 @@
+sea-arctic day partly  {"draw_ms":[202,180,196,176],"frames_per_second":62,"layers":14} 
+sea-arctic night storm  {"draw_ms":[376,452,294,402],"frames_per_second":61,"layers":17} 
+sea-arctic day storm wide {"draw_ms":[277,233,237,242],"frames_per_second":60,"layers":15} 
