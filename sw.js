@@ -3,7 +3,7 @@
 // Change V with every release: an installed app checks this file each time it comes back on screen,
 // and a new V is what tells it to load the new version and drop the old copies.
 const V = 'wx-v45';
-const SHELL = ['./', 'index.html', 'app.css', 'scenes.css', 'boot.js', 'app.js', 'activities.js', 'calendar.js', 'google.js', 'places.js', 'start.js', 'art.js', 'lightning.js', 'layers.js', 'tfr.js', 'radar.js', 'grid.js', 'danger.js',
+const SHELL = ['./', 'index.html', 'app.css', 'scenes.css', 'boot.js', 'app.js', 'activities.js', 'calendar.js', 'google.js', 'places.js', 'start.js', 'art.js', 'lightning.js', 'layers.js', 'tfr.js', 'radar.js', 'grid.js', 'danger.js', 'heat.js',
   // Leaflet (maps), SunCalc (sun and moon) and satellite.js (orbits), kept with the app
   'lib/leaflet.css', 'lib/leaflet.js', 'lib/suncalc.js', 'lib/satellite.min.js', 'lib/images/layers.png', 'lib/images/layers-2x.png', 'lib/images/marker-icon.png', 'lib/images/marker-icon-2x.png', 'lib/images/marker-shadow.png',
   // the drawn scenes; their pictures are kept the first time one is shown, like the photos below
