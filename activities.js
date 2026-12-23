@@ -46,7 +46,7 @@ const S={
  board:{n:'Snowboarding',t:[-5,12,45,58],w:[18,30],g:[30,45],r:2,d:1,sn:2,k:'snowboard snowboarding'},
  xc:{n:'Cross-country ski',t:[-5,10,40,50],w:[15,25],g:[25,38],r:2,d:1,sn:2,k:'nordic'},
  horse:{n:'Horse riding',t:[15,35,85,95],w:[16,26],g:[26,36],r:2,wet:4,d:2,ice:1,k:'horse riding trail ride equestrian'},
- drone:{n:'Drone flying',fly:1,d:1,k:'drone uas fly flight mapping'},
+ drone:{n:'Drone flying',fly:1,d:1,k:'drone uas uav mapping'},
  camp:{n:'Camping',t:[20,38,88,98],w:[13,23],g:[23,35],r:2,d:0,k:'camp camping campout'},
  out:{n:'Being outside',t:[15,38,88,100],w:[18,30],g:[30,42],r:2,d:0}};
 const GROUPS=[['On foot',['run','walk','hike','track','climb']],['Wheels',['bike','mtb','skate']],['Courts and fields',['soccer','basket','tennis','pickle','football','baseball','softball','volley','lacrosse','rugby','hockey','cricket','ultimate']],
@@ -135,7 +135,7 @@ const hh=h=>hf('2000-01-01T'+pad(((h%24)+24)%24)+':00');
 const span=(a,b)=>a<=0&&b>=24?'all day':hh(a)+' to '+hh(b);
 const dayDate=d=>new Date(d+'T12:00');
 const addD=(d,n)=>{const t=new Date(d+'T12:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
-const today=()=>W.current.time.slice(0,10),nowH=()=>+W.current.time.slice(11,13)+ +W.current.time.slice(14,16)/60;
+const today=()=>W.current.time.slice(0,10),nowH=()=>{const t=new Date(Date.now()+(W.utc_offset_seconds||0)*1e3).toISOString();return t.slice(0,10)>today()?23.98:Math.max(+t.slice(11,13)+ +t.slice(14,16)/60,t.slice(0,10)==today()?0:+W.current.time.slice(11,13))}; // the clock at the place, also when the app has been open for a while
 const wd=d=>dayDate(d).getDay();
 const dname=(d,long)=>d==today()?'Today':d==addD(today(),1)?'Tomorrow':dayDate(d).toLocaleDateString([],long?{weekday:'long',month:'long',day:'numeric'}:{weekday:'short',month:'short',day:'numeric'});
 const mins=s=>+s.slice(0,2)*60+ +s.slice(3,5);
@@ -152,11 +152,15 @@ const has=(X,d)=>{const i=ix(X,d);return i>=0&&X.w.hourly.temperature_2m[i+12]!=
 // what danger.js and tfr.js say about one hour of a forecast: [how bad, words, order]. Hours that are over, and days past the reach of any warning, have nothing
 function danger(id,X,k){const l=X.l||loc,t0=hourMs(X.w,k),t1=t0+36e5,now=Date.now();if(t1<=now||t0>now+8*864e5)return [];
  if(!spec(id).fly)return DGR.hour(l,t0,t1,id);
- // a drone goes by the Drone tab's own list of warnings, and by the flight bans at its pin
- const o=[],mine=fkey(l)==fkey(loc),spot=mine&&pin&&pinFor===loc?pin:{lat:l.lat,lng:l.lon},lt=mine?boltAt(spot):{st:0},st=TFR.state();
- if(mine){const w=warnAt(Math.max(t0,now),t1);if(w.st)o.push([w.st,w.why.replace(/ in effect$/,''),9]);if(lt.st&&t0<lt.to)o.push([lt.st,lt.why.split('.')[0].replace(/, so .*/,''),9])}
+ // a drone goes by the Drone tab's own list of warnings, by the lightning there, and by the flight bans and the airspace at its pin
+ const o=[],mine=fkey(l)==fkey(loc),spot=mine&&pin&&pinFor===loc?pin:{lat:l.lat,lng:l.lon},st=TFR.state(),A=DGR.of(l),w=warnAt(Math.max(t0,now),t1,A.list);
+ if(w.st)o.push([w.st,w.why.replace(/ in effect$/,''),9]);else if(A.st=='err'&&t0<now+864e5)o.push([1,'Storm warnings could not be checked',2]);
+ if(mine){const lt=boltAt(spot);if(lt.st&&t0<lt.to)o.push([lt.st,lt.why.split('.')[0].replace(/, so .*/,''),9])}else{const s=DGR.there(l);if(s.lv==2&&t0<s.clear||s.lv==1&&t0<now+36e5)o.push([s.lv,`Lightning ${s.b?mi(s.b.mi):'30 mi'} away`,9])}
  const b=TFR.hour(spot,t0);if(b)o.push([b,b>1?'Flight ban (TFR)':'A TFR here needs a look',8]);else if(st!='ok'&&t0<now+864e5&&TFR.look(spot).us)o.push([1,st=='wait'?'Checking flight bans':'Flight bans could not be fully checked',1]);
- return o}
+ const a=airNow(l,spot);if(a&&a.st==2)o.push([2,a.zero?'The FAA’s map says 0 ft here':'Restricted airspace',7]);
+ return o.sort((x,y)=>y[0]-x[0]||y[2]-x[2])}
+// what the Drone tab found out about the airspace at the pin, when that was checked and the pin is at this place
+const airNow=(l,spot)=>fkey(l)==fkey(loc)&&pin&&pinFor===loc&&Math.abs(pin.lat-l.lat)<.2&&Math.abs(pin.lng-l.lon)<.2&&AIRS.st!='wait'?airRate(spot):null;
 // returns [0 good, 1 fair, 2 poor, reasons with the worst first]
 function rate(id,X,k,lit){ // lit: they play in the evening, so a field with lights is taken as given
  const sp=spec(id),h=X.w.hourly,v=(n,j=k)=>h[n]?h[n][j]:null,why=[];let s=0;
@@ -167,7 +171,7 @@ function rate(id,X,k,lit){ // lit: they play in the evening, so a field with lig
  if(c>=95&&(p>=25||mm>0))hit(2,'Thunderstorms',5);
  const a=X.aq&&X.aq.h?X.aq.h.us_aqi[X.aq.h.time.indexOf(h.time[k])]:null;
  if(a>150)hit(2,'Unhealthy air');else if(a>100)hit(1,'Air is poor for sensitive people');
- if(sp.fly){const r=fly({ws,g,w120:v('wind_speed_120m')??ws,vis:(v('visibility')??16093)/1609.34,precip:mm,pop:p,temp:T0,dew:v('dew_point_2m')??T0-20,lowC:v('cloud_cover_low'),day,code:c});
+ if(sp.fly){const r=X.w===W?flyAt(k,k>=I?skyAt(k):{}):fly({solid:v('cloud_cover_low')>=80,ws,g,w120:v('wind_speed_120m')??ws,vis:(v('visibility')??16093)/1609.34,precip:mm,pop:p,temp:T0,dew:v('dew_point_2m')??T0-20,lowC:v('cloud_cover_low'),day,code:c});
   if(r.st)hit(r.st,r.why.find(x=>!/sunset|condensation|batteries/.test(x))||'Outside your limits');if(!day)hit(1,'After dark');return done()}
  const [t0,t1,t2,t3]=sp.t;
  if(f<t0)hit(2,'Too cold, feels like '+deg(f));else if(f<t1)hit(1,'Cold, feels like '+deg(f));else if(f>t3)hit(2,'Too hot, feels like '+deg(f));else if(f>t2)hit(1,'Hot, feels like '+deg(f));
@@ -202,7 +206,7 @@ const guess=t=>{const s=' '+String(t).toLowerCase().replace(/[^a-z0-9]+/g,' ')+'
 const first=l=>/^\s*(https?:|www\.)/i.test(l||'')?'Online':String(l||'').split(',')[0].trim();
 // everything on one day: the person's plans and their calendar, as {src, t, m0, m1, all, loc, at, k}
 function items(d,tz){const o=[];
- PLANS.forEach(p=>{if(p.d==d||p.rep=='week'&&p.d<d&&wd(p.d)==wd(d)){const a=p.a?mins(p.a):null,b=p.b?mins(p.b):null;o.push({src:'plan',id:p.id,t:p.t,m0:a??0,m1:a==null?1440:b!=null&&b>a?b:a+60,all:a==null,loc:'',at:p.at,k:p.k||guess(p.t),rep:p.rep})}});
+ PLANS.forEach(p=>{if(p.d==d||p.rep=='week'&&p.d<d&&wd(p.d)==wd(d)){const a=p.a?mins(p.a):null,b=p.b?mins(p.b):null;o.push({src:'plan',id:p.id,t:p.t,m0:a??0,m1:a==null?1440:b!=null&&b!=a?b>a?b:b+1440:a+60,all:a==null,loc:'',at:p.at,k:p.k||guess(p.t),rep:p.rep})}});
  const z=tz||W.timezone;
  // the place of a calendar event: its own when it has one that can be found, else the one open in the app
  const own=e=>{if(!e.loc&&!e.at)return {};const a=e.adr||e.loc||'at';if(CAL.off.includes(e.loc))return {adr:a,off:1};if(e.at)return {adr:a,at:{...e.at,name:first(e.loc)||'its location',ev:1}};const p=G.PLC.get(a);return p?{adr:a,at:{...p,ev:1}}:p===null?{adr:a,miss:1}:{adr:a,ask:1}};
@@ -236,14 +240,15 @@ function wxFor(it,d){if(it.ask){G.PLC.ask(it.adr,render);return {wait:1}}
  // an event's hours are shown in the time of the place on screen, and read off its own place's forecast in that place's time
  let day=d,m0=it.m0,m1=it.m1;if(it.src=='cal'&&!it.all&&X.w.timezone!=W.timezone){const [y,m,q]=d.split('-').map(Number),l=ICS.local(ICS.at(y,m,q,Math.floor(m0/60),m0%60,ICS.zone(W.timezone)),X.w.timezone);day=l.d;m1=l.m+m1-m0;m0=l.m}
  if(!has(X,day))return {far:1};
- const i=ix(X,day),h=X.w.hourly;let a=Math.floor(m0/60),b=Math.ceil(m1/60);if(it.all){a=8;b=21}b=Math.min(m1>1440?h.time.length-i:24,Math.max(a+1,b));
+ const id0=it.k,i=ix(X,day),h=X.w.hourly;let a=Math.floor(m0/60),b=Math.ceil(m1/60);if(it.all){a=8;b=id0=='camp'?32:21}b=Math.min(m1>1440||b>24?h.time.length-i:24,Math.max(a+1,b));
  const g=(n,f)=>f(...h[n].slice(i+a,i+b).map(x=>x??0)),mid=i+Math.min(b-1,Math.floor((a+b-1)/2)),codes=h.weather_code.slice(i+a,i+b),wet=Math.max(...codes);
  const id=it.k&&(S[it.k]||it.k.startsWith('own:'))?it.k:'out',R=[];for(let q=a;q<b;q++){const r=rate(id,X,i+q);if(r)R.push(r)}
  // the time is already set, so being after dark is no news, except for a drone
  const Y=R.flatMap(r=>r[1]).filter(x=>id=='drone'||x[1]!='After dark'),s=Math.max(0,...Y.map(x=>x[0])),w=Y.filter(x=>x[0]==s).sort((x,y)=>(y[2]||0)-(x[2]||0))[0]; // a storm is named before the heat
  // a warning at a place that is not on the person's own list is not looked up, and one that did not load is said
  const soon=hourMs(X.w,i+a)<Date.now()+864e5,ws=soon&&X.l?DGR.of(X.l).st:'ok';
- return {nw:X.l&&fkey(X.l)!=fkey(loc)&&(ws=='no'&&inNWS(X.l)||ws=='err'),X,lo:g('temperature_2m',Math.min),hi:g('temperature_2m',Math.max),fe:h.apparent_temperature[mid],p:g('precipitation_probability',Math.max),g:g('wind_gusts_10m',Math.max),c:wet>=51?wet:h.weather_code[mid],day:h.is_day[mid],s,why:w?id=='out'?w[1].replace(/^Too (cold|hot)/,'Very $1'):w[1]:'',id}}
+ const away=X.l&&fkey(X.l)!=fkey(loc),nw=away&&(ws=='no'&&inNWS(X.l)||ws=='err'),nl=away&&inNWS(X.l)&&hourMs(X.w,i+a)<Date.now()+36e5&&hourMs(X.w,i+b-1)+36e5>Date.now()&&DGR.there(X.l).st=='no';
+ return {nw:nw&&nl?'Storm warnings and lightning there were not checked':nw?'Storm warnings there were not checked':nl?'Lightning there was not checked':'',X,lo:g('temperature_2m',Math.min),hi:g('temperature_2m',Math.max),fe:h.apparent_temperature[mid],p:g('precipitation_probability',Math.max),g:g('wind_gusts_10m',Math.max),c:wet>=51?wet:h.weather_code[mid],day:h.is_day[mid],s,why:w?id=='out'?w[1].replace(/^Too (cold|hot)/,'Very $1'):w[1]:'',id}}
 // the place an event's forecast is for, so a wrong match is easy to spot
 const fcFor=it=>it.src!='cal'||!it.adr||it.ask?'':it.at?it.at.name:loc.name;
 
@@ -306,36 +311,40 @@ function daily(X,d){const i=ix(X,d),h=X.w.hourly,v=(n,q)=>h[n]&&h[n][i+q]!=null?
  const sum=(a,b,n='precipitation')=>{let s=0;for(let q=a;q<b;q++)s+=v(n,q)??0;return s},T1=[];
  // the worst warning, lightning or flight ban of an hour for this kind of job, and of a stretch of hours. at: the hours a job is offered for, so a card can't be green while one of them has a warning
  const dz=(id,q)=>danger(id,X,i+q)[0]||null,dzs=(id,a,b)=>{let m=null;for(let q=Math.max(a,now);q<b;q++){const z=dz(id,q);if(z&&(!m||z[0]>m[0]))m=z}return m},safe=(id,q)=>!((dz(id,q)||[0])[0]>1),ins=isT?DGR.inside():null;
- const add=(k,n,s,a,w,at,id='out')=>{const z=s==0&&at?dzs(id,at.a,at.b):null;if(z){s=z[0];w=z[1]}T1.push({k,n,s,a,w})};
+ const add=(k,n,s,a,w,at,id='out',no='Not now')=>{const z=s==0&&at?dzs(id,at.a,Math.max(at.b,isT?now+1:0)):null;if(z){s=z[0];w=z[1];if(s>1)a=no}T1.push({k,n,s,a,w})};
  // the drive: 7 to 9 in the morning, or 4 to 7 pm once the morning is over
- {const drive=['Clear','Take care','Go slow'],home=isT&&now>=10,qs=(home?[16,17,18]:[7,8]).filter(q=>q>=now);let s=0,k=0,w='Dry with a clear view';
+ {const drive=['Clear','Take care','Go slow'],home=isT&&now>=10,Q=(home?[16,17,18]:[7,8]).filter(q=>q>=now),qs=Q.length?Q:[now],evac=isT&&DGR.inside()?.evac;let s=0,k=0,w='Dry with a clear view';
   const up=(n,x,o=0)=>{if(n>s||n==s&&o>k){s=n;w=x;k=o}}; // the last number puts a storm ahead of a reason that is only as bad
-  for(const q of qs.length?qs:[home?18:8]){const vis=(v('visibility',q)??16093)/1609.34,t=v('temperature_2m',q)??50,c=v('weather_code',q)??0,p=v('precipitation_probability',q)??0,mm=v('precipitation',q)??0;
+  for(const q of qs){const vis=(v('visibility',q)??16093)/1609.34,t=v('temperature_2m',q)??50,c=v('weather_code',q)??0,p=v('precipitation_probability',q)??0,mm=v('precipitation',q)??0;
    if(c==56||c==57||c==66||c==67)up(2,'Freezing rain',4);if(t<=33&&sum(q-8,q+1)>.01)up(2,'Ice possible',2);if(c>=71&&c<=77||c==85||c==86)up(2,'Snow falling',1);if(vis<.5)up(2,'Dense fog',1);else if(vis<2)up(1,'Fog, '+vis.toFixed(1)+' mi view',1);
    if(c>=95&&(p>=25||mm>0))up(1,'Thunderstorms',5);if(p>=60&&mm>=.05)up(1,'Heavy rain',3);else if(p>=50)up(1,'Wet roads');if((v('wind_gusts_10m',q)??0)>=45)up(1,'Strong gusts',3);
    if(!home&&t<=32&&t-(v('dew_point_2m',q)??t-20)<4)up(1,'Frost on the windshield')}
-  const z=dzs('car',qs[0]??99,home?19:9),n=home?'Drive home':'Morning drive';
-  if(z&&z[0]>1)add('car',n,2,'Avoid driving',z[1]);else{if(z)up(1,z[1],6);add('car',n,s,drive[s],w)}}
+  const z=dzs('car',qs[0],qs[qs.length-1]+1),n=!Q.length?'Driving now':home?'Drive home':'Morning drive';
+  if(evac)add('car',n,1,'Do what officials say','Evacuation');else if(z&&z[0]>1)add('car',n,2,'Avoid driving',z[1]);else{if(z)up(1,z[1],6);add('car',n,s,drive[s],w)}}
  {const r=run(6,23,q=>{const t=v('temperature_2m',q),dw=v('dew_point_2m',q);return t>=58&&t<=78&&dw<62&&(v('precipitation_probability',q)??0)<35&&(v('wind_gusts_10m',q)??0)<28&&aqAt(q)<=100&&safe('window',q)}),zw=dzs('window',6,23);
   const t=v('temperature_2m',Math.max(now,14))??60;add('window','Open windows',r&&r.b-r.a>=2?0:2,r&&r.b-r.a>=2?span(r.a,r.b):'Keep them shut',r&&r.b-r.a>=2?'Fresh and dry':zw?zw[1]:aqAt(14)>100?'The air is poor':t<58?'Too cold outside':t>78?'Hotter outside than in':'Damp or windy')}
  {const hot=run(8,21,q=>(v('temperature_2m',q)??0)>=77&&(v('uv_index',q)??0)>=4),r=best('walk',X,d),ok=q=>{const x=rate('walk',X,i+q);return x&&x[0]<2},find=(a,b)=>{for(let q=a;q<b;q++)if(ok(q))return q;return null};
   if(ins)add('dog','Walk the dog',2,'Not now',ins.why[0]);
-  else if(hot){const a=Math.max(6,now),am=a<hot.a&&[...Array(hot.a-a).keys()].every(q=>ok(a+q)),pm=am?null:find(hot.b,22);add('dog','Walk the dog',am||pm!=null?1:2,am?'Before '+hh(hot.a):pm!=null?'After '+hh(pm):'Keep it short',pm!=null&&pm>hot.b?(x=>x||'Pavement can burn paws '+span(hot.a,hot.b))((rate('walk',X,i+hot.b)||[0,[]])[1].filter(x=>x[0]==2).map(x=>x[1]+' before that')[0]):'Pavement can burn paws '+span(hot.a,hot.b))}
+  else if(hot){const a=Math.max(6,now),am=a<hot.a&&[...Array(hot.a-a).keys()].every(q=>ok(a+q)),pm=am?null:find(hot.b,22);let e=pm;while(e!=null&&e<22&&ok(e))e++; // the hours after the heat, up to the next danger
+   const z=pm!=null&&pm>hot.b?(rate('walk',X,i+hot.b)||[0,[]])[1].find(x=>x[0]==2):pm==null?dzs('walk',Math.max(hot.b,now),22):null;
+   add('dog','Walk the dog',am||pm!=null?1:2,am?'Before '+hh(hot.a):pm==null?'Keep it short':e<22?span(pm,e):'After '+hh(pm),z?z[1]+(pm!=null?' before that':''):e!=null&&e<22?((rate('walk',X,i+e)||[0,[]])[1].find(x=>x[0]==2)||[0,'Too hot'])[1]+' after that':'Pavement can burn paws '+span(hot.a,hot.b))}
+  else if((!r||r.over)&&isT&&dz('walk',now))add('dog','Walk the dog',dz('walk',now)[0],dz('walk',now)[0]>1?'Not now':'Take care',dz('walk',now)[1]);
   else add('dog','Walk the dog',!r||r.over?0:r.s,!r||r.over?'Any time':r.s==2?'Keep it short':r.all?'Any time':span(r.a,r.b),r&&r.why?r.why:'Pavement is cool enough')}
  {const wet=sum(-24,0)>=.1,r=run(8,20,q=>(v('precipitation_probability',q)??0)<30&&(v('temperature_2m',q)??0)>=45&&(v('is_day',q))&&(v('wind_gusts_10m',q)??0)<30&&!sum(q-6,q)&&(v('apparent_temperature',q)??0)<90&&!dz('yard',q)),t=X.w.daily.temperature_2m_max[dIx(X,d)],zy=dzs('yard',8,20);
   let hy=0;for(let q=Math.max(8,now);q<20;q++)hy=Math.max(hy,v('apparent_temperature',q)??0);
   add('mow','Yard work',!r?2:wet?1:0,!r?'Skip it':span(r.a,r.b),!r?(zy?zy[1]+(hy>=90&&/Heat/.test(zy[1])?', feels like '+deg(hy):''):hy>=90?'Too hot, feels like '+deg(hy):t<45?'Too cold for the grass':'Wet ground or rain'):wet?'Grass may be wet':'Dry ground')}
  {let nx=null;const dy=q=>{const x=addD(d,Math.floor(q/24));return x==addD(today(),1)?'tomorrow':dayDate(x).toLocaleDateString([],{weekday:'long'})};for(let q=Math.max(now,8);q<72&&i+q<h.time.length;q++)if((v('precipitation_probability',q)??0)>=50){nx=q;break}
-  if(ins)add('wash','Wash the car',2,'Wait',ins.why[0]);else add('wash','Wash the car',nx==null?0:nx<36?2:1,nx==null?'Good day for it':nx<36?'Wait':'Clean until '+dy(nx),nx==null?(now<8&&[...Array(8-now).keys()].some(q=>(v('precipitation_probability',now+q)??0)>=50)?'Dry from '+hh(8)+' for 3 days':'No rain for 3 days'):(h.weather_code[i+nx]>=71&&h.weather_code[i+nx]<=77?'Snow ':'Rain ')+(nx<24?'at '+hh(nx):dy(nx)),{a:8,b:20})}
+  if(ins)add('wash','Wash the car',2,'Wait',ins.why[0]);else add('wash','Wash the car',nx==null?0:nx<36?2:1,nx==null?'Good day for it':nx<36?'Wait':'Clean until '+dy(nx),nx==null?(now<8&&[...Array(8-now).keys()].some(q=>(v('precipitation_probability',now+q)??0)>=50)?'Dry from '+hh(8)+' for 3 days':'No rain for 3 days'):(h.weather_code[i+nx]>=71&&h.weather_code[i+nx]<=77?'Snow ':'Rain ')+(nx<24?'at '+hh(nx):dy(nx)),{a:8,b:20},'out','Wait')}
  {const r=run(16,22,q=>(v('precipitation_probability',q)??0)<35&&(v('wind_gusts_10m',q)??0)<25&&(v('apparent_temperature',q)??50)>=45&&(v('apparent_temperature',q)??50)<=95&&safe('grill',q)),zg=dzs('grill',16,22),hg=v('apparent_temperature',Math.max(18,Math.min(21,now)))??60;
   add('grill','Grill or patio',r?0:2,r?span(r.a,r.b):'Eat inside',r?'Feels '+deg(v('apparent_temperature',Math.min(21,r.a+1))):zg&&zg[0]>1?zg[1]:hg>95?'Feels '+deg(hg)+' at dinner':(v('apparent_temperature',18)??60)<45?'Feels '+deg(v('apparent_temperature',18)??0)+' at dinner':'Rain or wind at dinner',r,'grill')}
- {const r=run(8,19,q=>(v('precipitation_probability',q)??0)<25&&(v('relative_humidity_2m',q)??80)<68&&(v('temperature_2m',q)??0)>=48&&(v('wind_gusts_10m',q)??0)<32&&safe('out',q)),zl=dzs('out',8,19);
-  add('shirt','Dry laundry outside',r&&r.b-r.a>=3?0:2,r&&r.b-r.a>=3?span(r.a,r.b):'Use the dryer',r&&r.b-r.a>=3?((v('wind_speed_10m',r.a)??0)>=6?'Dry air and a breeze':'Dry air'):zl&&zl[0]>1?zl[1]:'Too damp or cold',r)}
- {let mn=[99,0];for(let q=18;q<33&&i+q<h.time.length;q++){const t=v('temperature_2m',q);if(t!=null&&t<mn[0])mn=[t,q]}const was=sum(-72,0),nxt=sum(0,48),t=X.w.daily.temperature_2m_max[dIx(X,d)];
-  const fz=DGR.of(X.l||loc).list.find(a=>/^(Hard Freeze|Freeze|Frost)( Warning| Advisory| Watch)$/.test(a.event)&&Date.parse(a.onset||0)<hourMs(X.w,i)+33*36e5&&Date.parse(a.ends||a.expires)>hourMs(X.w,i)+18*36e5);
-  if(fz&&mn[0]>28)add('plant','Garden',1,mn[0]<=32?'Freeze tonight':'Frost possible',fz.event+', cover plants');
-  else if(mn[0]<=36)add('plant','Garden',mn[0]<=28?2:1,mn[0]<=28?'Hard freeze':mn[0]<=32?'Freeze tonight':'Frost possible',deg(mn[0])+' around '+hh(mn[1])+', cover plants');
-  else add('plant','Garden',0,was<.25&&nxt<.1&&t>=72?'Water today':'Nothing to do',was<.25&&nxt<.1&&t>=72?'Dry for days':nxt>=.1?'Rain will water it':'No frost tonight',was<.25&&nxt<.1&&t>=72?{a:8,b:20}:null)}
+ {const r=run(8,19,q=>(v('precipitation_probability',q)??0)<25&&(v('relative_humidity_2m',q)??80)<68&&(v('temperature_2m',q)??0)>=48&&(v('wind_gusts_10m',q)??0)<32&&safe('line',q)),zl=dzs('line',8,19);
+  add('shirt','Dry laundry outside',r&&r.b-r.a>=3?0:2,r&&r.b-r.a>=3?span(r.a,r.b):'Use the dryer',r&&r.b-r.a>=3?((v('wind_speed_10m',r.a)??0)>=6?'Dry air and a breeze':'Dry air'):zl&&zl[0]>1?zl[1]:'Too damp or cold',r,'line','Use the dryer')}
+ {let mn=[99,0];const dawn=isT&&now<9; // before 9 am the frost that matters is this morning's
+  for(let q=dawn?now:18;q<(dawn?10:33)&&i+q<h.time.length;q++){const t=v('temperature_2m',q);if(t!=null&&t<mn[0])mn=[t,q]}const tn=dawn?'this morning':'tonight';const was=sum(-72,0),nxt=sum(0,48),t=X.w.daily.temperature_2m_max[dIx(X,d)];
+  const fz=DGR.of(X.l||loc).list.find(a=>/^(Hard Freeze|Freeze|Frost)( Warning| Advisory| Watch)$/.test(a.event)&&Date.parse(a.onset||0)<hourMs(X.w,i)+(dawn?10:33)*36e5&&(a.open||Date.parse(a.ends||a.expires)>hourMs(X.w,i)+(dawn?now:18)*36e5));
+  if(fz&&mn[0]>28)add('plant','Garden',1,mn[0]<=32?'Freeze '+tn:'Frost possible',fz.event+', cover plants');
+  else if(mn[0]<=36)add('plant','Garden',mn[0]<=28?2:1,mn[0]<=28?'Hard freeze':mn[0]<=32?'Freeze '+tn:'Frost possible',deg(mn[0])+' around '+hh(mn[1])+', cover plants');
+  else add('plant','Garden',0,was<.25&&nxt<.1&&t>=72?'Water today':'Nothing to do',was<.25&&nxt<.1&&t>=72?'Dry for days':nxt>=.1?'Rain will water it':'No frost '+tn,was<.25&&nxt<.1&&t>=72?{a:8,b:20}:null,'line')}
  return T1}
 
 // ---------- page state ----------
@@ -353,21 +362,24 @@ function strip(X){const D=X.w.daily,ds=D.time.map((t,k)=>[t,k]).filter(([t])=>t>
 
 // the flight bans of a day, for someone who flies: 'No drone flights 12pm to 5pm, because of a TFR.'
 function bans(X){if(!todays(sel).some(x=>spec(x.id).fly))return '';const i=ix(X,sel),R=[];for(let q=0;q<24;q++){const t=hourMs(X.w,i+q);if(t+36e5<=Date.now()||!danger('drone',X,i+q).some(x=>x[0]==2&&/TFR/.test(x[1])))continue;const m=R[R.length-1];if(m&&m.b==q)m.b=q+1;else R.push({a:q,b:q+1})}
- return R.length?` No drone flights ${R.map(m=>span(m.a,m.b)).join(' or ')}, because of a flight ban (TFR).`:''}
+ const a=airNow(loc,pin&&pinFor===loc?pin:{lat:loc.lat,lng:loc.lon}),us=TFR.look({lat:loc.lat,lng:loc.lon}).us;
+ return (R.length?` No drone flights ${R.map(m=>span(m.a,m.b)).join(' or ')}, because of a flight ban (TFR).`:'')+(!us?'':!a?' The airspace for your drone is not checked yet: open the Drone tab.':AIRS.st!='ok'&&a.st<2?' The airspace for your drone could not be checked.':a.need&&a.st<2?' Your drone needs FAA approval here.':'')}
 // the headline: how the day looks for what they do, in one sentence. In a storm it says to stay inside first
-function head(X){const sp=todays(sel),ins=sel==today()?DGR.inside():null,o=best('out',X,sel);let t,s='',hrs='';
+function head(X){const sp=todays(sel),ins=sel==today()?DGR.inside():null,hard=sel==today()&&!ins?DGR.hard():null,o=best('out',X,sel);let t,s='',hrs='';
  if(sp.length){const R=sp.map(x=>({n:spec(x.id).n,x,r:best(x.id,X,sel,x.t)})).filter(x=>x.r&&!x.r.over).sort((a,b)=>a.r.s-b.r.s||(b.r.b-b.r.a)-(a.r.b-a.r.a)),g=R.filter(x=>x.r.s==0),f=R.filter(x=>x.r.s==1),join=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
   const low=n=>n[0].toLowerCase()+n.slice(1);
   if(!R.length)t='Your sports are done for today';else if(g.length==1)t=`${g[0].n}: ${g[0].r.all?'good '+tell(g[0].r,g[0].x.t).toLowerCase():'best '+span(g[0].r.a,g[0].r.b)}`;else if(g.length)t=`Good for ${join(g.slice(0,3).map(x=>low(x.n)))}`;
   else if(f.length)t=`Fair for ${join(f.slice(0,2).map(x=>low(x.n)))}`;else t='Not a day for your sports';
   const bad=R.filter(x=>x.r.s==2);if(!g.length&&f.length){hrs=f[0].r.a!=null?span(f[0].r.a,f[0].r.b):'';s=f[0].r.why+'.'}else if(bad.length)s=`${g.length?'Skip '+join(bad.slice(0,2).map(x=>low(x.n)))+': ':''}${bad[0].r.why}.`;else if(g.length>1)s=`Best ${span(g[0].r.a,g[0].r.b)} for ${low(g[0].n)}.`}
  else if(!o||o.over)t='The day is nearly over';else if(o.s==0)t=o.all?'Good outside all day':`Best outside ${span(o.a,o.b)}`;else if(o.s==1){t=o.all?'A fair day outside':`Fair outside ${span(o.a,o.b)}`;s=o.why+'.'}else{t='A rough day outside';s=o.why+'.'}
- if(ins){const g=t;t=ins.until?`Stay inside until ${ins.until}`:'Stay inside for now';s=ins.why.join(', ')+'. '+(/^(A rough|Not a day|Your sports|The day)/.test(g)?'':`${ins.until?'After that':'Later'}: ${low1(g)}${hrs?', '+hrs:''}. `)+(/^(Fair|Not|A rough|A fair)/.test(g)?s:'')}
+ if(ins&&ins.evac){t='Evacuation: do what local officials say';s=ins.why.join(', ')+'. '}
+ else if(hard){t=`${hard.event} ${hard.span}`;s='Not a time to be outdoors. '}
+ else if(ins){const g=t;t=ins.until?`Stay inside until ${ins.until}`:'Stay inside for now';s=ins.why.join(', ')+'. '+(/^(A rough|Not a day|Your sports|The day)/.test(g)?'':`${ins.until?'After that':'Later'}: ${low1(g)}${hrs?', '+hrs:''}. `)+(/^(Fair|Not|A rough|A fair)/.test(g)?s:'')}
  else if(hrs)s=hrs[0].toUpperCase()+hrs.slice(1)+'. '+s;
- s+=bans(X);
+ if(!ins&&!hard)s+=bans(X);
  const it=items(sel).filter(x=>!x.all&&(sel!=today()||x.m1/60>nowH())),w=it.map(x=>[x,wxFor(x,sel)]).find(([,w])=>w.s==2||w.p>=60);
  if(w)s+=` ${esc(w[0].t)} at ${at2(sel,w[0].m0)}: ${w[1].why||w[1].p+'% chance of rain'}.`;
- return `<div class="ah"><div class="hh"><h2>${dname(sel,1)}</h2>${inf('board')}</div><p class="av">${esc(t)}</p>${s?`<p class="as">${s.trim()}</p>`:''}${ins?'':`<ul class="wr" aria-label="What to wear">${wear(X,sel).map(([k,a,b])=>`<li>${ic(k,20)}<span><b>${a}</b> <small>${b}</small></span></li>`).join('')}</ul>`}</div>`}
+ return `<div class="ah"><div class="hh"><h2>${dname(sel,1)}</h2>${inf('board')}</div><p class="av">${esc(t)}</p>${s?`<p class="as">${s.trim()}</p>`:''}${ins||hard?'':`<ul class="wr" aria-label="What to wear">${wear(X,sel).map(([k,a,b])=>`<li>${ic(k,20)}<span><b>${a}</b> <small>${b}</small></span></li>`).join('')}</ul>`}</div>`}
 const low1=t=>t[0].toLowerCase()+t.slice(1);
 
 // the day board: temperature, rain, wind, your sports and your plans on one time line. The left column reads out the hour under the line.
@@ -414,8 +426,8 @@ function planRow(it,d){const w=wxFor(it,d),place=it.src=='cal'?first(it.loc):it.
  else if(w.bad)r='<small>Its forecast did not load</small>';
  else if(w.far){const n=normal(it.at,d),op=addD(d,-15);r=n?`<span class="pw">${DROP}${n.r==null?'':(+n.r||0)+'%'}</span><b>${deg(n.h)} <small>${deg(n.l)}</small></b>`:'';ad=`<small class="fa">${n?'Usual for the date. ':''}Forecast opens ${op<=today()?'soon':dname(op)}.</small>`}
  else{const a=deg(w.lo),b=deg(w.hi);r=`${wi(w.c,w.day,26,1)}<span class="pw">${DROP}${w.p}%</span><b>${a==b?b:b+` <small>${a}</small>`}</b>`;
-  const t=w.why||(w.p>=40?'Bring an umbrella':w.fe<40?'Feels like '+deg(w.fe)+', dress warm':'');if(t)ad=`<small class="fa">${mark(w.s)}${esc(t)}</small>`;if(w.nw)ad+='<small class="ff">Storm warnings there were not checked</small>'}
- return btn(`act item ${it.src} ${d} ${encodeURIComponent(it.id)}`,`${it.k?icon(it.k,22):ic(it.src=='cal'?'cal':'pin',22)}<span class="pn"><b>${esc(it.t)}</b><small>${it.all?'All day':at2(d,it.m0)+(it.m1<1440?' to '+at2(d,it.m1):'')}${place?', '+esc(place):''}${it.rep?', weekly':''}</small>${ff?`<small class="ff">Forecast for ${esc(ff)}</small>`:''}${ad}</span><span class="px2">${r}</span>`,'pr2')}
+  const t=w.why||(w.p>=40?'Bring an umbrella':w.fe<40?'Feels like '+deg(w.fe)+', dress warm':'');if(t)ad=`<small class="fa">${mark(w.s)}${esc(t)}</small>`;if(w.nw)ad+=`<small class="ff">${w.nw}</small>`}
+ return btn(`act item ${it.src} ${d} ${encodeURIComponent(it.id)}`,`${it.k?icon(it.k,22):ic(it.src=='cal'?'cal':'pin',22)}<span class="pn"><b>${esc(it.t)}</b><small>${it.all?'All day':at2(d,it.m0)+(it.m1!=1440?' to '+at2(d,it.m1):'')}${place?', '+esc(place):''}${it.rep?', weekly':''}</small>${ff?`<small class="ff">Forecast for ${esc(ff)}</small>`:''}${ad}</span><span class="px2">${r}</span>`,'pr2')}
 // on the website a linked Google Calendar needs a tap to update, so the tap is offered once its copy is a day old
 const gOld=()=>{const c=GC();return c&&G.GCAL.on()&&(c.out||!G.GCAL.live()&&Date.now()-c.at>864e5)};
 function plans(){const out=[];let n=0,more=0;const lim=allPlans?60:6,t=today(),end=allPlans?120:35;
@@ -462,7 +474,7 @@ function light(X){const D=X.w.daily,k=dIx(X,sel),i=ix(X,sel),h=X.w.hourly,ks=D.t
 // is drone flying one of the sports, or a plan in the next days? Then the FAA's list of flight bans is loaded here too
 function flies(){if(!ACT)readAll();return ACT.sp.some(x=>spec(x.id).fly)||!!W&&[0,1,2].some(n=>items(addD(today(),n)).some(x=>x.k=='drone'))}
 function render(){const el=$('acts');if(!el)return;if(!W||!W.hourly)return;if(!ACT)readAll();
- if(flies())TFR.load();const X=here(),ds=W.daily.time;if(!sel||sel<today()||!ds.includes(sel)||!has(X,sel)){sel=today();cur=null;if(nowH()>=22&&has(X,addD(sel,1)))sel=addD(sel,1)}
+ if(flies())TFR.load();const X=here(),ds=W.daily.time;if(!sel||sel<today()||!ds.includes(sel)||!has(X,sel)){sel=today();cur=null;if(nowH()>=22&&has(X,addD(sel,1))&&!DGR.inside()&&!DGR.hard())sel=addD(sel,1)}
  const f=document.activeElement,fk=f&&el.contains(f)?f.dataset.k||f.dataset.do||f.id:'',old=el.querySelector('.ds'),sx=old?old.scrollLeft:null;
  el.innerHTML=strip(X)+head(X)+board(X)+`<div class="acols"><div class="acol">${week(X)}${every(X)}${light(X)}</div><div class="acol">${plans()}${air(X)}</div></div>`;
  if(cur==null)cur=sel==today()?Math.floor(nowH()):(b=>b&&b.a!=null?b.a:12)(best(ACT.sp.length&&todays(sel)[0]?todays(sel)[0].id:'out',X,sel));

@@ -117,12 +117,16 @@ function showF(n){if(!F.length)return Promise.resolve();fi=n;const f=F[n],r=$('r
 function play(go){playing=go;clearTimeout(playT);const b=$('play');b.innerHTML=go?PAUSE:PLAY;b.setAttribute('aria-label',(go?'Pause ':'Play ')+(cur?cur.name.toLowerCase():'radar')+' loop');
  if(go)step()}
 async function step(){if(!playing||!F.length)return;const n=(fi+1)%F.length;await showF(n);if(!playing)return;playT=setTimeout(step,n==F.length-1?1400:reduced()?900:450)} // a longer stop on the last frame, like a radar station's loop
+// a loop that failed, or whose newest picture is over 10 minutes old, is loaded again when the page refreshes or the tab opens
+let loopAt=0,loopBad=0;
+function fresh(){if(map&&on()&&cur&&cur.kind!='none'&&!playing&&loopAt&&Date.now()-loopAt>(loopBad?2e4:6e5))setLoop(LK.find(k=>LOOPS[k]===cur),true)}
 async function setLoop(k,keepPlay){if(!LOOPS[k])k='radar';const me=++lseq,was=playing;play(false);if(map)clearLoop();
- cur=LOOPS[k];store('loop',k);F=[];bar();if(!map)return;
+ cur=LOOPS[k];store('loop',k);F=[];loopAt=Date.now();loopBad=0;bar();if(!map)return;
  const r=$('rng');r.disabled=$('play').disabled=true;r.max=0;
  if(cur.kind=='none'){$('rt').textContent='No loop';$('rxpr').style.width='0';return}
  $('rt').textContent='Loading…';
  try{F=await cur.load()}catch(e){F=[]}
+ if(me===lseq&&!F.length)loopBad=1;
  if(me!==lseq)return;
  if(!F.length){$('rt').textContent=navigator.onLine?'Did not load':'Offline';return}
  r.max=F.length-1;r.disabled=$('play').disabled=F.length<2;await showF(cur.start(F));if(keepPlay&&was)play(true)}
@@ -383,10 +387,10 @@ function summary(){const box=$('rxsum');if(!box)return;
   <div class="rxhl"><span class="rxpill"><b>${deg(h.temperature_2m[hiK])}</b> ${hf(h.time[hiK])}</span><span class="rxpill"><b>${deg(h.temperature_2m[loK])}</b> ${hf(h.time[loK])}</span></div>
   <div class="rxcn">${wi(c.weather_code,c.is_day,30,1)}<span>${DROP}${pp}%<span class="sr"> chance of rain in the next 12 hours</span></span></div>
   ${T+1<dd.time.length?day(T+1):''}${T+2<dd.time.length?day(T+2):''}</div>`}
-function details(){const box=$('rxdet');if(!box||!W)return;
+function details(){const box=$('rxdet');if(!box)return;if(!W){box.innerHTML=DGR.rowsHTML()+'<p class="mut">The rest comes with the forecast.</p>';return} // never the last place's weather
  const c=W.current,h=W.hourly,dd=W.daily,i=I,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,uv=h.uv_index[i]||0,vis=(c.visibility??0)/1609.34,m=moon(),pr=c.pressure_msl*.02953;
  // alerts
- const al=AL.map(a=>`<details class="alert"><summary>${esc(a.event)}<small>${a.ends||a.expires?'until '+esc(new Date(a.ends||a.expires).toLocaleString([], {timeZone:W.timezone,weekday:'short',hour:'numeric',minute:'2-digit',...(SET.clock=='24'?{hourCycle:'h23'}:{hour12:true})})):''}</small></summary><p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p></details>`).join('');
+ const al=DGR.rowsHTML(); // warnings, lightning and what could not be checked: the open panel covers the block at the top
  // air quality on the EPA scale, 0 to 300
  const aqh=aq==null?'':`<h3>Air quality</h3><div class="rxaq"><b>${aq}</b><span>${esc(WXL.aqBand(aq)[1])}</span></div><div class="rxbar rxc" style="background:linear-gradient(90deg,${WXL.AQB.slice(0,5).map(([,,cc],k)=>`rgb(${cc}) ${k*20+10}%`).join(',')})"><i style="left:${Math.min(100,aq/300*100)}%"></i></div>`;
  // next 24 hours
@@ -477,8 +481,8 @@ function start(){init();
  map.on('moveend',()=>{clearTimeout(mvT);mvT=setTimeout(()=>{if(!on())return;grids();if(OV.fire)fires();if(OV.avi)avi()},400)});
  wxMaps().catch(()=>{}).then(()=>{bar();setLoop(store('loop')||'radar');G.clouds&&G.clouds()}); /* the cloud layer uses the same list of pictures */apply();summary()}
 // the page's forecast changed (new place or refresh)
-function data(){summary();if(!$('rxmore').hidden){details();afd()}if(map&&on()){bar();if(OV.afd)afd()}}
-function shown(v){d.documentElement.classList.toggle('rx',v);cross();if(!v){play(false);d.documentElement.classList.remove('rxopen')}else if(map){const l=spot;map.invalidateSize();if(l)put(l);apply()}}
+function data(){summary();if(!$('rxmore').hidden){details();afd()}if(map&&on()){bar();if(OV.afd)afd();fresh()}}
+function shown(v){d.documentElement.classList.toggle('rx',v);cross();if(!v){play(false);d.documentElement.classList.remove('rxopen')}else if(map){const l=spot;map.invalidateSize();if(l)put(l);apply();fresh()}}
 function redraw(){cross();bar();if(F.length)showF(fi);summary();if(!$('rxmore').hidden)details();apply()}
 // the keys of this file's layers that are on, for the page's key list
 function keys(){return Object.keys(OK).filter(k=>OV[k]&&OK[k]).map(k=>OK[k])}

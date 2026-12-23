@@ -152,7 +152,7 @@ function rate(p){const r=look(p);
  if(!r.us&&!r.hit.length)return {st:0,why:''};
  if(r.st=='wait')return {st:1,why:'Checking TFRs',wait:1};
  const c=r.hit[0],miss=r.st!='ok'?'TFRs could not be fully checked, so look at tfr.faa.gov first':'';
- if(c&&c.n.sea){const e=c.a[0].x.t.length?c.a[0].x.t[0][1]:null,on=c.k!='later';
+ if(c&&c.n.sea&&(c.k!='later'||c.s)){const e=c.a[0].x.t.length?c.a[0].x.t[0][1]:null,on=c.k!='later';
   return {st:on?2:1,why:(on?`Drones are banned here${e?' until '+atz(e):''} for `:`Drones are banned here from ${atz(c.next)} for `)+c.n.name+(on||!miss?'':'. '+miss),...(on?{}:{miss:!!miss})}}
  if(c&&c.s==2)return {st:2,why:(c.k=='check'?'A TFR covers your pin and may be in effect':'A TFR is in effect at your pin')+'. Read its notice before you fly'};
  if(c&&c.s==1)return {st:1,why:(c.k=='later'?`A TFR starts at your pin ${atz(c.next)}`:c.k=='daily'?'A TFR at your pin has daily hours':'A TFR covers your pin. Read its notice to see whether it applies to you')+(miss?'. '+miss:''),miss:!!miss};
