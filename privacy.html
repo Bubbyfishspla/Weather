@@ -37,7 +37,7 @@
 <div class="tbl"><table>
 <tr><th>What</th><th>Why</th></tr>
 <tr><td>Settings (units, look, clock, map layers and the radar loop)</td><td>So the app opens the way you set it.</td></tr>
-<tr><td>The place you are viewing and your saved places (names and coordinates)</td><td>So your places are there next time. You add and remove them yourself.</td></tr>
+<tr><td>The place you are viewing, your saved places and the spots you name (names and coordinates), and the place you came from when the app is on the drone pin</td><td>So your places, and the way back from the pin, are there next time. You add, name and remove places yourself. The name you give a spot is never sent anywhere.</td></tr>
 <tr><td>Recent forecasts and weather warnings for those places</td><td>So they open quickly and work with no signal. Each one shows when it was fetched.</td></tr>
 <tr><td>The sports and allergies you pick</td><td>So Activities shows only what matters to you.</td></tr>
 <tr><td>Plans you add, and event names, times and places from a calendar you link</td><td>So each one can show the weather for its own time and place. Only the town of a location is sent, as described under <a href="#calendar">Your calendar</a>. If you give a plan a place from your saved places, that place's forecast is fetched like any other.</td></tr>
@@ -74,10 +74,11 @@
 <p>The app only asks for your location when you tap <strong>Use my location</strong>, and your browser or phone asks your permission first. You can always search for a city instead.</p>
 <ul>
 <li>With your permission, your device's position is used to name the place through <a href="https://nominatim.org/">Nominatim</a> (OpenStreetMap) and to fetch its forecast.</li>
+<li>When you save a spot, move the drone pin more than about a mile from your place, or turn on Follow the map for Radar, that point is sent to Nominatim in the same way, to find the nearest town.</li>
 <li>If your device cannot give a position, the app looks up an approximate city from your IP address through <a href="https://ipwhois.io/">ipwho.is</a>, and labels the place as approximate.</li>
 <li>Searching for a city sends what you type to the <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo geocoding service</a>.</li>
 </ul>
-<p>The coordinates of the place you are viewing are rounded to about 100 meters before they are sent for its forecast, alerts or name. On the Drone tab, the exact point of the pin is sent to the FAA services, because airspace can change from one street to the next. Temporary flight restrictions are checked on your device instead: it gets the whole list, so the pin is not sent for that. Map tiles show which area you are looking at. If you would rather not share your position, search for your town instead.</p>
+<p>The coordinates of the place you are viewing are rounded to about 100 meters before they are sent for its forecast, alerts or name. On the Drone tab, the exact point of the pin is sent to the FAA services, because airspace can change from one street to the next. When the pin is more than about a mile from the place you are viewing, the app moves to the pin, so its coordinates, rounded the same way, are also sent for its forecast, alerts, nearest airport and name. Temporary flight restrictions are checked on your device instead: it gets the whole list, so the pin is not sent for that. Map tiles show which area you are looking at. If you would rather not share your position, search for your town instead.</p>
 </section>
 
 <section>

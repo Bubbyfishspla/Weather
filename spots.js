@@ -32,7 +32,7 @@ function put(a){for(;;){if(store('locs',a)!==null)return true;const all=fcAll(),
 // The place joins the list at the top. Only the same coordinates replace each other, so two places may share a name. One exception: "Use my location" gives slightly other
 // coordinates each time, so a new one in the same town replaces the one before it that also came from there ('gpk'), but nothing that was searched for or named
 function keep(l,gps){const k=fkey(l),g=store('gpk'),was=Array.isArray(g)?g.filter(x=>typeof x=='string'):[];
- const ok=put(fit([l,...savedLocs().filter(x=>fkey(x)!=k&&!(gps&&!x.s&&x.name==l.name&&was.includes(fkey(x))))]));if(gps)store('gpk',[k,...was.filter(x=>x!=k)].slice(0,FCMAX));return ok}
+ const ok=put(fit([l,...savedLocs().filter(x=>fkey(x)!=k&&!(gps&&!x.s&&x.name==l.name&&was.includes(fkey(x))))]));if(gps)store('gpk',[k,...was.filter(x=>x!=k)].slice(0,FCMAX));store('pinat',null);return ok}
 const spotAt=(lat,lon)=>savedLocs().find(x=>x.s&&fkey(x)==fkey({lat,lon}));
 // forecasts that were left out because the phone's storage is full ('fcx'), so the list can say so
 let NO=null;const none=()=>NO||=new Set((a=>Array.isArray(a)?a:[])(store('fcx')));
@@ -55,8 +55,8 @@ function form(f){const n=clean(f.elements.n.value).slice(0,30).trim(),d=DR;if(!d
  if(!(was&&!here&&d.how=='list'?put(all.map(x=>x===was?l:x)):keep(l)))return no('This phone has no room left to keep it.');
  DR=null;renamePlans(k,n);$('sht').close();$('spsay').textContent=`Saved as ${n}.`;
  // the place on screen only gets its new name; any other spot opens, so its forecast is on the phone from now on
- if(here){Object.assign(loc,l);if(!d.near)delete loc.near;delete loc.f;store('loc',loc);store('pinat',null);names()}
- else if(d.how=='pin'){store('pinat',null);to(l)}else if(d.how!='list')setLoc(l);
+ if(here){Object.assign(loc,l);if(!d.near)delete loc.near;delete loc.f;names()}
+ else if(d.how=='pin')to(l);else if(d.how!='list')setLoc(l);
  if(sv.open){savedList();[...$('svl').querySelectorAll('.ren')].find(b=>b.dataset.k==k)?.focus()}draw()}
 // a plan keeps its place's name, so it changes with it
 function renamePlans(k,n){const a=store('plans');if(!Array.isArray(a))return;let c=0;a.forEach(p=>{if(p&&p.at&&isFinite(p.at.lat)&&isFinite(p.at.lon)&&fkey(p.at)==k&&p.at.name!=n){p.at.name=n;c=1}});if(c){store('plans',a);ACT.readAll();if(W)ACT.render()}}
