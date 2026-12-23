@@ -52,6 +52,7 @@ npm test
 | `app.js` | The forecast, Today, Drone, airspace, settings and offline forecasts |
 | `grid.js` | Reads the National Weather Service's hourly grid for a spot: every value for every hour, in the units the app keeps |
 | `danger.js` | Warnings and lightning: what is shown on top of every tab, and what each one means for a sport, a plan or a flight |
+| `windows.js` | The drone's good hours: which day they are on, where sunset ends them, and what the rules ask for after dark |
 | `activities.js`, `calendar.js`, `google.js`, `places.js` | Sports, plans, calendars and place search |
 | `radar.js`, `layers.js`, `lightning.js`, `tfr.js` | Map layers, storms, lightning and flight restrictions |
 | `art.js` | The drawn scenes of the Flyway and Frog valley looks |

@@ -131,13 +131,14 @@ const spec=id=>id.startsWith('own:')?{...S.out,d:1,n:id.slice(4),k:''}:S[id]||S.
 const icon=(id,sz)=>ic(id.startsWith('own:')?'own':id,sz);
 
 // ---------- time ----------
-const hh=h=>hf('2000-01-01T'+pad(((h%24)+24)%24)+':00');
+const hh=h=>h%1?tf('2000-01-01T'+pad(Math.floor(h)%24)+':'+pad(Math.round(h%1*60))):hf('2000-01-01T'+pad(((h%24)+24)%24)+':00'); // the hours of a drone can end at a minute, with the daylight
 const span=(a,b)=>a<=0&&b>=24?'all day':hh(a)+' to '+hh(b);
 const dayDate=d=>new Date(d+'T12:00');
 const addD=(d,n)=>{const t=new Date(d+'T12:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
 const today=()=>W.current.time.slice(0,10),nowH=()=>{const t=new Date(Date.now()+(W.utc_offset_seconds||0)*1e3).toISOString();return t.slice(0,10)>today()?23.98:Math.max(+t.slice(11,13)+ +t.slice(14,16)/60,t.slice(0,10)==today()?0:+W.current.time.slice(11,13))}; // the clock at the place, also when the app has been open for a while
 const wd=d=>dayDate(d).getDay();
 const dname=(d,long)=>d==today()?'Today':d==addD(today(),1)?'Tomorrow':dayDate(d).toLocaleDateString([],long?{weekday:'long',month:'long',day:'numeric'}:{weekday:'short',month:'short',day:'numeric'});
+const hm=h=>pad(Math.floor(h))+':'+pad(Math.round(h%1*60)); // 7.5 as 07:30, for a plan's times
 const mins=s=>+s.slice(0,2)*60+ +s.slice(3,5);
 const at2=(d,m)=>tf(`${d}T${pad(Math.floor(m/60)%24)}:${pad(Math.round(m%60))}`);
 
@@ -168,11 +169,11 @@ function rate(id,X,k,lit){ // lit: they play in the evening, so a field with lig
  const f=v('apparent_temperature'),T0=v('temperature_2m'),ws=v('wind_speed_10m')??0,g=v('wind_gusts_10m')??0,p=v('precipitation_probability')??0,mm=v('precipitation')??0,c=v('weather_code')??0,day=v('is_day'),sd=(v('snow_depth')??0)*39.37;
  if(f==null)return null;
  danger(id,X,k).forEach(x=>hit(...x));
- if(c>=95&&(p>=25||mm>0))hit(2,'Thunderstorms',5);
+ if(!sp.fly&&c>=95&&(p>=25||mm>0))hit(2,'Thunderstorms',5);
  const a=X.aq&&X.aq.h?X.aq.h.us_aqi[X.aq.h.time.indexOf(h.time[k])]:null;
  if(a>150)hit(2,'Unhealthy air');else if(a>100)hit(1,'Air is poor for sensitive people');
- if(sp.fly){const r=X.w===W?flyAt(k,k>=I?skyAt(k):{}):fly({solid:v('cloud_cover_low')>=80,ws,g,w120:v('wind_speed_120m')??ws,vis:(v('visibility')??16093)/1609.34,precip:mm,pop:p,temp:T0,dew:v('dew_point_2m')??T0-20,lowC:v('cloud_cover_low'),day,code:c});
-  if(r.st)hit(r.st,r.why.find(x=>!/sunset|condensation|batteries/.test(x))||'Outside your limits');if(!day)hit(1,'After dark');return done()}
+ if(sp.fly){const r=X.w===W?flyAt(k,k>=I?skyAt(k):{}):fly({solid:v('cloud_cover_low')>=80,ws,g,w120:v('wind_speed_120m')??ws,vis:(v('visibility')??16093)/1609.34,precip:mm,pop:v('precipitation_probability'),temp:T0,dew:v('dew_point_2m')??T0-20,lowC:v('cloud_cover_low'),day,code:c});
+  if(r.st)hit(r.st,r.why[0],r.top=='thunderstorms'?5:0);if(!DWIN.part(X.w,k))DWIN.night()?hit(0,'After dark, so your flashing light must be on'):hit(1,'After dark');return done()}
  const [t0,t1,t2,t3]=sp.t;
  if(f<t0)hit(2,'Too cold, feels like '+deg(f));else if(f<t1)hit(1,'Cold, feels like '+deg(f));else if(f>t3)hit(2,'Too hot, feels like '+deg(f));else if(f>t2)hit(1,'Hot, feels like '+deg(f));
  if(ws>sp.w[1]||g>sp.g[1])hit(2,'Strong wind, gusts '+spdU(g));else if(ws>sp.w[0]||g>sp.g[0])hit(1,'Windy, gusts '+spdU(g));
@@ -192,11 +193,15 @@ function best(id,X,d,t='any'){
  const i=ix(X,d);if(i<0||!has(X,d))return null;
  let [,a,b]=TIMES[t]||TIMES.any;const wall=X.w===W&&d==today()?Math.floor(nowH()):0;if(d==today()&&X.w===W)a=Math.max(a,wall);
  const R=[];for(let h=a;h<b;h++)R.push([h,rate(id,X,i+h,t=='eve')]);if(!R.length)return {s:3,over:1};
+ // a drone that stays on the ground after sunset: the dark hours are left out, and the first and last hour count only as far as the daylight goes
+ const sunk=spec(id).fly&&!DWIN.night(),part=h=>DWIN.part(X.w,i+h),nf=wall?nowH():0,lit=h=>{const p=part(h);return p&&h+p[1]/60>nf?p:null},day=sunk&&[...Array(24).keys()].some(part);
+ if(sunk){if(wall&&day&&![...Array(24).keys()].some(h=>h>=wall&&lit(h)))return {s:3,over:1};R.forEach(x=>{if(!lit(x[0]))x[1]=null})}
+ const need=Math.min(2,R.filter(x=>x[1]).length||1),cut=q=>{if(!sunk)return q;const p=lit(q.a)[0]/60,e=1-lit(q.b-1)[1]/60;return {a:q.a+p,b:q.b-e,all:!p&&!e&&q.b-q.a==R.length}},long=q=>q&&q.b-q.a>=need&&(!sunk||(x=>x.b-x.a>.16)(cut(q)));
  const run=m=>{let q=null,o=null;for(const [h,r] of R){if(r&&r[0]<=m){if(!o)o={a:h,b:h+1};else o.b=h+1;if(!q||o.b-o.a>q.b-q.a)q={...o}}else o=null}return q};
  const top=(m,x)=>{const c={};R.forEach(([h,r])=>{if(r&&(!x||h>=x.a&&h<x.b))r[1].filter(w=>w[0]>=m).slice(0,1).forEach(w=>{const k=w[1].split(',')[0].replace(/\d+/g,'');(c[k]=c[k]||[0,w[1]])[0]++})});return (Object.values(c).sort((p,q)=>q[0]-p[0])[0]||[0,''])[1]};
- const g=run(0),need=Math.min(2,R.length);if(g&&g.b-g.a>=need)return {s:0,...g,all:g.b-g.a==R.length};
- const o=run(1);if(o&&o.b-o.a>=need)return {s:1,...o,why:top(1,o),all:o.b-o.a==R.length};
- return {s:2,why:top(2)||top(1)}}
+ const g=run(0);if(long(g))return {s:0,all:g.b-g.a==R.length,...cut(g)};
+ const o=run(1);if(long(o))return {s:1,why:top(1,o),all:o.b-o.a==R.length,...cut(o)};
+ return {s:2,why:top(2)||top(1)||(sunk?day?'After dark':'The sun does not rise':'')}}
 const WORD=['Good','Fair','Poor'];
 const tell=(r,t)=>!r?'No forecast yet':r.over?'Over for today':r.s==2?r.why||'Poor all day':(r.all&&r.b-r.a>3?({any:'All day',am:'All morning',pm:'All afternoon',eve:'All evening'})[t||'any']:span(r.a,r.b))+(r.s==1&&r.why?'. '+r.why:'');
 
@@ -222,7 +227,7 @@ const PX={},FRESH=6*36e5,PKEEP=8,PF=['temperature_2m','apparent_temperature','pr
 const near=(a,b)=>{const y=(a.lat-b.lat)*111,x=(a.lon-b.lon)*111*Math.cos(a.lat*Math.PI/180);return x*x+y*y<64};
 // only the hours and values that a plan is rated by are kept, for the last few places
 function pSave(k,w){const h={time:w.hourly.time};PF.forEach(n=>{if(w.hourly[n])h[n]=w.hourly[n].map(v=>v==null?null:n=='snow_depth'||n=='precipitation'?+v.toFixed(3):Math.round(v))});
- const o=store('pfc')||{};o[k]={t:Date.now(),w:{timezone:w.timezone,utc_offset_seconds:w.utc_offset_seconds,current:{},hourly:h,daily:{time:w.daily.time}}};
+ const o=store('pfc')||{};o[k]={t:Date.now(),w:{timezone:w.timezone,utc_offset_seconds:w.utc_offset_seconds,current:{},hourly:h,daily:{time:w.daily.time,sunrise:w.daily.sunrise,sunset:w.daily.sunset}}};
  const ks=Object.keys(o).sort((a,b)=>o[b].t-o[a].t).slice(0,PKEEP),q={};ks.forEach(x=>q[x]=o[x]);if(store('pfc',q)===null)try{localStorage.removeItem('pfc')}catch(e){}}
 function pKept(k){const s=(store('pfc')||{})[k];try{if(!s||!s.w||!s.w.hourly||!s.w.hourly.time||!PF.every(n=>n=='snow_depth'||Array.isArray(s.w.hourly[n])))return null;ICS.zone(s.w.timezone);const w=rebase(s.w);return w&&{w,aq:null,t:s.t}}catch(e){return null}}
 // {w, aq, t}, or null while it loads, or {bad} when it could not be loaded
@@ -243,12 +248,13 @@ function wxFor(it,d){if(it.ask){G.PLC.ask(it.adr,render);return {wait:1}}
  const id0=it.k,i=ix(X,day),h=X.w.hourly;let a=Math.floor(m0/60),b=Math.ceil(m1/60);if(it.all){a=8;b=id0=='camp'?32:21}b=Math.min(m1>1440||b>24?h.time.length-i:24,Math.max(a+1,b));
  const g=(n,f)=>f(...h[n].slice(i+a,i+b).map(x=>x??0)),mid=i+Math.min(b-1,Math.floor((a+b-1)/2)),codes=h.weather_code.slice(i+a,i+b),wet=Math.max(...codes);
  const id=it.k&&(S[it.k]||it.k.startsWith('own:'))?it.k:'out',R=[];for(let q=a;q<b;q++){const r=rate(id,X,i+q);if(r)R.push(r)}
+ const late=id=='drone'&&!it.all&&!DWIN.night()?DWIN.plan(X.w,day,m0,m1):''; // a flight that starts before sunrise or goes on after sunset, to the minute
  // the time is already set, so being after dark is no news, except for a drone
- const Y=R.flatMap(r=>r[1]).filter(x=>id=='drone'||x[1]!='After dark'),s=Math.max(0,...Y.map(x=>x[0])),w=Y.filter(x=>x[0]==s).sort((x,y)=>(y[2]||0)-(x[2]||0))[0]; // a storm is named before the heat
+ const Y=R.flatMap(r=>r[1]).filter(x=>id=='drone'||x[1]!='After dark'),s=Math.max(late?1:0,...Y.map(x=>x[0])),w=Y.filter(x=>x[0]==s).sort((x,y)=>(y[2]||0)-(x[2]||0))[0]; // a storm is named before the heat
  // a warning at a place that is not on the person's own list is not looked up, and one that did not load is said
  const soon=hourMs(X.w,i+a)<Date.now()+864e5,ws=soon&&X.l?DGR.of(X.l).st:'ok';
  const away=X.l&&fkey(X.l)!=fkey(loc),nw=away&&(ws=='no'&&inNWS(X.l)||ws=='err'),nl=away&&inNWS(X.l)&&hourMs(X.w,i+a)<Date.now()+36e5&&hourMs(X.w,i+b-1)+36e5>Date.now()&&DGR.there(X.l).st=='no';
- return {nw:nw&&nl?'Storm warnings and lightning there were not checked':nw?'Storm warnings there were not checked':nl?'Lightning there was not checked':'',X,lo:g('temperature_2m',Math.min),hi:g('temperature_2m',Math.max),fe:h.apparent_temperature[mid],p:g('precipitation_probability',Math.max),g:g('wind_gusts_10m',Math.max),c:wet>=51?wet:h.weather_code[mid],wet:wetWord(wet).toLowerCase(),day:h.is_day[mid],s,why:w?id=='out'?w[1].replace(/^Too (cold|hot)/,'Very $1'):w[1]:'',id}}
+ return {nw:nw&&nl?'Storm warnings and lightning there were not checked':nw?'Storm warnings there were not checked':nl?'Lightning there was not checked':'',X,lo:g('temperature_2m',Math.min),hi:g('temperature_2m',Math.max),fe:h.apparent_temperature[mid],p:g('precipitation_probability',Math.max),g:g('wind_gusts_10m',Math.max),c:wet>=51?wet:h.weather_code[mid],wet:wetWord(wet).toLowerCase(),day:h.is_day[mid],s,why:w?id=='out'?w[1].replace(/^Too (cold|hot)/,'Very $1'):!late?w[1]:w[1]=='After dark'?late:w[1]+'. '+late:late,id}}
 // the place an event's forecast is for, so a wrong match is easy to spot
 const fcFor=it=>it.src!='cal'||!it.adr||it.ask?'':it.at?it.at.name:loc.name;
 
@@ -417,7 +423,7 @@ function read(h){const X=here(),el=$('acts'),i=ix(X,sel);if(i<0)return;cur=h=Mat
 function week(X){if(!ACT.sp.length)return '';const ds=X.w.daily.time.filter(t=>t>=today()&&has(X,t)).slice(0,7);let pick=null;
  const rows=ACT.sp.map(x=>{let top=null;const cells=ds.map(t=>{if(!x.d.includes(wd(t)))return `<td class="nop"><span class="sr">Not a day you play</span></td>`;const r=best(x.id,X,t,x.t);if(!r||r.over)return '<td class="nop"><span class="sr">Over</span></td>';
    if(r.s==0&&(!top||r.b-r.a>top.r.b-top.r.a))top={t,r};
-   return `<td class="${t==sel?'on':''}">${btn('act day '+t,mark(r.s)+`<small>${r.s<2?hh(r.a).replace(':00','h'):''}</small>`,'',`data-k="w${esc(x.id)}${t}" aria-label="${esc(spec(x.id).n)}, ${dname(t,1)}: ${WORD[r.s]}, ${esc(tell(r,x.t))}"`)}</td>`}).join('');
+   return `<td class="${t==sel?'on':''}">${btn('act day '+t,mark(r.s)+`<small>${r.s<2?hh(Math.ceil(r.a)).replace(':00','h'):''}</small>`,'',`data-k="w${esc(x.id)}${t}" aria-label="${esc(spec(x.id).n)}, ${dname(t,1)}: ${WORD[r.s]}, ${esc(tell(r,x.t))}"`)}</td>`}).join('');
   if(top&&(!pick||top.r.b-top.r.a>pick.r.b-pick.r.a))pick={...top,x};
   return `<tr><th scope="row">${btn('act sport '+encodeURIComponent(x.id),icon(x.id,20)+`<span>${esc(spec(x.id).n)}</span>`,'','aria-label="'+esc(spec(x.id).n)+' details"')}</th>${cells}</tr>`}).join('');
  return `<section class="ac wk"><h2>Your week</h2>${pick?`<p class="asub">Best day: ${esc(spec(pick.x.id).n.toLowerCase())} ${dname(pick.t).split(',')[0].toLowerCase()==='today'?'today':esc(dname(pick.t).split(',')[0]=='Tomorrow'?'tomorrow':dayDate(pick.t).toLocaleDateString([], {weekday:'long'}))}, ${tell(pick.r,pick.x.t).toLowerCase()}.</p>`:''}<div class="p"><table class="wt"><thead><tr><td></td>${ds.map(t=>`<th scope="col" class="${t==sel?'on':''}">${(w=>t==today()?`<span class="w1">Today</span><span class="w2">${w}</span>`:w)(dayDate(t).toLocaleDateString([], {weekday:'short'}))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`}
@@ -478,7 +484,7 @@ function render(){const el=$('acts');if(!el)return;if(!W||!W.hourly)return;if(!A
  if(flies())TFR.load();const X=here(),ds=W.daily.time;if(!sel||sel<today()||!ds.includes(sel)||!has(X,sel)){sel=today();cur=null;if(nowH()>=22&&has(X,addD(sel,1))&&!DGR.inside()&&!DGR.hard())sel=addD(sel,1)}
  const f=document.activeElement,fk=f&&el.contains(f)?f.dataset.k||f.dataset.do||f.id:'',old=el.querySelector('.ds'),sx=old?old.scrollLeft:null;
  el.innerHTML=strip(X)+head(X)+board(X)+`<div class="acols"><div class="acol">${week(X)}${every(X)}${light(X)}</div><div class="acol">${plans()}${air(X)}</div></div>`;
- if(cur==null)cur=sel==today()?Math.floor(nowH()):(b=>b&&b.a!=null?b.a:12)(best(ACT.sp.length&&todays(sel)[0]?todays(sel)[0].id:'out',X,sel));
+ if(cur==null)cur=sel==today()?Math.floor(nowH()):(b=>b&&b.a!=null?Math.ceil(b.a):12)(best(ACT.sp.length&&todays(sel)[0]?todays(sel)[0].id:'out',X,sel));
  read(cur);wire();
  const nd=el.querySelector('.ds'),on=nd.querySelector('[aria-pressed=true]');if(sx!=null)nd.scrollLeft=sx;if(on&&(on.offsetLeft<nd.scrollLeft||on.offsetLeft+on.offsetWidth>nd.scrollLeft+nd.clientWidth))nd.scrollLeft=on.offsetLeft-16;
  if(fk){const b=[...el.querySelectorAll('[data-k],[data-do],#actR')].find(x=>(x.dataset.k||x.dataset.do||x.id)==fk);if(b)b.focus({preventScroll:true})}}
@@ -501,7 +507,7 @@ function sport(id){const X=here(),i=ix(X,sel),x=ACT.sp.find(y=>y.id==id)||{id,t:
  for(let q=a;q<b;q++){const y=rate(id,X,i+q,x.t=='eve');if(y&&!(sel==today()&&q<Math.floor(nowH())))rows.push([q,y])}
  // hours with the same rating and reason become one line
  const G2=[];rows.forEach(([q,y])=>{const w=y[1].map(z=>z[1].split(',')[0]).slice(0,2).join(', ')||'Nothing in the way',m=G2[G2.length-1];if(m&&m.s==y[0]&&m.w==w)m.b=q+1;else G2.push({a:q,b:q+1,s:y[0],w})});
- const lim=sp.fly?`Uses the limits for ${esc(droneName())} from Settings, the 3 mile visibility rule, storm warnings and TFRs. The Drone tab also checks the airspace, and a new TFR can appear at any time.`:`Good when it feels like ${deg(sp.t[1])} to ${deg(sp.t[2])}, with wind under ${spdU(sp.w[0])} and gusts under ${spdU(sp.g[0])}${sp.lo?', and at least '+spdU(sp.lo)+' of wind':''}.${sp.wet?' Allows time for the ground to dry.':''}${sp.sn==2?' Counts natural snow only, so check your resort: most make their own.':''}${id=='swim'?' Water temperature isn\'t included.':''}`;
+ const lim=sp.fly?`Uses the limits for ${esc(droneName())} from Settings, the 3 mile visibility rule, storm warnings and TFRs. ${DWIN.night()?'After dark you need night training and a flashing light.':'Hours after sunset are left out, unless you choose Fly after sunset in Settings, Drone.'} The Drone tab also checks the airspace, and a new TFR can appear at any time.`:`Good when it feels like ${deg(sp.t[1])} to ${deg(sp.t[2])}, with wind under ${spdU(sp.w[0])} and gusts under ${spdU(sp.g[0])}${sp.lo?', and at least '+spdU(sp.lo)+' of wind':''}.${sp.wet?' Allows time for the ground to dry.':''}${sp.sn==2?' Counts natural snow only, so check your resort: most make their own.':''}${id=='swim'?' Water temperature isn\'t included.':''}`;
  sheet(sp.n,`<p class="sv1">${r&&!r.over&&r.s<3?mark(r.s,WORD[r.s]):''}<b>${dname(sel)}: ${esc(tell(r,x.t))}</b></p><div class="list hrl">${G2.map(m=>`<div class="gr">${mark(m.s,WORD[m.s])}<b>${span(m.a,m.b)}</b><span>${esc(m.w)}</span></div>`).join('')||'<p class="pe0">No hours left in the time you picked.</p>'}</div>
   <p class="lead2">${lim} These are common-sense limits, not league rules.</p><div class="pa">${r&&r.s<2?btn(`act planit ${encodeURIComponent(id)}`,ic('plus',18)+'Plan it for '+span(r.a,Math.min(r.b,r.a+2)),'bt2'):''}${btn('act sports','Edit sports','lk2')}</div>`)}
 
@@ -561,7 +567,7 @@ const DOA={
  dow:(q,id)=>change(()=>{const x=ACT.sp.find(y=>y.id==id),n=+q;if(x)x.d=x.d.includes(n)?x.d.filter(z=>z!=n):[...x.d,n].sort()}),
  tod:(k,id)=>change(()=>{const x=ACT.sp.find(y=>y.id==id);if(x&&TIMES[k])x.t=k}),
  add:()=>editPlan({t:'',d:sel,a:'',b:'',k:'',rep:'',at:null},1),
- planit:id=>{const r=best(id,here(),sel,(ACT.sp.find(x=>x.id==id)||{}).t);editPlan({t:spec(id).n,d:sel,a:pad(r.a)+':00',b:pad(Math.min(r.b,r.a+2))+':00',k:id,rep:'',at:null},1)},
+ planit:id=>{const r=best(id,here(),sel,(ACT.sp.find(x=>x.id==id)||{}).t);editPlan({t:spec(id).n,d:sel,a:hm(r.a),b:hm(Math.min(r.b,r.a+2)),k:id,rep:'',at:null},1)},
  item:(s,d,id)=>item(s,d,id),del:id=>{PLANS=PLANS.filter(p=>p.id!=id);save('plans');$('sht').close();render()},
  more:()=>{allPlans=!allPlans;render()},cal:()=>calendar(),calrm:id=>{const g=GC();CAL.list=CAL.list.filter(c=>c.id!=id);if(!CAL.list.length){CAL.off=[];G.PLC.forget();try{localStorage.removeItem('pfc')}catch(e){}}save('cal');if(g&&g.id==id)return gout();calendar();render()},calios:()=>ios(1),goog:()=>gin(),
  plc:l=>{CAL.off=CAL.off.includes(l)?CAL.off.filter(x=>x!=l):[...CAL.off,l].slice(-60);save('cal');$('sht').close();render()},
