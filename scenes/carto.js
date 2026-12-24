@@ -137,7 +137,8 @@ function thunder(id,x,y,w,h,{side=1,tone,ink,drop,edge,core='#fff',lw=2,seed=5,f
 /* ---- movement ---- */
 // All of these stop with Reduced motion, and what they moved then stands at a finished place. Give them elements made with k.part.
 // boxed(points,m,body) a part cut to the box of those points with m units to spare; body is drawn in the screen's own units
-const boxed=(pts,m,body,{defs='',cls='',css=''}={})=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const[x,y]of pts){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}a=f(a-m);b=f(b-m);const w=f(c-a+m),h=f(d-b+m);return k.top(k.part(a,b,w,h,body,{defs,cls,css,vb:`${a} ${b} ${w} ${h}`}),b<150)};
+const boxed=(pts,m,body,{defs='',cls='',css=''}={})=>{if(!pts.length)return k.part(0,0,1,1,''); // nothing of it is on this screen
+ let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const[x,y]of pts){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}a=f(a-m);b=f(b-m);const w=f(c-a+m),h=f(d-b+m);return k.top(k.part(a,b,w,h,body,{defs,cls,css,vb:`${a} ${b} ${w} ${h}`}),b<150)};
 const go=(e,name,x,y,t,off,rest)=>{e.style.setProperty('--gx',U(x));e.style.setProperty('--gy',U(y));e.style.animation=`${name} ${f(t)}s ${at(t*2,off)} infinite ${rest}`;return e};
 // drift: slides x,y units and fades in and out as it goes, over and over, so two sets that take turns seem to fall or blow. creep: slides x,y units there and back, slowly.
 const drift=(e,x,y,t=6,off=0)=>go(e,'sdrift',x/2,y/2,t,off,'linear'),creep=(e,x,y,t=16,off=0)=>go(e,'screep',x/2,y/2,t,off,'ease-in-out alternate');
