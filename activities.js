@@ -172,7 +172,7 @@ function rate(id,X,k,lit){ // lit: they play in the evening, so a field with lig
  if(!sp.fly&&c>=95&&(p>=25||mm>0))hit(2,'Thunderstorms',5);
  const a=X.aq&&X.aq.h?X.aq.h.us_aqi[X.aq.h.time.indexOf(h.time[k])]:null;
  if(a>150)hit(2,'Unhealthy air');else if(a>100)hit(1,'Air is poor for sensitive people');
- if(sp.fly){const r=X.w===W?flyAt(k,k>=I?skyAt(k):{}):fly({solid:v('cloud_cover_low')>=80,ws,g,w120:v('wind_speed_120m')??ws,vis:(v('visibility')??16093)/1609.34,precip:mm,pop:v('precipitation_probability'),temp:T0,dew:v('dew_point_2m')??T0-20,lowC:v('cloud_cover_low'),day,code:c});
+ if(sp.fly){const r=X.w===W?flyAt(k,k>=I?skyAt(k):{}):fly({solid:v('cloud_cover_low')>=80,ws,g,w120:v('wind_speed_120m')??ws,vis:(v('visibility')??16093)/1609.34,precip:mm,pop:v('precipitation_probability'),temp:T0,dew:v('dew_point_2m')??T0-20,lowC:v('cloud_cover_low'),day,code:c,...(BK.on(X.w)?BK.air(h,k,{}):{})});
   if(r.st)hit(r.st,r.why[0],r.top=='thunderstorms'?5:0);if(!DWIN.part(X.w,k))DWIN.night()?hit(0,'After dark, with a flashing light and night training'):hit(1,'After dark');return done()}
  const [t0,t1,t2,t3]=sp.t;
  if(f<t0)hit(2,'Too cold, feels like '+deg(f));else if(f<t1)hit(1,'Cold, feels like '+deg(f));else if(f>t3)hit(2,'Too hot, feels like '+deg(f));else if(f>t2)hit(1,'Hot, feels like '+deg(f));
@@ -183,7 +183,7 @@ function rate(id,X,k,lit){ // lit: they play in the evening, so a field with lig
  else if(sp.r==1){if(p>=70&&mm>=.1)hit(2,'Heavy '+(snow?'snow':'rain'));else if(p>=50)hit(1,ww+' likely, '+p+'%')}
  if(sp.wet){const n=Math.ceil(sp.wet*(T0<45?1.5:1));let q=0;for(let j=Math.max(0,k-n);j<k;j++)q+=v('precipitation',j)??0;if(q>=.1)hit(sp.wet>=3||q>=.3?2:1,'Still wet from earlier');else if(q>=.02)hit(1,'May still be damp')}
  if(sp.sn==1){if(sd>=2)hit(2,'Snow on the ground');else if(sd>=.5)hit(1,'Some snow on the ground')}
- if(sp.sn==2){if(sd<1)hit(2,'No natural snow here');else if(sd<6)hit(1,'Thin natural snow')}
+ if(BK.on(X.w))BK.play(sp,h,k).forEach(x=>hit(...x));else if(sp.sn==2){if(sd<1)hit(2,'No natural snow here');else if(sd<6)hit(1,'Thin natural snow')}
  if(sp.ice&&T0<=33){let q=0;for(let j=Math.max(0,k-8);j<=k;j++)q+=v('precipitation',j)??0;if(q>.01)hit(1,'Ice possible')}
  if(sp.fog&&(v('visibility')??16093)<1609)hit(1,'Fog');
  if(!day&&sp.d&&!(lit&&sp.d==1))hit(sp.d==2?2:1,'After dark');
@@ -226,16 +226,17 @@ const PX={},FRESH=6*36e5,PKEEP=8,PF=['temperature_2m','apparent_temperature','pr
 // within 8 km it is the same forecast
 const near=(a,b)=>{const y=(a.lat-b.lat)*111,x=(a.lon-b.lon)*111*Math.cos(a.lat*Math.PI/180);return x*x+y*y<64};
 // only the hours and values that a plan is rated by are kept, for the last few places
+const good=x=>Date.now()-x.t<(BK.on(x.w)?36e5:FRESH);
 function pSave(k,w){const h={time:w.hourly.time};PF.forEach(n=>{if(w.hourly[n])h[n]=w.hourly[n].map(v=>v==null?null:n=='snow_depth'||n=='precipitation'?+v.toFixed(3):Math.round(v))});
- const o=store('pfc')||{};o[k]={t:Date.now(),w:{timezone:w.timezone,utc_offset_seconds:w.utc_offset_seconds,current:{},hourly:h,daily:{time:w.daily.time,sunrise:w.daily.sunrise,sunset:w.daily.sunset}}};
+ const o=store('pfc')||{};o[k]={t:Date.now(),w:{...(BK.on(w)?{src:w.src}:{}),timezone:w.timezone,utc_offset_seconds:w.utc_offset_seconds,current:{},hourly:h,daily:{time:w.daily.time,sunrise:w.daily.sunrise,sunset:w.daily.sunset}}};
  const ks=Object.keys(o).sort((a,b)=>o[b].t-o[a].t).slice(0,PKEEP),q={};ks.forEach(x=>q[x]=o[x]);if(store('pfc',q)===null)try{localStorage.removeItem('pfc')}catch(e){}}
 function pKept(k){const s=(store('pfc')||{})[k];try{if(!s||!s.w||!s.w.hourly||!s.w.hourly.time||!PF.every(n=>n=='snow_depth'||Array.isArray(s.w.hourly[n])))return null;ICS.zone(s.w.timezone);const w=rebase(s.w);return w&&{w,aq:null,t:s.t}}catch(e){return null}}
 // {w, aq, t}, or null while it loads, or {bad} when it could not be loaded
 function ctx(at){if(!at||fkey(at)==fkey(loc)||at.ev&&near(at,loc))return here();const X=away(at);if(X&&X.w)X.l=at;return X}
 function away(at){const k=fkey(at),now=Date.now(),c=PX[k];
- if(c&&c.w&&now-c.t<FRESH)return c;if(c&&now-c.q<3e5)return c.w||c.bad?c:null;
+ if(c&&c.w&&good(c))return c;if(c&&now-c.q<3e5)return c.w||c.bad?c:null;
  const s=fcGet(at);if(s&&s.W&&now-s.t<FRESH){const w=rebase(s.W);if(w)return PX[k]={w,aq:s.AQ,t:s.t,q:now}}
- const old=c&&c.w?c:pKept(k);if(old&&now-old.t<FRESH)return PX[k]={...old,q:now};
+ const old=c&&c.w?c:pKept(k);if(old&&good(old))return PX[k]={...old,q:now};
  if(!navigator.onLine){PX[k]={...(old||{bad:1}),q:now-27e4};return PX[k]}
  PX[k]={...(old||{}),q:now};const no=()=>{PX[k]={...(old||{bad:1}),q:Date.now()};render()};
  fetchWx(at,'plan',w=>{PX[k]={w,aq:null,t:Date.now(),q:now};render()}).then(r=>{if(!r)return no();PX[k]={w:r.W,aq:r.AQ,t:Date.now(),q:now};pSave(k,r.W);render()}).catch(no);return old||null}
@@ -244,7 +245,7 @@ function wxFor(it,d){if(it.ask){G.PLC.ask(it.adr,render);return {wait:1}}
  if(d>addD(today(),15))return {far:1};const X=ctx(it.at);if(!X)return {wait:1};if(X.bad)return {bad:1};
  // an event's hours are shown in the time of the place on screen, and read off its own place's forecast in that place's time
  let day=d,m0=it.m0,m1=it.m1;if(it.src=='cal'&&!it.all&&X.w.timezone!=W.timezone){const [y,m,q]=d.split('-').map(Number),l=ICS.local(ICS.at(y,m,q,Math.floor(m0/60),m0%60,ICS.zone(W.timezone)),X.w.timezone);day=l.d;m1=l.m+m1-m0;m0=l.m}
- if(!has(X,day))return {far:1};
+ if(!has(X,day))return {far:1,bk:BK.on(X.w)};
  const id0=it.k,i=ix(X,day),h=X.w.hourly;let a=Math.floor(m0/60),b=Math.ceil(m1/60);if(it.all){a=8;b=id0=='camp'?32:21}b=Math.min(m1>1440||b>24?h.time.length-i:24,Math.max(a+1,b));
  const g=(n,f)=>f(...h[n].slice(i+a,i+b).map(x=>x??0)),mid=i+Math.min(b-1,Math.floor((a+b-1)/2)),codes=h.weather_code.slice(i+a,i+b),wet=Math.max(...codes);
  const id=it.k&&(S[it.k]||it.k.startsWith('own:'))?it.k:'out',R=[];for(let q=a;q<b;q++){const r=rate(id,X,i+q);if(r)R.push(r)}
@@ -299,7 +300,7 @@ function pollen(X,d,l){const o={};const h=X.aq&&X.aq.h;
 const AQW=v=>v<=50?['Good',0]:v<=100?['Moderate',0]:v<=150?['Unhealthy for sensitive groups',1]:v<=200?['Unhealthy',2]:v<=300?['Very unhealthy',2]:['Hazardous',2];
 
 // ---------- what to wear ----------
-function wear(X,d){const i=ix(X,d),h=X.w.hourly,a=d==today()?Math.min(20,Math.max(7,Math.floor(nowH()))):7,b=21,o=[],F=[];for(let q=a;q<b;q++)F.push([q,h.apparent_temperature[i+q]]);
+function wear(X,d){const i=ix(X,d),h=X.w.hourly,a=d==today()?Math.min(20,Math.max(7,Math.floor(nowH()))):7,b=21,o=[],F=[];for(let q=a;q<b;q++)if(h.apparent_temperature[i+q]!=null)F.push([q,h.apparent_temperature[i+q]]);
  const N=['Heavy coat, hat and gloves','Winter coat','Warm jacket','Light jacket','Long sleeves','T-shirt weather'],lvl=f=>f<20?0:f<35?1:f<48?2:f<60?3:f<70?4:5;
  const lo=F.reduce((m,x)=>x[1]<m[1]?x:m),hi=F.reduce((m,x)=>x[1]>m[1]?x:m),L0=lvl(lo[1]),L1=lvl(hi[1]),first=lvl(F[0][1]);
  if(L1-first>=2){const w=F.find(x=>lvl(x[1])>=L1);o.push([first>3?'shirt':'coat',N[first]+(w&&w[0]>a?' until '+hh(w[0]):''),L1==5?'then t-shirt weather':'then '+N[L1].toLowerCase()])}
@@ -308,7 +309,7 @@ function wear(X,d){const i=ix(X,d),h=X.w.hourly,a=d==today()?Math.min(20,Math.ma
  const r=P0.find(x=>x[1]>=50),m=P0.reduce((p,x)=>x[1]>p[1]?x:p);
  if(r){const sn=r[2]>=71&&r[2]<=77||r[2]==85||r[2]==86;o.push(['umb',sn?'Boots for snow':'Umbrella',d==today()&&r[0]<=Math.floor(nowH())?'now, '+m[1]+'%':'from '+hh(r[0])+', '+m[1]+'%'])}else if(m[1]>=30)o.push(['umb','Umbrella, just in case',m[1]+'% at '+hh(m[0])]);
  const U=[];for(let q=a;q<20;q++)if((h.uv_index[i+q]??0)>=3)U.push([q,h.uv_index[i+q]]);
- if(U.length)o.push(['sunny','Sunscreen',span(U[0][0],U[U.length-1][0]+1)+', UV '+Math.round(Math.max(...U.map(x=>x[1])))]);
+ if(U.length)o.push(['sunny','Sunscreen',span(U[0][0],U[U.length-1][0]+1)+', UV '+Math.round(Math.max(...U.map(x=>x[1])))]);else if(BK.on(X.w)&&a<17&&BK.burn(X.l||loc,d))o.push(['sunny','Sunscreen if the sun is out','UV is not in this forecast']);
  return o}
 
 // ---------- everyday jobs ----------
@@ -319,17 +320,17 @@ function daily(X,d){const i=ix(X,d),h=X.w.hourly,v=(n,q)=>h[n]&&h[n][i+q]!=null?
  const dz=(id,q)=>danger(id,X,i+q)[0]||null,dzs=(id,a,b)=>{let m=null;for(let q=Math.max(a,now);q<b;q++){const z=dz(id,q);if(z&&(!m||z[0]>m[0]))m=z}return m},safe=(id,q)=>!((dz(id,q)||[0])[0]>1),ins=isT?DGR.inside():null;
  const add=(k,n,s,a,w,at,id='out',no='Not now')=>{const z=s==0&&at?dzs(id,at.a,Math.max(at.b,isT?now+1:0)):null;if(z){s=z[0];w=z[1];if(s>1)a=no}T1.push({k,n,s,a,w})};
  // the drive: 7 to 9 in the morning, or 4 to 7 pm once the morning is over
- {const drive=['Clear','Take care','Go slow'],home=isT&&now>=10,Q=(home?[16,17,18]:[7,8]).filter(q=>q>=now),qs=Q.length?Q:[now],evac=isT&&DGR.inside()?.evac;let s=0,k=0,w='Dry with a clear view';
+ {const drive=['Clear','Take care','Go slow'],home=isT&&now>=10,Q=(home?[16,17,18]:[7,8]).filter(q=>q>=now),qs=Q.length?Q:[now],evac=isT&&DGR.inside()?.evac;let s=0,k=0,w=BK.on(X.w)&&v('visibility',qs[0])==null?'No rain or snow likely':'Dry with a clear view';
   const up=(n,x,o=0)=>{if(n>s||n==s&&o>k){s=n;w=x;k=o}}; // the last number puts a storm ahead of a reason that is only as bad
   for(const q of qs){const vis=(v('visibility',q)??16093)/1609.34,t=v('temperature_2m',q)??50,c=v('weather_code',q)??0,p=v('precipitation_probability',q)??0,mm=v('precipitation',q)??0;
-   if(c==56||c==57||c==66||c==67)up(2,'Freezing rain',4);if(t<=33&&sum(q-8,q+1)>.01)up(2,'Ice possible',2);if(c>=71&&c<=77||c==85||c==86)up(2,'Snow falling',1);if(vis<.5)up(2,'Dense fog',1);else if(vis<2)up(1,'Fog, '+vis.toFixed(1)+' mi view',1);
+   if(c==56||c==57||c==66||c==67)up(2,'Freezing rain',4);if(t<=33&&sum(q-8,q+1)>.01)up(2,'Ice possible',2);if(c>=71&&c<=77||c==85||c==86)BK.on(X.w)&&p<50?up(1,'Snow possible',1):up(2,'Snow falling',1);if(c==79)up(2,'Sleet',4);if(BK.on(X.w)){if(t<=33&&BK.lost(h,i+q,8))up(1,'Ice possible',2);if((c==45||c==48)&&v('visibility',q)==null)up(1,'Fog possible',1)}if(vis<.5)up(2,'Dense fog',1);else if(vis<2)up(1,'Fog, '+vis.toFixed(1)+' mi view',1);
    if(c>=95&&(p>=25||mm>0))up(1,'Thunderstorms',5);if(p>=60&&mm>=.05)up(1,'Heavy rain',3);else if(p>=50)up(1,'Wet roads');if((v('wind_gusts_10m',q)??0)>=45)up(1,'Strong gusts',3);
    if(!home&&t<=32&&t-(v('dew_point_2m',q)??t-20)<4)up(1,'Frost on the windshield')}
   const z=dzs('car',qs[0],qs[qs.length-1]+1),n=!Q.length?'Driving now':home?'Drive home':'Morning drive';
   if(evac)add('car',n,1,'Do what officials say','Evacuation');else if(z&&z[0]>1)add('car',n,2,'Avoid driving',z[1]);else{if(z)up(1,z[1],6);add('car',n,s,drive[s],w)}}
  {const r=run(6,23,q=>{const t=v('temperature_2m',q),dw=v('dew_point_2m',q);return t>=58&&t<=78&&dw<62&&(v('precipitation_probability',q)??0)<35&&(v('wind_gusts_10m',q)??0)<28&&aqAt(q)<=100&&safe('window',q)}),zw=dzs('window',6,23);
   const t=v('temperature_2m',Math.max(now,14))??60;add('window','Open windows',r&&r.b-r.a>=2?0:2,r&&r.b-r.a>=2?span(r.a,r.b):'Keep them shut',r&&r.b-r.a>=2?'Fresh and dry':zw?zw[1]:aqAt(14)>100?'The air is poor':t<58?'Too cold outside':t>78?'Hotter outside than in':'Damp or windy')}
- {const hot=run(8,21,q=>(v('temperature_2m',q)??0)>=77&&(v('uv_index',q)??0)>=4),r=best('walk',X,d),ok=q=>{const x=rate('walk',X,i+q);return x&&x[0]<2},find=(a,b)=>{for(let q=a;q<b;q++)if(ok(q))return q;return null};
+ {const hot=run(8,21,q=>(v('temperature_2m',q)??0)>=77&&(BK.on(X.w)?q>=10&&q<18:(v('uv_index',q)??0)>=4)),r=best('walk',X,d),ok=q=>{const x=rate('walk',X,i+q);return x&&x[0]<2},find=(a,b)=>{for(let q=a;q<b;q++)if(ok(q))return q;return null};
   if(ins)add('dog','Walk the dog',2,'Not now',ins.why[0]);
   else if(hot){const a=Math.max(6,now),am=a<hot.a&&[...Array(hot.a-a).keys()].every(q=>ok(a+q)),pm=am?null:find(hot.b,22);let e=pm;while(e!=null&&e<22&&ok(e))e++; // the hours after the heat, up to the next danger
    const z=pm!=null&&pm>hot.b?(rate('walk',X,i+hot.b)||[0,[]])[1].find(x=>x[0]==2):pm==null?dzs('walk',Math.max(hot.b,now),22):null;
@@ -338,15 +339,15 @@ function daily(X,d){const i=ix(X,d),h=X.w.hourly,v=(n,q)=>h[n]&&h[n][i+q]!=null?
   else add('dog','Walk the dog',!r||r.over?0:r.s,!r||r.over?'Any time':r.s==2?'Keep it short':r.all?'Any time':span(r.a,r.b),r&&r.why?r.why:'Pavement is cool enough')}
  {const wet=sum(-24,0)>=.1,r=run(8,20,q=>(v('precipitation_probability',q)??0)<30&&(v('temperature_2m',q)??0)>=45&&(v('is_day',q))&&(v('wind_gusts_10m',q)??0)<30&&!sum(q-6,q)&&(v('apparent_temperature',q)??0)<90&&!dz('yard',q)),t=X.w.daily.temperature_2m_max[dIx(X,d)],zy=dzs('yard',8,20);
   let hy=0;for(let q=Math.max(8,now);q<20;q++)hy=Math.max(hy,v('apparent_temperature',q)??0);
-  add('mow','Yard work',!r?2:wet?1:0,!r?'Skip it':span(r.a,r.b),!r?(zy?zy[1]+(hy>=90&&/Heat/.test(zy[1])?', feels like '+deg(hy):''):hy>=90?'Too hot, feels like '+deg(hy):t<45?'Too cold for the grass':'Wet ground or rain'):wet?'Grass may be wet':'Dry ground')}
+  add('mow','Yard work',!r?2:wet||BK.on(X.w)&&BK.lost(h,i,24)?1:0,!r?'Skip it':span(r.a,r.b),!r?(zy?zy[1]+(hy>=90&&/Heat/.test(zy[1])?', feels like '+deg(hy):''):hy>=90?'Too hot, feels like '+deg(hy):t<45?'Too cold for the grass':'Wet ground or rain'):wet?'Grass may be wet':BK.on(X.w)&&BK.lost(h,i,24)?'Yesterday’s rain is not in this forecast':'Dry ground')}
  {let nx=null;const dy=q=>{const x=addD(d,Math.floor(q/24));return x==addD(today(),1)?'tomorrow':dayDate(x).toLocaleDateString([],{weekday:'long'})};for(let q=Math.max(now,8);q<72&&i+q<h.time.length;q++)if((v('precipitation_probability',q)??0)>=50){nx=q;break}
-  if(ins)add('wash','Wash the car',2,'Wait',ins.why[0]);else add('wash','Wash the car',nx==null?0:nx<36?2:1,nx==null?'Good day for it':nx<36?'Wait':'Clean until '+dy(nx),nx==null?(now<8&&[...Array(8-now).keys()].some(q=>(v('precipitation_probability',now+q)??0)>=50)?'Dry from '+hh(8)+' for 3 days':'No rain for 3 days'):wetWord(h.weather_code[i+nx]||0)+' '+(nx<24?'at '+hh(nx):dy(nx)),{a:8,b:20},'out','Wait')}
+  if(ins)add('wash','Wash the car',2,'Wait',ins.why[0]);else add('wash','Wash the car',nx==null?0:nx<36?2:1,nx==null?'Good day for it':nx<36?'Wait':'Clean until '+dy(nx),nx==null?(now<8&&[...Array(8-now).keys()].some(q=>(v('precipitation_probability',now+q)??0)>=50)?'Dry from '+hh(8)+' for 3 days':BK.on(X.w)&&h.time.length<i+72?'No rain likely in this forecast':'No rain for 3 days'):wetWord(h.weather_code[i+nx]||0)+' '+(nx<24?'at '+hh(nx):dy(nx)),{a:8,b:20},'out','Wait')}
  {const r=run(16,22,q=>(v('precipitation_probability',q)??0)<35&&(v('wind_gusts_10m',q)??0)<25&&(v('apparent_temperature',q)??50)>=45&&(v('apparent_temperature',q)??50)<=95&&safe('grill',q)),zg=dzs('grill',16,22),hg=v('apparent_temperature',Math.max(18,Math.min(21,now)))??60;
   add('grill','Grill or patio',r?0:2,r?span(r.a,r.b):'Eat inside',r?'Feels '+deg(v('apparent_temperature',Math.min(21,r.a+1))):zg&&zg[0]>1?zg[1]:hg>95?'Feels '+deg(hg)+' at dinner':(v('apparent_temperature',18)??60)<45?'Feels '+deg(v('apparent_temperature',18)??0)+' at dinner':'Rain or wind at dinner',r,'grill')}
  {const r=run(8,19,q=>(v('precipitation_probability',q)??0)<25&&(v('relative_humidity_2m',q)??80)<68&&(v('temperature_2m',q)??0)>=48&&(v('wind_gusts_10m',q)??0)<32&&safe('line',q)),zl=dzs('line',8,19);
   add('shirt','Dry laundry outside',r&&r.b-r.a>=3?0:2,r&&r.b-r.a>=3?span(r.a,r.b):'Use the dryer',r&&r.b-r.a>=3?((v('wind_speed_10m',r.a)??0)>=6?'Dry air and a breeze':'Dry air'):zl&&zl[0]>1?zl[1]:'Too damp or cold',r,'line','Use the dryer')}
  {let mn=[99,0];const dawn=isT&&now<9; // before 9 am the frost that matters is this morning's
-  for(let q=dawn?now:18;q<(dawn?10:33)&&i+q<h.time.length;q++){const t=v('temperature_2m',q);if(t!=null&&t<mn[0])mn=[t,q]}const tn=dawn?'this morning':'tonight';const was=sum(-72,0),nxt=sum(0,48),t=X.w.daily.temperature_2m_max[dIx(X,d)];
+  for(let q=dawn?now:18;q<(dawn?10:33)&&i+q<h.time.length;q++){const t=v('temperature_2m',q);if(t!=null&&t<mn[0])mn=[t,q]}const tn=dawn?'this morning':'tonight';const was=BK.on(X.w)&&BK.lost(h,i,24)?1:sum(-72,0),nxt=sum(0,48),t=X.w.daily.temperature_2m_max[dIx(X,d)];
   const fz=DGR.of(X.l||loc).list.find(a=>/^(Hard Freeze|Freeze|Frost)( Warning| Advisory| Watch)$/.test(a.event)&&Date.parse(a.onset||0)<hourMs(X.w,i)+(dawn?10:33)*36e5&&(a.open||Date.parse(a.ends||a.expires)>hourMs(X.w,i)+(dawn?now:18)*36e5));
   if(fz&&mn[0]>28)add('plant','Garden',1,mn[0]<=32?'Freeze '+tn:'Frost possible',fz.event+', cover plants');
   else if(mn[0]<=36)add('plant','Garden',mn[0]<=28?2:1,mn[0]<=28?'Hard freeze':mn[0]<=32?'Freeze '+tn:'Frost possible',deg(mn[0])+' around '+hh(mn[1])+', cover plants');
@@ -392,13 +393,13 @@ const low1=t=>t[0].toLowerCase()+t.slice(1);
 // the day board: temperature, rain, wind, your sports and your plans on one time line. The left column reads out the hour under the line.
 function board(X){const i=ix(X,sel),h=X.w.hourly,D=X.w.daily,k=dIx(X,sel),H=Array.from({length:NH},(_,j)=>A0+j),v=(n,q)=>h[n][i+q],isT=sel==today(),nw=isT?nowH():-1;
  const sr=D.sunrise[k],ss=D.sunset[k],hr=t=>+t.slice(11,13)+ +t.slice(14,16)/60,a=sr?Math.max(0,Math.min(100,px(hr(sr)))):0,b=ss?Math.max(0,Math.min(100,px(hr(ss)))):100;
- const Tm=H.map(q=>v('temperature_2m',q)),mx=Math.max(...Tm),mn=Math.min(...Tm),y=t=>14+(mx-t)/((mx-mn)||1)*20,c=j=>(j+.5)/NH*180;
- const line=Tm.map((t,j)=>(j?'L':'M')+c(j).toFixed(1)+' '+y(t).toFixed(1)).join(''),hiJ=Tm.indexOf(mx),loJ=Tm.indexOf(mn),tag=(j,t,cl)=>`<span class="tg ${cl}" style="left:${Math.max(6,Math.min(94,(j+.5)/NH*100))}%;top:${y(t)/50*100}%">${deg(t)}</span>`;
+ const Tm=H.map(q=>v('temperature_2m',q)??null),Tk=Tm.map((t,j)=>t==null?-1:j).filter(j=>j>=0),mx=Math.max(...Tk.map(j=>Tm[j])),mn=Math.min(...Tk.map(j=>Tm[j])),y=t=>14+(mx-t)/((mx-mn)||1)*20,c=j=>(j+.5)/NH*180;
+ const line=Tk.map((j,n)=>(n?'L':'M')+c(j).toFixed(1)+' '+y(Tm[j]).toFixed(1)).join(''),hiJ=Tm.indexOf(mx),loJ=Tm.indexOf(mn),tag=(j,t,cl)=>`<span class="tg ${cl}" style="left:${Math.max(6,Math.min(94,(j+.5)/NH*100))}%;top:${y(t)/50*100}%">${deg(t)}</span>`;
  const Rn=H.map(q=>v('precipitation_probability',q)??0),wet=Rn.some(p=>p>=10),Wn=H.map(q=>v('wind_speed_10m',q)??0),Gn=H.map(q=>v('wind_gusts_10m',q)??0),wm=Math.max(20,...Gn);
  const rows=[];let r=1;const row=(cl,g,p,ex='')=>{rows.push(`<div class="bg ${cl}" style="grid-row:${r}" ${ex}>${g}</div><div class="bp ${cl}" style="grid-row:${r}">${p}</div>`);r++};
  row('hrs','<b data-g="time"></b>',H.map((q,j)=>(q-A0)%3==1?`<span style="left:${(j+.5)/NH*100}%">${SET.clock=='24'?pad(q):q==6?'6am':q==12?'12pm':q%12}</span>`:'').join(''));
- row('sky','<span data-g="sky"></span>',H.map((q,j)=>(q-A0)%3==1?`<span style="left:${(j+.5)/NH*100}%">${wi(v('weather_code',q),v('is_day',q),24,0)}</span>`:'').join(''));
- row('tmp','<small>Temp</small><b data-g="t"></b><small data-g="f"></small>',`<svg viewBox="0 0 180 50" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${line}L${c(NH-1)} 50L${c(0)} 50Z"/><path class="ln" d="${line}"/></svg>${tag(hiJ,mx,'hi')}${loJ!=hiJ?tag(loJ,mn,'lo'):''}`);
+ row('sky','<span data-g="sky"></span>',H.map((q,j)=>(q-A0)%3==1&&Tm[j]!=null?`<span style="left:${(j+.5)/NH*100}%">${wi(v('weather_code',q),v('is_day',q),24,0)}</span>`:'').join(''));
+ row('tmp','<small>Temp</small><b data-g="t"></b><small data-g="f"></small>',`<svg viewBox="0 0 180 50" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${line}L${c(Tk[Tk.length-1])} 50L${c(Tk[0])} 50Z"/><path class="ln" d="${line}"/></svg>${tag(hiJ,mx,'hi')}${loJ!=hiJ?tag(loJ,mn,'lo'):''}`);
  row('rn',`<small>${dayFall(X.w,sel).snow>=.05?'Snow':'Rain'}</small><b data-g="p"></b><small data-g="mm"></small>`,wet?H.map((q,j)=>`<i style="height:${Math.max(0,Rn[j])}%"></i>`).join(''):'<span class="no">No rain expected</span>');
  row('wn',`<small>Wind</small><b data-g="w"></b><small data-g="gu"></small>`,H.map((q,j)=>`<i style="height:${Gn[j]/wm*100}%"><b style="height:${Gn[j]?Math.min(100,Wn[j]/Gn[j]*100):0}%"></b></i>`).join(''));
  const L=ACT.sp.length?todays(sel):[{id:'out',t:'any'}];
@@ -415,7 +416,7 @@ function board(X){const i=ix(X,sel),h=X.w.hourly,D=X.w.daily,k=dIx(X,sel),H=Arra
   <div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Fair</span><span class="lg"><i class="s2"></i>Poor</span><span class="sp"></span>${ACT.sp.length?btn('act sports','Edit sports','lk2'):''}</div></div>`}
 // moves the reading line and fills the left column; nothing else is redrawn
 function read(h){const X=here(),el=$('acts'),i=ix(X,sel);if(i<0)return;cur=h=Math.max(A0,Math.min(A1-1,h));const w=X.w.hourly,v=n=>w[n]?w[n][i+h]:null,g=(k,t)=>{const e=el.querySelector(`[data-g="${k}"]`);if(e)e.textContent=t},c=el.querySelector('.cu');if(!c)return;
- c.style.left=(h-A0+.5)/NH*100+'%';g('time',hh(h));g('sky',WC(v('weather_code'),v('is_day'))[1]);g('t',deg(v('temperature_2m')));g('f','feels '+deg(v('apparent_temperature')));g('p',(v('precipitation_probability')??0)+'%');g('mm',fallS(fallen(w,i+h,i+h+1))[0]||'');g('w',spdU(v('wind_speed_10m')??0));g('gu','gusts '+spd(v('wind_gusts_10m')??0));
+ c.style.left=(h-A0+.5)/NH*100+'%';g('time',hh(h));if(v('temperature_2m')==null){g('sky','Not in this forecast');['t','f','p','mm','w','gu'].forEach(k=>g(k,''));el.querySelectorAll('[data-g="s"]').forEach(b=>b.dataset.s=2);const r=$('actR');if(r){r.value=h;r.setAttribute('aria-valuetext',hh(h)+': not in this forecast')}return}g('sky',WC(v('weather_code'),v('is_day'))[1]);g('t',deg(v('temperature_2m')));g('f','feels '+deg(v('apparent_temperature')));g('p',(v('precipitation_probability')??0)+'%');g('mm',fallS(fallen(w,i+h,i+h+1))[0]||'');g('w',spdU(v('wind_speed_10m')??0));g('gu','gusts '+spd(v('wind_gusts_10m')??0));
  el.querySelectorAll('[data-g="s"]').forEach(b=>{const r=rate(b.dataset.id,X,i+h,b.dataset.t2=='eve');b.dataset.s=r?r[0]:2});
  const r=$('actR');if(r){r.value=h;r.setAttribute('aria-valuetext',`${hh(h)}: ${deg(v('temperature_2m'))}, ${WC(v('weather_code'),v('is_day'))[1]}, ${v('precipitation_probability')??0}% chance of ${wetWord(v('weather_code')||0).toLowerCase()}, wind ${spdU(v('wind_speed_10m')??0)}`)}}
 
@@ -431,7 +432,7 @@ function week(X){if(!ACT.sp.length)return '';const ds=X.w.daily.time.filter(t=>t
 function planRow(it,d){const w=wxFor(it,d),place=it.src=='cal'?first(it.loc):it.at&&fkey(it.at)!=fkey(loc)?it.at.name:it.loc,ff=fcFor(it);let r='',ad='';
  if(w.wait)r='<small>Loading its forecast…</small>';
  else if(w.bad)r='<small>Its forecast did not load</small>';
- else if(w.far){const n=normal(it.at,d),op=addD(d,-15);r=n?`<span class="pw">${DROP}${n.r==null?'':(+n.r||0)+'%'}</span><b>${deg(n.h)} <small>${deg(n.l)}</small></b>`:'';ad=`<small class="fa">${n?'Usual for the date. ':''}Forecast opens ${op<=today()?'soon':dname(op)}.</small>`}
+ else if(w.far){const n=normal(it.at,d),op=addD(d,-15);r=n?`<span class="pw">${DROP}${n.r==null?'':(+n.r||0)+'%'}</span><b>${deg(n.h)} <small>${deg(n.l)}</small></b>`:'';ad=`<small class="fa">${n?'Usual for the date. ':''}${w.bk&&op<=today()?'The backup forecast does not reach this day.':`Forecast opens ${op<=today()?'soon':dname(op)}.`}</small>`}
  else{const a=deg(w.lo),b=deg(w.hi);r=`${wi(w.c,w.day,26,1)}<span class="pw">${DROP}${w.p}%</span><b>${a==b?b:b+` <small>${a}</small>`}</b>`;
   const t=w.why||(w.p>=40?'Bring an umbrella':w.fe<40?'Feels like '+deg(w.fe)+', dress warm':'');if(t)ad=`<small class="fa">${mark(w.s)}${esc(t)}</small>`;if(w.nw)ad+=`<small class="ff">${w.nw}</small>`}
  return btn(`act item ${it.src} ${d} ${encodeURIComponent(it.id)}`,`${it.k?icon(it.k,22):ic(it.src=='cal'?'cal':'pin',22)}<span class="pn"><b>${esc(it.t)}</b><small>${it.all?'All day':at2(d,it.m0)+(it.m1!=1440?' to '+at2(d,it.m1):'')}${place?', '+esc(place):''}${it.rep?', weekly':''}</small>${ff?`<small class="ff">Forecast for ${esc(ff)}</small>`:''}${ad}</span><span class="px2">${r}</span>`,'pr2')}

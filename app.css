@@ -812,3 +812,5 @@ html[data-text=xl] dialog .sv{display:grid;grid-template-columns:1fr auto}html[d
 .recb{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}.recb .btn,.recb .reset{margin:0}.recb .sure{border-color:var(--bad)}.recr{display:grid;grid-template-columns:calc(118px*var(--grow)) 1fr;gap:12px;padding:7px 0;border-top:1px solid var(--ln);font-size:calc(15px*var(--grow));line-height:1.4}.recr b{font-weight:500;color:var(--mut)}.recr span{min-width:0;overflow-wrap:anywhere;white-space:pre-line}h3+.recr{border-top:0}
 .pf textarea{min-height:96px;padding:10px 12px;line-height:1.4;resize:vertical}
 @media(max-width:360px){.recr{grid-template-columns:1fr;gap:0}}html[data-text=xl] .recr{grid-template-columns:1fr;gap:0}
+/* the backup forecast: one calm line, and the empty UV row in the hour strip */
+.off.bk{border-color:var(--ln)}.off.bk b{color:inherit}.nof{margin:0;padding:34px 16px;color:var(--mut)}

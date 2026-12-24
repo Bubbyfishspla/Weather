@@ -12,8 +12,8 @@ function snap(){const c=W.current,h=W.hourly,i=I,z=W.timezone,card=document.quer
  const st=TFR.state(),tf=TFR.rate(pin||{lat:loc.lat,lng:loc.lon}),ar=airRate(pin||{lat:loc.lat,lng:loc.lon}),al=DGR.of(loc),lt=boltAt(pin||{lat:loc.lat,lng:loc.lon}),tk=chkI(),on=tk.filter(x=>x.checked);
  const R=[];const add=(k,v)=>{v=one(v);if(v)R.push([k,v])},sec=n=>R.push([n]);
  sec('Rating in the app');add('Rating',card?txt('b'):'Not rated');add('Why',txt('.apr')+(txt('.apr')?' ':'')+one(card?.querySelector(':scope>span:not(.apr)')?.textContent));add('Limits used','For '+droneName());
- sec('Weather');add('Source',`Open-Meteo forecast for ${loc.name}, ${agoT(SAVED?SAVED.t:(fcGet(loc)||{}).t||Date.now())}. Not measured at the site.`);
- add('Wind',`${spdU(c.wind_speed_10m)} from ${dir(c.wind_direction_10m)} (${r0(c.wind_direction_10m)}°), gusts ${spdU(c.wind_gusts_10m)}`);add('Wind higher up',`${f(h.wind_speed_80m[i],spdU)} at 260 ft, ${f(h.wind_speed_120m[i],spdU)} at 400 ft`);
+ sec('Weather');add('Source',`${BK.on()?'Backup forecast from the National Weather Service':'Open-Meteo forecast'} for ${loc.name}, ${agoT(SAVED?SAVED.t:(BK.saved(loc)||{}).t||Date.now())}. Not measured at the site.`);
+ add('Wind',`${spdU(c.wind_speed_10m)} from ${dir(c.wind_direction_10m)} (${r0(c.wind_direction_10m)}°), gusts ${f(c.wind_gusts_10m,spdU)}`);add('Wind higher up',`${f(h.wind_speed_80m[i],spdU)} at 260 ft, ${f(h.wind_speed_120m[i],spdU)} at 400 ft`);
  add('Sky',`${WC(c.weather_code,c.is_day)[1]}, ${c.cloud_cover}% cloud`);add('Temperature',`${deg(c.temperature_2m)}, dew point ${deg(c.dew_point_2m)}`);add('Chance of rain this hour',f(h.precipitation_probability[i],v=>v+'%'));
  add('Sun',`Sunrise ${tf2(W.daily.sunrise[T])}, sunset ${tf2(W.daily.sunset[T])}`);
  add('Nearest airport',o?`${o.s.n} (${o.s.id}), ${o.s.d} mi ${dir(o.s.b)}, measured ${short(o.t,z)}: ${o.vis==null?'no visibility':'visibility '+o.vis.toFixed(1)+' mi'}, ${o.hid?'cloud of unknown height':o.base==null?'no cloud reading':o.base>=1e6?'no ceiling':'ceiling '+(r0(o.base/100)*100).toLocaleString('en-US')+' ft'}`:'No reading');

@@ -76,7 +76,7 @@ function stop(){clearTimeout(T1);T1=0}
 // called by checkPin() each time the pin is set
 function moved(){const k=pin.lat.toFixed(5)+','+pin.lng.toFixed(5),d=far();if(!d){stop();miss=0;seen=k;draw();return}
  if(k==seen)return;seen=k; // a check made again is not a move
- if(!navigator.onLine&&!fcGet({lat:pin.lat,lon:pin.lng})){stop();miss=1;draw();return}
+ if(!navigator.onLine&&!BK.saved({lat:pin.lat,lon:pin.lng})){stop();miss=1;draw();return}
  wait()}
 function wait(ms=PAUSE){stop();T1=setTimeout(go,ms);const e=$('dw');if(!e.style.minHeight)e.style.minHeight=e.offsetHeight+'px';hold();draw()} // the cards keep their height while they are empty
 function go(){stop();if(!far())return draw();const b=back(),from=b||{...loc},p={lat:+pin.lat.toFixed(5),lon:+pin.lng.toFixed(5)};miss=0;
