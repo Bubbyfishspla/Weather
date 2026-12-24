@@ -8,7 +8,10 @@ const xy=p=>f(p[0])+' '+f(p[1]);
 
 /* ---- where the words are ---- */
 // how far down the page's words begin, in pixels: the installed app leaves room for the clock. On the Radar tab that strip is another size, so the last one counts.
-let down=null;const inset=std=>{const h=document.documentElement,c=document.getElementById('cap');if(c&&!h.classList.contains('rx'))down=c.offsetHeight+(h.classList.contains('ios-app')?12:0);return down==null?std:down};
+let down=null;const inset=std=>{const h=document.documentElement,c=document.getElementById('cap');if(c&&!h.classList.contains('rx'))down=c.offsetHeight+(h.classList.contains('ios-app')?12:0);return(down==null?std:down)+pushed()};
+// Warnings and other strips above the page push its words down, and the drawing goes down with them. One that is open for reading doesn't count, so that nothing moves behind it.
+const STRIPS=['off','pinbar','dgr'];let push=0;const pushed=()=>{if(!document.documentElement.classList.contains('rx')&&!document.querySelector('#dgr details[open]'))push=STRIPS.reduce((a,i)=>{const e=document.getElementById(i);return a+(e&&e.offsetHeight?e.offsetHeight+(parseFloat(getComputedStyle(e).marginTop)||0)+(parseFloat(getComputedStyle(e).marginBottom)||0):0)},0);return push};
+if(window.ResizeObserver){let t=0;const o=new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(()=>{const was=push;if(Math.abs(pushed()-was)>3)SCN.show()},120)});STRIPS.forEach(i=>{const e=document.getElementById(i);if(e)o.observe(e)})}
 // Where Today's words lie before the page is scrolled, as boxes [x0,y0,x1,y1] in units, and the sun's arc [middle x, base y, radius].
 // open lists the places with no words: right (beside the temperature), band (around the arc), and on wide screens the two margins (left and rim) and gap (between the temperature and the arc). Y(v) turns a height on the 804 x 1748 test phone into one on this screen.
 // Below 371 pixels the large temperature stops shrinking, so the words above the arc stay where they are in pixels and only the arc gets smaller: [height on the test phone, pixels at 371, pixels less for each pixel narrower].
@@ -110,6 +113,27 @@ const bend=(P,st=10)=>{const l=[],n=P.length,g=i=>P[Math.max(0,Math.min(n-1,i))]
 // a line moved sideways by d units: the two sides of a road or a channel
 const beside=(P,d)=>P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],m=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[p[0]-(b[1]-a[1])/m*d,p[1]+(b[0]-a[0])/m*d]});
 
+/* ---- a thundercloud ---- */
+// A cumulonimbus the way an engraver draws one: a tower of puffs that goes dark towards its flat foot, an anvil that streams to one side, a curtain of rain and a fork of lightning. It stands for "storms", so it goes on a chart like any other sign and never as a radar picture.
+// x,y is the middle of its foot, w its width and h its height. side 1 or -1 is where the anvil streams to. tone holds five colours from the lit top to the foot, ink draws its lines, drop its rain, edge and core the two strokes of the lightning. id has to differ between clouds on one chart.
+// body is the drawing; bolt the lightning alone, spot [x,y,r] the part that lights up inside, both for a flicker of their own.
+function thunder(id,x,y,w,h,{side=1,tone,ink,drop,edge,core='#fff',lw=2,seed=5,fall=.42,fork=.1,rain=1}){const r=rnd(seed*613+7),P=(a,b)=>[x+a*w*side,y-b*h],q=p=>xy(P(...p)),pal=t=>Math.max(0,Math.min(4,Math.floor((1-t)*5.2-.4))),B=[];
+ // the puffs, from the top down, so that the lower ones stand in front
+ for(let t=.91;t>.02;t-=.098){const hw=t>.82?.085-(t-.82)*.25:t>.6?.13:ml(.245,.14,ease(t/.66)),m=t>.82?3:t>.5?4:5;for(let i=0;i<m;i++){const u=(i/(m-1)*2-1)*(1+.12*(r()-.5)),R=w*(t>.62?.062:ml(.092,.066,t))*(.86+.34*r()),[a,b]=P(.10*t+u*hw,t-.05*Math.abs(u)+.05*(r()-.5));B.push([a,Math.min(b,y-R*.55),R,pal(t-.10*u*side),u,t])}}
+ B.sort((a,b)=>a[1]-b[1]||Math.abs(b[4])-Math.abs(a[4]));
+ const top=[[-.42,.862],[-.30,.884],[-.10,.895],[.16,.902],[.46,.900],[.76,.872]],low=[[.54,.842],[.36,.775],[.245,.64],[.205,.52],[-.075,.50],[-.13,.64],[-.21,.775],[-.31,.838]],anvil=`M${q(top[0])}`+k.curve(top.map(p=>P(...p))).replace(/^M[^C]*/,'')+`L${q(low[0])}`+k.curve(low.map(p=>P(...p))).replace(/^M[^C]*/,'')+'Z';
+ const puffs=B.map(([a,b,R])=>`M${f(a-R)} ${f(b)}a${f(R)} ${f(R)} 0 1 1 ${f(2*R)} 0a${f(R)} ${f(R)} 0 1 1 ${f(-2*R)} 0`).join(''),curls=B.filter((_,i)=>i%2).map(([a,b,R])=>`M${xy([a-R*.80,b+R*.05])}A${f(R*.8)} ${f(R*.8)} 0 0 1 ${xy([a+R*.42,b-R*.68])}`).join('');
+ const threads=[[-.09,.64,-.32,.862],[-.05,.70,-.20,.880],[.22,.70,.34,.886],[.24,.66,.50,.880],[.255,.63,.60,.866],[.27,.61,.55,.850]].map(([a,b,c,e])=>`M${q([a,b])}Q${q([a,e-.015])} ${q([c,e])}`).join('');
+ // the rain hangs from the whole foot; every line ends somewhere else
+ let wet='';if(rain)for(let i=0;i<=26;i++){const u=(i/26-.5)*.50+(r()-.5)*.012,l=fall*(.5+.5*r())*(1-Math.abs(u)*.9),g=.02+.10*r();wet+=`M${xy([x+u*w,y+g*h])}L${xy([x+(u-side*.10*l)*w,y+(g+l)*h])}`}
+ const cur=`M${xy([x-.27*w,y-.02*h])}H${f(x+.27*w)}L${xy([x+(.24-side*.05)*w,y+fall*h])}H${f(x-(.24+side*.05)*w)}Z`,foot=`M${xy([x-.33*w,y+.012*h])}Q${xy([x-.2*w,y-.075*h])} ${xy([x,y-.05*h])}T${xy([x+.33*w,y+.004*h])}Q${xy([x,y+.05*h])} ${xy([x-.33*w,y+.012*h])}Z`;
+ const Z=[],n=8;for(let i=0;i<=n;i++)Z.push([x+(fork+(i&1?.045:-.02)-.05*i/n)*w+(i&&i<n?(r()-.5)*.03*w:0),y+(-.03+(fall+.10)*i/n)*h]);const branch=[Z[3],[Z[3][0]+.07*w,Z[3][1]+.07*h],[Z[3][0]+.06*w,Z[3][1]+.12*h],[Z[3][0]+.12*w,Z[3][1]+.21*h]],zap=k.line(Z)+k.line(branch),bolt=(a=1)=>`<g fill="none" stroke-linejoin="round" stroke-linecap="round" opacity="${a}"><path d="${zap}" stroke="${edge}" stroke-width="${f(lw*3.1)}"/><path d="${zap}" stroke="${core}" stroke-width="${f(lw*1.35)}"/></g>`;
+ const grad=tone.map((c,i)=>`<radialGradient id="${id}${i}" cx=".34" cy=".28" r=".80">${k.stops([[0,k.mix(c,tone[Math.max(0,i-1)],.75)],[.55,c],[1,k.mix(c,tone[Math.min(4,i+1)],.8)]])}</radialGradient>`).join('');
+ const body=`<defs>${grad}${k.lg(id+'a',[[0,tone[0]],[.6,tone[1]],[1,tone[2]]])}${k.lg(id+'r',[[0,tone[4],.55],[1,tone[3],0]])}</defs><path d="${cur}" fill="url(#${id}r)"/><path d="${wet}" fill="none" stroke="${drop}" stroke-width="${f(lw*.62)}" stroke-linecap="round" opacity=".75"/>`+
+  `<g stroke="${ink}" stroke-width="${f(lw*2)}" stroke-linejoin="round"><path d="${anvil}"/><path d="${foot}"/><path d="${puffs}" fill="${ink}"/></g><path d="${anvil}" fill="url(#${id}a)"/><path d="${threads}" fill="none" stroke="${ink}" stroke-width="${f(lw*.5)}" stroke-linecap="round" opacity=".55"/>`+
+  B.map(([a,b,R,c])=>`<circle cx="${f(a)}" cy="${f(b)}" r="${f(R)}" fill="url(#${id}${c})"/>`).join('')+`<path d="${curls}" fill="none" stroke="${ink}" stroke-width="${f(lw*.55)}" stroke-linecap="round" opacity=".6"/><path d="${foot}" fill="${tone[4]}"/>`;
+ return{body,bolt,spot:[x+.04*w*side,y-.30*h,w*.36]}}
+
 /* ---- movement ---- */
 // All of these stop with Reduced motion, and what they moved then stands at a finished place. Give them elements made with k.part.
 // boxed(points,m,body) a part cut to the box of those points with m units to spare; body is drawn in the screen's own units
@@ -125,5 +149,5 @@ const beacon=(e,period,on)=>{const n='cb'+(++nth%900),q=v=>f(v/period*100)+'%',s
 // flat true keeps it upright (a ship in profile). lean adds degrees, such as the angle an aircraft holds into the wind.
 function follow(e,w,h,pts,{t=60,rest=.5,off=0,flat=false,lean=0}={}){const n=24,P=even(pts,1e-9+pts.reduce((a,p,i)=>i?a+Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1]):0,0)/n,false),name='cf'+(++nth%900);let last=null;const F=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let r=Math.atan2(b[1]-a[1],b[0]-a[0])/RAD+90+lean;if(last!=null)while(r-last>180)r-=360;if(last!=null)while(r-last<-180)r+=360;last=r;return`translate3d(${U(p[0]-w/2)},${U(p[1]-h/2)},0)${flat?'':` rotate(${f(r)}deg)`}`});
  const st=document.createElement('style');st.textContent=`@keyframes ${name}{${F.map((q,i)=>`${f(i/(F.length-1)*100)}%{transform:${q}${i==0||i==F.length-1?';opacity:0':i==1||i==F.length-2?';opacity:1':''}}`).join('')}}`;e.style.transform=F[Math.round(rest*(F.length-1))];e.style.animation=`${name} ${f(t)}s linear ${at(t,off)} infinite`;e.style.willChange='transform';return[st,e]}
-k.carto={lim,ml,ease,xy,page,room,softly,quiet,lift,noise,fbm,ridge,grid,trace,even,fill,strokes,spots,light,shade,paint,FACE,text,along,ticks,figures,barb,sign,station,blob,scallop,hatch,inPoly,near,near2,bend,beside,boxed,drift,creep,spread,beacon,follow,KT};
+k.carto={pushed,thunder,lim,ml,ease,xy,page,room,softly,quiet,lift,noise,fbm,ridge,grid,trace,even,fill,strokes,spots,light,shade,paint,FACE,text,along,ticks,figures,barb,sign,station,blob,scallop,hatch,inPoly,near,near2,bend,beside,boxed,drift,creep,spread,beacon,follow,KT};
 })();

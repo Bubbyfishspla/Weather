@@ -120,21 +120,26 @@ function fall(s,L){const wet=s.w=='rain'||s.w=='storm',sn=s.w=='snow';if(!wet&&!
 function fog(s,L,{y=L.hz,amt=1}={}){const c=hex(near1({'dawn':'#f3e4dc','day':'#eef1f0','night':'#59627e'},s.p)).join(),v=el('scl',`opacity:${amt};background:linear-gradient(transparent ${f((y-L.H*.26)/L.H*100)}%,rgba(${c},.80) ${f((y-L.H*.03)/L.H*100)}%,rgba(${c},.62) ${f((y+L.H*.05)/L.H*100)}%,transparent ${f((y+L.H*.34)/L.H*100)}%)`);
  return[v,...[[.1,-40,190,1,0],[.62,30,230,1.2,70],[.35,96,170,1.5,120]].map(([x,dy,t,z,off],i)=>{const w=760*z,h=130*z;return fly(el('scp',`left:0;top:${U(y+dy-h/2)};width:${U(w)};height:${U(h)};opacity:${amt*.8};background:radial-gradient(closest-side,rgba(${c},.95),rgba(${c},.5) 45%,transparent)`),{x0:i%2?L.W:-w,x1:i%2?-w:L.W,t,rest:L.W*x-w*.3,off})})]}
 
+/* ---- the words that say it is a drawing ---- */
+// The charts and Isobars look like maps of the real weather, so a small label in the corner above the tab bar says that they are drawn. It stands over the page, not in the picture, so no card covers it. The other scenes are plainly pictures and have none.
+const NOTE={chart:s=>/rain|snow|storm/.test(s.w)?['Drawn, not radar.','Not for navigation']:['Drawn.','Not for navigation'],sea:()=>['Drawn.','Not for navigation'],iso:()=>['Drawn, not the','real pressure map']};
+const tell=s=>{let e=document.getElementById('scnote');const t=NOTE[s.look]?.(s);if(!t)return e?.remove();if(!e){e=el('');e.id='scnote';e.setAttribute('aria-hidden','true');document.body.append(e)}if(e.textContent!=t.join(' '))e.replaceChildren(...t.flatMap((x,i)=>{const b=document.createElement('span');b.textContent=x;return i?[' ',b]:[b]}))};
+
 /* ---- putting a scene on the page ---- */
 // marks a layer that reaches the top of the screen, so it is drawn once more behind the iPhone's clock (see #cap in app.css)
 function top(e,yes){if(yes)e.dataset.cap=1;return e}
 // a copy of a layer, with only the top of its pictures
 function twin(e){const c=e.cloneNode(true),a=e.querySelectorAll('canvas');c.querySelectorAll('canvas').forEach((x,i)=>{const o=a[i];x.width=o.width;x.height=o.height;x.getContext('2d').drawImage(o,0,0)});return c}
-const K={rnd,f,mix,line,poly,curve,lg,rg,el,U,full,part,put,fly,anim,at,pic,tint,image,canvas,top,mood,pick,skyCols,sky,fleet,bolts,fall,fog,sunAt,moonAt,moonSvg,ATLAS};
+const K={rnd,f,mix,stops,line,poly,curve,lg,rg,el,U,full,part,put,fly,anim,at,pic,tint,image,canvas,top,mood,pick,skyCols,sky,fleet,bolts,fall,fog,sunAt,moonAt,moonSvg,ATLAS};
 async function show(force){const look=nameOf(),d=SC[look];if(shown&&shown!=look){shown='';clear()}if(!H.dataset.scn||!d)return;const s=state(),L=layout();
  // redrawn only when something it shows has changed
- const k=JSON.stringify([look,s.p,s.w,s.rise,Math.round(s.sun*24),Math.round(s.night*12),Math.round(s.amt*4),Math.round(s.cloud/20),Math.round(s.wind/5),Math.round(s.gust/8),Math.round(s.pres/4),s.left,s.field,s.calm,CHARTS.includes(s.look)&&[s.dark,Math.round(s.dir/15),Math.round(s.temp),Math.round(s.dew)],L.wide,Math.round(L.W/12),Math.round(L.H/24),Math.round(L.u*50)]);
+ const k=JSON.stringify([look,s.p,s.w,s.rise,Math.round(s.sun*24),Math.round(s.night*12),Math.round(s.amt*4),Math.round(s.cloud/20),Math.round(s.wind/5),Math.round(s.gust/8),Math.round(s.pres/4),s.left,s.field,s.calm,CHARTS.includes(s.look)&&[s.dark,Math.round(s.dir/15),Math.round(s.temp),Math.round(s.dew),K.carto&&Math.round(K.carto.pushed()/4)],L.wide,Math.round(L.W/12),Math.round(L.H/24),Math.round(L.u*50)]);
  if((k==key||k==next)&&!force)return;const my=++run;next=k;let ls;
  await new Promise(r=>document.hidden?setTimeout(r):requestAnimationFrame(()=>setTimeout(r))); // the forecast's words are on the screen before the picture is drawn
  if(my!=run)return;try{ls=(await d.build(K,s,L)).flat().filter(Boolean)}catch(e){if(my==run)key=next='';if(e)console.warn('scene',e);return}
- if(my!=run||nameOf()!=look)return;key=k;next='';shown=look;for(const e of[box,cap.firstElementChild])e.style.setProperty('--u',L.u+'px');box.replaceChildren(...ls);
+ if(my!=run||nameOf()!=look)return;key=k;next='';shown=look;for(const e of[box,cap.firstElementChild])e.style.setProperty('--u',L.u+'px');box.replaceChildren(...ls);tell(s);
  let c=cap.querySelector('.scc');if(!c){c=el('scc');cap.firstElementChild.append(c)}c.replaceChildren(...(cap.offsetHeight?ls.filter(e=>e.dataset.cap).map(twin):[]));H.dataset.drawn=k}
-const clear=()=>{key=next='';box.replaceChildren();cap.querySelector('.scc')?.remove()};
+const clear=()=>{key=next='';box.replaceChildren();cap.querySelector('.scc')?.remove();document.getElementById('scnote')?.remove()};
 DARK.addEventListener('change',()=>show()); // Sectional and Harbor follow the phone's light or dark setting
 let rs=0;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>show(),180)});
 window.SCN={reg:(n,d)=>{SC[n]=d;if(nameOf()==n)show()},has:n=>!!SC[n],show,off:()=>{run++;key=next=shown='';clear()},kit:K,state,layout};

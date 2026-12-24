@@ -4,7 +4,7 @@
 const C=SCN.kit.carto,{ml,lim,ease,xy}=C,{f}=SCN.kit,RAD=Math.PI/180,T=C.text,hyp=Math.hypot;
 /* ---- colours ---- */
 // i black ink, b blue, g the green of the rings, n brown, mk the marker, sea and dry the two faint tints
-const INK={paper:'#fafbf8',i:'#15232e',b:'#0b5ea6',g:'#00745e',n:'#8a5a2c',mk:'#3fdc9a',sea:'#e8f2f8',shore:'#7fa9c4',dry:'#f1e6d3',grid:'#8ba0ae',big:'#d9cfbd',red:'#c2261f',ice:'#1f6fb5',wet:'#0a7f5a',mist:'#6a3f9c',cloud:'#4b6a80',turb:'#9a5a12',wind:'#2c6f93'};
+const INK={paper:'#fafbf8',i:'#15232e',b:'#0b5ea6',g:'#00745e',n:'#8a5a2c',mk:'#3fdc9a',sea:'#e8f2f8',shore:'#7fa9c4',dry:'#f1e6d3',grid:'#8ba0ae',big:'#d9cfbd',red:'#c2261f',ice:'#1f6fb5',wet:'#33628f',mist:'#6a3f9c',cloud:'#4b6a80',turb:'#9a5a12',wind:'#2c6f93'};
 const MORSE={Q:'--.-',D:'-..',W:'.--',P:'.--.',Y:'-.--',X:'-..-',L:'.-..'};
 
 /* ---- where things stand ---- */
@@ -24,9 +24,9 @@ function plan(L,p,s){const{W,H,u}=L,Y=p.Y,hot=s.temp>99||s.temp<-9,q=(x,y,...o)=
    area:bare?[]:[a(r,-60*t,84),a(r,-10*t,64),[W+30*z,Y(64)],[W+30*z,Y(222)],a(r,-52*t,212),a(r,-64*t,150)],an:['LYNX 3','MOA','8000 – 180'],
    coast:[a(0,-60,770),a(l,0,756),a(l,120,800),a(g,-60,850),a(g,200,880),a(e,240,840),a(r,-100,790),a(r,0,806),a(W,80,770)],
    dry:[[a(0,-60,540),a(0,20,548),a(l,10,600),a(l,18,680),a(0,20,730),a(0,-60,740)],[a(g,120,-60),a(g,150,10),a(g,220,40),a(g,330,30),a(g,380,-60)],[a(W,60,560),a(W,-20,580),a(r,-20*t,640),a(r,0,730),a(W,60,760)]],
-   mora:[],zone:[a(r,-130*t,800),a(r,0,782),[W+40*z,Y(806)]],cop:[3,.6],remote:null,turn:bare?0:-90,note:bare?a(G[2],72,80):[mw-4*z,Y(150)],
+   mora:[],zone:[a(r,-130*t,800),a(r,0,782),[W+40*z,Y(806)]],cop:[3,.6],remote:null,
    clouds:[bare?a(G[0],62,140,32*z,40*z):a(G[2],-44,130,46*z,44*z),a(l,34*t,748,54*z,36*z),a(r,38*t,590,42*z,38*z),a(l,-30*t,56,48*z,34*z),a(r,-34*t,790,40*z,34*z)],deck:[a(g,20,150,430*z,190*z),a(l,-20,330,210*z,170*z),a(r,0,330,330*z,190*z),a(r,20,800,240*z,120*z),a(l,0,840,180*z,90*z)],
-   rain:[a(g,70,220,210*z,150*z),a(e,230,440,290*z,80*z),a(r,0,440,150*z,210*z),a(l,-20,330,120*z,130*z),a(l,0,700,110*z,110*z)],cells:[a(r,0,560,62*z,84*z),a(G[2],-46,170,50*z,66*z),a(e,330,450,80*z,30*z)],
+   rain:[a(g,70,220,210*z,150*z),a(e,230,440,290*z,80*z),a(r,0,440,150*z,210*z),a(l,-20,330,120*z,130*z),a(l,0,700,110*z,110*z)],cells:[a(r,4*t,640,62*z,60*z),a(G[2],-46,170,50*z,66*z),a(e,330,450,80*z,30*z)],
    warn:[a(r,-62*t,476),a(r,40*t,462),[W+20*z,Y(480)],[W+20*z,Y(744)],a(r,-54*t,752)],mist:[a(l,0,520,120*z,280*z),a(e,230,440,340*z,72*z),a(g,40,220,230*z,120*z),a(r,0,600,150*z,260*z)],ice:[a(g,90,210,170*z,130*z),a(e,260,440,220*z,60*z),a(r,0,480,130*z,190*z)],
    jet:[...a(g,0,212),330],turb:[a(e,250,440,230*z,50*z),a(l,0,540,90*z,130*z)],
    tag:[a(G[2],-45,120),a(G[2],-45,226),a(G[2],-44,262),a(l,36*t,776),a(l,-30*t,80),a(r,34*t,610),a(e,300,400),a(l,36*t,330)],sig:a(G[2],-44,254),signs:[a(l,38*t,300),a(r,34*t,640),a(G[2],-45,216),a(l,36*t,744),a(G[2],-45,96),a(l,-34*t,640),a(r,-36*t,600),a(l,-34*t,60)]}}
@@ -36,7 +36,7 @@ function plan(L,p,s){const{W,H,u}=L,Y=p.Y,hot=s.temp>99||s.temp<-9,q=(x,y,...o)=
    ways:[['V 812','i',[a(-.05,540),P,K,D,a(.93,-60)]],['V 867','i',[a(.60,-60),D,a(1.05,300)]],['V 840','i',[a(.38,-60),big?a(.40,410):a(.43,410),K,B,a(big?.70:.30,1460)]],['T 941','b',[a(1.05,big?1085:806),B,big?a(-.05,860):a(-.05,842)]]],route:[a(-.05,540),P,K,D,a(.93,-60)],rest:[1,big?.5:.3],
    fix:[...big?[]:[[1,.5,'ZUVOB',1,1,'']],[7,.5,'YOQEZ',0,1,'']],port:big?[a(.60,1126,'b',['HOBLYN','1214 L 72'],[0,32]),a(.93,1130,'g',['Tansy','4186 48'],[0,24])]:[a(.60,850,'b',['HOBLYN','1214 L 72'],[52,-9]),a(.88,850,'g',['Tansy','4186 48'],[-48,-9])],ils:big?[...a(.60,1126),62,90]:[...a(.60,850),-88,84],
    plot:[gx+12*z,Y(160)],bound:[a(-.05,440),a(.3,410),a(.62,412),a(1.05,380)],names:[],area:[],an:[],coast:[a(-.1,big?1240:880),a(.2,big?1230:864),a(.5,big?1262:880),a(.8,big?1250:868),a(1.1,big?1270:884)],
-   dry:[[a(-.1,-60),a(.22,-60),a(.18,30),a(.08,84),a(-.1,96)],[a(1.1,110),a(.95,130),a(.92,230),a(.96,320),a(1.1,340)]],mora:[],remote:null,note:[W-24*z,Y(200)],turn:-90,
+   dry:[[a(-.1,-60),a(.22,-60),a(.18,30),a(.08,84),a(-.1,96)],[a(1.1,110),a(.95,130),a(.92,230),a(.96,320),a(1.1,340)]],mora:[],remote:null,
    clouds:[[gx+24*z,Y(270),70*z,38*z],a(.84,120,86*z,42*z),a(.50,524,80*z,20*z)],deck:[a(.75,190,330*z,150*z),a(.4,524,300*z,50*z),a(.6,840,300*z,50*z)],rain:[a(.74,220,290*z,140*z),a(.55,524,280*z,40*z),a(.6,840,280*z,40*z)],cells:[a(.87,160,70*z,50*z),a(.60,270,48*z,40*z)],warn:[a(.62,110),a(.97,96),a(.98,328),a(.60,320)],
    mist:[a(.7,220,300*z,130*z)],ice:[a(.74,210,220*z,120*z)],jet:[A,Y(214),340],turb:[a(.76,230,190*z,90*z)],tag:[[gx+28*z,Y(268)],[gx+28*z,Y(300)],[gx+10*z,Y(300)],a(.92,290),a(.62,290),a(.92,120),a(.55,836)],sig:a(.90,300),signs:[a(.90,250),a(.60,270),a(.47,524),a(.76,836),[gx,Y(250)]]}}
  const D=hot?q(640,402,150):q(612,404,158),B=q(664,752,60),P=q(212,884,80);
@@ -48,12 +48,12 @@ function plan(L,p,s){const{W,H,u}=L,Y=p.Y,hot=s.temp>99||s.temp<-9,q=(x,y,...o)=
   plot:q(566,958),bound:m([[-20,716],[250,652],[566,668],[830,606]]),names:[['CORVANE',.17,1],['MERIDEW',.17,-1],['CORVANE',.62,1],['MERIDEW',.62,-1]],
   area:m([[728,884],[850,850],[850,1040],[704,1040],[704,960]]),an:['LYNX 3','MOA','8000 – 180'],
   coast:m([[-60,1096],[60,1088],[150,1112],[240,1182],[330,1206],[430,1192],[520,1220],[600,1290],[700,1300],[860,1262]]),
-  dry:[m([[-60,-60],[236,-60],[210,30],[150,96],[70,120],[-60,132]]),m([[-60,690],[70,700],[124,760],[112,850],[60,900],[-60,930]]),m([[860,500],[790,506],[752,540],[748,600],[790,650],[860,660]])],mora:[q(82,786,'9'),q(503,1026,'4')],remote:q(186,740,'CORVANE','Tansy 127.35'),note:q(303,1071),zone:m([[264,-40],[252,110],[216,240],[110,360],[-20,430]]),cop:[5,.31],
+  dry:[m([[-60,-60],[236,-60],[210,30],[150,96],[70,120],[-60,132]]),m([[-60,690],[70,700],[124,760],[112,850],[60,900],[-60,930]]),m([[860,500],[790,506],[752,540],[748,600],[790,650],[860,660]])],mora:[q(82,786,'9'),q(503,1026,'4')],remote:q(186,740,'CORVANE','Tansy 127.35'),zone:m([[264,-40],[252,110],[216,240],[110,360],[-20,430]]),cop:[5,.31],
   // the weather, as patches [x, y, half width, half height], and where its lettering may stand
   clouds:[q(508,884,102,42),q(330,96,104,42),q(738,834,58,30),q(566,718,74,28),q(66,868,56,30)],deck:[q(400,840,330,170),q(720,560,150,170),q(120,720,160,90),q(600,120,260,90)],
-  rain:[q(500,870,240,130),q(690,690,150,150),q(300,960,190,90),q(740,960,110,110)],cells:[q(564,842,122,54),q(702,896,54,50),q(462,902,44,32)],
+  rain:[q(500,870,240,130),q(690,690,150,150),q(300,960,190,90),q(740,960,110,110)],cells:[q(580,836,122,54),q(692,874,54,50),q(462,902,44,32)],
   warn:m([[404,784],[640,742],[784,852],[742,1052],[420,1066],[352,930]]),mist:[q(260,890,300,150),q(600,960,250,110)],ice:[q(560,900,220,130),q(700,700,110,110)],jet:q(420,850,500),turb:[q(560,880,200,110)],
-  tag:m([[560,1010],[250,1020],[600,870],[330,900],[560,800],[330,760],[100,1010],[740,820]]),top:q(722,829),sig:q(540,719),signs:m([[380,890],[500,800],[620,850],[270,760],[590,1010],[740,810],[60,1000],[420,1015]])}}
+  tag:m([[560,1010],[250,1020],[600,870],[330,900],[560,800],[330,760],[100,1010],[740,820]]),sig:q(540,719),signs:m([[380,890],[500,800],[620,850],[270,760],[590,1010],[740,810],[60,1000],[420,1015]])}}
 
 SCN.reg('chart-ifr',{build(k,s,L){
  const{W,H}=L,p=C.page(s,L),tab=!L.wide&&W*L.u>760;
@@ -84,7 +84,7 @@ SCN.reg('chart-ifr',{build(k,s,L){
 
  /* things with a place of their own */
  if(!L.wide&&!tab){R.boxes.push([0,p.Y(1386),W,H]);if(w=='storm')R.boxes.push([20,p.Y(488),500,p.Y(552)])} // on phones the next heading and its buttons stand there
- take(...pl.plot,132*z,126*z);take(...pl.note,136*z,14*z,pl.turn||0);if(pl.remote)R.take(pl.remote[0],pl.remote[1],104*z,44*z);pl.port.forEach(([x,y,c,t,[dx,dy]])=>{R.take(x,y,28*z,28*z);R.take(x+dx*z,y+(dy+7)*z,78*z,34*z)});pl.vor.forEach((v,i)=>{const w=(i?116:130)*z;v[6]&&R.take(lim(v[0]+v[6][0]*z,w/2+16*z,W-w/2-18*z),v[1]+v[6][1]*z,w,(i?42:50)*z)});
+ take(...pl.plot,132*z,126*z);if(pl.remote)R.take(pl.remote[0],pl.remote[1],104*z,44*z);pl.port.forEach(([x,y,c,t,[dx,dy]])=>{R.take(x,y,28*z,28*z);R.take(x+dx*z,y+(dy+7)*z,78*z,34*z)});pl.vor.forEach((v,i)=>{const w=(i?116:130)*z;v[6]&&R.take(lim(v[0]+v[6][0]*z,w/2+16*z,W-w/2-18*z),v[1]+v[6][1]*z,w,(i?42:50)*z)});
 
  /* airways, and over them the green marker: a broad stroke with darker edges and a few dry streaks */
  for(const c of'ib')ln+=path(legs.filter(l=>l.ink==c).map(l=>k.line([l.a,l.b])).join(''),Q[c],c=='i'?2:2.2);
@@ -148,7 +148,6 @@ SCN.reg('chart-ifr',{build(k,s,L){
 
  // the edge of the sheet is a scale of miles
  let edge='';{let d='',e='';const st=7.4*z,o=p.Y(60)%st;for(const[a,q]of[[0,1],[W,-1]]){d+=`M${f(a+q*10*z)} -5V${H+5}M${f(a+q*7.500*z)} -5V${H+5}`;for(let i=0;o+i*st<H;i++){const y=f(o+i*st);d+=`M${f(a+q*10*z)} ${y}h${f(q*(i%10==0?8:i%5==0?5:3)*z)}`;if((i/10|0)%2&&i%10==0)e+=`M${f(a+q*2.500*z)} ${y}h${f(q*5*z)}v${f(st*10)}h${f(-q*5*z)}Z`}}edge=fil(`M0 -5H${f(10*z)}V${H+5}H0ZM${W} -5H${f(W-10*z)}V${H+5}H${W}Z`,box0)+fil(e,Q.i,'opacity=".75"')+path(d,Q.i,.9)}
- tl(...pl.note,'NOT FOR NAVIGATION',pl.turn||0,{size:10.5,w:700,gap:1.2});
 
  const defs=C.quiet('ifq',p.words,L,.22,28),sh=C.bend(pl.coast,12);
  // How much light falls on a point when the lamp is held over the words: 1 on them, 0 far away, with no edge anywhere. calm(c,keep,soft) takes a tint down to keep (0 to 1) there.
@@ -205,20 +204,23 @@ function weather(k,s,L,p,pl,Q,R,{path,disc,fil,o0,rim,night,leg,legs}){
   const q=place(pl.tag,86,54);if(q)t+=tag(q[0],q[1]-9*z,'IFR',{ink:Q.mist,size:30,w:800,gap:3})+tag(q[0],q[1]+17*z,'IN FOG',{ink:Q.mist,size:13,gap:1.6});signs('fog',4,Q.mist)}
  // marks that fall inside an area, in two sets that take turns
  const falls=(g,lv,n,st,ink,wid,tm)=>{const a=(8-vx*wd*46)*RAD,len=st*z;for(let i=0;i<2;i++){const P=[],d=C.hatch([i*n*z,0,W,H],(x,y)=>x>-9&&x<W+9&&y>-9&&g.at(x,y)>lv&&away(x,y)>.6&&(P.push([x,y]),1),{a:a/RAD,gap:n*z,len,rest:len*1.3});if(P.length)under.push(C.drift(C.boxed(P,len+30*z,path(d,ink,wid,'stroke-linecap="round"')),-Math.sin(a)*len*1.5,Math.cos(a)*len*1.5,tm,tm*i/2))}};
- /* rain: a green outline, slanted lines that stand closer in the core */
- if(w=='rain'){const g=area(pl.rain,{seed:15,rag:.3,size:110}),a=loops(g,.42),b=loops(g,.80),e=loops(g,1.02,70),sl=98+vx*wd*46;u+=fil(cv(a),Q.wet,'opacity=".08"')+fil(cv(b),Q.wet,'opacity=".12"')+fil(cv(e),Q.wet,'opacity=".14"')+path(rows(a,sl,15),Q.wet,.9,'opacity=".55"')+path(rows(b,sl,15,.5),Q.wet,1.1,'opacity=".7"')+path(cv(a),Q.wet,2.4)+path(cv(b),Q.wet,1.5,`stroke-dasharray="${f(8*z)} ${f(5*z)}"`);
+ /* rain: one outline in blue ink, filled with slanted lines at one distance. It has no steps from light to heavy, so it can't pass for a radar picture; where it rains harder more marks fall */
+ if(w=='rain'){const g=area(pl.rain,{seed:15,rag:.3,size:110}),a=loops(g,.42),sl=98+vx*wd*46;u+=fil(cv(a),Q.wet,'opacity=".07"')+path(rows(a,sl,13),Q.wet,.9,'opacity=".55"')+path(cv(a),Q.wet,2.4);
   falls(g,.6,ml(54,34,s.amt),17,Q.wet,2.3,3.4);signs('rain',4,Q.wet)}
  /* snow: stars, and the area where ice builds up on a wing, with its sign */
  const icing=(x,y,r,c)=>path(`M${f(x-r)} ${f(y-r*.5)}C${f(x-r)} ${f(y+r*.95)} ${f(x+r)} ${f(y+r*.95)} ${f(x+r)} ${f(y-r*.5)}M${f(x-r*.32)} ${f(y-r*1.05)}V${f(y+r*1.15)}M${f(x+r*.32)} ${f(y-r*1.05)}V${f(y+r*1.15)}`,c,2.8,'stroke-linecap="round"');
  if(w=='snow'){const g=area(pl.ice,{seed:9,rag:.28,size:130}),a=loops(g,.48),gs=area(pl.deck,{seed:12,rag:.3,size:120});u+=fil(cv(a),Q.ice,'opacity=".09"')+path(rows(a,0,13),Q.ice,.8,'opacity=".35"')+path(cv(a),Q.ice,2.6,`stroke-dasharray="${f(12*z)} ${f(7*z)}"`);
   const q=place(pl.tag,88,44);if(q){const[x,y]=q,c=icing(x-23*z,y,14*z,Q.ice);t+=icing(x-23*z,y,14*z,white).replace(/stroke-width="[\d.]+"/,`stroke-width="${f(8*z)}"`)+c+tag(x+21*z,y,'ICE',{ink:Q.ice,size:17,gap:.8})}
   const st=ml(74,50,s.amt)*z,all=[];for(let i=0;i<3;i++){let d='';const P=[];for(let y=-20;y<H;y+=st)for(let x=-20;x<W+20;x+=st*1.6){const a=x+rn()*st*1.3,b=y+rn()*st*.8,q=(4.5+rn()**2*6)*z,o=rn()*60;if(gs.at(a,b)<.4||away(a,b)<.6||all.some(v=>hyp(v[0]-a,v[1]-b)<21*z))continue;all.push([a,b]);P.push([a,b]);for(const e of[o,o+60,o+120])d+=`M${xy([a-Math.cos(e*RAD)*q,b-Math.sin(e*RAD)*q])}L${xy([a+Math.cos(e*RAD)*q,b+Math.sin(e*RAD)*q])}`}if(P.length)under.push(C.drift(C.boxed(P,50*z,path(d,Q.ice,2.2,'stroke-linecap="round"')),(vx*(12+80*wd)+10)*z,(34+vy*30*wd)*z,9,i*3))}}
- /* thunderstorms: echoes as nested lines with hatching inside, in a dashed red warning */
- if(w=='storm'){const kt=v=>Math.round(v*C.KT);u+=fil(k.poly(pl.warn),Q.red,'opacity=".05"')+path(k.poly(pl.warn),Q.red,3,`stroke-dasharray="${f(14*z)} ${f(8*z)}"`);const g=area(pl.cells,{seed:21,rag:.4,size:46,c:8}),l=[.42,.62,.82,1.0].map(v=>loops(g,v,40,7)),E=['#12804f','#b97a00','#d4541a',Q.red],P=l.map(q=>q.map(r=>k.poly(r)).join(''));
-  u+=fil(P[0],white,'opacity=".7"')+E.map((c,i)=>fil(P[i],c,`opacity="${[.08,.12,.16,.3][i]}"`)+path(rows(l[i],[-40,-40,50,-40][i],[11,11,9,5][i],i==1?.5:0),c,[.8,1,1.1,1.3][i],'opacity=".8"')+path(P[i],c,[1.8,1.8,2,2.2][i])).join('');
-  const[x,y,a]=pl.cells[0],bw=L.wide?82:96,q=place([pl.sig,...pl.tag],bw,46);if(q){t+=`<rect x="${f(q[0]-bw/2*z)}" y="${f(q[1]-23*z)}" width="${f(bw*z)}" height="${f(46*z)}" fill="${white}" stroke="${Q.red}" stroke-width="${f(1.8*z)}"/>`+tag(q[0],q[1]-9.500*z,'TS AREA',{ink:Q.red,size:bw<90?14.5:16.5,w:800,halo:0,gap:.6})+tag(q[0],q[1]+10*z,`${kt(s.wind)} G ${kt(s.gust)} KT`,{ink:Q.red,size:bw<90?12.5:14.5,halo:0})}
-  pl.cells.slice(0,2).forEach(([x,y])=>{if(!R.ok(x,y,30*z,30*z))return;t+=C.sign('storm',x,y,15*z,'#fff',1,9*z)+C.sign('storm',x,y,15*z,'#a01818',1,3.2*z);R.take(x,y,40*z,40*z)});const h=place([...pl.top?[pl.top]:[],[x+a*.2,y-pl.cells[0][3]-14*z],[x-a*.6,y+pl.cells[0][3]+8*z],...pl.tag],66,18);if(h)t+=tag(...h,'TSRA',{ink:Q.red,size:14});falls(g,.5,26,14,'#0d6b48',1.7,2.6);
-  if(!s.calm){const e=a*1.5;over.push(...C.beacon(k.part(x-e,y-e,e*2,e*2,disc(e,e,e,'fill="url(#ifl)"'),{defs:k.rg('ifl',[[0,'#fff6c8',.85],[.4,'#ffe58a',.35],[1,'#ffd34a',0]])}),7,[[0,.5],[.9,1.6]]))}}
+ /* thunderstorms: the bold scalloped line that pilots' weather charts put round an area of thunderclouds, hatched in the same ink, with small engraved clouds in it, inside a dashed area with a label that says what it is */
+ if(w=='storm'){const ink=Q.i,tone=(night?['#eef2fa','#dbe2ef','#bcc7db','#8e9cb8','#5d6c8c']:['#ffffff','#f3f6f9','#d9e1e9','#a8b5c4','#6c7d92']),side=vx<-.25?-1:1;u+=fil(k.poly(pl.warn),ink,'opacity=".05"')+path(k.poly(pl.warn),ink,2.4,`stroke-dasharray="${f(14*z)} ${f(8*z)}"`);
+  const g=area(pl.cells.map(([x,y,a,b])=>[x,y,a*1.12,b*1.2]),{seed:21,rag:.22,size:70,c:8}),l=loops(g,.44,60).filter(q=>q.length>8),d=l.map(q=>C.scallop(q,11*z)).join('');u+=fil(d,white,'opacity=".72"')+fil(d,'#3c4a78','opacity=".16"')+path(rows(l,-40,7),ink,1,'opacity=".5"')+path(d,ink,3.2);
+  const bw=L.wide?82:96,q=place([pl.sig,...pl.tag],bw,46);if(q){t+=`<rect x="${f(q[0]-bw/2*z)}" y="${f(q[1]-23*z)}" width="${f(bw*z)}" height="${f(46*z)}" fill="${white}" stroke="${ink}" stroke-width="${f(1.8*z)}"/>`+tag(q[0],q[1]-9.500*z,'TS AREA',{ink,size:bw<90?14.5:16.5,w:800,halo:0,gap:.6})+tag(q[0],q[1]+10*z,'EXAMPLE',{ink,size:bw<90?12.5:14.5,halo:0,gap:.8})}
+  // the clouds, in fine line. The first two light up from inside now and then, together with their bolt.
+  pl.cells.slice(0,2).forEach(([x,y,a,b],i)=>{const v=(i?92:120)*z*Math.min(1,Math.max(.72,(a+b)/(i?100:150)/z)),h=v*.8;if(x<v*.4||x>W+v*.2)return;const c=C.thunder('it'+i,x,y+h*.62,v,h,{side,tone,ink,drop:Q.wet,edge:ink,core:'#fffef4',lw:1.5*z,seed:9+i*5,fork:i?-.1:.12,fall:.32});t+=c.body+c.bolt();R.take(x,y,v*.6,h*1.1);
+   if(!s.calm){const[X,Y,r]=c.spot,e=r*1.2;over.push(...C.beacon(C.boxed([[X,Y]],v*.95,disc(X,Y,e,`fill="url(#ifl${i})"`)+c.bolt(),{defs:k.rg('ifl'+i,[[0,'#fffef2',.95],[.45,'#eceeff',.45],[1,'#dfe4ff',0]])}),9,i?[[4.6,5.3]]:[[0,.4],[.8,1.5]]))}});
+  const c3=pl.cells[2];if(c3&&R.ok(c3[0],c3[1],30*z,30*z)){t+=C.sign('storm',c3[0],c3[1],13*z,white,1,8*z)+C.sign('storm',c3[0],c3[1],13*z,ink,1,3*z);R.take(c3[0],c3[1],36*z,36*z)}
+  falls(g,.5,30,14,Q.wet,1.8,2.6)}
  /* strong wind: a broad arrow like the ones that mark a jet stream, and rough air in brown */
  if(s.wind>=25||s.gust>=38){const[x,y,n]=pl.jet,c=[];for(let i=0;i<=24;i++){const d=(i/24-.5)*n*z,h=Math.sin(i/24*Math.PI)*46*z*(vx<0?1:-1);c.push([x+vx*d-vy*h,y+vy*d+vx*h])}const a=C.beside(c,15*z),b=C.beside(c,-15*z),e=c[24],g=leg(c[22],e),on=(i,m,o)=>{const v=leg(c[Math.max(0,i-1)],c[Math.min(24,i+1)]),q=v.t*RAD,[X,Y]=c[i];return[X+Math.cos(q)*m*z-Math.sin(q)*o*z,Y+Math.sin(q)*m*z+Math.cos(q)*o*z]},P=(m,o)=>on(24,m,o);
   // the feathers at its tail count its speed as a wind barb does: a flag 50, a whole one 10
