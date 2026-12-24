@@ -1,0 +1,4 @@
+// scratch: made-up places, then the lists open by themselves
+try{if(!localStorage.getItem('scr')){localStorage.setItem('scr','1');const P=[{lat:40,lon:-98,name:'Testville, Texas'},{lat:40.4,lon:-98.3,name:'North 80',s:1,near:'Sampleton, Texas'},{lat:41.2,lon:-97.1,name:'Oldtown, Texas'},{lat:39.1,lon:-96.4,name:'Fairmount Lake, Texas'}];localStorage.setItem('loc',JSON.stringify(P[0]));localStorage.setItem('locs',JSON.stringify(P))}}catch(e){}
+addEventListener('load',()=>{const q=s=>document.querySelector(s),S=[()=>q('#locBtn').click(),()=>q('#res .del').click(),()=>q('#res .svq .btn').click(),()=>{dlg.close();openSaved()},()=>{while(q('#svl .del')){q('#svl .del').click();q('#svl .svq .btn').click()}},()=>{sv.close()}];
+ S.forEach((f,i)=>setTimeout(()=>{try{f();document.activeElement.blur()}catch(e){document.title=e.message}},2e4+i*45e3))});
