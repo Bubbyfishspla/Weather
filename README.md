@@ -35,7 +35,7 @@ Then go to <http://localhost:8000>. The offline copy only works on an https addr
 
 ## Tests
 
-They open the app in Chrome at phone size with made-up weather, so they need no internet and take about 20 seconds. They run on every push.
+They open the app in Chrome at phone size with made-up weather, so they need no internet and take a minute or two. They run on every push.
 
 ```
 cd tests
@@ -44,6 +44,8 @@ npm test
 ```
 
 ## Where things are
+
+To change something, start with [GUIDE.md](GUIDE.md). In short:
 
 | Files | What they do |
 | --- | --- |
