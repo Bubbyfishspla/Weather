@@ -1,0 +1,44 @@
+com.weatherdx.app: 11476
+s10 21:42:25
+s11 21:43:27
+s12 21:43:53
+s13 21:44:25
+s14 21:44:46
+s15 21:45:21
+s16 21:46:01
+miss 21:47:16
+s17 21:48:07
+== marks
+
+/Library
+/Library/Saved Application State
+/Library/Saved Application State/com.weatherdx.app.savedState
+/Library/WebKit
+/Library/WebKit/com.weatherdx.app
+/Library/Preferences
+/Library/SplashBoard
+/Library/SplashBoard/Snapshots
+/Library/Cookies
+/Library/Caches
+/Library/Caches/com.weatherdx.app
+/Library/Caches/com.apple.WebKit.Networking
+/Library/Caches/com.apple.WebKit.GPU
+/Documents
+/tmp
+/tmp/com.weatherdx.app
+/tmp/com.weatherdx.app/WebKit
+/tmp/com.apple.WebKit.Networking
+/tmp/com.apple.WebKit.Networking/BlobRegistryFiles-IH2PBCC9
+/tmp/com.apple.WebKit.GPU
+/SystemData
+drwxr-xr-x@ 3 runner  staff  96 Dec 24 21:42 /Users/runner/Library/Developer/CoreSimulator/Devices/15ADD702-F910-4481-A923-7A030B0B44DB/data/Containers/Data/Application/3195AA63-9C22-4088-855E-3279D767FFC3/Library/WebKit
+	com.apple.metadata:com_apple_backup_excludeItem	22 
+com.apple.metadata:com_apple_backup_excludeItem: com.apple.MobileBackup
+== files that hold a place
+/Library/WebKit/com.weatherdx.app/WebsiteData/Default/81-BJZbmqCAVT2kPpPwdcscj0dQ-jy1lOIq17lKj6bE/81-BJZbmqCAVT2kPpPwdcscj0dQ-jy1lOIq17lKj6bE/LocalStorage/localstorage.sqlite3-wal
+== storage files
+/Library/WebKit/com.weatherdx.app/WebsiteData/Default/81-BJZbmqCAVT2kPpPwdcscj0dQ-jy1lOIq17lKj6bE/81-BJZbmqCAVT2kPpPwdcscj0dQ-jy1lOIq17lKj6bE/LocalStorage
+/Library/WebKit/com.weatherdx.app/WebsiteData/Default/81-BJZbmqCAVT2kPpPwdcscj0dQ-jy1lOIq17lKj6bE/81-BJZbmqCAVT2kPpPwdcscj0dQ-jy1lOIq17lKj6bE/LocalStorage/localstorage.sqlite3-wal
+/Library/WebKit/com.weatherdx.app/WebsiteData/Default/81-BJZbmqCAVT2kPpPwdcscj0dQ-jy1lOIq17lKj6bE/81-BJZbmqCAVT2kPpPwdcscj0dQ-jy1lOIq17lKj6bE/LocalStorage/localstorage.sqlite3-shm
+/Library/WebKit/com.weatherdx.app/WebsiteData/Default/81-BJZbmqCAVT2kPpPwdcscj0dQ-jy1lOIq17lKj6bE/81-BJZbmqCAVT2kPpPwdcscj0dQ-jy1lOIq17lKj6bE/LocalStorage/localstorage.sqlite3
+/Library/WebKit/com.weatherdx.app/WebsiteData/LocalStorage
