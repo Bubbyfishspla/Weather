@@ -140,7 +140,8 @@ const ODEF={fcst:false,temps:false,alerts:true,spc:false,md:false,afd:true,front
 const OV=Object.assign({},ODEF); // the saved choices are read in init(), once the page's store() exists
 const OL={},OK={},OD={};
 // NOAA map services drawn as pictures for each map tile, so they need no data download and work at any zoom
-const AGS=()=>L.TileLayer.extend({getTileUrl(c){const E=20037508.342789244,s=2*E/2**c.z,x0=-E+c.x*s,y1=E-c.y*s,ts=this.getTileSize().x;
+// a square of 512 px covers four ordinary ones, so its size counts from the zoom with zoomOffset, not from the map's own zoom
+const AGS=()=>L.TileLayer.extend({getTileUrl(c){const E=20037508.342789244,s=2*E/2**(c.z+this.options.zoomOffset),x0=-E+c.x*s,y1=E-c.y*s,ts=this.getTileSize().x;
  return this._url+'/export?bbox='+[x0,y1-s,x0+s,y1].map(v=>v.toFixed(1)).join(',')+'&bboxSR=3857&imageSR=3857&size='+ts+','+ts+'&format=png32&transparent=true&layers=show:'+this.options.show+'&f=image'}});
 const SVC={alerts:{u:NOAA+'eventdriven/rest/services/WWA/watch_warn_adv/MapServer',show:'1',q:1,op:.6,z:6,attr:'Alerts: NWS'},
  spc:{u:NOAA+'vector/rest/services/outlooks/SPC_wx_outlks/MapServer',show:'1',q:1,op:.55,z:6,attr:'Outlook: NOAA Storm Prediction Center'},
