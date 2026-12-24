@@ -142,14 +142,17 @@ async function readFile(s,f,fetchFn){
 // ---------- flashes near one place ----------
 // Only flashes within about 600 miles of the place are kept, saved on the phone, so reopening the app fetches just the files it missed.
 const BOX=9,KEEP_MIN=31;let C=null;
+// the middle of that area is rounded to half a degree, so it doesn't say where the place is
+const mid=x=>Math.round(x*2)/2;
 function box(lat,lon){const st=(()=>{try{return JSON.parse(localStorage.getItem('ltg')||'null')}catch(e){return null}})();
+ if(st){st.lat=mid(st.lat);st.lon=mid(st.lon)}
  if(st&&st.v==1&&Math.abs(st.lat-lat)<0.75&&Math.abs(st.lon-lon)<0.75)return st;
- return {v:1,lat,lon,files:{}}}
+ return {v:1,lat:mid(lat),lon:mid(lon),files:{}}}
 const save=()=>{try{localStorage.setItem('ltg',JSON.stringify(C))}catch(e){}};
 // Bring the place's flashes up to date. onFile() runs after each new file, newest first, so the answer appears before the backfill ends.
 async function update(lat,lon,onFile,fetchFn=(u,o)=>fetch(u,{...o,...(AbortSignal.timeout?{signal:AbortSignal.timeout(12000)}:{})})){ // a request that hangs is given up, so the next look can start
  const s=sat(lat,lon);if(!s)return {covered:false};
- if(!C||C.bucket!=s.bucket||Math.abs(C.lat-lat)>=0.75||Math.abs(C.lon-lon)>=0.75){C=box(lat,lon);if(C.bucket!=s.bucket)C={v:1,lat,lon,bucket:s.bucket,files:{}}}
+ if(!C||C.bucket!=s.bucket||Math.abs(C.lat-lat)>=0.75||Math.abs(C.lon-lon)>=0.75){C=box(lat,lon);if(C.bucket!=s.bucket)C={v:1,lat:mid(lat),lon:mid(lon),bucket:s.bucket,files:{}}}
  const since=Date.now()-KEEP_MIN*6e4;
  for(const k in C.files)if(C.files[k].t<since)delete C.files[k];
  const files=await list(s,since,Object.keys(C.files),fetchFn),todo=files.filter(f=>!C.files[f.key]);

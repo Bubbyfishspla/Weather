@@ -19,7 +19,10 @@ struct WeatherDXApp: App {
         }
         .onChange(of: phase) { _, p in
             // The widgets ask for the phone's location themselves; once the app has permission, let them try again.
-            if p == .background { WidgetCenter.shared.reloadAllTimelines() }
+            if p == .background {
+                WidgetCenter.shared.reloadAllTimelines()
+                LocalOnly.keepOutOfBackups(LocalOnly.webData)
+            }
         }
     }
 }
@@ -92,6 +95,7 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
     """
 
     func make() -> WKWebView {
+        LocalOnly.keepOutOfBackups(LocalOnly.webData) // each time, because iOS can lose the mark
         let cfg = WKWebViewConfiguration()
         cfg.setURLSchemeHandler(BundleScheme(), forURLScheme: BundleScheme.scheme)
         cfg.allowsInlineMediaPlayback = true

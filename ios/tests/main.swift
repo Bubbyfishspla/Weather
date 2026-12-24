@@ -60,5 +60,11 @@ check("a forecast saved by an older version still opens", (try? JSONDecoder().de
 check("a place in Texas has US warnings", Warnings.covers(31, -98))
 check("a place in France is not sent to the US service", !Warnings.covers(48.8, 2.3))
 
+let kept = FileManager.default.temporaryDirectory.appendingPathComponent("wx-" + UUID().uuidString, isDirectory: true)
+check("the folder with the saved places is made and left out of backups", LocalOnly.keepOutOfBackups(kept) && LocalOnly.keepOutOfBackups(kept))
+check("other folders are not", (try? kept.deletingLastPathComponent().resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup) != true)
+check("without a folder it says no", !LocalOnly.keepOutOfBackups(nil))
+try? FileManager.default.removeItem(at: kept)
+
 print(failed == 0 ? "All widget checks passed." : "\(failed) widget checks failed.")
 exit(failed == 0 ? 0 : 1)

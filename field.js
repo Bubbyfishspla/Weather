@@ -74,6 +74,8 @@ async function load(){if(run||!navigator.onLine)return;run=1;
  try{for(;;){const g=all(),l=places().find(l=>!fresh(g.p[fkey(l)],g.since)&&!BAD.has(fkey(l)+g.since));if(!l||!showing())break;const k=fkey(l);BUSY.add(k);draw(); // one place after the other, to go easy on a free service
   try{const x=await rain(l,g.since),o=store('gauge')||{},p=all().p,ok=new Set(places().map(fkey));p[k]=x;for(const q in p)if(!ok.has(q))delete p[q];store('gauge',{...o,p})}catch(e){BAD.add(k+g.since)}
   BUSY.delete(k);draw()}}finally{run=0}}
+// a place was deleted, and with it what fell there
+function forget(k){const g=store('gauge');if(g&&g.p&&g.p[k]){delete g.p[k];store('gauge',g)}}
 const sprays=()=>G.ACT.has('spray'),isOpen=()=>all().open??(sprays()?1:0),showing=()=>isOpen()&&$('acts').classList.contains('on')&&!document.hidden;
 const cell=(v,g)=>{const mm=SET.rain=='mm',t=mm?r0(v*25.4)+'':v<.005?'0':v.toFixed(2);return `${g?'<small>at least</small>':''}${t}`};
 const date=d=>new Date(d+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'});
@@ -91,5 +93,5 @@ function draw(){const e=$('fgB');if(!e)return;const f=e.contains(document.active
 document.addEventListener('change',e=>{if(!e.target.matches||!e.target.matches('[data-fgs]'))return;const v=e.target.value,t=ymd(Date.now());if(!okD(v)||v>t||v<add(t,-366))return;store('gauge',{...(store('gauge')||{}),since:v});e.target.blur();draw();load()});
 document.addEventListener('DOMContentLoaded',()=>{DO.field=(x,n)=>{if(x=='open'){store('gauge',{...(store('gauge')||{}),open:isOpen()?0:1});draw();load()}if(x=='again'){BAD.clear();draw();load()}if(x=='go'){const l=places()[+n];if(l)setLoc(l)}};});
 {const back=()=>{if(showing()&&$('fgB')){draw();load()}};document.addEventListener('visibilitychange',back);addEventListener('hashchange',()=>setTimeout(back))} // the card is drawn before its tab is opened, and asks for the rain only once it is on the screen
-G.FIELD={says,hour,air,still,text,card,lim,open:0,_:{rain,all}};
+G.FIELD={forget,says,hour,air,still,text,card,lim,open:0,_:{rain,all}};
 })(window);

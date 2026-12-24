@@ -29,9 +29,9 @@ function sorted(l,t=Date.now()){const seen=new Set();const id=a=>a.event+a.onset
 async function ask(l){const u='https://api.weather.gov/alerts/active?point='+(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3),one=async()=>{const j=await jget(u);if(!j||!Array.isArray(j.features))throw new Error('not a warning list');return j.features.slice(0,40).map(f=>clean(f&&f.properties)).filter(Boolean)};
  return one().catch(()=>new Promise(r=>setTimeout(r,1500)).then(one))} // the service drops a request now and then, so it gets a second try
 // kept on the device under 'al', so a warning that was known still shows with no signal, until its own end
-function keep(l,list,t){const all=store('al')||{},ks=Object.keys(all).filter(k=>k!=fkey(l)).sort((a,b)=>all[b].t-all[a].t).slice(0,KEEP-1),o={[fkey(l)]:{t,list}};ks.forEach(k=>o[k]=all[k]);store('al',o)}
+function keep(l,list,t){if(!MINE(fkey(l)))return;const all=store('al')||{},ks=Object.keys(all).filter(k=>k!=fkey(l)).sort((a,b)=>all[b].t-all[a].t).slice(0,KEEP-1),o={[fkey(l)]:{t,list}};ks.forEach(k=>o[k]=all[k]);store('al',o)}
 const kept=k=>{const s=(store('al')||{})[k];return s&&Array.isArray(s.list)&&+s.t&&Date.now()-s.t<2*864e5?{t:+s.t,list:s.list.map(clean).filter(Boolean)}:null};
-function forget(k){const all=store('al')||{};delete all[k];store('al',all)}
+function forget(k){const all=store('al')||{};delete all[k];store('al',all);delete P[k]}
 async function load(l,now){const k=fkey(l),t=Date.now();
  if(A.k!=k){A={k,st:'wait',t:0,list:[],busy:0,tried:0};const s=kept(k);if(s){A.t=s.t;A.list=s.list}put()}
  if(!inNWS(l)){if(A.st!='out'){A.st='out';A.list=[];put()}return}
@@ -41,16 +41,16 @@ async function load(l,now){const k=fkey(l),t=Date.now();
  a.busy=0;put();
  // the box that says which places are asked about takes in a strip of Canada and Mexico. The service itself knows its points, and without a forecast it also gives the place's time zone
  if(a.pt===undefined){a.pt=null;try{const p=await nwsPoint(l);a.pt=p;if(a===A)put()}catch(e){}}}
-// the warnings of another saved place, for a plan there. Places that are not on the person's own list are not sent anywhere
+// the warnings of another saved place, or of a plan's own place. Any other place, such as a calendar event's, is not sent anywhere
 async function other(l){const k=fkey(l),p=P[k]||=(s=>s?{t:s.t,st:'ok',list:s.list}:{t:0,st:'wait',list:[]})(kept(k));
- if(!inNWS(l)||!fcPlaces().some(x=>fkey(x)==k)||p.busy||Date.now()-Math.max(p.t,p.tried||0)<10*MIN)return;
+ if(!inNWS(l)||!MINE(k)||p.busy||Date.now()-Math.max(p.t,p.tried||0)<10*MIN)return;
  p.busy=1;p.tried=Date.now();try{p.list=await ask(l);p.t=Date.now();p.st='ok';keep(l,p.list,p.t)}catch(e){p.st='err'}p.busy=0;if(typeof W!='undefined'&&W)ACT.render()}
 // what is known about the warnings here. ok: a list from the last 15 minutes. wait: none yet, or an old one while a new one is on its way. err: it could not be checked. out: not covered
 function known(){if(A.st=='out'||A.pt&&A.pt.out&&!A.list.length)return 'out';const t=Date.now();if(A.t&&t-A.t<=GAP)return 'ok';return navigator.onLine&&(A.busy&&t-A.tried<3e4||A.st=='wait'&&!A.tried)?'wait':'err'}
 const lost=()=>known()=='err';
 // {st, list} for a place: ok, wait, err, out, or no when nobody asked for it
 function of(l){const k=fkey(l);if(k==A.k)return {st:known(),list:A.list};if(!inNWS(l))return {st:'out',list:[]};
- if(!fcPlaces().some(x=>fkey(x)==k))return {st:'no',list:[]};other(l);const p=P[k];return {st:p.t&&Date.now()-p.t<HOLD?'ok':p.st=='wait'?'wait':'err',list:p.list}}
+ if(!MINE(k))return {st:'no',list:[]};other(l);const p=P[k];return {st:p.t&&Date.now()-p.t<HOLD?'ok':p.st=='wait'?'wait':'err',list:p.list}}
 
 // ---------- lightning ----------
 // LAST: the newest look at the strikes around a place, with the danger as it was then. It is what counts when the data stops.

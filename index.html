@@ -93,7 +93,7 @@
   <div class="rxtop"><button class="rxb" id="rxLay" aria-label="Map layers and loops" title="Layers"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 21.5 8 12 13 2.5 8Z"/><path d="M2.5 12 12 17l9.5-5M2.5 16 12 21l9.5-5"/></svg></button>
    <button class="rxb" id="rxHome" aria-label="Show my place on the map" title="My place"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l7 2.9 2.9 7Z"/></svg></button></div>
   <div class="rxdock" id="rxdock">
-   <div class="rxlg" id="rxlg" role="img" hidden></div>
+   <div class="rxkr"><div class="rxlg" id="rxlg" role="img" hidden></div><button class="rxnt" id="rxnt" aria-live="polite" hidden></button></div>
    <div class="rxlb"><button class="rxl" id="rxLoop" aria-haspopup="dialog"><span id="rxThumb"></span><span class="rxt"><b id="rxName">Radar</b><span id="rt">Loading…</span></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
     <button class="rxp" id="play" aria-label="Play radar loop"></button>
     <div class="rxtk"><i aria-hidden="true"><i id="rxpr"></i></i><input type="range" id="rng" min="0" max="0" value="0" aria-label="Loop frame"></div></div>
@@ -112,10 +112,10 @@
  <p id="upd" role="status"></p><p class="sr" id="ltgsay" role="status"></p><p class="sr" id="dgsay" role="alert"></p><p class="sr" id="spsay" role="status"></p>
  <p>Weather by <a href="https://open-meteo.com">Open-Meteo</a>, with the National Weather Service, NOAA, FAA and others. Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors and Esri. <a href="sources.html">All sources and licenses</a></p>
  <p class="fl"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms of use</a></p></footer>
-<dialog id="dlg" aria-label="Choose a location"><label for="q">Search for a city</label><input id="q" placeholder="For example, Denver" autocomplete="off"><div id="res" aria-live="polite"></div>
+<dialog id="dlg" aria-label="Choose a location"><label for="q">Search for a city</label><input id="q" placeholder="For example, Denver" autocomplete="off"><div id="res" aria-live="polite"></div><p class="sr svsay" role="status"></p>
  <div class="act"><button class="needsnet" data-do="gps">Use my location</button><button data-do="saved">Saved places</button><button data-do="close dlg">Close</button></div></dialog>
-<dialog id="sv" aria-labelledby="svh"><h2 id="svh">Saved places</h2><p class="lead2">Kept on this device, so they open with no signal.</p>
- <div id="svl"></div>
+<dialog id="sv" aria-labelledby="svh"><h2 id="svh">Saved places</h2><p class="lead2">Kept only on this device, so they open with no signal.</p>
+ <div id="svl"></div><p class="sr svsay" role="status"></p>
  <div class="act"><button data-do="addplace">Add a place</button><button data-do="settings">Download in Settings</button><button data-do="close sv">Close</button></div></dialog>
 <dialog id="stg" class="sheet" aria-labelledby="stgh"><div class="sh"><h2 id="stgh">Settings</h2><button class="done" data-do="close stg">Done</button></div><form class="sb">
  <details class="sg" open><summary><b>Look</b><span id="s-look"></span></summary><div class="sgb">
@@ -280,6 +280,7 @@
 <script defer src="lightning.js"></script>
 <script defer src="layers.js"></script>
 <script defer src="tfr.js"></script>
+<script defer src="fronts.js"></script>
 <script defer src="radar.js"></script>
 <script defer src="calendar.js"></script>
 <script defer src="google.js"></script>
