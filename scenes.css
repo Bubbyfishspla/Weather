@@ -39,7 +39,7 @@ html[data-scn] main .asub{width:fit-content;border-radius:14px;padding:5px 14px;
 html[data-scn] .ds{margin:10px 0 0}html[data-scn] .ds [aria-pressed=true]{background:var(--bg)}
 html[data-scn] .ah{margin:12px 0;padding:4px 14px 12px}html[data-scn] .ah .hh{margin:0}
 html[data-scn] .net :is(.tools,.fine){border-radius:var(--r);padding:12px 16px}
-html[data-scn] footer p{width:fit-content;border-radius:14px;padding:6px 14px}html[data-scn] footer p:empty{display:none}html[data-scn] footer .fl{padding:0 14px}
+html[data-scn] footer p:where(:not(.sr)){width:fit-content;border-radius:14px;padding:6px 14px}html[data-scn] footer p:empty{display:none}html[data-scn] footer .fl{padding:0 14px}
 html[data-scn] :is(.ds,.ah,main h2:not(.sr),main .hh .lk2,main .inf,main .asub,.net .tools,.net .fine,footer p){background:var(--card);-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
 html[data-scn] :is(.ds,.ah){border-radius:var(--r);box-shadow:0 0 0 var(--bw,0px) var(--bd,transparent)}
 html[data-scn] main .ah :is(h2:not(.sr),.inf,.lk2){background:none;padding-left:0;-webkit-backdrop-filter:none;backdrop-filter:none}
