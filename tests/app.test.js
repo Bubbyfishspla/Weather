@@ -1225,6 +1225,11 @@ describe('deleting saved places', { concurrency: 3 }, () => {
     await p.reload(); await ready(p); assert.equal(await p.textContent('#locName b'), 'North 80'); assert.equal((await names(p)).length, 3); assert.doesNotMatch(await kept(p), /Testville/); assert.deepEqual(a.errors, []); await a.close();
   });
 
+  test('on Radar the map moves on to the next place', async () => {
+    const a = await start({ tab: 'radar' }), p = a.page, off = () => p.evaluate(() => { const q = map.latLngToContainerPoint([loc.lat, loc.lon]); return [Math.round(q.x), Math.round(q.y)]; }); await p.waitForFunction(() => typeof map !== 'undefined' && !!map); await p.waitForTimeout(300);
+    const was = await off(); await list.svl(p); await rm(p, 'svl', 'Testville, Texas'); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => loc.name), 'North 80'); assert.deepEqual(await off(), was); assert.deepEqual(a.errors, []); await a.close();
+  });
+
   test('the last one left: the app starts over, and the place it shows meanwhile is not saved', async () => {
     const a = await start({ store: { locs: [TOWN] } }), p = a.page; await list.res(p); await p.click('#res .del'); assert.match(await p.textContent('#res .svq'), /The app shows Los Angeles until you pick a place\./); await p.click('#res .svq .btn');
     const empty = async () => { await ready(p); assert.deepEqual(await names(p), []); assert.equal(await p.evaluate(() => loc.name), 'Los Angeles, California'); await p.evaluate(() => { dlg.close(); openSaved(); }); assert.equal(await p.locator('#svl button').count(), 0); assert.match(await p.textContent('#svl'), /^No saved places\. The app shows Los Angeles until you pick one\.$/); assert.doesNotMatch(await kept(p), /Testville/); };

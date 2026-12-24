@@ -850,7 +850,7 @@ function afterDel(l){const k=fkey(l),b=SPOTS.from();return k!=fkey(loc)?null:b&&
 // Deletes a place, and with it everything that is kept under it. A plan there has its own copy of the place, so it goes on with its forecast and warnings
 function fcRemove(l){const k=fkey(l),to=afterDel(l);store('locs',savedLocs().filter(x=>fkey(x)!=k));ACT.leave(l);
  const all=fcAll();delete all[k];store('fc',all);BK.drop(l);FIELD.forget(k);SPOTS.forget(k);
- if(to===START)followLoc({...START},1);else if(to)followLoc(to);else{SPOTS.draw();if(W)ACT.render()}
+ if(to){followLoc(to===START?{...START}:to,to===START);if(map)RX.home()}else{SPOTS.draw();if(W)ACT.render()}
  fcForget(l)}
 // what else is kept for a place, once nothing needs it any more: warnings, and what the weather service said about the point (rounded, so a place close by may share it)
 function fcForget(l){const k=fkey(l),q=x=>(+x.lat).toFixed(2)+','+(+x.lon).toFixed(2);if(MINE(k))return;DGR.forget(k);
