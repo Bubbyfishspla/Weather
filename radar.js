@@ -162,7 +162,7 @@ const PIC=()=>L.Layer.extend({initialize(k){this.k=k;this.s=SVC[k]},getAttributi
   this.to=setTimeout(bad,3e4);if(!this.o)said(this.k,'wait');o.addTo(m)}});
 // what became of each picture: the key, the row in the layers sheet and the note on the map say it
 const SAID={};
-function said(k,x){const was=(SAID[k]||{}).st;if(was==x&&x!='ok'||was=='err'&&x=='wait')return; // a new try after a failure stays a failure until the picture is there
+function said(k,x){const was=(SAID[k]||{}).st;if(was==x&&x!='ok'||(was=='err'||was=='try')&&x=='wait')return; // a new try after a failure stays a failure until the picture is there
  SAID[k]={st:x,t:Date.now()};if(OV[k])oKey(k,KEYS[k]());note()}
 const mark2=k=>{const x=SAID[k]||{};return x.st=='err'?`<span><b>The latest picture did not load.</b> An empty map does not mean that there is nothing.</span>`:x.st=='ok'?`<span>Picture from ${esc(tf(x.t))}.</span>`:'<span>Loading…</span>'};
 const SVC={alerts:{u:NOAA+'eventdriven/rest/services/WWA/watch_warn_adv/MapServer',show:'1',q:1,op:.6,z:6,every:3e5,attr:'Alerts: NWS'},
@@ -191,10 +191,10 @@ const lk=()=>{try{lyKeys()}catch(e){}};
 function oKey(k,t){OK[k]=t;lk();status()}
 // the note next to the color key: when the fronts are from, and which pictures did not load. A tap tries those again, or opens the key
 const NOTED={alerts:'Weather alerts',spc:'Storm outlook',md:'Discussions',fronts:'Fronts'};
-const failed=()=>Object.keys(SVC).filter(k=>OV[k]&&(SAID[k]||{}).st=='err'&&(k!='fronts'||FRN.state()=='chart'));
-function note(){const b=$('rxnt');if(!b)return;const bad=failed(),fr=OV.fronts&&!bad.includes('fronts')?FRN.note():'',no=bad.length>1?bad.length+' layers did not load':bad.length?NOTED[bad[0]]+' did not load':'';
- const h=(fr?`<span>${esc(fr)}</span>`:'')+(no?`<span class="bad">${esc(no)}</span><b>Try again</b>`:'');b.hidden=!h;if(b.innerHTML!=h)b.innerHTML=h}
-function noteTap(){const bad=failed();if(!bad.length)return expand(true);bad.forEach(k=>{delete SAID[k];if(k=='fronts')FRN.load(true);OL[k].ask(true)});note()}
+const failed=(st='err')=>Object.keys(SVC).filter(k=>OV[k]&&(SAID[k]||{}).st==st&&(k!='fronts'||FRN.state()=='chart'));
+function note(){const b=$('rxnt');if(!b)return;const bad=failed(),again=failed('try'),fr=OV.fronts&&![...bad,...again].includes('fronts')?FRN.note():'',no=bad.length>1?bad.length+' layers did not load':bad.length?NOTED[bad[0]]+' did not load':'';
+ const h=(fr?`<span>${esc(fr)}</span>`:'')+(no?`<span class="bad">${esc(no)}</span><b>Try again</b>`:again.length?'<span>Trying again…</span>':'');b.hidden=!h;if(b.innerHTML!=h)b.innerHTML=h}
+function noteTap(){const bad=failed();if(!bad.length)return expand(true);bad.forEach(k=>{SAID[k].st='try';if(k=='fronts')FRN.load(true);OL[k].ask(true)});note()}
 // while the map stays open: pictures that are old or did not load, and the next map of fronts
 function keep(){if(!map||!on())return;for(const k in SVC)if(OV[k]&&OL[k]&&map.hasLayer(OL[k]))OL[k].ask((SAID[k]||{}).st=='err');if(OV.fronts)fronts()}
 // a set of map shapes kept in one group per layer

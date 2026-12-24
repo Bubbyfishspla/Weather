@@ -623,7 +623,7 @@ describe('pictures from NOAA that fail or grow old', { concurrency: 2 }, () => {
     await p.waitForFunction(() => /2 layers did not load/.test(document.getElementById('rxnt').innerText));
     assert.match(await p.evaluate(() => document.getElementById('lkx').textContent), /An empty map does not mean that there is nothing/);
     assert.ok(!(await p.evaluate(() => { const c = document.getElementById('rxX').getBoundingClientRect(), n = document.getElementById('rxnt').getBoundingClientRect(); return c.bottom > n.top && c.right > n.left; })), 'the note covers the cross');
-    bad = false; await p.click('#rxnt'); await p.waitForFunction(() => document.getElementById('rxnt').hidden);
+    bad = false; await p.click('#rxnt'); assert.match(await note() || 'Trying again', /Trying again/); await p.waitForFunction(() => document.getElementById('rxnt').hidden);
     assert.match(await p.evaluate(() => document.getElementById('lkx').textContent), /Picture from \d+:\d\d/);
     assert.deepEqual(a.errors, []);
     await a.close();
