@@ -820,7 +820,7 @@ function savedList(){const box=$('svl');box.innerHTML='';let tot=0;
   // the place on screen saves itself again on its next refresh, so it can only be removed once another place is showing
   if(!cur){const x=document.createElement('button');x.className='rm';x.textContent='Remove';x.setAttribute('aria-label','Remove '+l.name);x.onclick=()=>fcRemove(l);row.appendChild(x)}
   box.appendChild(row)});
- const out=fcPlaces().filter(l=>!all[fkey(l)]&&SPOTS.full(fkey(l))).length,no=out?` There was no room for ${out} of the forecasts, so the newest were kept.`:'';if(no){const p=document.createElement('p');p.className='lead2 svn';p.textContent=no.trim()+' Remove a place to make room.';box.appendChild(p)}
+ const out=fcPlaces().filter(l=>!BK.saved(l)&&SPOTS.full(fkey(l))).length,no=out?` There was no room for ${out} of the forecasts, so the newest were kept.`:'';if(no){const p=document.createElement('p');p.className='lead2 svn';p.textContent=no.trim()+' Remove a place to make room.';box.appendChild(p)}
  $('svt').textContent='Space used on this phone: '+kb(tot)+'.'+no}
 function openSaved(){if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();sv.showModal()}
 $('bSv').onclick=openSaved;

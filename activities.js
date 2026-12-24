@@ -300,7 +300,7 @@ function pollen(X,d,l){const o={};const h=X.aq&&X.aq.h;
 const AQW=v=>v<=50?['Good',0]:v<=100?['Moderate',0]:v<=150?['Unhealthy for sensitive groups',1]:v<=200?['Unhealthy',2]:v<=300?['Very unhealthy',2]:['Hazardous',2];
 
 // ---------- what to wear ----------
-function wear(X,d){const i=ix(X,d),h=X.w.hourly,a=d==today()?Math.min(20,Math.max(7,Math.floor(nowH()))):7,b=21,o=[],F=[];for(let q=a;q<b;q++)if(h.apparent_temperature[i+q]!=null)F.push([q,h.apparent_temperature[i+q]]);
+function wear(X,d){const i=ix(X,d),h=X.w.hourly,a=d==today()?Math.min(20,Math.max(7,Math.floor(nowH()))):7,b=21,o=[],F=[];for(let q=a;q<b;q++)if(h.apparent_temperature[i+q]!=null)F.push([q,h.apparent_temperature[i+q]]);if(!F.length)return o;
  const N=['Heavy coat, hat and gloves','Winter coat','Warm jacket','Light jacket','Long sleeves','T-shirt weather'],lvl=f=>f<20?0:f<35?1:f<48?2:f<60?3:f<70?4:5;
  const lo=F.reduce((m,x)=>x[1]<m[1]?x:m),hi=F.reduce((m,x)=>x[1]>m[1]?x:m),L0=lvl(lo[1]),L1=lvl(hi[1]),first=lvl(F[0][1]);
  if(L1-first>=2){const w=F.find(x=>lvl(x[1])>=L1);o.push([first>3?'shirt':'coat',N[first]+(w&&w[0]>a?' until '+hh(w[0]):''),L1==5?'then t-shirt weather':'then '+N[L1].toLowerCase()])}
