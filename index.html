@@ -243,6 +243,8 @@
   <optgroup label="Anything else"><option value="own">Hand-built, or my own limit</option></optgroup></select></label></div>
  <div class="pf own2" id="ownD" hidden><label>Its name<input name="dn" type="text" maxlength="30" autocomplete="off" placeholder="My drone"></label><label>Highest wind I fly it in, <span id="dwu">mph</span><input name="dw" type="text" inputmode="decimal" autocomplete="off"></label></div>
  <p class="note2" id="dlim"></p>
+ <fieldset><legend>Fly after sunset</legend><div class="opts"><label><input type="radio" name="dusk" value="off">No</label><label><input type="radio" name="dusk" value="on">Yes</label></div></fieldset>
+ <p class="note2">Only with night training and a flashing light.</p>
  </div></details>
  <details class="sg"><summary><b>App</b><span id="s-app"></span></summary><div class="sgb">
  <fieldset><legend>Open the app on</legend><div class="opts"><label><input type="radio" name="tab" value="today">Today</label><label><input type="radio" name="tab" value="acts">Activities</label><label><input type="radio" name="tab" value="drone">Drone</label><label><input type="radio" name="tab" value="radar">Radar</label></div></fieldset>
@@ -280,6 +282,7 @@
 <script defer src="grid.js"></script>
 <script defer src="danger.js"></script>
 <script defer src="spots.js"></script>
+<script defer src="windows.js"></script>
 <script defer src="app.js"></script>
 <script defer src="activities.js"></script>
 <script defer src="start.js"></script></body></html>

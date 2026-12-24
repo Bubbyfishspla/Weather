@@ -34,11 +34,13 @@ describe('the drone rating', { concurrency: 3 }, () => {
     ['strong wind', { wind_speed_10m: 25 }, 'Not recommended', /Winds above the limits/],
     ['strong wind at 400 ft only', { wind_speed_120m: 40 }, 'Not recommended', /Winds above the limits/],
     ['2.5 miles of visibility', { visibility: 13200 }, 'Not recommended', /3 mile Part 107 minimum/],
-    ['rain', { precipitation: 0.1 }, /caution/i, /Precipitation/],
+    ['rain now', { precipitation: 0.1 }, 'Not recommended', /Rain is falling now/],
+    ['a 45% chance of rain', { precipitation_probability: 45 }, /caution/i, /Chance of rain, 45%/],
+    ['a trace of water with a low chance', { precipitation: 0.004, precipitation_probability: 20 }, 'Good to fly', /within limits/i],
     ['a low overcast', { cloud_cover_low: 90, temperature_2m: 52, dew_point_2m: 50 }, 'Not recommended', /leaves no height to fly/],
   ];
   for (const [name, now, word, why] of cases) test(name, async () => {
-    const a = await app({ tab: 'drone', weather: { now } });
+    const a = await app({ tab: 'drone', weather: { now, sun: [0, 24] } }); // daylight at whatever hour the tests run
     await a.page.waitForFunction(() => /^(?!Checking)./.test(document.querySelector('#dw .status')?.textContent || ''));
     const s = await a.page.textContent('#dw .status');
     typeof word === 'string' ? assert.ok(s.includes(word), s) : assert.match(s, word);
@@ -557,6 +559,93 @@ describe('named spots and the drone pin', { concurrency: 2 }, () => {
     assert.ok(n > 1 && n < 6, n + ' forecasts'); assert.match(await p.textContent('#dls'), new RegExp(n + ' of 6 saved\\. This phone has no room'));
     await p.evaluate(() => openSaved()); assert.equal(await p.locator('#svl .r', { hasText: 'this phone is full' }).count(), 6 - n); assert.match(await p.textContent('#svl'), /no room for/);
     assert.ok(await p.evaluate(() => fcAll()[fkey(loc)])); assert.deepEqual(a.errors, []); await a.close();
+  });
+});
+
+// the drone's good hours, read off a made-up day: tomorrow, so that the real clock is always before it. cur is the weather right now, hours is [from hour, to hour, {values}], counted from that day's midnight
+describe('the drone’s good hours', { concurrency: 3 }, () => {
+  const show = (p, time, o = {}) => p.evaluate(([time, { cur = {}, hours = [], sun = ['07:26', '18:04'], set = {} }]) => {
+    window.H0 ||= structuredClone([W.hourly, W.current]); [W.hourly, W.current] = structuredClone(H0); Object.assign(W.current, cur);
+    const h = W.hourly, D = W.daily, d = D.time[D.time.indexOf(W.current.time.slice(0, 10)) + 1], i0 = h.time.indexOf(d + 'T00:00');
+    D.time.forEach((t, j) => { const n = new Date(Date.parse(t) + 864e5).toISOString().slice(0, 10); D.sunrise[j] = t + 'T' + sun[0]; D.sunset[j] = sun[1] === '24:00' ? n + 'T00:00' : t + 'T' + sun[1]; });
+    const min = t => +t.slice(11, 13) * 60 + +t.slice(14, 16);
+    h.time.forEach((t, k) => { h.is_day[k] = sun[1] === '24:00' || min(t) >= min('0000-00-00T' + sun[0]) && min(t) < min('0000-00-00T' + sun[1]) ? 1 : 0; });
+    for (const [a, b, v] of hours) for (let k = i0 + a; k < i0 + b; k++) for (const x in v) h[x][k] = v[x];
+    W.current.time = d + 'T' + time; setIdx(); SET = { ...SDEF, ...set }; ACT.render(); renderDrone();
+    const q = s => (document.querySelector(s)?.textContent || '').replace(/\u00a0/g, ' ');
+    return { head: q('#dw h2'), note: q('.dwl'), card: q('#dw .status'), acts: q('#acts .av'), faded: document.querySelectorAll('.win .n').length };
+  }, [time, o]);
+  const gusts = { wind_gusts_10m: 45 }, rain = { precipitation_probability: 80, precipitation: .05, weather_code: 61 };
+  const act = { act: { sp: [{ id: 'drone', d: [0, 1, 2, 3, 4, 5, 6], t: 'any' }], al: [] } };
+
+  test('the heading names the day, ends at sunset to the minute, and says why there is none', async () => {
+    const a = await app({ tab: 'drone', store: act });
+    await a.page.waitForSelector(shown.drone);
+    await a.page.waitForFunction(() => TFR.state() === 'ok' && AIRS.st !== 'wait');
+    const is = async (time, o, want) => assert.equal((await show(a.page, time, o)).head, want, time);
+    await is('14:20', {}, 'Next good window: now to 6:04 pm');
+    await is('14:20', { hours: [[17, 20, gusts]] }, 'Next good window: now to 5pm');
+    await is('14:20', { cur: gusts, hours: [[14, 16, gusts]] }, 'Next good window: 4pm to 6:04 pm');
+    await is('13:00', { cur: gusts, hours: [[13, 32, gusts], [37, 40, gusts]] }, 'Next good window: tomorrow, 8am to 1pm');
+    await is('18:20', {}, 'Next good window: tomorrow, 7:26 am to 6:04 pm');
+    await is('00:30', {}, 'Next good window: 7:26 am to 6:04 pm');
+    await is('23:30', { set: { clock: '24' } }, 'Next good window: tomorrow, 07:26 to 18:04');
+    await is('11:00', { cur: gusts, hours: [[11, 40, gusts]] }, 'No good daylight window in the next 24 hours, because of wind');
+    await is('11:00', { cur: rain, hours: [[11, 40, rain], [15, 18, { ...gusts, precipitation_probability: 5, precipitation: 0, weather_code: 1 }]] }, 'No good daylight window in the next 24 hours, mostly because of rain');
+    await is('14:00', { sun: ['00:00', '24:00'] }, 'Next good window: now, for the next 24 hours');
+    await is('14:00', { sun: ['00:00', '24:00'], hours: [[27, 40, rain]] }, 'Next good window: now to 3am tomorrow');
+    await is('14:00', { sun: ['00:00', '00:00'] }, 'No daylight in the next 24 hours');
+    assert.equal((await show(a.page, '14:20')).faded, 13); // the night hours stay in the strip, faded
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('with Fly after sunset on, a window runs through the night and says what the dark hours ask for', async () => {
+    const a = await app({ tab: 'drone', store: act });
+    await a.page.waitForSelector(shown.drone);
+    await a.page.click('#bSet');
+    await a.page.click('#dgrp summary');
+    await a.page.click('#dgrp label:has([name=dusk][value=on])');
+    assert.equal(await a.page.evaluate(() => JSON.parse(localStorage.getItem('set')).dusk), 'on');
+    assert.match(await a.page.textContent('#s-drone'), /after sunset too/);
+    await a.page.evaluate(() => document.querySelector('#stg').close());
+    const set = { dusk: 'on' }, r = await show(a.page, '14:20', { set, hours: [[27, 40, rain]] });
+    assert.equal(r.head, 'Next good window: now to 3am tomorrow');
+    assert.equal(r.note, 'You need a flashing light, seen from 3 miles away, from 6:04 pm on. You also need night training from 6:34 pm on.');
+    assert.equal((await show(a.page, '14:20', { set })).note, 'You need a flashing light, seen from 3 miles away, from 6:04 pm to 7:26 am. You also need night training from 6:34 pm to 6:56 am.');
+    assert.equal((await show(a.page, '14:20')).note, '');
+    assert.match((await show(a.page, '18:20')).card, /In twilight you need a flashing light/);
+    assert.match((await show(a.page, '05:30')).card, /At night you need night training and a flashing light/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('Activities gives the same hours for a drone, and says when a flight runs into the dark', async () => {
+    const a = await app({ tab: 'acts', store: act });
+    await a.page.waitForSelector(shown.acts, { state: 'attached' });
+    // here the clock moves too: Activities leaves out the hours that are over
+    const show2 = async (time, o) => { const day = await a.page.evaluate(() => { window.DAY1 ||= W.daily.time[W.daily.time.indexOf(W.current.time.slice(0, 10)) + 1]; return DAY1; });
+      await a.page.clock.setFixedTime(Date.parse(day + 'T' + time + 'Z') + 6 * 36e5); await a.page.evaluate(() => { TFR.state = () => 'ok'; return DGR.load(loc, 1); }); return show(a.page, time, o); };
+    assert.equal((await show2('10:00')).acts, 'Drone flying: best 10am to 6:04 pm');
+    assert.equal((await show2('06:10')).acts, 'Drone flying: best 7:26 am to 6:04 pm');
+    assert.equal((await show2('18:30')).acts, 'Your sports are done for today');
+    assert.equal((await show2('10:00', { hours: [[12, 24, rain]] })).acts, 'Drone flying: best 10am to 12pm');
+    assert.equal((await show2('10:00', { set: { dusk: 'on' } })).acts, 'Drone flying: good all day');
+    await show2('10:00');
+    const say = (m0, m1) => a.page.evaluate(([m0, m1]) => DWIN.plan(W, W.current.time.slice(0, 10), m0, m1).replace(/\u00a0/g, ' '), [m0, m1]);
+    assert.deepEqual([await say(600, 660), await say(1050, 1110), await say(420, 480), await say(1200, 1260)], ['', 'Goes on after sunset at 6:04 pm', 'Starts before sunrise at 7:26 am', '']);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('rain is a no: the word that falls and its chance, the worst reason first', async () => {
+    const a = await app({ tab: 'drone' });
+    await a.page.waitForSelector(shown.drone);
+    const r = await a.page.evaluate(() => { const ok = { ws: 5, g: 8, w120: 10, vis: 10, precip: 0, pop: 0, temp: 70, dew: 50, lowC: 0, day: 1 }, f = x => { const r = fly({ ...ok, ...x }, LIMS.mid); return r.st + ' ' + (r.why[0] || ''); };
+      return [f({ pop: 80, code: 61 }), f({ pop: 65, code: 73 }), f({ pop: 30, code: 3 }), f({ pop: 29, code: 3 }), f({ pop: 45, code: 53, precip: .02 }), f({ pop: 15, code: 61, precip: .02 }), f({ pop: 20, code: 51, precip: .004 }), f({ pop: null, code: 61, precip: .02 }), f({ now: 51, pop: 20 }), f({ pop: 70, code: 95 }), f({ pop: 65, code: 56 }), f({ g: 25, pop: 80, code: 61 }), f({ few: 500, base: 1e6, ws: 40 })]; });
+    assert.deepEqual(r, ['2 Rain likely, 80%', '2 Snow likely, 65%', '1 Chance of rain, 30%', '0 ', '1 Chance of drizzle, 45%', '1 Rain is possible, 15%', '0 ', '2 Rain likely', '2 Drizzle is falling now', '2 Thunderstorms likely, 70%', '2 Freezing drizzle ices up propellers, 65% chance', '2 Rain likely, 80%', '2 Winds above the limits for your drone']);
+    assert.deepEqual(a.errors, []);
+    await a.close();
   });
 });
 

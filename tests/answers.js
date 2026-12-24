@@ -20,14 +20,14 @@ function forecast(q, w) {
   o.current_units = { visibility: 'ft' }; o.hourly_units = { visibility: 'ft', snow_depth: 'ft' };
   o.hourly = { time: Array.from({ length: days * 24 }, (_, i) => at(midnight + i * HOUR)), ...list('hourly', days * 24, x => v[x] ?? null) };
   o.daily = { time: Array.from({ length: days }, (_, i) => at(midnight + i * 864e5).slice(0, 10)),
-    ...list('daily', days, (x, i) => x === 'sunrise' ? at(midnight + i * 864e5 + 7 * HOUR) : x === 'sunset' ? at(midnight + i * 864e5 + 18 * HOUR) : DAILY[x] ?? null) };
+    ...list('daily', days, (x, i) => x === 'sunrise' ? at(midnight + i * 864e5 + (w.sun || [7, 18])[0] * HOUR) : x === 'sunset' ? at(midnight + i * 864e5 + (w.sun || [7, 18])[1] * HOUR) : DAILY[x] ?? null) };
   return o;
 }
 
 // the closest airport's own instruments: { layers: [['OVC', feet]], vis: miles, age: minutes }
 const reading = o => ({ properties: { timestamp: new Date(Date.now() - (o.age ?? 20) * 6e4).toISOString(), cloudLayers: o.layers.map(([amount, ft]) => ({ amount, base: { value: ft == null ? null : ft / 3.28084 } })), visibility: { value: (o.vis ?? 10) * 1609.34 } } });
 
-// `w` is what one test asks for: { now: {values}, alerts: [..], down: host => true, obs: an airport reading, air: { cls, ceiling } at the pin, tfr: [..] }
+// `w` is what one test asks for: { now: {values}, alerts: [..], down: host => true, obs: an airport reading, air: { cls, ceiling } at the pin, tfr: [..], sun: [rise, set] in hours }
 async function answer(route, w) {
   const u = new URL(route.request().url()), h = u.host, head = { 'access-control-allow-origin': '*' };
   const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: head, body: JSON.stringify(o) });
