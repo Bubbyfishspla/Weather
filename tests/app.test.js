@@ -421,15 +421,15 @@ const covered = s => s.at[0] + 14 > s.dock.left && s.at[0] - 14 < s.dock.right &
 describe('the map asks for few points', { concurrency: 2 }, () => {
   for (const [name, width, height] of [['a phone', 390, 844], ['a computer', 1440, 900]]) test('on ' + name + ', a drag asks only for the points that are new, and the way back asks for none', async () => {
     const a = await app({ tab: 'radar', width, height, store: { lyr: { wind: true, cloud: false, aq: false, trop: false }, ov: { temps: true } } }), p = a.page;
-    let points = 0, asks = 0;
-    p.on('request', r => { const u = new URL(r.url()), n = (u.searchParams.get('latitude') || '').split(',').length; if (u.host === 'api.open-meteo.com' && n > 1) { points += n; asks++; assert.ok(/wind_speed_10m/.test(u.search) && /snowfall_sum/.test(u.search), 'wind and temperatures share a request'); } });
+    let points = 0, asks = [];
+    p.on('request', r => { const u = new URL(r.url()), n = (u.searchParams.get('latitude') || '').split(',').length; if (u.host === 'api.open-meteo.com' && n > 1) { points += n; asks.push(/wind_speed_10m/.test(u.search) && /snowfall_sum/.test(u.search)); } });
     await p.waitForSelector('.rxtp', { state: 'attached' }); await p.waitForTimeout(700);
     const labels = () => p.$$eval('.rxtp span', e => e.filter(x => { const r = x.getBoundingClientRect(); return r.left > 0 && r.right < innerWidth && r.top > 0 && r.bottom < innerHeight; }).length);
     const drag = async (x, y) => { const was = points; await p.evaluate(([x, y]) => { const s = map.getSize(); map.panBy([s.x * x, s.y * y], { animate: false }); }, [x, y]); await p.waitForTimeout(900); return points - was; };
     assert.ok(await labels() >= 6);
-    points = asks = 0;
+    points = 0; asks = [];
     const there = await drag(.5, 0);
-    assert.ok(there > 0 && there <= 30, there + ' new points for half a screen'); assert.equal(asks, 1);
+    assert.ok(there > 0 && there <= 30, there + ' new points for half a screen'); assert.deepEqual(asks, [true], 'one request, with wind and temperatures in it');
     assert.equal(await drag(-.5, 0), 0);
     assert.ok(await labels() >= 6);
     await p.evaluate(() => map.setView([31, -97.5], 17, { animate: false })); await p.waitForTimeout(1000);
