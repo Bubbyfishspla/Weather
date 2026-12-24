@@ -743,7 +743,10 @@ describe('fields and drives', { concurrency: 3 }, () => {
   });
 
   test('the rain gauge adds up what fell, and never what is still to come', async () => {
-    const a = await app({ tab: 'acts', width: 320, store: { ...spray, locs: [{ lat: 31.2, lon: -97.4, name: 'North 80', s: 1, near: 'Testville, Texas' }] }, weather: { rain: { hour: .01, ahead: 9, day: .5 } } }), p = a.page;
+    // the app opens on Today, and the rain is asked for only once Activities is on the screen
+    const a = await app({ width: 320, store: { ...spray, locs: [{ lat: 31.2, lon: -97.4, name: 'North 80', s: 1, near: 'Testville, Texas' }] }, weather: { rain: { hour: .01, ahead: 9, day: .5 } } }), p = a.page, asked = []; p.on('request', r => { if (r.url().includes('/iemre/')) asked.push(r.url()); });
+    await p.waitForSelector('.fgt', { state: 'attached' }); await p.waitForTimeout(300); assert.deepEqual(asked, []);
+    await p.evaluate(() => { location.hash = 'acts'; });
     await p.waitForFunction(() => document.querySelectorAll('.fgt td').length === 6);
     const [d, m] = await p.evaluate(() => [new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }), new Date().getTime()]);
     const now = Math.min(24, Math.floor((m - Date.parse(d + 'T06:00Z')) / 36e5) + 1), day = now * .01, past = +d.slice(8) - 1;
