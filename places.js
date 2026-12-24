@@ -44,7 +44,9 @@ const KEEP=200,MISS=30*864e5;let C=null,down=0,line=Promise.resolve();const busy
 const all=()=>{if(!C){C={};const s=store('plc');if(s&&typeof s=='object')Object.entries(s).slice(-KEEP).forEach(([k,v])=>{if(Array.isArray(v)&&isFinite(v[0])&&(v.length==1||Math.abs(v[1])<=90&&Math.abs(v[2])<=180&&typeof v[3]=='string'))C[k.slice(0,120)]=v.length==1?[+v[0]]:[+v[0],+v[1],+v[2],v[3].slice(0,80)]})}return C};
 const key=q=>q.zip?q.cc+' '+q.zip:q.cc+' '+low(q.st)+' '+low(q.towns.join('/')).slice(0,90);
 // a town that is already open or saved needs no lookup
-function own(q,raw){for(const l of [loc,...savedLocs()]){if(!l||!l.name)continue;const [t,r]=l.name.split(',').map(norm);
+function own(q,raw){for(const l of [loc,...savedLocs()]){if(!l||!l.name)continue;const [t,r]=(l.s?[l.name,(l.near||'').split(',')[1]||'']:l.name.split(',')).map(norm);
+  // a spot that the person named counts when a part of the location is that name, numbers and all, and the location names no other state
+  if(l.s){if(t.length>3&&String(raw).split(/[,\n]/).some(x=>norm(x)==t)&&(!q||!q.st||!r||r==norm(q.st)))return l;continue}
   if(q){if(q.st&&r==norm(q.st)&&q.towns.some(x=>norm(x)==t))return l}
   else if(t.length>3&&String(raw).split(/[,\n]/).some(x=>!digit.test(x)&&norm(x)==t))return l}
  return null}

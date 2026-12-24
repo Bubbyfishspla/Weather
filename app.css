@@ -30,7 +30,7 @@ a{color:inherit;text-underline-offset:2px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 small,.mut{color:var(--mut);font-size:calc(14px*var(--grow))}
 svg{display:block}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* read out, never seen. A look's rule for paragraphs must leave it out, as p:where(:not(.sr)) does: at its own width it would make the page wider than the phone */
 html{scroll-padding:calc(76px + var(--top)) 0;-webkit-text-size-adjust:100%;text-size-adjust:100%} /* keyboard focus never hides under the floating nav; iOS keeps text size when turned sideways */
 .skip{position:absolute;left:8px;top:-60px;z-index:30;background:#fff;color:#10151c;border-radius:6px;padding:10px 14px;font-weight:600}.skip:focus{top:calc(var(--top) + 8px);z-index:1101}
 main:focus{outline:0} /* focused by the skip button only; it is not a control */
@@ -129,6 +129,7 @@ html.rx.rxopen #dgr{display:none}
 .list>*{border-top:1px solid var(--ln);margin-top:-1px}
 .dr{display:grid;width:100%;text-align:left;grid-template-columns:calc(76px*var(--grow)) calc(60px*var(--grow)) calc(160px*var(--grow)) calc(40px*var(--grow)) 1fr calc(40px*var(--grow));align-items:center;gap:10px;min-height:50px;padding:10px 0;border-radius:0}.dr:hover{background:var(--track)}.dr .hi{font-weight:600}
 .dr .d{font-weight:600;white-space:nowrap}.dr .pp,.dr .tx{display:flex;align-items:center;gap:6px}.dr .l{text-align:right;color:var(--mut)}
+.dr .pp>span:last-child,.rxdr>span.mut>span{line-height:1.2}:is(.dr,.rxdr) .mut small,.dr .pp small{display:block;color:var(--mut);font-size:calc(12px*var(--grow));white-space:nowrap} /* inches of rain or snow under the chance */
 .rg{position:relative;height:6px;border-radius:3px;background:var(--track)}.rg i{position:absolute;top:0;bottom:0;border-radius:3px}
 /* Sunrise and sunset, next 7 days: each day's daylight is drawn on a midnight-to-midnight bar between its sunrise and sunset */
 .sun7{display:grid;grid-template-columns:calc(76px*var(--grow)) calc(74px*var(--grow)) 1fr calc(74px*var(--grow)) calc(72px*var(--grow));align-items:center;gap:10px;padding:12px 0;white-space:nowrap}
@@ -669,7 +670,7 @@ html[data-look=night] :is(.mt,.aqb){background:linear-gradient(90deg,var(--track
 .wr{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;margin:16px 0 0;padding:0}.wr li{display:flex;align-items:center;gap:9px;font-size:calc(15px*var(--grow));line-height:1.25}.wr small{white-space:nowrap}.wr b{font-weight:600}
 /* the day board: every row shares one time line; the left column reads out the hour under the line */
 .bd{padding:12px 16px 6px}
-.bgrid{position:relative;display:grid;grid-template-columns:var(--g,96px) minmax(0,1fr)}
+.bgrid{position:relative;display:grid;grid-template-columns:var(--g,106px) minmax(0,1fr)}
 .bg{grid-column:1;display:flex;flex-wrap:wrap;align-content:center;align-items:baseline;gap:0 6px;min-width:0;padding-right:10px}
 .bp{grid-column:2;position:relative;z-index:1;min-width:0;font-size:calc(12px*var(--grow));color:var(--mut)}
 .bg small{font-size:calc(12.5px*var(--grow));line-height:1.2}.bg small:first-child{width:100%}.bg b{font:600 calc(19px*var(--grow))/1.2 var(--disp);white-space:nowrap}
@@ -686,7 +687,7 @@ html[data-look=night] :is(.mt,.aqb){background:linear-gradient(90deg,var(--track
 .bp .no{align-self:center;padding-left:8px;font-size:calc(13.5px*var(--grow))}
 .bp.ln2{min-height:58px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px 0}
 .vt{padding-left:4px;font-size:calc(14px*var(--grow));line-height:1.2;color:var(--tx)}.vt .dot{margin-right:6px;vertical-align:-1px}
-.lnb{position:relative;z-index:4;display:flex;align-items:center;gap:7px;min-height:44px;width:100%;padding:0;text-align:left;font-size:calc(14px*var(--grow));font-weight:600;line-height:1.1;border-radius:8px;overflow-wrap:anywhere}
+.lnb{position:relative;z-index:4;display:flex;align-items:center;gap:5px;min-height:44px;width:100%;padding:0;text-align:left;font-size:calc(14px*var(--grow));font-weight:600;line-height:1.1;border-radius:8px;overflow-wrap:anywhere}
 button.lnb:hover{background:var(--track)}
 .tk{position:relative;height:14px}.tk i{position:absolute;bottom:0;border-radius:5px;border-right:2px solid transparent;background-clip:padding-box}
 .tk .s0{height:14px}.tk .s1{height:9px}.tk .s2{height:4px;border-radius:2px;opacity:.75}.tk .dim{opacity:.28}.tk .pe{height:14px;background-color:var(--acc)}
@@ -729,7 +730,7 @@ button.lnb:hover{background:var(--track)}
 .own{display:flex;gap:8px}.own input{flex:1;min-width:0}
 .sv1{margin:4px 0 8px;font-size:calc(18px*var(--grow))}.sv1 b{font-weight:600}.sv1 .dot{margin-right:8px}.gr{display:grid;grid-template-columns:14px calc(118px*var(--grow)) 1fr;align-items:baseline;gap:10px;padding:10px 0}.gr b{font-weight:600;white-space:nowrap}.gr span{color:var(--mut);font-size:calc(15px*var(--grow))}
 .hrl{margin-bottom:12px}
-.pf{display:grid;gap:14px;padding-top:4px}.pf label{margin:0;font-size:calc(15px*var(--grow))}.pf :is(input:not([type=checkbox]),select){display:block;width:100%;min-height:48px;margin-top:6px;padding:0 12px;font:inherit;font-size:calc(16px*var(--grow));font-weight:400;border:1px solid var(--mut);border-radius:10px;background:var(--bg);color:var(--tx);-webkit-appearance:none;appearance:none}
+.pf{display:grid;gap:14px;padding-top:4px}.pf label{margin:0;font-size:calc(15px*var(--grow))}.pf :is(input:not([type=checkbox]),select,textarea){display:block;width:100%;min-height:48px;margin-top:6px;padding:0 12px;font:inherit;font-size:calc(16px*var(--grow));font-weight:400;border:1px solid var(--mut);border-radius:10px;background:var(--bg);color:var(--tx);-webkit-appearance:none;appearance:none}
 .pf label select[name]{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808a93' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") right 10px center/22px no-repeat;padding-right:38px}
 .two2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pf .lead2{margin:-6px 0 0}.ck{display:flex!important;align-items:center;gap:12px;min-height:44px}.ck input,.pf .ck input{width:24px;height:24px;margin:0;padding:0;accent-color:var(--acc)}
 .flb{position:relative;overflow:hidden}.flb input{position:absolute;inset:0;opacity:0;cursor:pointer;padding:0}.flb:has(:focus-visible){outline:2px solid var(--acc);outline-offset:2px}dialog label.bt2{display:flex;margin:0}
@@ -761,10 +762,10 @@ html:is([data-look=frogd],[data-look=frog]) main .asub{width:fit-content;backgro
 /* the place button: the town, with its state or country small under it */
 #locName{display:grid;line-height:1.12;min-width:0}#locName b{font-weight:600;overflow-wrap:anywhere}#locName small{font-size:calc(12.5px*var(--grow));font-weight:500;color:var(--mut)}
 .status b{overflow-wrap:break-word}
-@media(max-width:360px){.dr{grid-template-columns:calc(58px*var(--grow)) calc(50px*var(--grow)) 26px calc(36px*var(--grow)) 1fr calc(42px*var(--grow));gap:5px}.wt{width:calc(100% + 12px);margin:0 -6px}.wt thead td{width:93px}.wt tbody th button{font-size:calc(12px*var(--grow));letter-spacing:-.02em;padding-right:0}.wt thead th{font-size:calc(11.5px*var(--grow))}.wt td small{font-size:calc(10.5px*var(--grow))}.pr2{grid-template-columns:24px 1fr;row-gap:2px}.px2{grid-column:2;justify-content:flex-start}.status b{font-size:29px}}
+@media(max-width:360px){.dr .pp{gap:3px}.dr{grid-template-columns:calc(58px*var(--grow)) calc(50px*var(--grow)) 26px calc(36px*var(--grow)) 1fr calc(42px*var(--grow));gap:5px}.wt{width:calc(100% + 12px);margin:0 -6px}.wt thead td{width:93px}.wt tbody th button{font-size:calc(12px*var(--grow));letter-spacing:-.02em;padding-right:0}.wt thead th{font-size:calc(11.5px*var(--grow))}.wt td small{font-size:calc(10.5px*var(--grow))}.pr2{grid-template-columns:24px 1fr;row-gap:2px}.px2{grid-column:2;justify-content:flex-start}.status b{font-size:29px}}
 
 /* the small print at the end of the page gets the same panel over a picture */
-:is(html[data-look=fly],html[data-look=frogd],html[data-look=frog]) footer p{width:fit-content;background:var(--card);border-radius:14px;padding:6px 14px;-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
+:is(html[data-look=fly],html[data-look=frogd],html[data-look=frog]) footer p:where(:not(.sr)){width:fit-content;background:var(--card);border-radius:14px;padding:6px 14px;-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
 :is(html[data-look=fly],html[data-look=frogd],html[data-look=frog]) footer p:empty{display:none}
 :is(html[data-look=fly],html[data-look=frogd],html[data-look=frog]) footer .fl{padding:0 14px}
 html:is([data-look=frogd],[data-look=frog]) #today .hero :is(.cond,.s){width:fit-content;background:var(--card);border-radius:14px;padding:3px 12px;margin-left:-6px;-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
@@ -789,3 +790,69 @@ html :is(header,nav,.win,#rxsum,.gl,.hb,.rxdot,.leaflet-control-attribution){--g
 html:is([data-look=frogd],[data-look=frog]) .net :is(.tools,.fine){background:var(--card);border-radius:var(--r);padding:12px 16px;-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
 @media(max-width:360px){.kv small{white-space:normal}}html[data-text=xl] .kv small{white-space:normal} /* on a narrow phone or with the largest text a note may wrap, so it is never cut off */
 html:is([data-text=l],[data-text=xl]) .opts{flex-wrap:wrap}
+/* Named spots and the drone pin (spots.js) */
+.amapc{grid-area:map;min-width:0}:is(.spbar,.sprow)[hidden]{display:none}
+.spbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0 0;padding:10px 12px 10px 16px;border-radius:var(--r);background:var(--card);box-shadow:0 0 0 var(--bw,0px) var(--bd,transparent);font-size:calc(15px*var(--grow));line-height:1.35}.spbar .ic{color:var(--acc);width:24px;height:24px;margin-right:-4px}
+.spbar>span{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}.spbar .reset{margin:0;padding:6px 16px;border-color:var(--mut);text-align:left;overflow-wrap:anywhere}html.rx .spbar{display:none}
+.sprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-width:0}.sprow>span{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}.sprow b,.sprow small{display:block}.sprow b{font-weight:600}.sprow small{font-size:calc(13.5px*var(--grow));color:var(--mut);line-height:1.35}
+.sprow .reset{margin:0;padding:6px 16px;border-color:var(--mut)}#pinrow{margin-top:8px;padding:10px 10px 10px 16px}#pinrow[hidden]{display:none}
+#rxspot{margin:2px 2px 10px}#rxspot .hint{flex:1 0 100%}
+html.pinhold{overflow-anchor:none}
+:is(html[data-look=fly],html[data-look=frogd],html[data-look=frog]) .spbar{-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
+dialog .r small+small{margin-top:0}dialog .ren{min-width:44px;display:grid;place-items:center;text-decoration:none}dialog .ren .ic{width:20px;height:20px}dialog .svn{margin:12px 0 0}
+.spf{display:grid;gap:4px;margin-top:-4px}.spf[hidden]{display:none}#spr .r{font-weight:400}
+.dfor+.dfor{margin-top:0}
+#locName.sp :is(b,small){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#locName.sp small{-webkit-line-clamp:1} /* a long name of the person's own stays two lines in the bar */
+@media(max-width:360px){dialog .sv{display:grid;grid-template-columns:1fr auto}dialog .sv .r{grid-row:1/3}dialog .sv .ren:last-child{grid-row:1/3}}
+html[data-text=xl] dialog .sv{display:grid;grid-template-columns:1fr auto}html[data-text=xl] dialog .sv .r,html[data-text=xl] dialog .sv .ren:last-child{grid-row:1/3}
+/* The drone's good hours (windows.js): what the rules ask for in the dark part of a window */
+.dwl{margin:4px 0 12px;font-size:calc(14px*var(--grow))}
+/* The flight record (record.js): the card on the Drone tab, the form and the finished record */
+.recc>p{margin:0 0 12px}.recc .btn{margin:0}.recc .list{margin-top:10px}.recq{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 0;text-align:left;border-radius:0}.recq span{flex:1;min-width:0;overflow-wrap:anywhere}.recq b,.recq small{display:block}.recq b{font-weight:600}.recq small{color:var(--mut);font-size:calc(13.5px*var(--grow))}
+.recb{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}.recb .btn,.recb .reset{margin:0}.recb .sure{border-color:var(--bad)}.recr{display:grid;grid-template-columns:calc(118px*var(--grow)) 1fr;gap:12px;padding:7px 0;border-top:1px solid var(--ln);font-size:calc(15px*var(--grow));line-height:1.4}.recr b{font-weight:500;color:var(--mut)}.recr span{min-width:0;overflow-wrap:anywhere;white-space:pre-line}h3+.recr{border-top:0}
+.pf textarea{min-height:96px;padding:10px 12px;line-height:1.4;resize:vertical}
+@media(max-width:360px){.recr{grid-template-columns:1fr;gap:0}}html[data-text=xl] .recr{grid-template-columns:1fr;gap:0}
+/* the backup forecast: one calm line, and the empty UV row in the hour strip */
+.off.bk{border-color:var(--ln)}.off.bk b{color:inherit}.nof{margin:0;padding:34px 16px;color:var(--mut)}
+/* Airport card (airport.js): the nearest airport's report and forecast. Colors are the ones pilots know: green VFR, blue MVFR, red IFR, magenta LIFR. The word always stands with them, and in the forecast bar a worse category is also taller */
+.fc0{--c:#1d6b38;--o:#fff}.fc1{--c:#1f5fa8;--o:#fff}.fc2{--c:#b3202a;--o:#fff}.fc3{--c:#9b1b86;--o:#fff}.fcu{--c:#59636a;--o:#fff}
+html[data-look=night] :is(.fc0,.fcu){--c:color-mix(in srgb,var(--tx) 16%,#000);--o:var(--tx)}html[data-look=night] .fc1{--c:color-mix(in srgb,var(--tx) 28%,#000);--o:var(--onst)}html[data-look=night] .fc2{--c:color-mix(in srgb,var(--tx) 90%,#000);--o:#000}html[data-look=night] .fc3{--c:var(--tx);--o:#000}
+.cat{display:inline-block;padding:2px 9px;border-radius:7px;background:var(--c);color:var(--o);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--o) 32%,transparent);font-size:calc(14px*var(--grow));font-weight:700;line-height:1.45;white-space:nowrap}
+.apt{margin-top:12px;padding-top:0;padding-bottom:0}.aptd .apt{margin-top:0;padding-top:8px}.apt p{margin:0}
+.aptt{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 0;border-radius:0;text-align:left;font-size:calc(16px*var(--grow));line-height:1.6}.aptt>span{flex:1}.aptt .cat{margin:0 2px;vertical-align:1px}.aptt .ic{transition:transform .2s}.aptt .up{transform:rotate(180deg)}.aptt .late{white-space:nowrap}
+.late,.aptl{font-size:calc(15px*var(--grow))}.aptt .late{color:var(--warn);font-weight:600;font-size:inherit}
+.apti{padding:2px 0 12px}.apth{display:flex;align-items:flex-start;gap:8px}.apth p{flex:1;padding:8px 0 4px}.apth b{display:block;font:600 calc(20px*var(--grow))/1.25 var(--disp);overflow-wrap:anywhere}.apth span{color:var(--mut);font-size:calc(15px*var(--grow))}
+.aptc{display:flex;align-items:center;gap:12px;padding:8px 0}.aptc .cat{font-size:calc(22px*var(--grow));padding:4px 14px;border-radius:10px}.aptc p{flex:1;font-size:calc(15px*var(--grow));line-height:1.35}
+.apt .list{columns:auto}.apt .kv small{white-space:normal}.apt .kv .v{min-width:0}
+.aptr{padding:12px 0 4px}.aptr span{display:block;margin-bottom:6px;color:var(--mut);font-size:calc(14px*var(--grow))}.apt :is(code,pre){display:block;margin:0;padding:10px 12px;border-radius:10px;background:var(--track);font:500 calc(14px*var(--grow))/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.apt h3{margin:20px 0 4px;padding-top:16px;border-top:1px solid var(--ln);font:600 calc(20px*var(--grow))/1.25 var(--disp)}.aptl .dot{margin-right:8px}.aptx{padding:8px 0}.apt .mut{padding:2px 0}
+.apts{padding:10px 0;font-size:calc(16px*var(--grow));line-height:1.45}
+.aptb>div{position:relative;height:72px;border-bottom:1px solid var(--mut)}.aptb i{position:absolute;bottom:0;box-sizing:border-box;border-right:2px solid transparent;border-radius:7px 9px 0 0;background:var(--c) padding-box;overflow:hidden;container-type:inline-size;text-align:center}
+.aptb :is(.fc0,.fcu){height:38%}.aptb .fc1{height:58%}.aptb .fc2{height:79%}.aptb .fc3{height:100%}.aptb i b{display:block;padding-top:4px;color:var(--o);font:700 12px/16px var(--disp)}@container (max-width:39px){.aptb i b{display:none}}
+.aptb .may{background:repeating-linear-gradient(135deg,var(--c) 0 4px,color-mix(in srgb,var(--c) 30%,transparent) 4px 8px) padding-box}
+.aptb p{position:relative;height:22px;font-size:12px;color:var(--mut)}.aptb p span{position:absolute;top:4px;transform:translateX(-50%);white-space:nowrap}.aptb p span:first-child{transform:none}.aptk{font-size:calc(13px*var(--grow))}
+.aptg{list-style:none;margin:10px 0 0;padding:0}.aptg li{display:grid;grid-template-columns:calc(60px*var(--grow)) 1fr;gap:10px;align-items:start;padding:11px 0;border-top:1px solid var(--ln)}.aptg .in{margin-left:14px;border-top-style:dashed}.aptg .cat{justify-self:start;font-size:calc(13px*var(--grow));padding:2px 8px}.aptg b{font-weight:600}.aptg p{margin-top:2px;font-size:calc(15px*var(--grow));line-height:1.4}
+main .apt .apti .lk2{padding-left:0;padding-right:0;border-radius:0}.apt .aptf{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln)}.aptn{line-height:1.7}
+@media(min-width:900px){.apti{display:grid;grid-template-columns:1fr 1fr;gap:0 36px}.apti h3{margin-top:0;padding-top:8px;border-top:0}.aptf{grid-column:1/-1}}
+/* Heat rules (heat.js): the switch, the line on the day board and the part in a sport's sheet */
+.htsw{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 0;text-align:left;border-radius:0}.htsw>span{flex:1;min-width:0}.htsw b{display:block;font-weight:600}.htsw small{display:block}.htsw:hover{background:var(--track)}
+.htsw[aria-checked=true] .rxsw{background:var(--acc);box-shadow:none}.htsw[aria-checked=true] .rxsw::after{transform:translateX(20px);background:var(--onacc)}
+:is(.bg,.bp).htl{border-top:1px solid var(--ln)}.bp.htl{min-height:58px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px 0}
+.htw{display:grid}.htw>span{grid-area:1/1;visibility:hidden}.htw>.on{visibility:visible} /* every level of the day takes the same space, so the board keeps its height while an hour is read */
+.htn{position:relative;height:calc(18px*var(--grow));margin-top:4px;font-weight:600;font-variant-numeric:tabular-nums}.htn span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.hrule{border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);margin:0 0 12px}.hrule .htno{margin:4px 0 8px}.hrule .hrl{margin-bottom:0}.hrule .lead2{margin:8px 0}.hrule strong{display:block;font-weight:600;color:var(--tx)}.htnb{white-space:nowrap}
+@media(max-width:560px){.hrule .gr{grid-template-columns:14px 1fr;gap:2px 10px}.hrule .gr>span{grid-column:2}} /* on a phone the rule goes under its hours, so the numbers have room */
+/* Two drive times (drives.js): one line each on Today */
+.drv{margin:14px 0 0;padding-top:4px;padding-bottom:4px}.drv button{display:flex;align-items:baseline;gap:10px;width:100%;min-height:52px;padding:8px 0;text-align:left;font-size:calc(16px*var(--grow));line-height:1.35;border-radius:0}.drv button+button{border-top:1px solid var(--ln)}.drv .dot{flex:none;margin:0;transform:translateY(-1px)}.drv span{min-width:0;overflow-wrap:anywhere}.drv b{font-weight:600}.drv small{color:var(--mut);font-size:calc(14px*var(--grow))}
+.pf fieldset{display:grid;gap:12px;min-width:0;margin:0;padding:0;border:0}.pf fieldset+fieldset{padding-top:14px;border-top:1px solid var(--ln)}.pf legend{float:left;padding:0;font:600 calc(18px*var(--grow))/1.3 var(--disp)}.pf legend+*{clear:both}
+@media(max-width:380px){.al{grid-template-columns:minmax(0,1fr) 56px minmax(72px,auto);gap:8px}} /* on a narrow phone the words on the right were cut off */
+/* Spraying and the rain gauge (field.js): for someone who sprays the gauge comes right after the week */
+.fg{order:4}.fg.up{order:1}
+.spl{border-top:1px solid var(--ln);padding-top:4px}.spl details{border-top:1px solid var(--ln)}.spl summary{min-height:48px;padding:12px 0;font-weight:600;cursor:pointer}.spl p{margin:8px 0 12px}.spf2{padding:0 0 12px}
+.fgt{width:100%;border-collapse:collapse;font-size:calc(16px*var(--grow));font-variant-numeric:tabular-nums}.fgt :is(th,td){padding:10px 0 10px 10px;text-align:right;font-weight:600;vertical-align:baseline}.fgt th:first-child{padding-left:0;text-align:left;overflow-wrap:anywhere}.fgt thead th{padding-top:12px;color:var(--mut);font-weight:500;font-size:calc(13px*var(--grow));line-height:1.25;vertical-align:bottom}.fgt tbody tr{border-top:1px solid var(--ln)}
+.fgt td small{display:block;color:var(--mut);font-weight:500;font-size:calc(12px*var(--grow))}.fgt td.mut{font-weight:500}.fgt th button{display:block;width:100%;min-height:44px;margin:-8px 0;text-align:left;font-weight:600;text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:4px;overflow-wrap:anywhere;border-radius:8px}
+.fgs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;font-size:calc(15px*var(--grow))}.fgs input{min-height:44px;padding:0 10px;font:inherit;font-size:calc(16px*var(--grow));color:var(--tx);background:none;border:1.5px solid var(--mut);border-radius:12px;color-scheme:inherit}.fgn{margin:2px 0 14px;font-size:calc(14px*var(--grow));line-height:1.4}
+/* The label that says a chart or Isobars is a drawing (see NOTE in scenes/kit.js): a tab on top of the tab bar, and in the same corner of the window on tablets and computers. Its size is never under 11 px. */
+#scnote{position:fixed;z-index:20;left:0;bottom:calc(55px + max(14px,env(safe-area-inset-bottom,0px)));padding:3px 9px 3px max(12px,env(safe-area-inset-left,0px));border-radius:0 8px 0 0;background:linear-gradient(var(--card),var(--card)),var(--bg);color:var(--tx);box-shadow:0 0 0 1px var(--ln);font:600 calc(11.5px*var(--grow))/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;pointer-events:none}
+html:not([data-scn]) #scnote,html.rx #scnote{display:none}
+@media(min-width:761px){#scnote{bottom:0;padding-bottom:max(4px,env(safe-area-inset-bottom,0px))}#scnote span{display:block}}

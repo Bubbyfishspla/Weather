@@ -13,14 +13,14 @@
 <header><a class="back" href="./">&#8592; Weather DX</a><nav aria-label="About and legal"><a href="about.html">About</a><a href="privacy.html" aria-current="page">Privacy</a><a href="terms.html">Terms of use</a><a href="sources.html">Data sources</a></nav></header>
 <main>
 <h1>Privacy policy</h1>
-<p class="upd">Effective December 22, 2026</p>
+<p class="upd">Effective December 23, 2026</p>
 <p class="lead">Weather DX has no accounts, no ads, no analytics and no cookies. Your settings, saved places, sports and plans stay on your device. To show you weather, your device asks outside services for data, and those requests tell them roughly where you are looking.</p>
 
 <section>
 <h2>The short version</h2>
 <ul>
 <li>We do not collect, sell or share your personal information, because none of it is sent to Weather DX. The app has one small server function, which hands everyone the same public FAA list of flight restrictions and does not read or keep anything about you.</li>
-<li>Your settings, saved places, sports, plans, preflight ticks, events from linked calendars and saved forecasts are stored only on your device.</li>
+<li>Your settings, saved places, sports, plans, drive times, spraying limits, preflight ticks, flight records, events from linked calendars and saved forecasts are stored only on your device.</li>
 <li>Weather, map and government services receive the coordinates of the places you look at, along with your IP address, as any website you visit does.</li>
 <li>There is no cookie banner because there are no cookies or tracking. <a href="#cookies">Read why</a>.</li>
 </ul>
@@ -37,9 +37,10 @@
 <div class="tbl"><table>
 <tr><th>What</th><th>Why</th></tr>
 <tr><td>Settings (units, look, clock, map layers and the radar loop)</td><td>So the app opens the way you set it.</td></tr>
-<tr><td>The place you are viewing and your saved places (names and coordinates)</td><td>So your places are there next time. You add and remove them yourself.</td></tr>
+<tr><td>The place you are viewing, your saved places and the spots you name (names and coordinates), and the place you came from when the app is on the drone pin</td><td>So your places, and the way back from the pin, are there next time. You add, name and remove places yourself. The name you give a spot is never sent anywhere.</td></tr>
 <tr><td>Recent forecasts and weather warnings for those places</td><td>So they open quickly and work with no signal. Each one shows when it was fetched.</td></tr>
-<tr><td>The sports and allergies you pick</td><td>So Activities shows only what matters to you.</td></tr>
+<tr><td>The sports and allergies you pick, your drive times and your limits for spraying</td><td>So Activities and Today show only what matters to you.</td></tr>
+<tr><td>The last rain totals for your spots, if you open the rain gauge</td><td>So they are not asked for more than once an hour.</td></tr>
 <tr><td>Plans you add, and event names, times and places from a calendar you link</td><td>So each one can show the weather for its own time and place. Only the town of a location is sent, as described under <a href="#calendar">Your calendar</a>. If you give a plan a place from your saved places, that place's forecast is fetched like any other.</td></tr>
 <tr><td>If you link Google Calendar: your Google email address, the names of your calendars, and the sign-in itself</td><td>So your events can be updated. On the website the sign-in lasts an hour at most and is forgotten when you close the tab. In the iPhone and iPad app it stays in the device's Keychain until you remove the link.</td></tr>
 <tr><td>The towns found for your events, and their latest forecasts</td><td>So a town is only looked up once, and the forecast shows with no signal. They are deleted when you remove your last calendar.</td></tr>
@@ -74,10 +75,11 @@
 <p>The app only asks for your location when you tap <strong>Use my location</strong>, and your browser or phone asks your permission first. You can always search for a city instead.</p>
 <ul>
 <li>With your permission, your device's position is used to name the place through <a href="https://nominatim.org/">Nominatim</a> (OpenStreetMap) and to fetch its forecast.</li>
+<li>When you save a spot, move the drone pin more than about a mile from your place, or turn on Follow the map for Radar, that point is sent to Nominatim in the same way, to find the nearest town.</li>
 <li>If your device cannot give a position, the app looks up an approximate city from your IP address through <a href="https://ipwhois.io/">ipwho.is</a>, and labels the place as approximate.</li>
 <li>Searching for a city sends what you type to the <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo geocoding service</a>.</li>
 </ul>
-<p>The coordinates of the place you are viewing are rounded to about 100 meters before they are sent for its forecast, alerts or name. On the Drone tab, the exact point of the pin is sent to the FAA services, because airspace can change from one street to the next. Temporary flight restrictions are checked on your device instead: it gets the whole list, so the pin is not sent for that. Map tiles show which area you are looking at. If you would rather not share your position, search for your town instead.</p>
+<p>The coordinates of the place you are viewing are rounded to about 100 meters before they are sent for its forecast, alerts or name. When the usual forecast service does not answer, the app asks the US National Weather Service for a backup forecast instead. It then gets the coordinates of a US place you view, give to a plan or have in a linked calendar, rounded to about 1 kilometer. On the Drone tab, the exact point of the pin is sent to the FAA services, because airspace can change from one street to the next. When the pin is more than about a mile from the place you are viewing, the app moves to the pin, so its coordinates, rounded the same way, are also sent for its forecast, alerts, nearest airport and name. Temporary flight restrictions are checked on your device instead: it gets the whole list, so the pin is not sent for that. Map tiles show which area you are looking at. If you would rather not share your position, search for your town instead.</p>
 </section>
 
 <section>
@@ -87,9 +89,9 @@
 <tr><th>Service</th><th>What it receives</th><th>Its policy</th></tr>
 <tr><td>Vercel and GitHub Pages (hosting)</td><td>Requests for the app's own pages and files, and for the FAA's list of flight restrictions, which a small function on Vercel passes on. The GitHub Pages site and the iPhone app ask Vercel for that list too. The request holds no location.</td><td><a href="https://vercel.com/legal/privacy-policy">Vercel</a>, <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></td></tr>
 <tr><td>Open-Meteo (forecast, air quality, pollen, past weather, city search)</td><td>Coordinates of the places you view, give to a plan or have in a linked calendar, dates of far-off plans, city searches, and the town or ZIP code of an event's location</td><td><a href="https://open-meteo.com/en/terms">Terms and privacy</a></td></tr>
-<tr><td>US government services: National Weather Service, NOAA, NHC, USGS, FAA, National Park Service, US Drought Monitor</td><td>Coordinates of US places, for alerts and the nearest airport's readings, or map areas you view</td><td><a href="https://www.weather.gov/privacy">NWS</a>, <a href="https://www.noaa.gov/protecting-your-privacy">NOAA</a>, <a href="https://www.faa.gov/privacy">FAA</a></td></tr>
+<tr><td>US government services: National Weather Service, NOAA, NHC, USGS, FAA, National Park Service, US Drought Monitor</td><td>Coordinates of US places, for alerts, the nearest airport's report and forecast, the backup forecast and, if you turn on heat rules, the heat level, or map areas you view</td><td><a href="https://www.weather.gov/privacy">NWS</a>, <a href="https://www.noaa.gov/protecting-your-privacy">NOAA</a>, <a href="https://www.faa.gov/privacy">FAA</a></td></tr>
 <tr><td>Map tiles: OpenStreetMap and Esri (ArcGIS)</td><td>The map area and zoom you view</td><td><a href="https://osmfoundation.org/wiki/Privacy_Policy">OSM Foundation</a>, <a href="https://www.esri.com/en-us/privacy/overview">Esri</a></td></tr>
-<tr><td>Radar and satellite: LibreWXR and the Iowa Environmental Mesonet</td><td>The map area you view</td><td><a href="https://github.com/JoshuaKimsey/LibreWXR">LibreWXR</a>, <a href="https://mesonet.agron.iastate.edu/disclaimer.php">IEM</a></td></tr>
+<tr><td>Radar and satellite: LibreWXR and the Iowa Environmental Mesonet</td><td>The map area you view. While the rain gauge on Activities is open, the Mesonet also gets the coordinates of your named spots and the place on screen, rounded to about 1 kilometer</td><td><a href="https://github.com/JoshuaKimsey/LibreWXR">LibreWXR</a>, <a href="https://mesonet.agron.iastate.edu/disclaimer.php">IEM</a></td></tr>
 <tr><td>Lightning (NOAA data on Amazon Web Services)</td><td>Requests for the latest lightning files</td><td><a href="https://aws.amazon.com/privacy/">AWS</a></td></tr>
 <tr><td>Avalanche.org, CelesTrak</td><td>Requests for avalanche zones and satellite orbits</td><td><a href="https://avalanche.org/">Avalanche.org</a>, <a href="https://celestrak.org/">CelesTrak</a></td></tr>
 <tr><td>Google (Calendar)</td><td>Only if you link Google Calendar, as described above</td><td><a href="https://policies.google.com/privacy">Google</a></td></tr>

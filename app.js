@@ -9,36 +9,44 @@ function sheet(title,html,keep,close='Done'){const d=$('sht'),same=d.open&&keep&
  if(f)[...d.querySelectorAll('[data-k]')].find(x=>x.dataset.k==f)?.focus({preventScroll:true})}
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 // Settings: the look, units, clock, the tab the app opens on, motion and the drone's wind limits. Kept on the phone; each choice applies at once.
-const SUNV=['auto','dawn','day','night'],SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',text:'m',drone:'mid',vsky:'live',vchart:'sectional',vtopo:'quad',vsea:'harbor',vnight:'red',vfly:'auto',vfrogd:'auto',vplains:'auto',vlaunch:'auto',vchair:'auto',vabove:'auto',viso:'auto',field:'wheat',windfx:'move',icon:'classic',follow:'off'},
- SOK={look:['sky','chart','topo','sea','night','fly','frogd',...SCENES],vplains:SUNV,vlaunch:SUNV,vchair:SUNV,vabove:SUNV,viso:SUNV,field:['wheat','grass','corn','sunflower'],vfly:['auto','dawn','day','night'],vfrogd:['auto','dawn','day','night','photo'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],follow:['off','on'],icon:['classic','sky','golden','aurora','storm','chart','topo','sea','night'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','acts','drone','radar'],motion:['full','calm'],text:['m','l','xl'],drone:['small','mid','large','own','neo','neo2','flip','mini2se','mini3','mini4','mini5','avata2','air3','air3s','mavic3','mavic4']};
+const SUNV=['auto','dawn','day','night'],SDEF={look:'sky',temp:'F',wind:'mph',rain:'in',pres:'inHg',clock:'12',tab:'today',motion:'full',text:'m',drone:'mid',vsky:'live',vchart:'sectional',vtopo:'quad',vsea:'harbor',vnight:'red',vfly:'auto',vfrogd:'auto',vplains:'auto',vlaunch:'auto',vchair:'auto',vabove:'auto',viso:'auto',field:'wheat',windfx:'move',icon:'classic',follow:'off',dusk:'off',aptday:'off'},
+ SOK={look:['sky','chart','topo','sea','night','fly','frogd',...SCENES],vplains:SUNV,vlaunch:SUNV,vchair:SUNV,vabove:SUNV,viso:SUNV,field:['wheat','grass','corn','sunflower'],vfly:['auto','dawn','day','night'],vfrogd:['auto','dawn','day','night','photo'],vsky:['live', 'golden', 'twilight', 'aurora'],vchart:['sectional', 'ifr', 'tac', 'nightops'],vtopo:['quad', 'desert', 'alpine', 'forest'],vsea:['harbor', 'admiralty', 'deep', 'arctic'],vnight:['red', 'amber', 'green', 'dim'],windfx:['move','still'],follow:['off','on'],dusk:['off','on'],aptday:['off','on'],icon:['classic','sky','golden','aurora','storm','chart','topo','sea','night'],temp:['F','C'],wind:['mph','kmh','kt','ms'],rain:['in','mm'],pres:['inHg','hPa'],clock:['12','24'],tab:['today','acts','drone','radar'],motion:['full','calm'],text:['m','l','xl'],drone:['small','mid','large','own','neo','neo2','flip','mini2se','mini3','mini4','mini5','avata2','air3','air3s','mavic3','mavic4']};
 let SET=(s=>{if(s&&s.look=='frog'){s.look='frogd';s.vfrogd='photo'}if(s&&s.tab=='hourly')s.tab='today';const o={...SDEF};for(const k in SDEF)if(s&&SOK[k].includes(s[k]))o[k]=s[k];return o})(store('set'));
 // Units. The forecast always arrives in °F, mph and inches; these turn a value into the chosen unit only where it is shown, so the drone rules and every threshold keep working in one set of units.
 const WU={mph:[1,'mph'],kmh:[1.609344,'km/h'],kt:[.868976,'kn'],ms:[.44704,'m/s']};
-const deg=f=>r0(SET.temp=='C'?(f-32)*5/9:f)+'°',su=()=>WU[SET.wind][1],spd=m=>r0(m*WU[SET.wind][0]),spdU=m=>spd(m)+' '+su();
+// a value that is missing shows as a dash, because null would count as 0
+const deg=f=>f==null?'–':r0(SET.temp=='C'?(f-32)*5/9:f)+'°',su=()=>WU[SET.wind][1],spd=m=>m==null?'–':r0(m*WU[SET.wind][0]),spdU=m=>m==null?'unknown':spd(m)+' '+su(),pct=v=>v==null?'–':v+'%';
 const rainU=i=>SET.rain=='mm'?(i*25.4).toFixed(1)+' mm':i.toFixed(2)+' in',rainS=i=>SET.rain=='mm'?(i*25.4).toFixed(1)+'mm':i.toFixed(2)+'″';
+// snow on the ground, in inches or centimeters: to the half below 3 inches and whole above, because no forecast knows it closer
+const snowN=i=>{const v=SET.rain=='mm'?i*2.54:i;return v<.1?'under 0.1':v<1?v.toFixed(1):v<3?String(r0(v*2)/2):String(r0(v))},snowU=i=>snowN(i)+(SET.rain=='mm'?' cm':' in'),snowS=i=>snowN(i).replace('under ','<')+(SET.rain=='mm'?'cm':'″');
 window.spdU=spdU; // the hurricane center in layers.js uses it too
 // a place read back from storage or from a search: only a latitude, a longitude and a name
-// the place button: the town in bold, the state or country small under it
-function showName(n){const e=$('locName'),c=String(n).indexOf(','),b=document.createElement('b'),m=document.createElement('small'),q=document.createElement('span');b.textContent=c>0?n.slice(0,c):n;q.className='sr';q.textContent=', ';m.textContent=c>0?n.slice(c+1).trim():'';e.replaceChildren(b,...(c>0?[q,m]:[]))}
-function place(l){return l&&typeof l=='object'&&isFinite(l.lat)&&isFinite(l.lon)&&Math.abs(l.lat)<=90&&Math.abs(l.lon)<=180?{lat:+l.lat,lon:+l.lon,name:String(l.name||'Your place').slice(0,120),...(l.f?{f:1}:{})}:null}
+// the place button: the town in bold, the state or country small under it. A named spot (l) has the nearest town there
+function showName(n,l){const e=$('locName'),spot=l&&l.s,c=spot?-1:String(n).indexOf(','),t=spot?SPOTS.sub(l):c>0?n.slice(c+1).trim():'',b=document.createElement('b'),m=document.createElement('small'),q=document.createElement('span');b.textContent=c>0?n.slice(0,c):n;q.className='sr';q.textContent=', ';m.textContent=t;e.classList.toggle('sp',!!spot);e.replaceChildren(b,...(t?[q,m]:[]));SPOTS.draw()}
+// s: the person named it (spots.js), near: the town by it
+function place(l){return l&&typeof l=='object'&&isFinite(l.lat)&&isFinite(l.lon)&&Math.abs(l.lat)<=90&&Math.abs(l.lon)<=180?{lat:+l.lat,lon:+l.lon,name:String(l.name||'Your place').slice(0,l.s?30:120),...(l.f?{f:1}:{}),...(l.s?{s:1}:{}),...(typeof l.near=='string'&&l.near.trim()?{near:l.near.trim().slice(0,80)}:{})}:null}
 const savedLocs=()=>{const a=store('locs');return Array.isArray(a)?a.map(place).filter(Boolean):[]};
 let loc=place(store('loc'))||{lat:34.0522,lon:-118.2437,name:'Los Angeles, California'};
 let W,AQ,AL=[],SATS=null,KP=null,I=0,T=1,map,mk;
 
-const D=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dir=d=>D[r0(d/22.5)%16];
+const D=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dir=d=>d==null?'':D[r0(d/22.5)%16];
 // WMO weather code -> [icon kind, label]
 function WC(c,day=1){
- const [k,tx]=c==0?['clear','Sunny']:c<=2?['partly','Partly cloudy']:c==3?['cloud','Cloudy']:c<=48?['fog','Fog']:c<=57?['drizzle','Drizzle']:c<=67?['rain','Rain']:c<=77?['snow','Snow']:c<=82?['rain','Showers']:c<=86?['snow','Snow showers']:['storm','Thunderstorms'];
+ const [k,tx]=c==null?['none','Not known']:c==0?['clear','Sunny']:c<=2?['partly','Partly cloudy']:c==3?['cloud','Cloudy']:c<=48?['fog','Fog']:c<=55?['drizzle','Drizzle']:c<=57?['ice','Freezing drizzle']:c<=65?['rain','Rain']:c<=67?['ice','Freezing rain']:c<=77?['snow','Snow']:c==79?['ice','Sleet']:c<=82?['rain','Showers']:c<=86?['snow','Snow showers']:['storm','Thunderstorms'];
  return [k,!day&&c==0?'Clear':tx]}
+const isSnow=c=>c>=71&&c<=77||c==85||c==86,isIce=c=>c==56||c==57||c==66||c==67||c==79; // 79: sleet, which only the backup forecast names
+// what a weather code falls as, in words. "Rain" also stands for an hour that has a chance and a dry sky
+const wetWord=c=>c>=95?'Thunderstorms':isIce(c)?WC(c)[1]:isSnow(c)?'Snow':c>=51&&c<=55?'Drizzle':'Rain';
 // Weather icons are drawn here, not emoji, so they look the same on every phone and follow the page colours.
 const CLOUD='<path fill="currentColor" d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 9.1 4.5 4.5 0 0 1 17 18Z"/>',
  SUN='<g fill="var(--sun)" stroke="var(--sun)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.4" stroke="none"/>'+[0,45,90,135,180,225,270,315].map(a=>`<path d="M12 2.2v2.4" transform="rotate(${a} 12 12)"/>`).join('')+'</g>',
  MOON='<path fill="currentColor" d="M20 14.6A8.6 8.6 0 1 1 9.4 4 6.9 6.9 0 0 0 20 14.6Z"/>',
  UP='<g transform="translate(0 -3)">'+CLOUD+'</g>',
- ART={clear:d=>d?SUN:MOON,partly:d=>`<g transform="translate(-1.5 -2.5) scale(.66)">${d?SUN:MOON}</g><g transform="translate(4.4 5.2) scale(.8)">${CLOUD}</g>`,cloud:()=>CLOUD,
+ ART={clear:d=>d?SUN:MOON,partly:d=>`<g transform="translate(-1.5 -2.5) scale(.66)">${d?SUN:MOON}</g><g transform="translate(4.4 5.2) scale(.8)">${CLOUD}</g>`,cloud:()=>CLOUD,none:()=>'<path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
   fog:()=>'<path d="M4 8h16M7 12.5h13M4 17h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
   drizzle:()=>UP+'<path d="M9.5 18l-1 2.6M15 18l-1 2.6" fill="none" stroke="var(--lo)" stroke-width="2" stroke-linecap="round"/>',
   rain:()=>UP+'<path d="M8 17.8l-1.6 4M12.6 17.8l-1.6 4M17.2 17.8l-1.6 4" fill="none" stroke="var(--lo)" stroke-width="2" stroke-linecap="round"/>',
+  ice:()=>UP+'<path d="M8.6 17.8l-1.6 4" fill="none" stroke="var(--lo)" stroke-width="2" stroke-linecap="round"/><path d="M15.500 17v6M12.900 18.500l5.200 3M18.100 18.500l-5.200 3" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/>',
   snow:()=>UP+'<g fill="currentColor"><circle cx="7.6" cy="19.4" r="1.3"/><circle cx="12.3" cy="21.3" r="1.3"/><circle cx="17" cy="19.4" r="1.3"/></g>',
   storm:()=>UP+'<path fill="var(--sun)" d="M13.2 14.4l-4 5h3L10.6 23.6l5-5.6h-3l1.6-3.6Z"/>'};
 // label given: the icon stands alone and is named; no label: text sits beside it and the icon is hidden from screen readers
@@ -69,46 +77,57 @@ const topWind=()=>SET.drone=='own'?ownDrone().w:DRONES[SET.drone][1]*2.23694;
 // That number is a maximum, not a target. Gusts and the wind at 400 ft may not pass it, steady wind stays a fifth under it, and caution starts well before
 function limits(){if(LIMS[SET.drone])return LIMS[SET.drone];const m=topWind();return {c:[m*.5,m*.7,m*.7],x:[m*.8,m,m]}}
 const droneName=()=>SET.drone=='own'?ownDrone().n||'My drone':DRONES[SET.drone]?DRONES[SET.drone][0]:{small:'a small drone',mid:'a mid-size drone',large:'a large drone'}[SET.drone];
+// x is one hour's weather; now is the code of what is falling at this minute. Every reason has its weight (2 not recommended, 1 caution, 0 good to know), its words, and what to call it when it spoils most of the day.
+// The worst reason comes first; p puts storms and ice ahead of a reason that is only as bad.
 function fly(x,lim=limits()){
- let st=0;const why=[],up=n=>st=Math.max(st,n),base=x.base??Math.max(0,x.temp-x.dew)*227,ceil=x.base!=null?x.base<1e6:x.lowC!=null&&x.lowC>=30; // base: a measured ceiling in feet, 1e6 when there is none
+ const R=[],up=(n,t,k='',p=0)=>R.push({n,t,k,p}),base=x.base??(x.dew==null||x.temp==null?null:Math.max(0,x.temp-x.dew)*227),ceil=x.base!=null?x.base<1e6:base!=null&&x.lowC!=null&&x.lowC>=30; // base: a measured ceiling in feet, 1e6 when there is none
  // Part 107 keeps a drone 500 ft below cloud (107.51), so under a ceiling of 500 ft or less no height is left. An estimated ceiling says that only when low cloud covers most of the sky
- const b100=r0(base/100)*100;
- if(ceil&&b100<=500&&(x.base!=null||x.lowC>=60)){up(2);why.push(`${b100<100?'Cloud down to the ground':`Cloud at ${x.base!=null?'':'about '}${b100} ft`} leaves no height to fly, because you must stay 500 ft below it`)}
- else if(ceil&&b100<900){up(1);why.push(b100<=500?'Low cloud ceiling':`Low cloud ceiling, so stay below ${b100-500} ft`)}
- if(x.few!=null&&r0(x.few/100)<9&&!(ceil&&b100<=500&&st==2)){up(1);why.push(`A few clouds at ${r0(x.few/100)*100} ft, so stay well clear of them`)}
- if(x.hid){up(1);why.push('The airport reports cloud but not how high it is, so check it yourself')}
- if(x.base==null&&x.solid){up(1);why.push('Low cloud covers the sky and its height was not measured, so check it yourself')}
- if(x.ws>lim.x[0]||x.g>lim.x[1]||x.w120>lim.x[2]){up(2);why.push('Winds above the limits for your drone')}
- else if(x.ws>lim.c[0]||x.g>lim.c[1]||x.w120>lim.c[2]){up(1);why.push('Elevated winds for your drone')}
- if(x.vis<3){up(2);why.push('Visibility under the 3 mile Part 107 minimum')}
- if(x.precip>0.005||x.pop>=60){up(1);why.push('Precipitation risk')}
- // dangers the numbers above don't show. Freezing rain and drizzle ice up propellers; a storm in the forecast with little chance of rain is only a maybe
- const cd=x.code??0;
- if(cd>=95){if(x.pop>=25||x.precip>0){up(2);why.unshift('Thunderstorms')}else{up(1);why.unshift('A thunderstorm is possible')}}
- else if([56,57,66,67].includes(cd)){up(2);why.unshift('Freezing rain ices up propellers')}
- else if((cd>=71&&cd<=77)||cd==85||cd==86){up(1);why.unshift('Snow can get into motors and electronics')}
+ const b100=r0(base/100)*100,shut=ceil&&b100<=500&&(x.base!=null||x.lowC>=60),lc='low cloud';
+ if(shut)up(2,`${b100<100?'Cloud down to the ground':`Cloud at ${x.base!=null&&!x.est?'':'about '}${b100} ft`} leaves no height to fly, because you must stay 500 ft below it`,lc);
+ else if(ceil&&b100<900)up(1,b100<=500?'Low cloud ceiling':`Low cloud ceiling, so stay below ${b100-500} ft`,lc);
+ if(x.few!=null&&r0(x.few/100)<9&&!shut)up(1,`A few clouds at ${r0(x.few/100)*100} ft, so stay well clear of them`,lc);
+ if(x.hid)up(1,'The airport reports cloud but not how high it is, so check it yourself',lc);
+ if(x.base==null&&x.solid)up(1,'Low cloud covers the sky and its height was not measured, so check it yourself',lc);
+ if(x.ws>lim.x[0]||x.g>lim.x[1]||x.w120>lim.x[2])up(2,'Winds above the limits for your drone','wind');
+ else if(x.ws>lim.c[0]||x.g>lim.c[1]||x.w120>lim.c[2])up(1,'Elevated winds for your drone','wind');
+ if(x.vis!=null&&x.vis<3)up(2,'Visibility under the 3 mile Part 107 minimum','poor visibility');
+ // Anything falling grounds a drone: now, or in an hour with a chance of 60% or more. From 30%, or with measurable water in the forecast, it is a caution. Under 0.005 in with a low chance is not rain.
+ // A storm in the forecast with little chance of rain is only a maybe. Freezing rain and drizzle ice up propellers at any chance
+ const cd=x.code??0,nw=x.now??0,w=wetWord(cd),lw=w.toLowerCase(),p=x.pop==null?null:r0(x.pop),pc=p?`, ${p}%`:'',water=x.precip>=.005;
+ if(nw>=95)up(2,'Thunderstorms right now','thunderstorms',2);else if(nw)up(2,wetWord(nw)+' is falling now'+(isIce(nw)?', and it ices up propellers':''),wetWord(nw).toLowerCase(),isIce(nw)?2:1);
+ if(cd>=95){if(nw<95)p>=60?up(2,w+' likely'+pc,lw,2):p>=25||x.precip>0?up(2,'Chance of '+lw+pc,lw,2):up(1,'A thunderstorm is possible',lw,2)}
+ else if(isIce(cd)){if(!isIce(nw))up(2,`${w} ices up propellers${p>=30?`, ${p}% chance`:''}`,lw,2)}
+ else if(!nw){if(p>=60||p==null&&water)up(2,w+' likely'+pc,lw);else if(p>=30)up(1,'Chance of '+lw+pc,lw);else if(water||isSnow(cd))up(1,w+' is possible'+pc,lw)}
  // 14 to 104 °F is the range DJI gives for most of its drones; batteries sag well before the cold end of it
- if(x.temp<14||x.temp>104){up(2);why.push(`${deg(x.temp)} is outside the ${deg(14)} to ${deg(104)} range most drones are made for`)}
- else if(x.temp<41)why.push('Cold batteries give shorter flights, so warm them first');
- if(!x.day)why.push('Between sunset and sunrise a flashing light visible for 3 miles must be on');
- if(x.dew>=x.temp-3)why.push('Fog or condensation risk');
- return {st,why,base,ceil}}
-{const ok={ws:5,g:8,w120:10,vis:10,precip:0,pop:0,temp:70,dew:50,lowC:0,day:1};
- const m=LIMS.mid;console.assert(fly(ok,m).st==0&&fly({...ok,g:25},m).st==1&&fly({...ok,ws:25},m).st==2&&fly({...ok,vis:2.5},m).st==2&&fly({...ok,pop:70},m).st==1&&fly({...ok,g:25},LIMS.small).st==2&&fly({...ok,g:25},LIMS.large).st==0
+ if(x.temp!=null&&(x.temp<14||x.temp>104))up(2,`${deg(x.temp)} is outside the ${deg(14)} to ${deg(104)} range most drones are made for`,x.temp<14?'the cold':'the heat');
+ else if(x.temp!=null&&x.temp<41)up(0,'Cold batteries give shorter flights, so warm them first');
+ const dk=x.dark??(x.day?0:2);if(dk)up(0,dk==1?'In twilight you need a flashing light that can be seen from 3 miles away':'At night you need night training and a flashing light that can be seen from 3 miles away');
+ if(x.dew!=null&&x.temp!=null&&x.dew>=x.temp-3)up(0,'Fog or condensation risk');
+ // never better than caution while something the rating needs is not known. x.miss: the backup forecast says it in its own words (backup.js)
+ const no=x.miss?[]:[[x.ws,'wind'],[x.g,'gusts'],[x.w120,'wind higher up'],[x.vis,'visibility'],[x.base!=null||x.hid||x.lowC!=null&&(x.lowC<30||base!=null)||null,'cloud height'],[x.pop??x.precip,'rain chances'],[x.code,'storm chances'],[x.temp,'temperature']].filter(a=>a[0]==null).map(a=>a[1]);
+ if(x.miss)up(1,x.miss,'gaps in the backup forecast');else if(no.length)up(1,BK.came(no)+', so check '+(no.length>1?'them':'it')+' yourself','gaps in the forecast');
+ R.sort((a,b)=>b.n-a.n||b.p-a.p);const st=R.length?R[0].n:0;
+ return {st,why:R.map(r=>r.t),top:st?R[0].k:'',R,base,ceil}}
+{const ok={ws:5,g:8,w120:10,vis:10,precip:0,pop:0,temp:70,dew:50,lowC:0,day:1,code:0};
+ const m=LIMS.mid;console.assert(fly(ok,m).st==0&&fly({...ok,g:25},m).st==1&&fly({...ok,ws:25},m).st==2&&fly({...ok,vis:2.5},m).st==2&&fly({...ok,pop:70},m).st==2&&fly({...ok,pop:45},m).st==1&&fly({...ok,pop:20,precip:.004,code:51},m).st==0&&fly({...ok,precip:.02,pop:20},m).st==1&&fly({...ok,now:51},m).st==2&&fly({...ok,g:25},LIMS.small).st==2&&fly({...ok,g:25},LIMS.large).st==0
  &&fly({...ok,code:95,pop:40},m).st==2&&fly({...ok,code:95},m).st==1&&fly({...ok,code:66},m).st==2&&fly({...ok,code:73},m).st==1&&fly({...ok,temp:5,dew:-20},m).st==2&&fly({...ok,temp:35,dew:10},m).st==0
  &&fly({...ok,base:400},m).st==2&&fly({...ok,base:492},m).st==2&&fly({...ok,base:700},m).st==1&&fly({...ok,base:1200},m).st==0&&fly({...ok,base:1e6,lowC:100,dew:69},m).st==0&&fly({...ok,lowC:90,dew:68},m).st==2&&fly({...ok,lowC:40,dew:68},m).st==1&&fly({...ok,base:1e6,few:300},m).st==1,'fly() self-check failed')}
+// the code of what is falling at this minute, or 0. The backup forecast only knows the chance for the hour, so it never says so. The hour's own code names water that came with a dry one
+function fallNow(){if(BK.on())return 0;const c=W.current,k=W.hourly.weather_code[I]||0;return c.weather_code>=51?c.weather_code:c.precipitation>=.005?k>=51?k:61:0}
 // one forecast hour. sky: what was measured (skyAt). When a measured cloud height is carried into a later hour, the forecast's own estimate counts as well and the worse of the two wins
-function flyAt(k,sky={}){const h=W.hourly,low=h.cloud_cover_low[k],{both,...over}=sky,go=x=>fly({ws:h.wind_speed_10m[k],g:h.wind_gusts_10m[k],w120:h.wind_speed_120m[k],vis:(h.visibility[k]??16093)/1609.34,precip:h.precipitation[k],pop:h.precipitation_probability[k],temp:h.temperature_2m[k],dew:h.dew_point_2m[k]??h.temperature_2m[k]-20,lowC:low,solid:low>=80,day:h.is_day[k],code:h.weather_code[k],...x});
+// What the forecast leaves out goes in as null: fly() then says so and rates it a caution. With under 30% cloud in all there is no more than that of low cloud
+const lowAt=(h,k)=>h.cloud_cover_low[k]??(h.cloud_cover[k]!=null&&h.cloud_cover[k]<30?h.cloud_cover[k]:null),visAt=(h,k)=>h.visibility[k]==null?null:h.visibility[k]/1609.34;
+function flyAt(k,sky={}){const h=W.hourly,low=lowAt(h,k),{both,...over}=sky,go=x=>fly({ws:h.wind_speed_10m[k],g:h.wind_gusts_10m[k],w120:h.wind_speed_120m[k],vis:visAt(h,k),precip:h.precipitation[k],pop:h.precipitation_probability[k],temp:h.temperature_2m[k],dew:h.dew_point_2m[k],lowC:low,solid:low>=80,day:h.is_day[k],code:h.weather_code[k],now:k==I?fallNow():0,...x,...(BK.on()?BK.air(h,k,x):{})});
  if(!both)return go(over);const a=go({...over,solid:false}),b=go({...over,base:null,solid:false});return b.st>a.st?b:a}
 // The airport's cloud and visibility for hour k of the forecast. The Drone tab, Activities and the hourly table all ask here, so they agree.
 // ob: a reading from the last 90 minutes. bad: an older one, up to 4 hours, that saw low cloud or fog. It counts as long as the forecast has low cloud, and is a caution when the forecast has none: old data never makes a rating better.
 function obsNow(){const had=OBS&&obsFor==fkey(loc)&&Date.now()-OBS.t<=OBSOLD?OBS:null,ob=had&&Date.now()-had.t<=OBSOK&&!(SAVED&&!navigator.onLine)?had:null;
  return {ob,bad:!ob&&had&&(had.base!=null&&had.base<900||had.hid||had.vis!=null&&had.vis<3)?had:null}}
-function skyAt(k){const h=W.hourly,{ob,bad}=obsNow(),low=j=>h.cloud_cover_low[j]??0,use=ob&&ob.seen?ob:bad&&low(I)>=30&&bad.base!=null&&bad.base<900?bad:null,gap=j=>Math.max(0,h.temperature_2m[j]-(h.dew_point_2m[j]??h.temperature_2m[j]-20))*227;
- if(k==I){const mv=(h.visibility[k]??16093)/1609.34,o={vis:ob&&ob.vis!=null?ob.vis:bad&&bad.vis!=null&&low(I)>=30?Math.min(mv,bad.vis):mv};if(use)Object.assign(o,{base:use.base,few:use.few,hid:use.hid});return o}
+function skyAt(k){const h=W.hourly,{ob,bad}=obsNow(),low=j=>h.cloud_cover_low[j]??h.cloud_cover[j]??100,use=ob&&ob.seen?ob:bad&&low(I)>=30&&bad.base!=null&&bad.base<900?bad:null,gap=j=>h.temperature_2m[j]==null||h.dew_point_2m[j]==null?NaN:Math.max(0,h.temperature_2m[j]-h.dew_point_2m[j])*227;
+ if(k==I){const mv=visAt(h,k)??undefined,o={vis:ob&&ob.vis!=null?ob.vis:bad&&bad.vis!=null&&low(I)>=30?Math.min(mv??10,bad.vis):mv};if(use)Object.assign(o,{base:use.base,few:use.few,hid:use.hid});return o}
  if(k<I||!use||use.base==null||use.base>=1e6||use.base>=900&&k-I>6)return {};
  for(let j=I+1;j<=k;j++)if(low(j)<30)return {}; // measured cloud stays in the coming hours until the forecast has the low cloud gone. It rises and sinks as the forecast lets it
- return {base:Math.max(0,use.base+gap(k)-gap(I)),both:1}}
+ return {base:Math.max(0,use.base+(gap(k)-gap(I)||0)),both:1}}
 // What is happening now, which no forecast hour can know: National Weather Service warnings and lightning seen from space.
 // A warning counts from when it starts until it ends. Only the ones that matter in the air are here.
 const AIRW=[[/^(Tornado|Severe Thunderstorm|Extreme Wind|High Wind|Dust Storm|Ice Storm|Blizzard|Snow Squall|Hurricane|Hurricane Force Wind|Tropical Storm|Typhoon|Storm|Tsunami|Volcano|Ashfall|Fire|Civil Danger|Law Enforcement|Shelter In Place|Hazardous Materials|Radiological Hazard|Nuclear Power Plant) Warning$|^Evacuation/,2],[/^((Tornado|Severe Thunderstorm|High Wind|Hurricane|Tropical Storm) Watch|(Wind|Lake Wind|Dense Fog|Freezing Fog|Dust|Blowing Dust|Dense Smoke) Advisory|Freezing Rain Advisory|Winter Weather Advisory|(Winter Storm|Flash Flood|Lake Effect Snow|Blowing Dust) Warning)$/,1]];
@@ -124,48 +143,54 @@ function boltAt(p){const s=DGR.sky();if(s.st=='old')return {st:s.lv,why:`Lightni
  return b.n30?{st:1,why:`Lightning ${mi(b.best.mi)} away, so be ready to land`,to:Date.now()+36e5}:{st:0,why:''}}
 
 const waiting=()=>{$('today').innerHTML=$('acts').innerHTML=$('dw').innerHTML=`<div class="msg" role="status">Loading weather for ${esc(loc.name)}…</div>`};
-// Offline forecasts. Each forecast that loads is saved on the phone for its place (the places in the location list, up to 8),
+// Offline forecasts. Each forecast that loads is saved on the phone for its place (the places in the location list, up to 20),
 // and the location list has a button that downloads them all at once before going out of range.
 // With no signal the app shows the saved forecast moved on to the current hour, under a banner that says when it was downloaded.
 // Radar, lightning, the wind, cloud and air quality maps, airspace and hurricanes still need a connection.
-const FCMAX=8,fkey=l=>(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3);
+const FCMAX=20,fkey=l=>(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3);
 let SAVED=null,lastTry=0;
 const fcAll=()=>store('fc')||{},fcGet=l=>fcAll()[fkey(l)]||null;
-function fcPlaces(){const a=[loc,...savedLocs()],seen=new Set();return a.filter(l=>!seen.has(fkey(l))&&seen.add(fkey(l))).slice(0,FCMAX)}
-function fcSave(l,d){
+function fcPlaces(){const a=[loc,...savedLocs()],seen=new Set();return a.filter(l=>!seen.has(fkey(l))&&seen.add(fkey(l))).slice(0,FCMAX+1)} // one more than the list holds: the place on screen may not be on it
+// t0: when they are all being downloaded, the time that began. What was saved since then is not dropped for the next one
+function fcSave(l,d,t0){
  // the place you are viewing joins the location list, so its saved forecast is kept and listed
- const locs=savedLocs();if(!l.f&&!locs.some(x=>fkey(x)==fkey(l)))store('locs',[{lat:l.lat,lon:l.lon,name:l.name},...locs].slice(0,FCMAX));
+ const locs=savedLocs();if(!l.f&&!locs.some(x=>fkey(x)==fkey(l)))SPOTS.put(SPOTS.fit([place(l),...locs]));
+ if(BK.on(d.W))return BK.keep(l,d);BK.drop(l); // the backup has a shelf of its own
  const all=fcAll(),keep=new Set(fcPlaces().map(fkey));all[fkey(l)]={loc:{lat:l.lat,lon:l.lon,name:l.name},t:Date.now(),W:d.W,AQ:d.AQ,KP:d.KP};if(d.AL&&inNWS(l))DGR.keep(l,d.AL,Date.now());
  // newest first; if the phone's storage is full, the oldest saved places are dropped until the rest fit
- const me=fkey(l),ks=Object.keys(all).filter(k=>keep.has(k)).sort((a,b)=>(b==me)-(a==me)||all[b].t-all[a].t);
- while(ks.length){const o={};ks.forEach(k=>o[k]=all[k]);try{localStorage.setItem('fc',JSON.stringify(o));return ks.includes(fkey(l))}catch(e){ks.pop()}}
+ const me=fkey(l),cur=fkey(loc),ks=Object.keys(all).filter(k=>keep.has(k)).sort((a,b)=>(b==me)-(a==me)||(b==cur)-(a==cur)||all[b].t-all[a].t),out=[];
+ while(ks.length){const o={};ks.forEach(k=>o[k]=all[k]);const j=JSON.stringify(o);
+  try{if(ks.length>1)localStorage.setItem('fc',j+' '.repeat(3e4));localStorage.setItem('fc',j);SPOTS.room(ks,out);return true} // with spaces first, so that some room is left for settings and plans
+  catch(e){const k=ks[ks.length-1];if(t0&&(k==me||all[k].t>=t0)){SPOTS.room([],[me]);return false}out.push(ks.pop())}}
  return false}
 // a saved forecast moved on to the current hour at that place: "now" is the forecast for this hour, not an old reading
+const NOWV=['temperature_2m','apparent_temperature','relative_humidity_2m','dew_point_2m','wind_speed_10m','wind_direction_10m','wind_gusts_10m','precipitation','cloud_cover','visibility','weather_code','is_day','pressure_msl'];
 function rebase(w){
  const h=w.hourly,now=new Date(Date.now()+(w.utc_offset_seconds||0)*1e3).toISOString(),k=h.time.indexOf(now.slice(0,13)+':00');
  if(k<0||h.time.length-k<6)return null; // it has run out
  const c={time:now.slice(0,16)};
- for(const v of ['temperature_2m','apparent_temperature','relative_humidity_2m','dew_point_2m','wind_speed_10m','wind_direction_10m','wind_gusts_10m','precipitation','cloud_cover','visibility','weather_code','is_day','pressure_msl'])c[v]=h[v]&&h[v][k]!=null?h[v][k]:w.current[v];
+ for(const v of NOWV)c[v]=h[v]?h[v][k]??null:null;if(c.temperature_2m==null)return null;
+ if(BK.on(w))BK.now(w,c,k);else c.is_day??=BK.day(w,c.time);
  return {...w,current:c}}
 const agoT=t=>{const m=(Date.now()-t)/6e4;return m<2?'just now':m<90?r0(m)+' min ago':m<36*60?r0(m/60)+' h ago':r0(m/1440)+' days ago'};
 const whenT=t=>{const d=new Date(t);return (d.toDateString()==new Date().toDateString()?'today':d.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}))+' at '+tf(t)};
 function setIdx(){I=Math.max(0,W.hourly.time.findIndex(x=>x>=W.current.time.slice(0,13)));T=Math.max(0,W.daily.time.indexOf(W.current.time.slice(0,10)))}
 let offT=0;
-function offBanner(){const b=$('off');clearTimeout(offT);if(!SAVED){b.hidden=true;net();return}
+function offBanner(){const b=$('off');clearTimeout(offT);b.classList.toggle('bk',BK.on()&&!SAVED);if(!SAVED){b.hidden=!BK.on();if(!b.hidden)b.innerHTML=BK.box();net();return}
  // while the latest loads, a saved copy from the last hours shows without a banner, so the page doesn't jump; if it is still loading after 5 seconds the banner explains
  if(SAVED.trying&&navigator.onLine&&Date.now()-SAVED.t<12*36e5&&!SAVED.slow){b.hidden=true;const s=SAVED;offT=setTimeout(()=>{if(SAVED===s){s.slow=1;offBanner()}},5000);net();return}
- b.hidden=false;b.innerHTML=`<b>Saved forecast</b>, downloaded ${whenT(SAVED.t)} (${agoT(SAVED.t)}). `+(SAVED.trying?'Checking for the latest…':
+ b.hidden=false;b.innerHTML=`<b>Saved ${BK.on()?'backup ':''}forecast</b>${BK.on()?' from the National Weather Service':''}, downloaded ${whenT(SAVED.t)} (${agoT(SAVED.t)}). `+(SAVED.trying?'Checking for the latest…':
   (navigator.onLine?'The latest did not load'+(fxBusy?`, because the free forecast service is over its ${LIMW[fxBusy][0]} limit for your network. `:'. '):'You are offline. ')+'Conditions for now are this forecast’s prediction for the current hour, not a live reading. '
    +(navigator.onLine?DGR.live()&&DGR.sky().st=='ok'?'Warnings and lightning are live.':'':'Radar and the maps come back when you have a connection.'));net()}
 // offline: no connection. Hides what needs the internet and leaves the Radar tab if it was open. A forecast that did not load takes only itself away.
-function net(){const off=!navigator.onLine,was=document.documentElement.classList.contains('offline');
+function net(){SPOTS.draw();const off=!navigator.onLine,was=document.documentElement.classList.contains('offline');
  document.documentElement.classList.toggle('offline',off);
  $('q').disabled=off;$('q').placeholder=off?'Search needs a connection':'For example, Denver';
  if(off&&$('radar').classList.contains('on')){history.replaceState(null,'','#today');show('today')}else if(off!=was)slide(1);
  if(!dlBusy){$('dlb').disabled=off;if(off!=was||!$('dls').textContent)dlText(off)}}
 const dlText=off=>$('dls').textContent=off?'Downloading needs a connection.':'Updates the saved forecast for each of your saved places.';
 // shows a saved forecast; false if there is none or it has run out
-function showSaved(l,trying){const s=fcGet(l);if(!s||!s.W||!s.W.hourly)return false;
+function showSaved(l,trying){const s=BK.saved(l);if(!s||!s.W||!s.W.hourly)return false;
  const t=tidy(s.W),w=t&&rebase(t);if(!w)return false; // copies saved by older versions still have feet and their units, which tidy() puts right
  const age=Date.now()-s.t;
  W=w;AQ=age<3*36e5?tidyAQ(s.AQ):null;KP=age<6*36e5?num(s.KP):null; // air quality and Kp are readings, so they are only shown while fairly fresh
@@ -181,15 +206,16 @@ function table(o,u){if(!o||!Array.isArray(o.time)||!o.time.length||o.time.length
 function tidy(w){if(!w||!w.current||!ISO.test(w.current.time))return null;const hu=w.hourly_units||{},cu=w.current_units||{},hourly=table(w.hourly,hu),daily=table(w.daily);if(!hourly||!daily||!hourly.temperature_2m||!daily.sunrise||!daily.temperature_2m_max)return null;
  let nd=daily.time.length;while(nd&&(daily.temperature_2m_max[nd-1]==null||daily.temperature_2m_min&&daily.temperature_2m_min[nd-1]==null))nd--;if(!nd)return null;for(const k in daily)daily[k]=daily[k].slice(0,nd); // the last day can come only part filled in, so it is left out
  const c={time:w.current.time};for(const k in w.current)if(/^[a-z0-9_]{1,40}$/.test(k)&&k!='time'){const x=num(w.current[k]);c[k]=/^(ft|feet)$/.test(cu[k])&&x!=null?x*.3048:x}
- for(const k of ['temperature_2m','apparent_temperature','relative_humidity_2m','dew_point_2m','wind_speed_10m','wind_direction_10m','wind_gusts_10m','precipitation','cloud_cover','weather_code','is_day','pressure_msl'])if(c[k]==null)c[k]=0;
+ // what is missing from "now" comes from this hour of the same forecast. What is missing there too stays null: shown as not known, and never rated as fine
+ {const i=hourly.time.indexOf(c.time.slice(0,13)+':00');for(const k of NOWV)c[k]??=hourly[k]&&i>=0?hourly[k][i]:null;if(c.temperature_2m==null)return null;if(!BK.on(w))c.is_day??=BK.day({daily},c.time)}
  for(const k of ['apparent_temperature','relative_humidity_2m','dew_point_2m','precipitation_probability','precipitation','weather_code','is_day','uv_index','visibility','pressure_msl','cloud_cover','cloud_cover_low','wind_speed_10m','wind_direction_10m','wind_gusts_10m','wind_speed_80m','wind_speed_120m'])hourly[k]??=hourly.time.map(()=>null);
  let zone='UTC';try{new Intl.DateTimeFormat('en',{timeZone:w.timezone});zone=String(w.timezone)}catch(e){}
- return {timezone:zone,utc_offset_seconds:num(w.utc_offset_seconds)||0,current:c,hourly,daily}} // the units are left out, so a saved forecast is never converted twice
+ return {...(BK.on(w)?{src:'nws',made:num(w.made)||0}:{}),timezone:zone,utc_offset_seconds:num(w.utc_offset_seconds)||0,current:c,hourly,daily}} // the units are left out, so a saved forecast is never converted twice
 function tidyAQ(a){if(!a)return null;const h=a.h||table(a.hourly);return {us_aqi:num(a.current?a.current.us_aqi:a.us_aqi),h:h&&h.time&&h.us_aqi?h:null}}
 let noFx=0,fxBusy='',loadN=0,loadOK=0; // noFx: there is no forecast to show, because it did not load. fxBusy: the free forecast service has turned this network away for a day, an hour or a minute
 const LIMW={day:['daily','Try another network, or again after midnight UTC.'],hour:['hourly','Try again in an hour.'],min:['one-minute','Try again in a minute.']};
 // the words where the forecast would have been. Drawn again when the connection comes or goes
-function noFxText(){if(!noFx||W)return;$('today').innerHTML=$('acts').innerHTML=$('dw').innerHTML=`<div class="msg" role="alert">${fcGet(loc)?`The saved forecast for ${esc(loc.name)} has run out, and the latest did not load.`:`The forecast for ${esc(loc.name)} did not load.`} ${!navigator.onLine?'You are offline.':fxBusy?`The free forecast service is over its ${LIMW[fxBusy][0]} limit for your network. ${LIMW[fxBusy][1]}`:'The forecast service did not answer.'}<br><button class="btn" data-do="reload">Reload forecast</button></div>`}
+function noFxText(){if(!noFx||W)return;$('today').innerHTML=$('acts').innerHTML=$('dw').innerHTML=`<div class="msg" role="alert">${fcGet(loc)?`The saved forecast for ${esc(loc.name)} has run out, and the latest did not load.`:`The forecast for ${esc(loc.name)} did not load.`} ${!navigator.onLine?'You are offline.':fxBusy?`The free forecast service is over its ${LIMW[fxBusy][0]} limit for your network. ${LIMW[fxBusy][1]}`:'The forecast service did not answer.'}${navigator.onLine&&BK.failed(loc)?' The backup from the National Weather Service did not load either.':''}<br><button class="btn" data-do="reload">Reload forecast</button></div>`;if(window.AERO)AERO.alone()}
 function renderAll(){renderToday();ACT.render();renderDrone();DGR.put()}
 // early gets the forecast by itself when the air quality or Kp are slow to answer, so the page never waits on them
 const inNWS=l=>[[23,50,-130,-64],[50,72,-180,-129],[17,24,-162,-153],[16,20,-68.5,-63.5],[12,22,143,147],[-16,-13,-172,-167]].some(([a,b,c,d])=>l.lat>=a&&l.lat<=b&&l.lon>=c&&l.lon<=d); // the states, Hawaii, Puerto Rico, Guam and Samoa: nobody else's place is sent there
@@ -199,13 +225,15 @@ async function fetchWx(l,withKp,early){const {at,u}=WXU(l),e=window.WXEARLY; // 
   j2('https://air-quality-api.open-meteo.com/v1/air-quality?'+at+'&current=us_aqi&hourly=us_aqi,pm2_5,ozone,dust,alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=5&timezone=auto'),
   withKp?null:inNWS(l)?DGR.ask(l):[], // null: not asked for here
   withKp&&withKp!=='plan'?j('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'):Promise.reject(0)]);
- const a=await fx,w=tidy(a);fxBusy=a&&a.error&&/limit/i.test(a.reason)?/minute/i.test(a.reason)?'min':/hour/i.test(a.reason)?'hour':'day':'';if(!w)return null;
+ // nothing on screen after 8 seconds: a place in the US gets the backup forecast meanwhile, and the usual one takes over when it comes
+ let done=0;const slow=early&&setTimeout(()=>{if(!BK.fresh(l))BK.get(l).then(b=>{if(b&&!done)early(b)})},8e3);
+ const a=await fx;let w=tidy(a);done=1;clearTimeout(slow);fxBusy=a&&a.error&&/limit/i.test(a.reason)?/minute/i.test(a.reason)?'min':/hour/i.test(a.reason)?'hour':'day':'';if(w)BK.note(l);else if(BK.fresh(l)||!(w=await BK.get(l)))return null;
  const t=early&&setTimeout(()=>early(w),400),[b,c,k]=await more;clearTimeout(t);
  // NOAA serves rows as objects ({Kp}) now; older responses were arrays ([time,Kp])
  let KP=null;if(k.status=='fulfilled'&&Array.isArray(k.value)&&k.value.length){const r=k.value[k.value.length-1],v=parseFloat(Array.isArray(r)?r[1]:r.Kp);if(!isNaN(v))KP=v}
  return {W:w,AQ:b.status=='fulfilled'?tidyAQ(b.value):null,AL:c.status=='fulfilled'?c.value:null,KP}}
 async function load(){
- const l=loc,me=++loadN;lastTry=Date.now();showName(loc.name);if(droneSeen)pinHere();
+ const l=loc,me=++loadN;lastTry=Date.now();showName(loc.name,loc);if(droneSeen)pinHere();
  if(LT.k!=fkey(l)){LT=window.GLM&&GLM.covers&&GLM.covers(l.lat,l.lon)&&GLM.newest()?ltLook(l,''):{st:'wait',k:fkey(l),at:Date.now()};ltLevel=-1;$('ltgsay').textContent='';ltgDraw()}
  lightning();DGR.load(l,1);if(ACT.flies())obsData();
  if(map&&!mk.getLatLng().equals([l.lat,l.lon])){RX.home();mk.setLatLng([l.lat,l.lon])} // recentre only when the place changed, not on every refresh; it doesn't wait for the forecast
@@ -218,13 +246,14 @@ async function load(){
   if(map&&window.WXL)tropPanel();
   if(showSaved(l,false))return;
   if(W&&!SAVED)$('upd').textContent='Could not refresh. Showing the forecast from the last update.';
+  else if(SPOTS.lost())return;
   else{W=null;SAVED=null;noFx=1;offBanner();noFxText();$('h1').textContent='Weather for '+loc.name;$('upd').textContent='The forecast did not load.';RX.data();DGR.put()}
   return}
- loadOK=me;({W,AQ,KP}=r);SAVED=null;noFx=0;offBanner();fcSave(l,r);
+ if(!BK.on(r.W))loadOK=me;({W,AQ,KP}=r);SAVED=null;noFx=0;offBanner();fcSave(l,r);
  setIdx();
  renderAll();
  if(droneSeen)droneData();
- $('h1').textContent='Weather for '+loc.name;$('upd').textContent='Updated '+tf(Date.now())+'.';
+ $('h1').textContent='Weather for '+loc.name;$('upd').textContent='Updated '+tf(Date.now())+'.'+(BK.on()&&W.made?' The National Weather Service last changed this forecast '+whenT(W.made)+'.':'');
  if(map&&window.WXL){tropPanel();if($('radar').classList.contains('on'))lyApply()}
  if(window.RX)RX.data()
 }
@@ -286,21 +315,21 @@ function pinHere(){if(pinFor!==loc){pinFor=loc;checkPin();if(amap)amap.setView(p
 let OBS=null,obsAt=0,obsFor='',obsSt='wait';const OBSOK=90*6e4,OBSOLD=4*36e5;
 const CLD={FEW:'a few clouds',SCT:'scattered clouds',BKN:'broken cloud',OVC:'overcast',VV:'sky hidden'};
 // what the National Weather Service knows about a point, kept for a month: its time zone and where its airports are listed. out: the service has no such point, so it is not in the US
-async function nwsPoint(l){const k=(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2),c=store('pt')||{},s=c[k];if(s&&Date.now()-s.t<(s.out?864e5:30*864e5))return s;let o;
- try{const p=(await jget('https://api.weather.gov/points/'+k)).properties||{},u=String(p.observationStations);let z='';if(typeof p.timeZone=='string')try{new Intl.DateTimeFormat('en',{timeZone:p.timeZone});z=p.timeZone}catch(e){}
-  o={t:Date.now(),z,u:/^https:\/\/api\.weather\.gov\/gridpoints\/[\w/,]+\/stations$/.test(u)?u:''}}catch(e){if(e.message!='404')throw e;o={t:Date.now(),out:1}}
+async function nwsPoint(l){const k=(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2),c=store('pt')||{},s=c[k];if(s&&(s.out||s.g!=null)&&Date.now()-s.t<(s.out?864e5:30*864e5))return s;let o;
+ try{const p=(await jget('https://api.weather.gov/points/'+k)).properties||{},u=String(p.observationStations),g=String(p.forecastGridData);let z='';if(typeof p.timeZone=='string')try{new Intl.DateTimeFormat('en',{timeZone:p.timeZone});z=p.timeZone}catch(e){}
+  o={t:Date.now(),z,u:/^https:\/\/api\.weather\.gov\/gridpoints\/[\w/,]+\/stations$/.test(u)?u:'',g:/^https:\/\/api\.weather\.gov\/gridpoints\/[A-Z]{3}\/\d{1,3},\d{1,3}$/.test(g)?g:'',wfo:/^[A-Z]{3}$/.test(p.gridId)?p.gridId:''}}catch(e){if(e.message!='404')throw e;o={t:Date.now(),out:1}}
  store('pt',Object.fromEntries([[k,o],...Object.entries(store('pt')||{}).filter(x=>x[0]!=k).sort((a,b)=>b[1].t-a[1].t).slice(0,11)]));return o}
-async function nearStations(l){
- const k=(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2),c=store('stn')||{};if(c[k]&&Date.now()-c[k].t<30*864e5)return c[k].s;
+async function nearStations(l,n=4){
+ const k=(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2),c=store('stn')||{};if(c[k]&&Date.now()-c[k].t<30*864e5)return c[k].s.slice(0,n);
  const w=await nwsPoint(l);if(w.out)return [];if(!w.u)throw 0;
  const j=await jget(w.u);if(!Array.isArray(j.features))throw 0;
  const s=j.features.map(f=>{const q=f&&f.geometry&&f.geometry.coordinates,o=f&&f.properties||{};if(!Array.isArray(q)||!/^[A-Z0-9]{3,5}$/.test(o.stationIdentifier)||!isFinite(q[0])||!isFinite(q[1]))return null;
   const x=(q[0]-l.lon)*Math.cos(l.lat*Math.PI/180)*69.05,y=(q[1]-l.lat)*69.05;return {id:o.stationIdentifier,n:String(o.name||o.stationIdentifier).slice(0,70),d:Math.hypot(x,y),b:(Math.atan2(x,y)*180/Math.PI+360)%360}})
-  .filter(x=>x&&x.d<=25).sort((a,b)=>a.d-b.d).slice(0,4).map(x=>({...x,d:+x.d.toFixed(1),b:r0(x.b)}));
- const keep=Object.entries(c).sort((a,b)=>b[1].t-a[1].t).slice(0,7);if(s.length)store('stn',Object.fromEntries([[k,{t:Date.now(),s}],...keep]));return s} // an empty list may be a fault of the moment, so it is not kept
+  .filter(x=>x&&x.d<=25).sort((a,b)=>a.d-b.d).slice(0,12).map(x=>({...x,d:+x.d.toFixed(1),b:r0(x.b)}));
+ const keep=Object.entries(c).sort((a,b)=>b[1].t-a[1].t).slice(0,7);if(s.length)store('stn',Object.fromEntries([[k,{t:Date.now(),s}],...keep]));return s.slice(0,n)} // an empty list may be a fault of the moment, so it is not kept
 async function jget(u){const r=await fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(10000)}:{});if(!r.ok)throw new Error(r.status);return r.json()}
 // One reading: base is the cloud height in feet, 1e6 when the sky is clear below 12,000 ft and null when no cloud was reported (seen: 0). hid: cloud was reported without a height. vis is in miles. A sky that is hidden (VV) with no height is cloud at the ground
-function readObs(j,s){const o=j&&j.properties;if(!o)return null;const t=Date.parse(o.timestamp),L=(Array.isArray(o.cloudLayers)?o.cloudLayers:[]).filter(x=>x&&typeof x.amount=='string'),ft=x=>num(x.base&&x.base.value)==null?null:x.base.value*3.28084;
+function readObs(j,s){const o=window.AERO?AERO.fill(j&&j.properties):j&&j.properties;if(!o)return null;const t=Date.parse(o.timestamp),L=(Array.isArray(o.cloudLayers)?o.cloudLayers:[]).filter(x=>x&&typeof x.amount=='string'),ft=x=>num(x.base&&x.base.value)==null?null:x.base.value*3.28084;
  if(isNaN(t)||t>Date.now()+6e5||Date.now()-t>OBSOLD)return null;
  const v=num(o.visibility&&o.visibility.value),vis=v==null?null:v/1609.34,C=L.filter(x=>/^(BKN|OVC|VV)$/.test(x.amount)),top=C.filter(x=>ft(x)!=null).sort((a,b)=>ft(a)-ft(b))[0],few=L.filter(x=>/^(FEW|SCT)$/.test(x.amount)&&ft(x)!=null).sort((a,b)=>ft(a)-ft(b))[0];
  const vv=C.some(x=>x.amount=='VV'&&ft(x)==null),blind=!vv&&C.some(x=>ft(x)==null)&&!(top&&ft(top)<900),seen=C.length||few||L.some(x=>/^(CLR|SKC|NSC|NCD)$/.test(x.amount))?1:0;if(!seen&&vis==null)return null;
@@ -327,7 +356,7 @@ function countSats(lat,lon,tle){if(!tle||!window.satellite)return null;const S=w
 
 // Sky colours come from the weather code and the sun, so the page looks like the sky outside: top, middle and bottom, and a soft glow where the sun or moon is.
 // Each set keeps white text above 4.5:1.
-function sky(){const c=W.current,d=W.daily,k=c.weather_code,n=+new Date(c.time),r=+new Date(d.sunrise[T]),s=+new Date(d.sunset[T]),tw=[r,s].some(t=>Math.abs(n-t)<27e5),p=Math.max(0,Math.min(1,(n-r)/((s-r)||1))),day=c.is_day;
+function sky(){const c=W.current,d=W.daily,k=c.weather_code??3,n=+new Date(c.time),r=+new Date(d.sunrise[T]),s=+new Date(d.sunset[T]),tw=[r,s].some(t=>Math.abs(n-t)<27e5),p=Math.max(0,Math.min(1,(n-r)/((s-r)||1))),day=c.is_day;
  const at=[12+76*(day?p:.7),day?62-60*Math.sin(Math.PI*p):4],g=(col)=>[...at,col];
  return k>=95?['#141722','#2a2740','#453d5e']:isSnow(k)?(day?['#3b4a5e','#506379','#566a80']:['#141c2a','#26344a','#3c4d66']):k>=51?(day?['#1a2738','#2a4157','#3d5b72']:['#0c1420','#182536','#293a4e'])
   :k>=45?(day?['#475059','#5c666f','#5e6870']:['#171c23','#282f38','#3a434d']):k>=3?(day?['#37444f','#4d5b69','#586778']:['#10151f','#1e2633','#313c4b'])
@@ -349,17 +378,51 @@ const compass=(d,sz)=>`<svg viewBox="0 0 100 100" width="${sz}" height="${sz}" a
 // one value for the next 48 hours at a time, picked with the buttons above it; the sheet behind "All hours" has every value for every day
 const HM={t:['Temperature','Temp'],f:['Feels like','Feels'],p:['Chance of rain','Rain'],w:['Wind and gusts','Wind'],c:['Cloud cover','Cloud'],u:['UV index','UV'],h:['Humidity','Humidity']};
 let hMet=HM[store('hm')]?store('hm'):'t';
-const isSnow=c=>c>=71&&c<=77||c==85||c==86;
+// rain and snow of some hours, in inches: snow is measured on the ground, and the rest of the water is rain
+function fallen(h,a,b){const o={rain:0,snow:0,water:0};for(let k=Math.max(0,a);k<b&&k<h.time.length;k++){const w=h.precipitation[k]||0,s=h.snowfall&&h.snowfall[k]||0;o.water+=w;if(s>0)o.snow+=s;else o.rain+=w}return o}
+// the same in a few characters, for a row of the day list or the hour table: '' when nothing is measurable
+const fallU=o=>[o.snow>=.05?snowU(o.snow)+' of snow':'',o.rain>=.005?rainU(o.rain)+' of rain':''].filter(Boolean);
+const fallS=o=>[o.snow>=.05?snowS(o.snow):'',o.rain>=.005?rainS(o.rain):''].filter(Boolean),dayFall=(w,d)=>{const i=w.hourly.time.indexOf(d+'T00:00');return i<0?{rain:0,snow:0,water:0}:fallen(w.hourly,i,i+24)};
+// The next 24 hours in a sentence or two: what is falling now and when it ends, what is likely first, and a thunderstorm or ice even when another kind of wet comes before it
+function wetText(){const h=W.hourly,c=W.current,i=I,N=Math.min(i+24,h.time.length),P=k=>h.precipitation_probability[k],A=k=>BK.on()&&(P(k)??100)<50?0:h.precipitation[k]||0,code=k=>(h.lead?h.lead[k]:null)??(h.weather_code[k]||0),
+  wet=k=>P(k)==null?A(k)>.004:P(k)>=50,word=k=>wetWord(code(k)),lv=w=>w=='Thunderstorms'?2:/^(Freezing|Sleet)/.test(w)?2:0,are=w=>w=='Thunderstorms'?'are':'is',
+  today=k=>h.time[k].slice(0,10)==c.time.slice(0,10),day=k=>today(k)?'':+h.time[k].slice(11,13)<6?'overnight ':'tomorrow ',at=k=>{const t=h.time[Math.min(k,h.time.length-1)],q=t.slice(11,13);return SET.clock!='24'&&q=='00'?'midnight':SET.clock!='24'&&q=='12'?'noon':hf(t)},out=[],
+  til=(a,b)=>at(b)+(!today(a)||b>=h.time.length||today(b)||+h.time[b].slice(11,13)<6?'':' tomorrow'); // the end of a stretch that began at a: only a later day needs its name
+ const ice=w=>/^(Freezing|Sleet)/.test(w)?' Ice on roads and steps.':'',gust=(a,b)=>{let g=0;for(let k=a;k<b;k++)g=Math.max(g,h.wind_gusts_10m[k]||0);return g>=40?', with gusts to '+spdU(g):''};
+ // a stretch of one kind of weather, from its first hour: the words, where it starts and ends, the highest chance and the snow of the whole fall
+ const run=(k,ok)=>{const w=word(k);let e=k,p=0;while(e<h.time.length&&e<k+48&&ok(e)&&word(e)==w){p=Math.max(p,P(e)??0);e++}return {w,a:k,b:e,p,sn:w=='Snow'?fallen(h,k,e).snow:0}};
+ const say=x=>`${x.w} ${are(x.w)} likely ${day(x.a)}${x.b-x.a>1?'from '+at(x.a)+' to '+til(x.a,x.b):'around '+at(x.a)}${x.p?', '+x.p+'%':''}${x.sn>=.1?', about '+snowU(x.sn):''}${x.w=='Thunderstorms'?gust(x.a,x.b):''}.${ice(x.w)}`;
+ let from=i,now='';if(c.weather_code>=51||A(i)>.004){now=c.weather_code>=51?wetWord(c.weather_code):word(i);let e=i+1;while(e<N&&(wet(e)||A(e)>.004)&&(lv(now)?word(e)==now:!lv(word(e))))e++;const s=now=='Snow'?fallen(h,i,e).snow:0;
+  out.push((e>=N?`${now} ${are(now)} likely for the next 24 hours`:`${now} ${are(now)} likely to end ${day(e)}around ${at(e)}`)+(s>=.1?`, about ${snowU(s)} more`:'')+'.'+ice(now));from=e}
+ let a=-1,z=-1;for(let k=from;k<N;k++){if(a<0&&wet(k))a=k;if(z<0&&lv(word(k))&&(P(k)==null?A(k)>.004:P(k)>=20))z=k}
+ const first=a<0?null:run(a,wet);if(first&&!(now&&first.w==now))out.push(say(first));
+ if(z>=0&&!(first&&first.w==word(z)&&z>=first.a&&z<=first.b)&&word(z)!=now){const x=run(z,k=>(P(k)??0)>=20);let l=null;for(let k=x.a;k<x.b;k++)if(wet(k)){l=run(k,wet);break}
+  out.push(l?say(l):`There is a ${x.p}% chance of ${x.w.toLowerCase()} ${day(x.a)}${x.b-x.a>1?'between '+at(x.a)+' and '+til(x.a,x.b):'around '+at(x.a)}.${ice(x.w)}`)}
+ if(!out.length||!first&&z<0){let q=-1;for(let k=from;k<N;k++)if((P(k)??0)>=20&&(q<0||P(k)>P(q)))q=k;
+  if(q>=0)out.push(P(q)>=30?`There is a ${P(q)}% chance of ${word(q).toLowerCase()} ${day(q)}around ${at(q)}.`:`${out.length?'After that, rain':'Rain'} is unlikely in the next 24 hours, ${P(q)}% at most.`);
+  else if(!out.length)out.push(`No rain${Math.min(...h.temperature_2m.slice(i,N).map(t=>t??99))<=34?' or snow':''} expected in the next 24 hours.`)}
+ {const q=h.lead?h.lead.slice(i,N).findIndex((v,j)=>v!=null&&(P(i+j)??0)>=20):-1,w=q<0?'':wetWord(h.weather_code[i+q]);if(w&&!out.some(x=>x.toLowerCase().includes(w.toLowerCase()))){out.length=Math.min(2,out.length);out.push(`${w} ${are(w)} possible too.`)}} // what the backup forecast gives a smaller chance than the rain
+ // hours that came without rain or a kind of weather are no dry hours
+ {const ks=[];for(let k=i;k<N;k++)ks.push(k);const dry=ks.some(k=>P(k)==null&&h.precipitation[k]==null),kind=ks.some(k=>h.weather_code[k]==null);
+  if(dry&&/^(No rain|Rain is unlikely|After that, rain is unlikely)/.test(out[out.length-1]||''))out.pop();if(dry||kind)out.splice(2,9,BK.came([dry&&'rain chances',kind&&'storm chances'].filter(Boolean))+', so look at the sky.')}
+ return out.slice(0,3).join(' ')}
+// The coming night against the last one, both from 6 pm to 8 am. Before 5 in the morning the night that is under way is still "tonight".
+function nightLow(){const h=W.hourly,hr=+W.current.time.slice(11,13),i0=h.time.indexOf(W.current.time.slice(0,10)+'T00:00');if(i0<0)return null;const s=i0+(hr<5?-6:18),low=(a,b)=>{let m=-1;for(let k=Math.max(0,a);k<b&&k<h.time.length;k++)if(h.temperature_2m[k]!=null&&(m<0||h.temperature_2m[k]<h.temperature_2m[m]))m=k;return m},t=low(s,s+14),y=low(s-24,s-10);
+ return t<0?null:{t,y:y<0||s-24<-20||BK.on()&&h.temperature_2m[s-15]==null?-1:y,lo:h.temperature_2m[t]}}
+function nightText(){const n=nightLow();if(!n)return '';const h=W.hourly,g=v=>SET.temp=='C'?(v-32)*5/9:v,a=n.lo,b=n.y<0?null:h.temperature_2m[n.y],d=b==null?0:r0(g(a))-r0(g(b));
+ return `Tonight’s low is ${deg(a)} around ${hf(h.time[n.t])}${b==null?'':Math.abs(d)<=1?`, about the same as last night’s ${deg(b)}`:`, ${d<0?'colder':'warmer'} than last night’s ${deg(b)}`}.`}
 function hourStrip(){
- const h=W.hourly,N=Math.min(48,h.time.length-I),CW=58,ks=Array.from({length:N},(_,k)=>I+k),val=n=>ks.map(j=>h[n]&&h[n][j]!=null?h[n][j]:0),V=hMet=='t'?val('temperature_2m'):hMet=='f'?val('apparent_temperature'):hMet=='p'?val('precipitation_probability'):hMet=='w'?val('wind_speed_10m'):hMet=='c'?val('cloud_cover'):hMet=='u'?val('uv_index'):val('relative_humidity_2m');
- const line=hMet=='t'||hMet=='f',G2=hMet=='w'?val('wind_gusts_10m'):null,mn=line?Math.min(...V):0,mx=line?Math.max(...V):hMet=='w'?Math.max(20,...G2):hMet=='u'?11:100,H0=104,y=v=>H0-10-(v-mn)/((mx-mn)||1)*(H0-46);
- const txt=(v,k)=>line?deg(v):hMet=='w'?spd(v):hMet=='u'?(v<.5?'0':r0(v)):r0(v)+'%';
+ const h=W.hourly,N=Math.min(48,h.time.length-I),CW=58,ks=Array.from({length:N},(_,k)=>I+k),val=n=>ks.map(j=>h[n]?h[n][j]??null:null),V=hMet=='t'?val('temperature_2m'):hMet=='f'?val('apparent_temperature'):hMet=='p'?val('precipitation_probability'):hMet=='w'?val('wind_speed_10m'):hMet=='c'?val('cloud_cover'):hMet=='u'?val('uv_index'):val('relative_humidity_2m');
+ if(V.every(v=>v==null))return `<div class="strip hs" id="hs" tabindex="0" role="group" aria-label="${HM[hMet][0]}"><p class="nof">${hMet=='u'?'The UV index is':hMet=='w'?'The wind is':hMet=='f'?'What it feels like is':HM[hMet][0]+' is'} not in this forecast.</p></div>`;
+ const has=V.filter(v=>v!=null);
+ const line=hMet=='t'||hMet=='f',G2=hMet=='w'?val('wind_gusts_10m'):null,mn=line?Math.min(...has):0,mx=line?Math.max(...has):hMet=='w'?Math.max(20,...has,...G2):hMet=='u'?11:100,H0=104,y=v=>H0-10-((v??mn)-mn)/((mx-mn)||1)*(H0-46);
+ const txt=(v,k)=>v==null?'–':line?deg(v):hMet=='w'?spd(v):hMet=='u'?(v<.5?'0':r0(v)):r0(v)+'%';
  const top=ks.map((j,k)=>{const mid=h.time[j].endsWith('T00:00');return `<div class="${k?mid?'nd':'':'now'}">${k?mid?new Date(h.time[j]).toLocaleDateString([], {weekday:'short'}):hf(h.time[j]):'Now'}${wi(h.weather_code[j],h.is_day[j],26,1)}<span class="sr">, ${txt(V[k])}</span></div>`}).join('');
- const x=k=>k*CW+CW/2,pts=V.map((v,k)=>[x(k),y(v)]),d=pts.map((p,k)=>(k?'L':'M')+p[0]+' '+p[1].toFixed(1)).join('');
- const art=line?`<path d="${d}L${x(N-1)} ${H0}L${x(0)} ${H0}Z" class="ar"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`
-  :V.map((v,k)=>(G2?`<rect x="${x(k)-7}" width="14" y="${y(G2[k]).toFixed(1)}" height="${(H0-y(G2[k])).toFixed(1)}" rx="4" fill="var(--track)"/>`:'')+(v>0?`<rect x="${x(k)-7}" width="14" y="${y(v).toFixed(1)}" height="${(H0-y(v)).toFixed(1)}" rx="4" fill="${hMet=='u'?'var(--sun)':hMet=='c'?'var(--mut)':hMet=='w'?'var(--acc)':'var(--lo)'}"/>`:'')).join('');
- const lab=V.map((v,k)=>`<text x="${x(k)}" y="${((G2?y(Math.max(v,G2[k])):y(v))-9).toFixed(1)}" text-anchor="middle">${txt(v,k)}</text>`).join('');
- const low=ks.map((j,k)=>`<div>${hMet=='p'&&h.precipitation[j]>.004?rainS(h.precipitation[j]):hMet=='w'?`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${(h.wind_direction_10m[j]||0)+180}deg)"><path fill="currentColor" d="M12 3 18 19 12 15.5 6 19Z"/></svg>${dir(h.wind_direction_10m[j]||0)}`:line&&(h.precipitation_probability[j]??0)>=20?DROP+h.precipitation_probability[j]+'%':''}</div>`).join('');
+ const x=k=>k*CW+CW/2,pts=V.map((v,k)=>[x(k),y(v),v]).filter(p=>p[2]!=null),d=pts.map((p,k)=>(k?'L':'M')+p[0]+' '+p[1].toFixed(1)).join('');
+ const art=line?`<path d="${d}L${pts[pts.length-1][0]} ${H0}L${pts[0][0]} ${H0}Z" class="ar"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`
+  :V.map((v,k)=>(G2&&G2[k]!=null?`<rect x="${x(k)-7}" width="14" y="${y(G2[k]).toFixed(1)}" height="${(H0-y(G2[k])).toFixed(1)}" rx="4" fill="var(--track)"/>`:'')+(v>0?`<rect x="${x(k)-7}" width="14" y="${y(v).toFixed(1)}" height="${(H0-y(v)).toFixed(1)}" rx="4" fill="${hMet=='u'?'var(--sun)':hMet=='c'?'var(--mut)':hMet=='w'?'var(--acc)':'var(--lo)'}"/>`:'')).join('');
+ const lab=V.map((v,k)=>`<text x="${x(k)}" y="${((G2?y(Math.max(v??0,G2[k]??0)):y(v))-9).toFixed(1)}" text-anchor="middle">${txt(v,k)}</text>`).join('');
+ const low=ks.map((j,k)=>`<div>${hMet=='p'&&fallS(fallen(h,j,j+1)).length?fallS(fallen(h,j,j+1))[0]:hMet=='w'?h.wind_direction_10m[j]==null?'':`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${h.wind_direction_10m[j]+180}deg)"><path fill="currentColor" d="M12 3 18 19 12 15.5 6 19Z"/></svg>${dir(h.wind_direction_10m[j])}`:line&&(h.precipitation_probability[j]??0)>=20?DROP+h.precipitation_probability[j]+'%':''}</div>`).join('');
  return `<div class="strip hs" id="hs" tabindex="0" role="group" aria-label="${HM[hMet][0]}, next ${N} hours, scrolls sideways"><div style="width:${N*CW}px"><div class="cols">${top}</div><svg class="hsv" width="${N*CW}" height="${H0}" aria-hidden="true">${art}${lab}</svg><div class="lab">${low}</div></div></div>`}
 function drawStrip(){const b=$('hsBox');if(!b)return;const o=$('hs'),x=o?o.scrollLeft:0;b.innerHTML=hourStrip();$('hs').scrollLeft=x;document.querySelectorAll('[data-hm]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.hm==hMet))}
 DO.metric=k=>{if(!HM[k])return;hMet=k;store('hm',k);drawStrip()};
@@ -368,13 +431,13 @@ const calm=()=>document.documentElement.classList.contains('calm')||matchMedia('
 // every hour of one day in a table
 function hoursSheet(d){const spot={lat:loc.lat,lng:loc.lon},lt=boltAt(spot),h=W.hourly,D=W.daily,ds=D.time.slice(T,T+10);if(!ds.includes(d))d=ds[0];
  const i=h.time.indexOf(d+'T00:00'),a=d==ds[0]?Math.max(i,I):i;let rows='';
- for(let k=a;k<i+24&&k<h.time.length;k++){if(h.temperature_2m[k]==null)continue;const p=h.precipitation_probability[k]??0,f={st:flyHour(k,spot,lt).s};
-  rows+=`<tr class="${h.is_day[k]?'':'n'}"><th scope="row">${hf(h.time[k])}</th><td><div class="ti">${wi(h.weather_code[k],h.is_day[k],22,1)}<b>${deg(h.temperature_2m[k])}</b><small>${deg(h.apparent_temperature[k])}</small></div></td><td>${p}%${h.precipitation[k]>.004?`<small>${rainS(h.precipitation[k])}</small>`:''}</td><td>${spd(h.wind_speed_10m[k])} ${dir(h.wind_direction_10m[k])}<small>${spd(h.wind_gusts_10m[k])}</small></td><td>${h.cloud_cover[k]??0}%</td><td class="wide">${h.relative_humidity_2m[k]??''}%</td><td class="wide">${r0(h.uv_index[k]||0)}</td><td><i class="dot s${f.st}" role="img" aria-label="${FLY[f.st]}"></i></td></tr>`}
+ for(let k=a;k<i+24&&k<h.time.length;k++){if(h.temperature_2m[k]==null)continue;const p=pct(h.precipitation_probability[k]),f={st:flyHour(k,spot,lt).s};
+  rows+=`<tr class="${h.is_day[k]?'':'n'}"><th scope="row">${hf(h.time[k])}</th><td><div class="ti">${wi(h.weather_code[k],h.is_day[k],22,1)}<b>${deg(h.temperature_2m[k])}</b><small>${deg(h.apparent_temperature[k])}</small></div></td><td>${p}${fallS(fallen(h,k,k+1)).map(x=>`<small>${x}</small>`).join('')}</td><td>${spd(h.wind_speed_10m[k])} ${dir(h.wind_direction_10m[k])}<small>${spd(h.wind_gusts_10m[k])}</small></td><td>${pct(h.cloud_cover[k])}</td><td class="wide">${pct(h.relative_humidity_2m[k])}</td><td class="wide">${h.uv_index[k]==null?'–<span class="sr"> not in this forecast</span>':r0(h.uv_index[k])}</td><td><i class="dot s${f.st}" role="img" aria-label="${FLY[f.st]}"></i></td></tr>`}
  const n=ds.indexOf(d)+T;
  sheet('Every hour',`<div class="hdays" role="group" aria-label="Day">${ds.map((t,k)=>`<button type="button" data-do="hours ${t}" data-k="h${t}" aria-pressed="${t==d}">${k?new Date(t+'T12:00').toLocaleDateString([], {weekday:'short'})+' '+ +t.slice(8):'Today'}</button>`).join('')}</div>
-  <p class="lead2">${WC(D.weather_code[n])[1]}, high ${deg(D.temperature_2m_max[n])}, low ${deg(D.temperature_2m_min[n])}. Sun ${tf(D.sunrise[n])} to ${tf(D.sunset[n])}.</p>
+  <p class="lead2">${WC(D.weather_code[n])[1]}, high ${deg(D.temperature_2m_max[n])}, low ${deg(D.temperature_2m_min[n])}${(x=>x.length?', '+x.join(' and '):'')(fallU(dayFall(W,d)))}. Sun ${tf(D.sunrise[n])} to ${tf(D.sunset[n])}.</p>
   <table class="htb"><thead><tr><th scope="col"><span class="sr">Hour</span></th><th scope="col">Temp<small>feels</small></th><th scope="col">Rain</th><th scope="col">Wind, ${su()}<small>gusts</small></th><th scope="col">Cloud</th><th scope="col" class="wide">Humid</th><th scope="col" class="wide">UV</th><th scope="col"><span class="sr">Drone rating</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9.500 10.500h5v3.500h-5ZM9.500 11 6 7.500M14.500 11 18 7.500M9.500 13.500 6 17M14.500 13.500 18 17"/></svg></th></tr></thead><tbody>${rows}</tbody></table>
-  <p class="lead2 key3"><span><i class="dot s0"></i>Good to fly</span><span><i class="dot s1"></i>Caution</span><span><i class="dot s2"></i>Not recommended</span></p><p class="lead2">${TFR.state()=='ok'?'The drone rating counts the weather, storm warnings and TFRs. The Drone tab also checks the airspace.':'The drone rating counts the weather and storm warnings. The Drone tab also checks TFRs and the airspace.'}</p>`,'hours');
+  <p class="lead2 key3"><span><i class="dot s0"></i>Good to fly</span><span><i class="dot s1"></i>Caution</span><span><i class="dot s2"></i>Not recommended</span></p><p class="lead2">${TFR.state()=='ok'?'The drone rating counts the weather, storm warnings and TFRs. The Drone tab also checks the airspace.':'The drone rating counts the weather and storm warnings. The Drone tab also checks TFRs and the airspace.'}${BK.on()?' No hour is rated good, because wind higher up is not in this forecast.':''}</p>`,'hours');
  const on=$('sht').querySelector('.hdays [aria-pressed=true]');if(on)on.parentElement.scrollLeft=on.offsetLeft-on.parentElement.clientWidth/2+on.offsetWidth/2}
 DO.hours=d=>hoursSheet(d);
 
@@ -384,12 +447,7 @@ function renderToday(){
  const c=W.current,h=W.hourly,d=W.daily,i=I,P=h.precipitation_probability,A=h.precipitation,now=new Date(c.time);paintSky();
  // the sun animation plays on first load, a new place, a refresh tap or a return to this tab, not on the quiet 10-minute refresh while it is on screen
  $('today').classList.toggle('go',sunAnim||!$('today').classList.contains('on'));sunAnim=false;
- // forecast sentences
- const diff=r0(Math.min(...h.temperature_2m.slice(i,i+12))-d.temperature_2m_min[0]),what=k=>isSnow(h.weather_code[k])?'Snow':'Rain',when=k=>(h.time[k].slice(0,10)==c.time.slice(0,10)?'':+h.time[k].slice(11,13)<6?'overnight ':'tomorrow ')+'around '+tf(h.time[k]);
- const out1=`Tonight’s low will be ${Math.abs(diff)<=1?'about the same as':diff<0?'cooler than':'warmer than'} last night’s.`;
- let out2='No rain expected in the next 24 hours.';
- if(A[i]>0.004){let e=i;while(e<i+24&&A[e]>0.004)e++;out2=e==i+24?`${what(i)} is likely for the next 24 hours.`:`${what(i)} is likely to end ${when(e)}.`}
- else{const n=P.slice(i,i+24).findIndex(v=>v>=50);if(n>=0)out2=`${what(i+n)} is likely ${when(i+n)}.`}
+ const out2=wetText(),out1=nightText(),nl=nightLow(),pm=(+c.time.slice(11,13)>=12||BK.on()&&h.temperature_2m[Math.max(0,h.time.indexOf(d.time[T]+'T05:00'))]==null)&&nl; // after noon the low that counts is the coming one
  // sun by day, moon by night
  const sr=new Date(d.sunrise[T]),ss=new Date(d.sunset[T]),m=moon(),night=!c.is_day&&m;
  const sun=night?arc(m.rise,m.set,m.dt,0)+`<div class="sunl"><span>Moonrise ${tz(m.rise)}</span><span>Moonset ${tz(m.set)}</span></div><p class="note">${m.name}. Sunrise at ${tf(now>ss&&d.sunrise[T+1]||sr)}</p>`
@@ -397,25 +455,25 @@ function renderToday(){
  // daily rows: a tap opens every hour of that day
  const days=d.time.map((_,k)=>k).slice(T,T+10).filter(k=>d.temperature_2m_max[k]!=null),all=days.flatMap(k=>[d.temperature_2m_min[k],d.temperature_2m_max[k]]),gmn=Math.min(...all),gs=(Math.max(...all)-gmn)||1;
  const rows=days.map(k=>{const l=d.temperature_2m_min[k],hh=d.temperature_2m_max[k],dn=new Date(d.time[k]+'T12:00');
-  return `<div role="listitem"><button type="button" class="dr" data-do="hours ${d.time[k]}"><span class="d">${k==T?'Today':dn.toLocaleDateString([], {weekday:'short'})+' '+dn.getDate()}</span><span class="pp"><span class="sr">Rain chance</span>${DROP}${d.precipitation_probability_max[k]??0}%</span><span class="tx">${wi(d.weather_code[k],1,24,0)}<span>${WC(d.weather_code[k])[1]}</span></span><span class="l"><span class="sr">Low</span>${deg(l)}</span><span class="rg"><i style="left:${(l-gmn)/gs*100}%;right:${100-(hh-gmn)/gs*100}%;background:linear-gradient(90deg,${col(l)},${col(hh)})"></i></span><span class="hi"><span class="sr">High</span>${deg(hh)}</span></button></div>`}).join('');
+  return `<div role="listitem"><button type="button" class="dr" data-do="hours ${d.time[k]}"><span class="d">${k==T?'Today':dn.toLocaleDateString([], {weekday:'short'})+' '+dn.getDate()}</span><span class="pp"><span class="sr">Chance of ${dayFall(W,d.time[k]).snow>=.05?'snow':'rain'}</span>${DROP}<span>${pct(d.precipitation_probability_max?d.precipitation_probability_max[k]:null)}${fallS(dayFall(W,d.time[k])).slice(0,1).map(x=>`<small>${x}</small>`).join('')}</span></span><span class="tx">${wi(d.weather_code[k],1,24,0)}<span>${WC(d.weather_code[k])[1]}</span></span><span class="l"><span class="sr">Low</span>${deg(l)}</span><span class="rg"><i style="left:${(l-gmn)/gs*100}%;right:${100-(hh-gmn)/gs*100}%;background:linear-gradient(90deg,${col(l)},${col(hh)})"></i></span><span class="hi"><span class="sr">High</span>${deg(hh)}</span></button></div>`}).join('');
  // right now
- const hum=c.relative_humidity_2m,uv=h.uv_index[i]||0,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,vis=c.visibility==null?null:c.visibility/1609.34,dew=c.dew_point_2m,pr=c.pressure_msl*.02953,pr3=(h.pressure_msl[Math.max(0,i-3)]??c.pressure_msl)*.02953;
- const tot=A.slice(i,i+24).reduce((a,b)=>a+(b||0),0);
- $('today').innerHTML=`<div class="hero"><div><div class="t">${deg(c.temperature_2m)}</div><div class="cond">${wi(c.weather_code,c.is_day,34,0)}${WC(c.weather_code,c.is_day)[1]}</div><div class="s">Feels like ${deg(c.apparent_temperature)}. High ${deg(d.temperature_2m_max[T])}, low ${deg(d.temperature_2m_min[T])}.</div></div><div>${sun}</div></div>
- <p class="lead">${out2} ${out1}</p><p class="mut" id="ncov" hidden></p>
+ const hum=c.relative_humidity_2m,uv=h.uv_index[i],aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,vis=c.visibility==null?null:c.visibility/1609.34,dew=c.dew_point_2m,pr=c.pressure_msl*.02953,pr3=(h.pressure_msl[Math.max(0,i-3)]??c.pressure_msl)*.02953;
+ const tot=fallen(h,i,i+24),not=n=>tile(n,'Unknown','Not in this forecast'),dry=h.precipitation.slice(i,i+24).some((v,k)=>v==null&&(P[i+k]??100)>=30);
+ $('today').innerHTML=`<div class="hero"><div><div class="t">${deg(c.temperature_2m)}</div><div class="cond">${wi(c.weather_code,c.is_day,34,0)}${WC(c.weather_code,c.is_day)[1]}</div><div class="s">${c.apparent_temperature==null?'':`Feels like ${deg(c.apparent_temperature)}. `}High ${deg(d.temperature_2m_max[T])}${d.part&&d.part[T]?' for the rest of today':''}, ${pm?'low tonight '+deg(nl.lo):'low '+deg(d.temperature_2m_min[T])}.</div></div><div>${sun}</div></div>
+ <p class="lead">${out2} ${out1}</p><p class="mut" id="ncov" hidden></p>${DRV.card()}${window.AERO?AERO.card('t'):''}
  <div class="tcols"><section class="hbh"><div class="hh"><h2>Hour by hour</h2><button type="button" class="lk2" data-do="hours ${d.time[T]}">All hours</button></div>
   <div class="hmet" role="group" aria-label="What to show">${Object.entries(HM).map(([k,[a,b]])=>`<button type="button" data-do="metric ${k}" data-hm="${k}" aria-pressed="${k==hMet}" aria-label="${a}">${b}</button>`).join('')}</div>
   <div class="hsw"><div id="hsBox">${hourStrip()}</div><button type="button" class="sn l" data-do="nudge -1" aria-label="Earlier hours"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button><button type="button" class="sn r" data-do="nudge 1" aria-label="Later hours"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button></div></section>
  <section class="d10"><h2>Next ${days.length} days</h2><div class="p"><div class="list" role="list">${rows}</div></div></section>
  <section class="rnw"><h2>Right now</h2><div class="tiles" role="list">
- ${tile('Wind',spdU(c.wind_speed_10m),'from '+dir(c.wind_direction_10m)+', gusts '+spd(c.wind_gusts_10m),`<svg class="wa" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${c.wind_direction_10m+180}deg)"><path fill="currentColor" d="M12 2.500 18.500 20 12 16 5.500 20Z"/></svg>`)}
- ${tile('Humidity',hum+'%',`Dew point ${deg(dew)}${dew<55?(hum>=70?'':', dry'):', '+(dew<65?'a bit humid':dew<70?'muggy':'oppressive')}`,meter(hum))}
- ${tile('UV index',uv<1?'Under 1':r0(uv),uv<3?'Low':uv<6?'Moderate, wear sunscreen':uv<8?'High, wear sunscreen':uv<11?'Very high, seek shade':'Extreme, seek shade',meter(uv/11*100,'uv'))}
+ ${c.wind_speed_10m==null?not('Wind'):tile('Wind',spdU(c.wind_speed_10m),(c.wind_direction_10m==null?'direction unknown':'from '+dir(c.wind_direction_10m))+(c.wind_gusts_10m==null?', gusts not in this forecast':', gusts '+spd(c.wind_gusts_10m)),c.wind_direction_10m==null?'':`<svg class="wa" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${c.wind_direction_10m+180}deg)"><path fill="currentColor" d="M12 2.500 18.500 20 12 16 5.500 20Z"/></svg>`)}
+ ${hum==null?not('Humidity'):tile('Humidity',hum+'%',`Dew point ${dew==null?'unknown':deg(dew)}${dew==null?'':dew<55?(hum>=70?'':', dry'):', '+(dew<65?'a bit humid':dew<70?'muggy':'oppressive')}`,meter(hum))}
+ ${uv==null?not('UV index'):tile('UV index',uv<1?'Under 1':r0(uv),uv<3?'Low':uv<6?'Moderate, wear sunscreen':uv<8?'High, wear sunscreen':uv<11?'Very high, seek shade':'Extreme, seek shade',meter(uv/11*100,'uv'))}
  ${tile('Air quality',aq==null?'No reading':r0(aq),aq==null?'It did not load':aq<=50?'Good':aq<=100?'Moderate':aq<=150?'Unhealthy for sensitive groups':aq<=200?'Unhealthy':aq<=300?'Very unhealthy':'Hazardous',aq==null?'':meter(aq/300*100,'aqm'))}
- ${tile('Rain, next 24 hours',tot<.005?'None':rainU(tot),c.precipitation>0?'Now '+rainU(c.precipitation)+' an hour':'Dry right now')}
- ${tile('Visibility',vis==null?'No reading':(vis>=10?r0(vis):vis.toFixed(1))+' mi',vis==null?'':vis>=6?'Clear':vis>=3?'Hazy':'Poor')}
- ${tile('Pressure',SET.pres=='hPa'?r0(c.pressure_msl)+' hPa':pr.toFixed(2)+' inHg',pr<pr3-.005?'Falling':pr>pr3+.005?'Rising':'Steady')}
- ${tile('Cloud cover',c.cloud_cover+'%',c.cloud_cover<20?'Clear sky':c.cloud_cover<60?'Some sun':'Mostly covered',meter(c.cloud_cover))}</div></section></div>`;
+ ${dry&&!(tot.water>0)?not('Rain, next 24 hours'):tot.snow>=.05?tile('Snow, next 24 hours',snowU(tot.snow),tot.rain>=.005?'and '+rainU(tot.rain)+' of rain':'Melted, '+rainU(tot.water)+' of water'):tile('Rain, next 24 hours',tot.rain<.005?'None':rainU(tot.rain),c.precipitation==null?'':c.precipitation>0?'Now '+rainU(c.precipitation)+' an hour':BK.on()&&P[i]>=20?P[i]+'% chance this hour':'Dry right now')}
+ ${tile('Visibility',vis==null?'Unknown':(vis>=10?r0(vis):vis.toFixed(1))+' mi',vis==null?'Not in this forecast':vis>=6?'Clear':vis>=3?'Hazy':'Poor')}
+ ${c.pressure_msl==null?not('Pressure'):tile('Pressure',SET.pres=='hPa'?r0(c.pressure_msl)+' hPa':pr.toFixed(2)+' inHg',pr<pr3-.005?'Falling':pr>pr3+.005?'Rising':'Steady')}
+ ${c.cloud_cover==null?not('Cloud cover'):tile('Cloud cover',c.cloud_cover+'%',c.cloud_cover<20?'Clear sky':c.cloud_cover<60?'Some sun':'Mostly covered',meter(c.cloud_cover))}</div></section></div>`;
 }
 
 // ---------- Do the weather models agree? ----------
@@ -424,14 +482,14 @@ const MODS=[['ecmwf_ifs025','ECMWF','Europe'],['gfs_seamless','GFS','United Stat
 let MOD=null,modAt=0,modFor='';
 async function modelData(){const l=loc,k=fkey(l);if(modFor!=k)MOD=null;else if(Date.now()-modAt<30*6e4)return;
  modFor=k;modAt=Date.now();let got=null;
- try{const j=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+(+l.lat).toFixed(3)+'&longitude='+(+l.lon).toFixed(3)+'&hourly=wind_speed_10m,wind_gusts_10m,wind_speed_120m&models='+MODS.map(m=>m[0]).join()+'&wind_speed_unit=mph&timezone=auto&forecast_hours=27',AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{}).then(r=>r.json()),h=table(j.hourly);
+ try{const j=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+(+l.lat).toFixed(3)+'&longitude='+(+l.lon).toFixed(3)+'&hourly=wind_speed_10m,wind_gusts_10m,wind_speed_120m&models='+MODS.map(m=>m[0]).join()+'&wind_speed_unit=mph&timezone=auto&forecast_hours=49',AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{}).then(r=>r.json()),h=table(j.hourly);
   if(h){const m=MODS.map(([id,n,c])=>({n,c,ws:h['wind_speed_10m_'+id]||[],g:h['wind_gusts_10m_'+id]||[],w:h['wind_speed_120m_'+id]||[]})).filter(x=>x.g.filter((v,i)=>v!=null&&x.ws[i]!=null).length>=12);if(m.length>1)got={m,at:Object.fromEntries(h.time.map((t,i)=>[t,i]))}}}catch(e){}
  if(!got)modAt=Date.now()-25*6e4; // asked again in five minutes
  if(l===loc){MOD=got;if(W)renderDrone()}}
-const windSt=(ws,g,w120)=>fly({ws,g,w120:w120??0,vis:10,precip:0,pop:0,temp:70,dew:40,lowC:0,day:1}).st; // the drone's wind limits alone
+const windSt=(ws,g,w120)=>fly({ws,g,w120:w120??0,vis:10,precip:0,pop:0,temp:70,dew:40,lowC:0,day:1,code:0}).st; // the drone's wind limits alone
 // each model's strongest gust and worst wind rating from hour a up to hour b
 function modRate(a,b){return MOD.m.map(m=>{let st=0,g=-1,at=0;for(let k=a;k<b;k++){const q=MOD.at[W.hourly.time[k]];if(q==null||m.g[q]==null||m.ws[q]==null)continue;st=Math.max(st,windSt(m.ws[q],m.g[q],m.w[q]));if(m.g[q]>g){g=m.g[q];at=k}}return g<0?null:{...m,st,top:g,at}}).filter(Boolean)}
-const modOK=()=>MOD&&modFor==fkey(loc)&&!SAVED;
+const modOK=()=>MOD&&modFor==fkey(loc)&&!SAVED&&!BK.on();
 function modelRow(a,b){if(!modOK())return '';
  const r=a<0?modRate(I,I+24):modRate(a,b<0?I+24:b),N=r.length;if(N<2)return '';
  const more=r.filter(x=>x.st),g=r.map(x=>x.top),t=a<0?`Strongest gusts in the next 24 hours: ${spd(Math.min(...g))} to ${spdU(Math.max(...g))}, depending on the weather model`
@@ -451,7 +509,7 @@ DO.models=()=>{if(!modOK())return;const r=modRate(I,I+24),h=W.hourly;let cap=1;w
 // ---------- Drone ----------
 // the cloud line: how much height is left, then what is up there. A few low clouds don't make a ceiling, but the 500 ft rule counts them too
 function cloudRow(ob,f,room,txt,low){
- const guess=!ob||ob.base==null,est=[tone(!f.ceil?low>=80?'Low cloud, height unknown':'No low cloud':room>=400?'400 ft usable':room>0?'Stay below '+room+' ft':guess&&low<60?'Low cloud is possible':'Ceiling too low',!f.ceil?low>=80&&guess?1:0:room>=400?guess&&low>=80?1:0:room>0||guess&&low<60?1:2),f.ceil?'ceiling '+txt.toLowerCase()+(guess?', estimate':''):''];
+ const guess=!ob||ob.base==null,est=low==null||!f.ceil&&low>=30&&low<80?[tone('Unknown',1),'not in this forecast']:[tone(!f.ceil?low>=80?'Low cloud, height unknown':'No low cloud':room>=400?'400 ft usable':room>0?'Stay below '+room+' ft':guess&&low<60?'Low cloud is possible':'Ceiling too low',!f.ceil?low>=80&&guess?1:0:room>=400?guess&&low>=80?1:0:room>0||guess&&low<60?1:2),f.ceil?'ceiling '+txt.toLowerCase()+(guess?', estimate':''):''];
  if(guess)return ob&&ob.hid?[tone('Low cloud, height unknown',1),ob.amt+', no height reported']:est;
  const few=ob.few!=null,lo=few?ob.few:ob.base,old=Date.now()-ob.t>OBSOK?', '+agoT(ob.t):'';if(lo>=1e6)return [tone('No cloud below 12,000 ft',0),''];
  const ft=v=>(r0(v/100)*100).toLocaleString()+' ft',up=few?`${ob.famt} at ${ft(ob.few)}`:'',top=ob.base<1e6?`${ob.amt} at ${ft(ob.base)}`:'',near=few&&r0(ob.few/100)<9;
@@ -459,15 +517,16 @@ function cloudRow(ob,f,room,txt,low){
 // a redraw keeps the keyboard where it was
 function renderDrone(){const el=$('dw'),a=document.activeElement,k=a&&el.contains(a)?a.dataset.do:'';drawDrone();if(k){const b=[...el.querySelectorAll('[data-do]')].find(x=>x.dataset.do==k);if(b)b.focus({preventScroll:true})}}
 function drawDrone(){
- const c=W.current,h=W.hourly,d=W.daily,i=I,now=new Date(c.time),ss=new Date(d.sunset[T]),sr=new Date(d.sunrise[T]);
- const {ob,bad}=obsNow(),mea=skyAt(i),lowC=h.cloud_cover_low[i]??0,use=mea.base!=null||mea.hid?ob||bad:null,cov=DGR.of(loc).st!='out',obsWait=cov&&inNWS(loc)&&!ob&&obsFor==fkey(loc)&&obsSt=='wait'&&Date.now()-obsAt<OBSWAIT;
- const vis=ob&&ob.vis!=null||bad&&mea.vis<3?mea.vis:(c.visibility??16093)/1609.34;
- const f=flyAt(i,{...mea,ws:c.wind_speed_10m,g:c.wind_gusts_10m,vis,precip:c.precipitation,temp:c.temperature_2m,dew:c.dew_point_2m,day:c.is_day,code:c.weather_code??h.weather_code[i],...(obsWait?{solid:false}:{})});
+ const wait=SPOTS.card(),far=SPOTS.whose();if(wait){$('dw').innerHTML=wait;return} // the pin is on its way to another place's weather. far: the weather is not the pin's, so nothing here is green
+ const c=W.current,h=W.hourly,i=I,nowM=DWIN.clock(W),light=DWIN.light(W,nowM,loc),down=DWIN.sunset(W,nowM);
+ const {ob,bad}=obsNow(),mea=skyAt(i),lowC=lowAt(h,i),use=mea.base!=null||mea.hid?ob||bad:null,cov=DGR.of(loc).st!='out',obsWait=cov&&inNWS(loc)&&!ob&&obsFor==fkey(loc)&&obsSt=='wait'&&Date.now()-obsAt<OBSWAIT;
+ const visNo=c.visibility==null&&!(ob&&ob.vis!=null)&&!(bad&&mea.vis<3),vis=ob&&ob.vis!=null||bad&&mea.vis<3?mea.vis:(c.visibility??16093)/1609.34;
+ const f=flyAt(i,{...mea,ws:c.wind_speed_10m,g:c.wind_gusts_10m,vis:visNo?undefined:vis,temp:c.temperature_2m,dew:c.dew_point_2m,dark:light,...(obsWait?{solid:false}:{})});
  const ceilTxt=f.base>12000?'Above 12,000 ft':(mea.base!=null?'':'About ')+(r0(f.base/100)*100).toLocaleString()+' ft';
- // Part 107: 3 statute miles visibility and 500 ft below cloud (107.51); civil twilight is 30 minutes either side of the sun (107.29)
- const room=f.ceil?r0(f.base/100)*100-500:400,tw=18e5,light=now<sr-tw||now>+ss+tw?2:now<sr||now>ss?1:0;
- // next 24h, hour by hour; "window" = first run of good daylight hours
- let win='',a=-1,b=-1;
+ // Part 107: 3 statute miles visibility and 500 ft below cloud (107.51); daylight, twilight and night (107.29) are in windows.js
+ const room=f.ceil?r0(f.base/100)*100-500:400;
+ // next 24h, hour by hour, and the first good window in them
+ let win='';
  // TFRs at the pin count too: in the rating, and in each hour that one is in effect. Airspace is the same all day, so it is on the card and not in the hours
  const spot=pin||{lat:loc.lat,lng:loc.lon},q=TFR.rate(spot),wn=warnAt(Date.now()),lt=boltAt(spot),ar=airRate(spot),al=DGR.of(loc).st;
  // a forecast from hours ago can't promise a good flight now
@@ -476,27 +535,28 @@ function drawDrone(){
  const ltx=lt.off&&!lt.wait&&!lt.st,chk=al=='err'?`Storm warnings ${ltx&&LT.st!='out'?'and lightning ':''}could not be checked, so watch the sky`:ltx&&LT.st!='out'&&DGR.risk()?'Lightning could not be checked and storms are possible, so watch the sky':'';
  // low cloud or fog in an older reading that the forecast knows nothing of
  const was=bad&&!use&&bad.base!=null&&bad.base<900?`cloud at ${r0(bad.base/100)*100} ft`:bad&&!use&&bad.hid?'cloud of unknown height':bad&&bad.vis!=null&&bad.vis<3&&vis>=3?`${bad.vis.toFixed(1)} mi of visibility`:'',oldw=was?`${bad.s.n} last reported ${was}, ${agoT(bad.t)}, and nothing newer has come, so look at the sky before you fly`:'';
- const now2=[wn,lt].sort((a,b)=>b.st-a.st),sure=Math.max(f.st,wn.st,lt.st,late.st),wx=Math.max(sure,q.wait?0:q.st),st0=Math.max(wx,chk||oldw?1:0,ar.wait?0:ar.st),waits=[q.wait&&'TFRs',ar.wait&&'airspace',al=='wait'&&'storm warnings',lt.wait&&'lightning',obsWait&&'the nearest airport’s cloud reading'].filter(Boolean),st=Math.max(st0,waits.length?1:0);
- const seen=!cov||!inNWS(loc)||obsWait||ob&&ob.seen||oldw?'':bad?`The newest airport reading is from ${agoT(bad.t)}, so look at the sky before you fly`:`${ob?'No airport within 25 miles has measured cloud in the last 90 minutes, so that comes':obsSt=='err'||obsSt=='wait'?'The airport reading of cloud and visibility did not load, so those come':'No airport within 25 miles has measured cloud and visibility in the last 90 minutes, so those come'} from the forecast`;
- const why=[...now2.map(x=>x.why),q.wait?'':q.why,ar.why,chk,late.why,...f.why,oldw,st0==1||bad?seen:''].filter(Boolean);
+ const now2=[wn,lt].sort((a,b)=>b.st-a.st),sure=Math.max(f.st,wn.st,lt.st,late.st),wx=Math.max(sure,q.wait?0:q.st),st0=Math.max(wx,chk||oldw||far?1:0,ar.wait?0:ar.st),waits=[q.wait&&'TFRs',ar.wait&&'airspace',al=='wait'&&'storm warnings',lt.wait&&'lightning',obsWait&&'the nearest airport’s cloud reading'].filter(Boolean),st=Math.max(st0,waits.length?1:0);
+ const seen=!cov||!inNWS(loc)||obsWait||ob&&ob.seen||oldw?'':bad?`The newest airport reading is from ${agoT(bad.t)}, so look at the sky before you fly`:`${ob?'No airport within 25 miles has measured cloud in the last 90 minutes, so that comes':obsSt=='err'||obsSt=='wait'?'The airport reading of cloud and visibility did not load, so those come':'No airport within 25 miles has measured cloud and visibility in the last 90 minutes, so those come'} from the ${BK.on()?'backup forecast, as far as it has them':'forecast'}`;
+ // the worst reason comes first; equal ones keep this order
+ const why=[[9,far],...now2.map(x=>[x.st,x.why]),[q.st,q.wait?'':q.why],[ar.st,ar.why],[1,chk],[late.st,late.why],...f.R.map(r=>[r.n,r.t]),[1,oldw],[0,st0==1||bad?seen:'']].filter(x=>x[1]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
  const calm='Wind, visibility, cloud and rain are all within limits'+(al=='out'?'. Storm warnings and airspace checks cover the US only, so watch the sky':LT.st=='out'?'. Lightning is not tracked here, so watch the sky':ltx?'. Lightning could not be checked, so watch the sky':waits.length?'':', and no storms are close')+(seen?'. '+seen:'');
- const apr=st0==1&&!waits.length&&!wx&&!chk&&!oldw&&ar.need&&ar.only,head=waits.length&&st0<2?'Checking…':apr?'FAA approval needed':FLY[st],text=(waits.length&&st0<2?`Still checking ${waits.length>1?waits.slice(0,-1).join(', ')+' and '+waits[waits.length-1]:waits[0]}. `:'')+(why.length?esc(why.join('. ')):calm);
+ const apr=st0==1&&!waits.length&&!wx&&!chk&&!oldw&&!far&&ar.need&&ar.only,head=waits.length&&st0<2?'Checking…':apr?'FAA approval needed':FLY[st],text=(waits.length&&st0<2?`Still checking ${waits.length>1?waits.slice(0,-1).join(', ')+' and '+waits[waits.length-1]:waits[0]}. `:'')+(st0&&why.length?esc(why.join('. ')):[calm,...f.R.filter(r=>!r.n).map(r=>r.t)].join('. ')); // a good rating keeps saying what was not checked, also when there is something to add
  const need=ar.need?`<span class="apr"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.500" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>${esc(apr?ar.brief:ar.need)}.${ar.zero?' Flying here takes a separate request to the FAA.':''}</span></span>`:'';
- for(let k=i;k<i+24&&k<h.time.length;k++){
-  const x=TFR.hour(spot,hourMs(W,k)),r=k==i?{s:Math.max(sure,x),x,y:Math.max(wn.st,lt.st)}:flyHour(k,spot,lt),good=r.s==0&&h.is_day[k];
-  win+=`<div class="${h.is_day[k]?'':'n'}"><i class="s${r.s}" title="${hf(h.time[k])}: ${FLY[r.s]}${r.x?' (TFR)':r.y?' (storm)':''}"></i>${(k-i)%3?'':hf(h.time[k])}</div>`;
-  if(good&&a<0)a=k;if(a>=0&&b<0&&!good)b=k}
- const part=q.miss||q.wait||al=='err'||al=='wait',winTxt=a<0?'No good daylight window in the next 24 hours':`Next good ${ar.st==2?'weather':'window'}${part&&ar.st!=2?' for weather':''}: ${a==i?'now':hf(h.time[a])} to ${hf(h.time[b<0?Math.min(i+24,h.time.length-1):b])}${ar.need&&ar.st<2?', with FAA approval':''}`;
- const alt=[['33 ft',c.wind_speed_10m],['260 ft',h.wind_speed_80m[i]??0],['400 ft',h.wind_speed_120m[i]??0]],mxw=Math.max(30,...alt.map(x=>x[1])),visTxt=vis<3?(Math.floor(vis*10)/10).toFixed(1):vis.toFixed(1);
- $('dw').innerHTML=`<div class="status s${st}"><b>${head}</b>${need}<span>${text}.</span><button type="button" class="dfor" data-do="mydrone">For ${esc(droneName())}<i>Change</i></button></div>
- <h2>${winTxt}</h2><div class="p dwin"><div class="win" role="img" aria-label="${winTxt}">${win}</div><div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Caution</span><span class="lg"><i class="s2"></i>Not recommended</span><span class="sp"></span><small>Faded is night${q.miss||q.wait?'. TFRs are not in these hours':''}${al=='err'||al=='wait'?'. Warnings are not in these hours':''}${ar.st?'. Airspace is not in these hours':''}</small></div>${modelRow(a,b)}</div>
- <div class="two"><div><h2>Wind</h2><div class="p"><div class="compass">${compass(c.wind_direction_10m,112)}<div><div class="big">${spdU(c.wind_speed_10m)}</div><div class="mut" style="margin-top:6px">From ${dir(c.wind_direction_10m)} (${r0(c.wind_direction_10m)}°), gusts ${spdU(c.wind_gusts_10m)}</div></div></div>
- <div class="list" role="list">${alt.map(([l,v])=>`<div class="ab" role="listitem"><span>${l}</span><div class="bar"><i style="width:${v/mxw*100}%"></i></div><b>${spdU(v)}</b></div>`).join('')}</div></div></div>
+ const hrs={},rateH=k=>hrs[k]||=k==i?(x=>({s:Math.max(sure,x),x,y:Math.max(wn.st,lt.st)}))(TFR.hour(spot,hourMs(W,k))):flyHour(k,spot,lt);
+ for(let k=i;k<i+24&&k<h.time.length;k++){const r=rateH(k);if(far)r.s=Math.max(r.s,1); // another place's weather is a caution at best
+  win+=`<div class="${h.is_day[k]?'':'n'}"><i class="s${r.s}" title="${hf(h.time[k])}: ${FLY[r.s]}${r.x?' (TFR)':r.y?' (storm)':''}"></i>${(k-i)%3?'':hf(h.time[k])}</div>`}
+ const wd=DWIN.next(W,i,24,k=>rateH(k).s==0&&h.temperature_2m[k]!=null),a=wd?wd.ka:-1,b=wd?wd.kb:-1,because=k=>{const r=rateH(k);return !r.s?'':r.y==r.s?warnAt(hourMs(W,k),hourMs(W,k)+36e5).st==r.s?'a storm warning':'lightning':r.x==r.s?'a flight ban':(k==i?f:flyAt(k,skyAt(k))).top};DWIN.seen(wd);
+ const part=q.miss||q.wait||al=='err'||al=='wait',winTxt=far?`These hours are for ${esc(loc.name)}, not the pin`:!wd?BK.on()?'No hour is rated good, because wind higher up is not in this forecast':DWIN.none(W,i,24,because):`Next good ${ar.st==2?'weather':'window'}${part&&ar.st!=2?' for weather':''}: ${DWIN.say(wd)}${ar.need&&ar.st<2?', with FAA approval':''}`;
+ const alt=[['33 ft',c.wind_speed_10m],['260 ft',h.wind_speed_80m[i]],['400 ft',h.wind_speed_120m[i]]].slice(0,BK.on()?1:3),mxw=Math.max(30,...alt.map(x=>x[1]??0)),visTxt=vis<3?(Math.floor(vis*10)/10).toFixed(1):vis.toFixed(1),dark=wd?DWIN.lights(W,wd,loc):'';
+ $('dw').innerHTML=`<div class="status s${st}"><b>${head}</b>${need}<span>${text}.</span><button type="button" class="dfor" data-do="mydrone">For ${esc(droneName())}<i>Change</i></button>${far&&navigator.onLine?'<button type="button" class="dfor" data-do="pinwx">Weather at the pin<i>Try again</i></button>':''}</div>
+ <h2>${winTxt}</h2><div class="p dwin"><div class="win" role="img" aria-label="${winTxt}">${win}</div><div class="bf"><span class="lg"><i class="s0"></i>Good</span><span class="lg"><i class="s1"></i>Caution</span><span class="lg"><i class="s2"></i>Not recommended</span><span class="sp"></span><small>Faded is night${q.miss||q.wait?'. TFRs are not in these hours':''}${al=='err'||al=='wait'?'. Warnings are not in these hours':''}${ar.st?'. Airspace is not in these hours':''}</small></div>${far?'':(dark?`<p class="mut dwl">${dark}</p>`:'')+modelRow(a,b)}</div>${window.AERO?AERO.card('d'):''}
+ <div class="two"><div><h2>Wind</h2><div class="p"><div class="compass">${c.wind_direction_10m==null?'':compass(c.wind_direction_10m,112)}<div><div class="big">${c.wind_speed_10m==null?'Unknown':spdU(c.wind_speed_10m)}</div><div class="mut" style="margin-top:6px">${c.wind_direction_10m==null?'Direction unknown':`From ${dir(c.wind_direction_10m)} (${r0(c.wind_direction_10m)}°)`}, gusts ${c.wind_gusts_10m==null?'not in this forecast':spdU(c.wind_gusts_10m)}</div></div></div>
+ <div class="list" role="list">${alt.map(([l,v])=>`<div class="ab" role="listitem"><span>${l}</span><div class="bar"><i style="width:${v/mxw*100}%"></i></div><b>${v==null?'Unknown':spdU(v)}</b></div>`).join('')}</div>${BK.on()?'<p class="mut obs">Wind higher up is not in this forecast. It is often stronger than at 33 ft.</p>':''}</div></div>
  <div><div class="hh"><h2>Part 107 limits</h2>${INFB('p107')}</div><div class="p"><div class="list" role="list">
- ${kv('Visibility, 3 mi minimum',tone(ob&&ob.vis>=9.9?'10 mi or more':visTxt+' mi',vis<3?2:0),vis<3?'below minimum':'')}
- ${kv('Cloud, stay 500 ft below',...cloudRow(use,f,room,ceilTxt,lowC))}
- ${kv('Light',tone(['Daylight','Civil twilight','Night'][light],light?1:0),light==0?'sunset '+tf(ss):light==1?'anti-collision light required':'light and night training required')}
- ${kv('Cloud cover',c.cloud_cover+'%')}
+ ${visNo?kv('Visibility, 3 mi minimum',tone('Unknown',1),'not in this forecast'):kv('Visibility, 3 mi minimum',tone(ob&&ob.vis>=9.9?'10 mi or more':visTxt+' mi',vis<3?2:0),vis<3?'below minimum':'')}
+ ${kv('Cloud, stay 500 ft below',...(BK.on()&&!use?BK.cloud(f,room,ceilTxt,h,i):cloudRow(use,f,room,ceilTxt,lowC)))}
+ ${kv('Light',tone(['Daylight','Civil twilight','Night'][light],light?1:0),light==0?down?'sunset '+DWIN.at(down):'the sun does not set today':light==1?'flashing light required':'flashing light and night training required')}
+ ${kv('Cloud cover',c.cloud_cover==null?tone('Unknown',1):c.cloud_cover+'%',c.cloud_cover==null?'not in this forecast':'')}
  ${kv('GPS satellites',SATS==null?'Unavailable':tone(SATS+' in view',SATS>=8?0:SATS>=6?1:2))}
  ${kv('Kp index',KP==null?'Unavailable':tone(KP.toFixed(1),KP<4?0:KP<5?1:2),KP==null?'':KP<4?'Good':KP<5?'Fair':KP<7?'Degraded':'Poor')}</div>${ob?`<p class="mut obs">${ob.seen&&ob.vis!=null?'Cloud and visibility':ob.seen?'Cloud':'Visibility'} measured at ${esc(ob.s.n)}, ${mi(ob.s.d)} ${dir(ob.s.b)}, ${ago(ob.t)}. ${ob.seen&&ob.vis!=null?'Later hours are':(ob.seen?'Visibility':'Cloud')+' and later hours are'} the forecast.</p>`:seen||obsWait||bad?`<p class="mut obs">${obsWait?'Checking the nearest airport…':bad?`Measured at ${esc(bad.s.n)}, ${mi(bad.s.d)} ${dir(bad.s.b)}, ${agoT(bad.t)}. No airport close by has a newer reading.`:seen+'. Look at the sky before you fly.'}</p>`:''}</div></div></div>`;
 }
@@ -508,12 +568,12 @@ const tone=(t,s)=>`<i class="dot s${s}" aria-hidden="true"></i>${t}`;
 const INFB=k=>`<button type="button" class="inf" data-do="info ${k}" aria-label="About this"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500h.01"/></svg></button>`;
 const INFO={
  board:['How the day board works','<p>Drag or tap anywhere on the board to read that hour in the left column. Shaded ends are before sunrise and after sunset.</p><p>Each sport has its own limits for temperature, wind, rain, wet ground, snow, darkness and air quality. A tall bar is good, a shorter one is fair and a thin line is poor. Faded parts are outside the time of day you picked.</p><p>No hour is good while a storm warning, lightning close by, a heat advisory or a flight ban is on. Warnings come from the National Weather Service and cover the US only.</p><p>The limits are common-sense ones for playing outdoors, not league rules. When you hear thunder, go inside.</p>'],
- plans:['Plans and calendar','<p>Plans and calendar events stay on this device, and there is no account. Only the town in an event\'s location is sent, to look up its forecast. A linked Google Calendar comes straight from Google to this device.</p><p>Each one shows the weather for its own hours. A plan at one of your saved places uses that place\'s forecast. A calendar event uses its own location when that names a town with its state or country, or a ZIP code, and says which place its forecast is for. Any other event uses the place at the top of the screen.</p><p>The forecast reaches about 15 days. Later plans show what is usual for the date, from the last five years.</p>'],
+ plans:['Plans and calendar','<p>Plans and calendar events stay on this device, and there is no account. Only the town in an event\'s location is sent, to look up its forecast. A linked Google Calendar comes straight from Google to this device.</p><p>Each one shows the weather for its own hours. A plan at one of your saved places uses that place\'s forecast. A calendar event uses its own location when that names one of your spots, a town with its state or country, or a ZIP code, and says which place its forecast is for. Any other event uses the place at the top of the screen.</p><p>The forecast reaches about 15 days. Later plans show what is usual for the date, from the last five years.</p>'],
  pollen:['Pollen and air','<p>Pollen is a forecast from the Copernicus atmosphere service, in grains per cubic meter of air, and reaches 4 days ahead.</p><p>Air quality is the US index for the worst daytime hour. It is a model estimate, not a reading from a station.</p><p>This is general information, not medical advice.</p>'],
  season:['This is a season estimate','<p>There is no free pollen count for the US, so this shows where each season usually stands on this date at this latitude. Rain and cold move it down a step, and dry wind moves it up.</p><p>It can\'t see what is blooming near you. For a real count, check a local allergy station.</p><p>Air quality, fine particles and ozone are a real forecast for this place, for the worst daytime hour.</p><p>This is general information, not medical advice.</p>'],
  nopollen:['Allergies and air','<p>There is no free pollen data for this place. Air quality, fine particles, ozone and dust are a model forecast for the worst daytime hour.</p><p>This is general information, not medical advice.</p>'],
- p107:['About these limits','<p>Part 107 also limits you to 400 ft above the ground (or within 400 ft of a structure), 100 mph, and keeping the aircraft in sight.</p><p>Winds at 260 and 400 ft are model estimates. In the US, cloud height and visibility for now come from the nearest airport within 25 miles that measured them in the last 90 minutes. The sky over your spot can differ, so look up before you fly.</p><p>A ceiling of 500 ft or less means Not recommended, because no height is left under it. Low cloud that was measured also counts for the next hours, until the forecast has it lifting or gone.</p><p>With no airport reading, and for later hours, the cloud ceiling is estimated from the gap between temperature and dew point, about 227 ft per °F, and only when low cloud covers 30% or more. The estimate can be far too high under a flat gray sky, so a low cloud cover that nobody measured is never rated good.</p><p>GPS satellites is a prediction of satellites more than 10° above your horizon, not what your drone has locked.</p>'],
- air:['Airspace data','<p>Airspace data comes from the FAA and the National Park Service and covers the US only. It does not replace an authorization, and it can be out of date.</p><p>The airspace at the pin counts in the rating above. Where an airport’s airspace reaches the ground, you need the FAA’s approval first, and the number on the map is the highest it approves by itself. At 0 ft it approves nothing by itself, so the rating is Not recommended there however good the weather is.</p><p>Temporary flight restrictions (TFRs) are the red striped areas. They come from the FAA\'s own list, which this app reads again every few minutes, and the pin and the drone rating are checked against them. Tap one for its times, heights and notice.</p><p>A solid line is in effect, or has no times to go by. A dashed line starts later or is outside its daily hours. Stadium games and races come from the FAA\'s own event feed, as a circle that reaches 3 nautical miles from the stadium, from an hour before to an hour after. Some other notices have no shape, so they are listed under the pin instead. A TFR can have exceptions, and a new one can appear at any time. Confirm at <a href="https://tfr.faa.gov" target="_blank" rel="noopener">tfr.faa.gov</a> right before you fly.</p>'],
+ p107:['About these limits','<p>Part 107 also limits you to 400 ft above the ground (or within 400 ft of a structure), 100 mph, and keeping the aircraft in sight.</p><p>From sunset to 30 minutes after it, and in the 30 minutes before sunrise, the drone needs a flashing light that can be seen from 3 miles away. Between those times it is night, and you need night training as well (14 CFR 107.29). In Alaska, twilight has its own length. A good window ends at sunset, unless you choose Fly after sunset in Settings, Drone.</p><p>Rain, drizzle, snow or a storm that is here now, or has a chance of 60% or more, means Not recommended. From 30% it is a caution.</p><p>Winds at 260 and 400 ft are model estimates. In the US, cloud height and visibility for now come from the nearest airport within 25 miles that measured them in the last 90 minutes. The sky over your spot can differ, so look up before you fly.</p><p>A ceiling of 500 ft or less means Not recommended, because no height is left under it. Low cloud that was measured also counts for the next hours, until the forecast has it lifting or gone.</p><p>With no airport reading, and for later hours, the cloud ceiling is estimated from the gap between temperature and dew point, about 227 ft per °F, and only when low cloud covers 30% or more. The estimate can be far too high under a flat gray sky, so a low cloud cover that nobody measured is never rated good.</p><p>GPS satellites is a prediction of satellites more than 10° above your horizon, not what your drone has locked.</p>'],
+ air:['Airspace data','<p>Airspace data comes from the FAA and the National Park Service and covers the US only. It does not replace an authorization, and it can be out of date.</p><p>The airspace at the pin counts in the rating above. Where an airport’s airspace reaches the ground, you need the FAA’s approval first, and the number on the map is the highest it approves by itself. At 0 ft it approves nothing by itself, so the rating is Not recommended there however good the weather is.</p><p>The weather follows the pin too. When you move it more than a mile from your place, the whole app shows the forecast, warnings, lightning and nearest airport for the pin, and a button takes you back.</p><p>Temporary flight restrictions (TFRs) are the red striped areas. They come from the FAA\'s own list, which this app reads again every few minutes, and the pin and the drone rating are checked against them. Tap one for its times, heights and notice.</p><p>A solid line is in effect, or has no times to go by. A dashed line starts later or is outside its daily hours. Stadium games and races come from the FAA\'s own event feed, as a circle that reaches 3 nautical miles from the stadium, from an hour before to an hour after. Some other notices have no shape, so they are listed under the pin instead. A TFR can have exceptions, and a new one can appear at any time. Confirm at <a href="https://tfr.faa.gov" target="_blank" rel="noopener">tfr.faa.gov</a> right before you fly.</p>'],
  chk:['About this checklist','<p>It follows 14 CFR 107.49 and the preflight lists in FAA Advisory Circular 107-2A. It is a memory aid, not legal advice, and your aircraft manual comes first.</p><p>With goggles on, you can’t watch the sky yourself, so the FAA rules call for a visual observer who can.</p><p>Your ticks stay on this device for 12 hours, or until you clear the list.</p>']};
 DO.info=k=>{if(!Object.hasOwn(INFO,k))return;$('infH').textContent=INFO[k][0];$('infB').innerHTML=INFO[k][1];$('infd').showModal()};
 
@@ -560,7 +620,7 @@ TFR.on(()=>{if(pin)drawAir();if(!W)return;if(droneSeen)renderDrone();if(ACT.flie
 async function checkPin(p){
  pin=p||{lat:loc.lat,lng:loc.lon};const me=++pinSeq,pos=pin.lat.toFixed(4)+', '+pin.lng.toFixed(4);
  const dlon=Math.min(10,.17/Math.cos(pin.lat*Math.PI/180)); // 10 nm east and west: a degree of longitude shrinks toward the poles
- if(pinMk)pinMk.setLatLng(pin);
+ if(pinMk)pinMk.setLatLng(pin);SPOTS.moved();
  airH=`<p class="mut" style="margin:12px 0">Checking airspace at ${pos}…</p>`;AIRS={st:'wait',adv:[]};drawAir();TFR.load();if(W)renderDrone(); // the rating follows the pin
  // every layer answers in its own time. An answer that forbids flying counts at once, so one slow layer can't hold back a known 0 ft
  const res=[...AIR,APT].map(()=>({})),tell=end=>{if(me!==pinSeq)return;
@@ -628,7 +688,7 @@ function initRadar(){
  L.control.attribution({position:innerWidth>760?'bottomright':'topleft',prefix:false}).addTo(map);
  setBase(bmKey);
  mk=L.marker([loc.lat,loc.lon],{alt:'Your location',keyboard:false}).addTo(map);drawStrikes();lyInit();
- RX.start();RX.home(8);lyKeys();
+ RX.start();RX.home(8);lyKeys();SPOTS.map(map);
 }
 // Map colour: four base maps, remembered. Grey and satellite maps get their place names on a layer above the radar, so towns stay readable through rain.
 const esriT=(p,o)=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/'+p+'/MapServer/tile/{z}/{y}/{x}',WXLIVE({maxZoom:18,keepBuffer:1,updateWhenZooming:false,zIndex:1,...o},250,1));
@@ -675,18 +735,18 @@ async function clouds(){
  if(!satL)satL=L.tileLayer(u,WXLIVE({opacity:.7,maxNativeZoom:7,maxZoom:18,zIndex:4,keepBuffer:0,updateWhenZooming:false,updateWhenIdle:true,className:'wxsat',attribution:'Clouds: NOAA GMGSI'},400));else if(satL._url!=u)satL.setUrl(u);
  if(!map.hasLayer(satL))satL.addTo(map);
  lyKey.cloud=`<b>Clouds</b> from weather satellites at ${tf(f.time*1000)}. Brighter means thicker or higher cloud.`;lyKeys()}
-// wind and air quality: one request each for a grid of points over the visible map, kept for 20 minutes while the view stays inside it
-const fresh=d=>d&&Date.now()-d.t0<20*6e4&&Math.abs(d.g.zoom-map.getZoom())<=1&&L.latLngBounds(d.g.nw,d.g.se).contains(map.getBounds());
+// wind and air quality: a grid of points over the visible map (see layers.js), kept for 20 minutes while the view stays inside it
+const fresh=d=>WXL.gridOK(map,d);
 function grids(){clearTimeout(gridT);
  if(!LY.wind&&windL&&map.hasLayer(windL))map.removeLayer(windL);
  if(!LY.aq&&aqL&&map.hasLayer(aqL))map.removeLayer(aqL);
- gridT=setTimeout(gridLoad,300)}
+ gridT=setTimeout(gridLoad,450)}
 async function gridLoad(){
  if(!map||!$('radar').classList.contains('on')||document.hidden)return;
  await Promise.all(['wind','aq'].map(async k=>{if(!LY[k]||gBusy[k])return;
   let d=k=='wind'?WD:AQD;
   if(!fresh(d)){gBusy[k]=1;if(!d){gridKey(k);lyKeys()}
-   try{d=await WXL.fetchGrid(k,WXL.gridFor(map));d.t0=Date.now();if(k=='wind')WD=d;else AQD=d;gErr[k]=0}catch(e){gErr[k]=1}
+   try{d=await WXL.fetchGrid(k,WXL.gridFor(map,k[0]));if(k=='wind')WD=d;else AQD=d;gErr[k]=0}catch(e){gErr[k]=1}
    gBusy[k]=0}
   gridDraw(k)}));
  lyKeys();if(LY.wind&&WD&&!gErr.wind&&!fresh(WD)||LY.aq&&AQD&&!gErr.aq&&!fresh(AQD))grids()} // the map moved while loading
@@ -755,22 +815,24 @@ onhashchange=()=>show(location.hash.slice(1));show(location.hash.slice(1)||SET.t
 // Follow the map: the place becomes the spot under the cross after a drag. It is not added to Saved places.
 function followLoc(l){if(!place(l))return;loc=l;W=null;SAVED=null;store('loc',l);if(map)mk.setLatLng([l.lat,l.lon]);load()}
 window.followLoc=followLoc;
-function setLoc(l){l=place(l);if(!l)return;loc=l;W=null;SAVED=null;sunAnim=true;store('loc',l);store('locs',[l,...savedLocs().filter(x=>x.name!=l.name)].slice(0,FCMAX));dlg.close();load()}
+// gps: it came from the phone's position. The same coordinates as a named spot open that spot, so its name is never lost
+function setLoc(l,gps){l=place(l&&{...l,f:0});if(!l)return;if(!l.s)l=SPOTS.spotAt(l.lat,l.lon)||l;loc=l;W=null;SAVED=null;sunAnim=true;store('loc',l);SPOTS.keep(l,gps);dlg.close();load()}
 function listLocs(a,empty){$('res').innerHTML=a.length?'':`<p class="mut">${empty}</p>`;
- a.forEach(l=>{const el=document.createElement('button');el.className='r';el.textContent=l.label||l.name;el.onclick=()=>setLoc({lat:l.lat,lon:l.lon,name:l.name});$('res').appendChild(el)})}
+ a.forEach(l=>{const el=document.createElement('button');el.className='r';el.textContent=l.label||l.name;SPOTS.line(el,l);el.onclick=()=>setLoc(l);$('res').appendChild(el)})}
 const recent=()=>listLocs(fcPlaces(),navigator.onLine?'Type a city name. Places you pick will be listed here next time.':'No saved places yet.');
 // Saved places menu: each place with how old and how big its saved forecast is, a Remove button, and one button that downloads them all
 const kb=n=>n<1024?'under 1 KB':r0(n/1024)+' KB';
-function fcRemove(l){DGR.forget(fkey(l));store('locs',savedLocs().filter(x=>fkey(x)!=fkey(l)));const all=fcAll();delete all[fkey(l)];store('fc',all);savedList()}
-function savedList(){const all=fcAll(),box=$('svl');box.innerHTML='';let tot=0;
- fcPlaces().forEach(l=>{const s=all[fkey(l)],sz=s?JSON.stringify(s).length:0,cur=fkey(l)==fkey(loc),row=document.createElement('div'),b=document.createElement('button'),m=document.createElement('small');tot+=sz;
-  row.className='sv';b.className='r';b.textContent=l.name;
-  m.textContent=(cur?'Showing now. ':'')+(s&&s.W&&rebase(s.W)?'Saved '+agoT(s.t)+', '+kb(sz):s?'Saved forecast has run out':'Not saved yet');b.appendChild(m);
-  b.onclick=()=>{sv.close();if(!cur)setLoc({lat:l.lat,lon:l.lon,name:l.name})};row.appendChild(b);
+function fcRemove(l){DGR.forget(fkey(l));BK.drop(l);store('locs',savedLocs().filter(x=>fkey(x)!=fkey(l)));const all=fcAll();delete all[fkey(l)];store('fc',all);savedList()}
+function savedList(){const box=$('svl');box.innerHTML='';let tot=0;
+ fcPlaces().forEach(l=>{const s=BK.saved(l),sz=s?JSON.stringify(s).length:0,cur=fkey(l)==fkey(loc),row=document.createElement('div'),b=document.createElement('button'),m=document.createElement('small');tot+=sz;
+  row.className='sv';b.className='r';b.textContent=l.name;SPOTS.line(b,l);
+  m.textContent=(cur?'Showing now. ':'')+(s&&s.W&&rebase(s.W)?(BK.on(s.W)?'Backup saved ':'Saved ')+agoT(s.t)+', '+kb(sz):s?'Saved forecast has run out':SPOTS.full(fkey(l))?'Forecast not saved, this phone is full':'Forecast not saved yet');b.appendChild(m);
+  b.onclick=()=>{sv.close();if(!cur)setLoc(l)};row.appendChild(b);SPOTS.row(l,row);
   // the place on screen saves itself again on its next refresh, so it can only be removed once another place is showing
   if(!cur){const x=document.createElement('button');x.className='rm';x.textContent='Remove';x.setAttribute('aria-label','Remove '+l.name);x.onclick=()=>fcRemove(l);row.appendChild(x)}
   box.appendChild(row)});
- $('svt').textContent='Space used on this phone: '+kb(tot)+'.'}
+ const out=fcPlaces().filter(l=>!BK.saved(l)&&SPOTS.full(fkey(l))).length,no=out?` There was no room for ${out} of the forecasts, so the newest were kept.`:'';if(no){const p=document.createElement('p');p.className='lead2 svn';p.textContent=no.trim()+' Remove a place to make room.';box.appendChild(p)}
+ $('svt').textContent='Space used on this phone: '+kb(tot)+'.'+no}
 function openSaved(){if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();sv.showModal()}
 $('bSv').onclick=openSaved;
 // Settings sheet
@@ -788,7 +850,7 @@ function flyPhase(){if(!W)return;const c=W.current,d=W.daily,n=+new Date(c.time)
 // the Flyway and Frog valley drawings are 45 KB, so they load the first time one of those looks is on
 function art(f){if(window.frogBuild)return f();let s=$('artjs');if(!s){s=document.createElement('script');s.id='artjs';s.src='art.js';document.head.appendChild(s)}s.addEventListener('load',f)}
 // The drawn scenes (Plains, Launch day, First chair, Above the clouds, Isobars) follow the weather and the sun. What the weather is doing now, in the seven kinds they know, by the same codes as the words on Today; lightning within 10 miles counts as a storm.
-function wxKind(){const k=W.current.weather_code;return k>=95||DGR.sky().lv==2?'storm':isSnow(k)?'snow':k>=51?'rain':k>=45?'fog':k==3?'cloudy':k>=1?'partly':'clear'}
+function wxKind(){const k=W.current.weather_code??3;return k>=95||DGR.sky().lv==2?'storm':isSnow(k)?'snow':k>=51?'rain':k>=45?'fog':k==3?'cloudy':k>=1?'partly':'clear'}
 // the numbers behind it, for scenes/kit.js; null until a forecast has loaded
 window.SCNOW=()=>{if(!W||!W.current)return null;const c=W.current,d=W.daily,k=c.weather_code,n=+new Date(c.time),r=+new Date(d.sunrise[T]),s=+new Date(d.sunset[T]),y=n<r?s-864e5:s,z=n<r?r:+new Date(d.sunrise[T+1]||0)||r+864e5,has=v=>v==null?undefined:v,o={rise:Math.abs(n-r)<Math.abs(n-s),sun:Math.max(0,Math.min(1,(n-r)/((s-r)||1))),night:Math.max(0,Math.min(1,(n-y)/((z-y)||1))),
  amt:/^(51|56|71|77)$/.test(k)?.3:/^(53|61|66|80|85)$/.test(k)?.5:/^(55|65|67|75|82|86|96|99)$/.test(k)?1:.7,cloud:has(c.cloud_cover),wind:has(c.wind_speed_10m),gust:has(c.wind_gusts_10m),temp:has(c.temperature_2m),pres:has(c.pressure_msl),left:(((c.wind_direction_10m??270)%360)+360)%360<180,dir:has(c.wind_direction_10m),dew:has(c.dew_point_2m),fixed:SCENES.includes(SET.look)&&SET['v'+SET.look]!='auto'};
@@ -820,7 +882,7 @@ $('bSet').onclick=openSettings;
 function setSum(){const n=(k,v)=>STG.querySelector(`input[name="${k}"][value="${v}"]`)?.closest('label')?.querySelector('b')?.textContent||'',t=(id,x)=>{const e=$(id);if(e)e.textContent=x},a=ACT.summary();
  t('lookD',STG.querySelector('input[name=look]:checked')?.closest('label').querySelector('small').textContent||'');t('varD',STG.querySelector(`input[name="v${SET.look}"]:checked`)?.closest('label').querySelector('small').textContent||'');
  t('s-look',n('look',SET.look)+', '+n('v'+SET.look,SET['v'+SET.look]).toLowerCase().replace('ifr','IFR'));t('s-units',`°${SET.temp}, ${su()}, ${SET.rain=='mm'?'mm':'inches'}, ${SET.clock}-hour`);t('s-act',a.sports.length?a.sports.length+(a.sports.length==1?' sport':' sports'):'Not set up');
- t('s-drone',{small:'Small',mid:'Mid-size',large:'Large'}[SET.drone]||droneName());t('s-map',SET.follow=='on'?'Follows the map':'Stays on my place');t('s-app','Opens on '+{today:'Today',acts:'Activities',drone:'Drone',radar:'Radar'}[SET.tab]);
+ t('s-drone',({small:'Small',mid:'Mid-size',large:'Large'}[SET.drone]||droneName())+(SET.dusk=='on'?', after sunset too':''));t('s-map',SET.follow=='on'?'Follows the map':'Stays on my place');t('s-app','Opens on '+{today:'Today',acts:'Activities',drone:'Drone',radar:'Radar'}[SET.tab]);
  $('actSp').textContent=a.sports.length?a.sports.join(', '):'None picked yet';$('actAl').textContent=a.al.length?a.al.join(', '):'Showing everything';$('actCal').textContent=a.cal?a.cal+(a.cal==1?' calendar linked':' calendars linked'):'Not linked'}
 window.actSet=setSum;
 Object.assign(DO,{reload:()=>load(),skip:()=>$('main').focus(),close:id=>$(id)?.close(),gps:()=>gps(),saved:()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());openSaved()},addplace:()=>{sv.close();$('locBtn').click()},settings:()=>{sv.close();openSettings()},mydrone:()=>{openSettings();const d=$('dgrp');d.open=true;d.scrollIntoView({block:'start'});STG.querySelector('[name=drone]').focus({preventScroll:true})},
@@ -842,19 +904,18 @@ applySet();
 let dlBusy=0;
 async function dlAll(){if(dlBusy)return;dlBusy=1;$('dlb').disabled=true;
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{}); // asks the browser not to clear saved data when space runs low
- const ps=fcPlaces();let ok=0,n=0;
- for(const p of ps){$('dls').textContent=`Downloading ${++n} of ${ps.length}: ${p.name}…`;const r=await fetchWx(p,fkey(p)==fkey(loc));if(r&&fcSave(p,r))ok++}
+ const ps=fcPlaces(),t0=Date.now();let ok=0,n=0,full=0;
+ for(const p of ps){$('dls').textContent=`Downloading ${++n} of ${ps.length}: ${p.name}…`;const r=await fetchWx(p,fkey(p)==fkey(loc));if(r){if(fcSave(p,r,t0))ok++;else full++}}
  dlBusy=0;$('dlb').disabled=false;
- $('dls').textContent=ok==ps.length?(ok==1?'Saved. It will open with no signal.':`All ${ok} saved. They will open with no signal.`):ok?`${ok} of ${ps.length} saved. The rest did not download${navigator.onLine?'. Try again in a moment.':' because you are offline.'}`:`Nothing downloaded${navigator.onLine?'. Try again in a moment.':' because you are offline.'}`;
+ $('dls').textContent=full?`${ok} of ${ps.length} saved. This phone has no room for the rest, so remove a place to make some.`:ok==ps.length?(ok==1?'Saved. It will open with no signal.':`All ${ok} saved. They will open with no signal.`):ok?`${ok} of ${ps.length} saved. The rest did not download${navigator.onLine?'. Try again in a moment.':' because you are offline.'}`:`Nothing downloaded${navigator.onLine?'. Try again in a moment.':' because you are offline.'}`;
  savedList();
  if(SAVED&&ok)load()}
-async function ipLoc(){try{const j=await fetch('https://ipwho.is/').then(r=>r.json());if(!j.success)throw 0;setLoc({lat:j.latitude,lon:j.longitude,name:[j.city,j.region].filter(Boolean).join(', ')+' (approx.)'})}catch(x){alert('Your location could not be found. Search for a city instead.')}}
-function gps(){!navigator.geolocation?ipLoc():navigator.geolocation.getCurrentPosition(async p=>{let name='My location';
- try{const g=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat='+p.coords.latitude.toFixed(3)+'&lon='+p.coords.longitude.toFixed(3)).then(r=>r.json()),a=g.address||{};name=[a.city||a.town||a.village||a.hamlet||a.suburb||a.municipality||a.county,a.state].filter(Boolean).join(', ')||name}catch(e){}
- setLoc({lat:p.coords.latitude,lon:p.coords.longitude,name})},e=>e&&e.code==1?alert('Location is off for Weather DX. Turn it on in your settings, or search for a city.'):ipLoc(),{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
+async function ipLoc(){try{const j=await fetch('https://ipwho.is/').then(r=>r.json());if(!j.success)throw 0;setLoc({lat:j.latitude,lon:j.longitude,name:[j.city,j.region].filter(Boolean).join(', ')+' (approx.)'},1)}catch(x){alert('Your location could not be found. Search for a city instead.')}}
+function gps(){!navigator.geolocation?ipLoc():navigator.geolocation.getCurrentPosition(async p=>{const {latitude:lat,longitude:lon}=p.coords,name=await SPOTS.town(lat,lon)||'My location';
+ setLoc({lat,lon,name},1)},e=>e&&e.code==1?alert('Location is off for Weather DX. Turn it on in your settings, or search for a city.'):ipLoc(),{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
 $('bGps').onclick=gps;$('bRef').onclick=()=>{sunAnim=true;load()};
 $('locBtn').onclick=()=>{$('q').value='';recent();dlg.showModal()};
 let st;$('q').oninput=e=>{clearTimeout(st);st=setTimeout(async()=>{const v=e.target.value.trim();if(!v)return recent();if(v.length<2)return;
  try{const j=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&name='+encodeURIComponent(v)).then(r=>r.json());
-  listLocs((j.results||[]).map(r=>({lat:r.latitude,lon:r.longitude,name:[r.name,r.admin1].filter(Boolean).join(', '),label:[r.name,r.admin1,r.country].filter(Boolean).join(', ')})),`No place matches “${esc(v)}”. Check the spelling or try a nearby city.`)}
- catch(x){listLocs([],'The search did not load. Check your connection and type again.')}},300)};
+  listLocs([...SPOTS.match(v),...(j.results||[]).map(r=>({lat:r.latitude,lon:r.longitude,name:[r.name,r.admin1].filter(Boolean).join(', '),label:[r.name,r.admin1,r.country].filter(Boolean).join(', ')}))],`No place matches “${esc(v)}”. Check the spelling or try a nearby city.`)}
+ catch(x){listLocs(SPOTS.match(v),'The search did not load. Check your connection and type again.')}},300)};

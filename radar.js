@@ -40,22 +40,17 @@ const SAT=[[0,[40,40,40]],[1,[245,245,245]]];
 const GREY='linear-gradient(90deg,#2a2a2a,#f4f4f4)';
 
 // ---------- grid of model data over the map (Open-Meteo) ----------
-// One request for about 80 points spaced across the view: temperatures now and for the next 12 hours, rain per hour, today's high and low and tomorrow's snow.
+// Temperatures now and for the next 12 hours, rain per hour, today's high and low and tomorrow's snow, at the points of the net in layers.js.
 let GD=null,gBusy=0,gErr=0,gWait=null;
-function gFresh(){return GD&&Date.now()-GD.t0<20*6e4&&Math.abs(GD.g.zoom-map.getZoom())<=1&&L.latLngBounds(GD.g.nw,GD.g.se).contains(map.getBounds())}
+const gFresh=()=>WXL.gridOK(map,GD);
 async function gLoad(){
  if(gFresh())return GD;if(gBusy)return gWait;
- gBusy=1;gWait=(async()=>{const g=WXL.gridFor(map,8);
-  const u='https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day&hourly=temperature_2m,precipitation'+
-   '&daily=temperature_2m_max,temperature_2m_min,weather_code,snowfall_sum&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto&timeformat=unixtime&forecast_days=3'+
-   '&latitude='+g.pts.map(p=>p[0].toFixed(2)).join(',')+'&longitude='+g.pts.map(p=>p[1].toFixed(2)).join(',');
-  try{let j=await json(u);if(!Array.isArray(j))j=[j];if(j.length!=g.pts.length||!j[0].hourly)throw 0;
-   const num=v=>v==null?null:+v,ht=j[0].hourly.time,h0=Math.floor(Date.now()/36e5)*3600,k0=Math.max(0,ht.findIndex(t=>t>=h0)),hrs=[];
-   for(let s=0;s<13&&k0+s<ht.length;s++){const t=ht[k0+s];
-    hrs.push({t:t*1e3,temp:j.map(p=>{const h=p.hourly,k=h.time.indexOf(t);return num(h.temperature_2m[k<0?k0+s:k])}),pcp:j.map(p=>{const h=p.hourly,k=h.time.indexOf(t);return num(h.precipitation[k<0?k0+s:k])})})}
-   const cu=j.map(p=>p.current||{}),dl=j.map(p=>p.daily||{});
-   GD={g,t0:Date.now(),t:(cu[0].time||h0)*1e3,hrs,temp:cu.map(c=>num(c.temperature_2m)),code:cu.map(c=>num(c.weather_code)),day:cu.map(c=>c.is_day),
-    hi:dl.map(x=>num((x.temperature_2m_max||[])[0])),lo:dl.map(x=>num((x.temperature_2m_min||[])[0])),dcode:dl.map(x=>num((x.weather_code||[])[0])),snow:dl.map(x=>num((x.snowfall_sum||[])[1]))};gErr=0}
+ gBusy=1;gWait=(async()=>{
+  try{const g=WXL.gridFor(map,'m'),{P,t,t0}=await WXL.fetchGrid('model',g),num=v=>v==null?null:+v,h0=Math.floor(Date.now()/36e5)*3600,hrs=[];
+   const ix=P.map(p=>new Map((p.h&&p.h.time||[]).map((t,i)=>[Math.floor(t/3600)*3600,i]))),v=(p,i,n,t)=>{const k=ix[i].get(t);return k==null?null:num(p.h[n][k])};
+   for(let s=0;s<13;s++){const t=h0+s*3600;if(ix.some(m=>m.has(t)))hrs.push({t:t*1e3,temp:P.map((p,i)=>v(p,i,'temperature_2m',t)),pcp:P.map((p,i)=>v(p,i,'precipitation',t))})}
+   if(!hrs.length)throw 0;const d=(n,j)=>P.map(p=>num((p.d[n]||[])[j]));
+   GD={g,t0,t,hrs,temp:P.map(p=>num(p.c.temperature_2m)),hi:d('temperature_2m_max',0),lo:d('temperature_2m_min',0),dcode:d('weather_code',0),snow:d('snowfall_sum',1)};gErr=0}
   catch(e){gErr=1}
   gBusy=0;return GD})();
  return gWait}
@@ -173,15 +168,17 @@ const cnv=()=>OD.cnv||(OD.cnv=L.canvas({padding:.3}));
 const dot=(c,s)=>L.divIcon({className:'rxdot',iconSize:[s,s],html:`<i style="background:${c}"></i>`});
 const inUS=()=>{const c=map.getCenter();return c.lat>17&&c.lat<72&&c.lng>-180&&c.lng<-60};
 
-// forecast and temperature labels at the grid points (every other point for the forecast, so they don't overlap)
+// forecast and temperature labels at the grid points (every other point for the forecast, so they stay apart)
 function labels(){
  const tg=grp('temps'),fg=grp('fcst');tg.clearLayers();fg.clearLayers();vec('temps');vec('fcst');
  if(!OV.temps&&!OV.fcst)return;
  if(!GD){oKey(OV.temps?'temps':'fcst',gErr?'<b>Map labels</b> did not load. Move the map to try again.':'<b>Map labels</b>: loading…');return}
- const g=GD.g;
- g.pts.forEach((p,i)=>{const c=i%g.cols,rw=Math.floor(i/g.cols);
+ const g=GD.g,B=map.getBounds(),c0=map.getCenter(),all=map.getZoom()-g.zoom>.5; // zoomed in, the points are far apart and every one gets its forecast
+ // very close in there may be no point on the screen: the nearest one is shown in the middle then
+ const near=g.pts.some(p=>B.contains(p))?-1:g.pts.reduce((m,p,i)=>{const q=c0.distanceTo(p);return q<m[0]?[q,i]:m},[1/0,0])[1];
+ g.pts.forEach((p,i)=>{if(near>=0&&i!=near)return;const c=g.x0+i%g.cols,rw=g.y0+Math.floor(i/g.cols);if(near>=0)p=c0;
   if(OV.temps&&GD.temp[i]!=null)L.marker(p,{interactive:false,keyboard:false,icon:L.divIcon({className:'rxtp',iconSize:null,html:`<span style="background:${col(GD.temp[i])}">${deg(GD.temp[i])}</span>`})}).addTo(tg);
-  if(OV.fcst&&(c+rw)%2==0&&GD.hi[i]!=null)L.marker(p,{interactive:false,keyboard:false,icon:L.divIcon({className:'rxfc',iconSize:null,html:`<span>${wi(GD.dcode[i],1,22,0)}<b>${deg(GD.hi[i])}</b><small>${deg(GD.lo[i])}</small></span>`})}).addTo(fg)});
+  if(OV.fcst&&(all||near>=0||(c+rw)%2==0)&&GD.hi[i]!=null)L.marker(p,{interactive:false,keyboard:false,icon:L.divIcon({className:'rxfc',iconSize:null,html:`<span>${wi(GD.dcode[i],1,22,0)}<b>${deg(GD.hi[i])}</b><small>${deg(GD.lo[i])}</small></span>`})}).addTo(fg)});
  if(OV.temps)oKey('temps',`<b>Temperatures</b> now (${tf(GD.t)}), from the Open-Meteo model.`);
  if(OV.fcst)oKey('fcst','<b>Forecast</b>: today\'s weather, high and low across the map, from the Open-Meteo model.')}
 function snow(){if(!vec('snow'))return;const g=grp('snow');g.clearLayers();
@@ -191,7 +188,8 @@ function snow(){if(!vec('snow'))return;const g=grp('snow');g.clearLayers();
  oKey('snow',`<b>Snow tomorrow</b>, from the Open-Meteo model:${any?[[.1,'A trace'],[1,'1 in'],[3,'3 in'],[6,'6 in'],[12,'12 in or more']].map(([v,n])=>sq(rgb(lerp(SNW,v)),SET.rain=='mm'?n.replace(/(\d+) in/,(m,a)=>r0(a*2.54)+' cm'):n)).join(''):' none expected in this area.'}<span>Tap the map for a reading.</span>`)}
 async function grids(){if(!map||!on())return;const need=OV.temps||OV.fcst||OV.snow||cur&&cur.kind=='grid';if(!need)return labels();
  const old=GD;await gLoad();labels();snow();
- if(cur&&cur.kind=='grid'&&GD&&GD!==old)setLoop(LK.find(k=>LOOPS[k]===cur),true)} // new data for the view: the loop picks it up
+ if(cur&&cur.kind=='grid'&&GD&&GD!==old)setLoop(LK.find(k=>LOOPS[k]===cur),true); // new data for the view: the loop picks it up
+ if(GD&&!gErr&&on()&&!gFresh()){clearTimeout(gT);gT=setTimeout(grids,450)}} // the map moved while loading
 
 async function hail(){if(!vec('hail'))return;const g=grp('hail');
  if(!OD.hail||Date.now()-OD.hail.t>15*6e4){oKey('hail','<b>Hail reports</b>: loading…');
@@ -367,11 +365,11 @@ function tab(m){const L1=m!='map';$('rxtL').setAttribute('aria-selected',L1);$('
 function openSheet(m){const dl=$('rxd');tab(m);d.querySelectorAll('#rxLoops [data-k]').forEach(b=>{b.querySelector('.rxcth').innerHTML=thumb(b.dataset.k);b.setAttribute('aria-checked',LOOPS[b.dataset.k]===cur)});status();if(!dl.open)dl.showModal()}
 
 // ---------- the forecast sheet under the map ----------
-const RING_R=30;
+const RING_R=30; // the color runs along the ring in short arcs from the low, bottom left, to the high, bottom right
 function ring(t,lo,hi){const C=2*Math.PI*RING_R,a=C*.75,p=Math.max(0,Math.min(1,(t-lo)/((hi-lo)||1))),ang=(135+270*p)*Math.PI/180,x=40+RING_R*Math.cos(ang),y=40+RING_R*Math.sin(ang);
- return `<svg class="rxring" viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="rxgr" x1="0" x2="1"><stop offset="0" stop-color="${col(lo)}"/><stop offset="1" stop-color="${col(hi)}"/></linearGradient></defs>
+ return `<svg class="rxring" viewBox="0 0 80 80" aria-hidden="true">
  <circle cx="40" cy="40" r="${RING_R}" fill="none" stroke="var(--track)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${a.toFixed(1)} ${C.toFixed(1)}" transform="rotate(135 40 40)"/>
- <circle class="rxc" cx="40" cy="40" r="${RING_R}" fill="none" stroke="url(#rxgr)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${a.toFixed(1)} ${C.toFixed(1)}" transform="rotate(135 40 40)"/>
+ <g class="rxc" fill="none" stroke-width="7">${Array.from({length:24},(_,k)=>{const at=q=>{const r=(135+270*q)*Math.PI/180;return (40+RING_R*Math.cos(r)).toFixed(2)+' '+(40+RING_R*Math.sin(r)).toFixed(2)};return `<path d="M${at(k/24)}A${RING_R} ${RING_R} 0 0 1 ${at(Math.min(1,(k+1.15)/24))}" stroke="${col(lo+(hi-lo)*(k+.5)/24)}"${k&&k<23?'':' stroke-linecap="round"'}/>`}).join('')}</g>
  <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="var(--tx)" stroke="var(--onsolid)" stroke-width="2"/>
  <text x="40" y="47" text-anchor="middle" font-size="21" font-weight="600" fill="currentColor">${deg(t)}</text>
  <text x="14" y="77" text-anchor="middle" font-size="9" fill="currentColor" opacity=".8">L</text><text x="66" y="77" text-anchor="middle" font-size="9" fill="currentColor" opacity=".8">H</text></svg>`}
@@ -380,38 +378,38 @@ function summary(){const box=$('rxsum');if(!box)return;
  if(!W){box.innerHTML=`<div class="rxhd"><button class="rxpl" data-loc>${esc(loc.name)}<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></div><p class="mut" style="margin:4px 2px 8px">${noFx?'The forecast did not load. <button type="button" class="lk2" data-do="reload">Try again</button>':'Loading the forecast…'}</p>`;return}
  const c=W.current,h=W.hourly,dd=W.daily,n=Math.min(24,h.time.length-I),T24=h.temperature_2m.slice(I,I+n);
  let hiK=I,loK=I;for(let k=I+1;k<I+n;k++){if(h.temperature_2m[k]>h.temperature_2m[hiK])hiK=k;if(h.temperature_2m[k]<h.temperature_2m[loK])loK=k}
- const lo=Math.min(dd.temperature_2m_min[T],...T24),hi=Math.max(dd.temperature_2m_max[T],...T24),pp=Math.max(0,...h.precipitation_probability.slice(I,I+12).map(v=>v||0));
+ const lo=Math.min(dd.temperature_2m_min[T],...T24),hi=Math.max(dd.temperature_2m_max[T],...T24),ps=h.precipitation_probability.slice(I,I+12).filter(v=>v!=null),pp=ps.length?Math.max(...ps):null;
  const day=k=>{const dn=new Date(dd.time[k]+'T12:00');return `<div class="rxday"><small>${dn.toLocaleDateString([], {weekday:'short'}).toUpperCase()}</small>${wi(dd.weather_code[k],1,26,1)}<span><b>${deg(dd.temperature_2m_max[k])}</b> ${deg(dd.temperature_2m_min[k])}</span></div>`};
  box.innerHTML=`<div class="rxhd"><button class="rxpl" data-loc><span class="sr">Change location, now </span>${esc(loc.name)}<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>${AL.length?`<button class="rxal" data-more>${AL.length==1?esc(AL[0].event):AL.length+' alerts'}</button>`:''}</div>
  <div class="rxs1"><div class="rxnow" role="img" aria-label="Now ${deg(c.temperature_2m)}, ${WC(c.weather_code,c.is_day)[1]}. Low ${deg(h.temperature_2m[loK])} at ${hf(h.time[loK])}, high ${deg(h.temperature_2m[hiK])} at ${hf(h.time[hiK])}">${ring(c.temperature_2m,lo,hi)}</div>
   <div class="rxhl"><span class="rxpill"><b>${deg(h.temperature_2m[hiK])}</b> ${hf(h.time[hiK])}</span><span class="rxpill"><b>${deg(h.temperature_2m[loK])}</b> ${hf(h.time[loK])}</span></div>
-  <div class="rxcn">${wi(c.weather_code,c.is_day,30,1)}<span>${DROP}${pp}%<span class="sr"> chance of rain in the next 12 hours</span></span></div>
+  <div class="rxcn">${wi(c.weather_code,c.is_day,30,1)}<span>${DROP}${pct(pp)}<span class="sr"> chance of rain in the next 12 hours</span></span></div>
   ${T+1<dd.time.length?day(T+1):''}${T+2<dd.time.length?day(T+2):''}</div>`}
 function details(){const box=$('rxdet');if(!box)return;if(!W){box.innerHTML=DGR.rowsHTML()+'<p class="mut">The rest comes with the forecast.</p>';return} // never the last place's weather
- const c=W.current,h=W.hourly,dd=W.daily,i=I,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,uv=h.uv_index[i]||0,vis=(c.visibility??0)/1609.34,m=moon(),pr=c.pressure_msl*.02953;
+ const c=W.current,h=W.hourly,dd=W.daily,i=I,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,uv=h.uv_index[i],vis=(c.visibility??0)/1609.34,m=moon(),pr=c.pressure_msl*.02953;
  // alerts
  const al=DGR.rowsHTML(); // warnings, lightning and what could not be checked: the open panel covers the block at the top
  // air quality on the EPA scale, 0 to 300
  const aqh=aq==null?'':`<h3>Air quality</h3><div class="rxaq"><b>${aq}</b><span>${esc(WXL.aqBand(aq)[1])}</span></div><div class="rxbar rxc" style="background:linear-gradient(90deg,${WXL.AQB.slice(0,5).map(([,,cc],k)=>`rgb(${cc}) ${k*20+10}%`).join(',')})"><i style="left:${Math.min(100,aq/300*100)}%"></i></div>`;
  // next 24 hours
- const N=Math.min(24,h.time.length-i);let hr='';for(let k=0;k<N;k++){const j=i+k;hr+=`<div><small>${k?hf(h.time[j]):'Now'}</small>${wi(h.weather_code[j],h.is_day[j],26,1)}<b>${deg(h.temperature_2m[j])}</b><span class="mut">${(h.precipitation_probability[j]||0)>=20?h.precipitation_probability[j]+'%':'&nbsp;'}</span><span class="rxw">${arrow(h.wind_direction_10m[j],14)}${spd(h.wind_speed_10m[j])}</span></div>`}
+ const N=Math.min(24,h.time.length-i);let hr='';for(let k=0;k<N;k++){const j=i+k;hr+=`<div><small>${k?hf(h.time[j]):'Now'}</small>${wi(h.weather_code[j],h.is_day[j],26,1)}<b>${deg(h.temperature_2m[j])}</b><span class="mut">${(h.precipitation_probability[j]||0)>=20?h.precipitation_probability[j]+'%':'&nbsp;'}</span><span class="rxw">${h.wind_direction_10m[j]==null?'':arrow(h.wind_direction_10m[j],14)}${spd(h.wind_speed_10m[j])}</span></div>`}
  // 10 days: a line chart of highs and lows, then the list
  const ks=dd.time.map((_,k)=>k).slice(T,T+10).filter(k=>dd.temperature_2m_max[k]!=null),hs=ks.map(k=>dd.temperature_2m_max[k]),ls=ks.map(k=>dd.temperature_2m_min[k]),mx=Math.max(...hs),mn=Math.min(...ls),cw=44,H0=110,y=v=>14+(mx-v)/((mx-mn)||1)*(H0-34);
  const line=(a,cl)=>`<path d="${a.map((v,k)=>(k?'L':'M')+(k*cw+cw/2)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="${cl}" stroke-width="2.5" stroke-linejoin="round"/>`+a.map((v,k)=>`<circle cx="${k*cw+cw/2}" cy="${y(v).toFixed(1)}" r="3" fill="${cl}"/><text x="${k*cw+cw/2}" y="${(y(v)+(cl=='var(--lo)'?15:-7)).toFixed(1)}" text-anchor="middle" font-size="11" fill="currentColor">${deg(v)}</text>`).join('');
  const chart=`<div class="strip rxch" tabindex="0" role="img" aria-label="Highs and lows for the next ${ks.length} days"><svg width="${ks.length*cw}" height="${H0+18}" viewBox="0 0 ${ks.length*cw} ${H0+18}" aria-hidden="true">${line(hs,'var(--warn)')}${line(ls,'var(--lo)')}${ks.map((k,j)=>`<text x="${j*cw+cw/2}" y="${H0+14}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".8">${j?new Date(dd.time[k]+'T12:00').toLocaleDateString([], {weekday:'short'}):'Today'}</text>`).join('')}</svg></div>`;
  const gl=Math.min(...ls),gs=(Math.max(...hs)-gl)||1;
  const list=ks.map(k=>{const l=dd.temperature_2m_min[k],hh=dd.temperature_2m_max[k],dn=new Date(dd.time[k]+'T12:00');
-  return `<div class="rxdr" role="listitem"><span>${k==T?'Today':dn.toLocaleDateString([], {weekday:'short'})}</span>${wi(dd.weather_code[k],1,22,1)}<span class="mut">${DROP}${dd.precipitation_probability_max[k]??0}%</span><span class="mut">${deg(l)}</span><div class="rg"><i class="rxc" style="left:${(l-gl)/gs*100}%;right:${100-(hh-gl)/gs*100}%;background:linear-gradient(90deg,${col(l)},${col(hh)})"></i></div><span>${deg(hh)}</span></div>`}).join('');
+  return `<div class="rxdr" role="listitem"><span>${k==T?'Today':dn.toLocaleDateString([], {weekday:'short'})}</span>${wi(dd.weather_code[k],1,22,1)}<span class="mut">${DROP}<span>${dd.precipitation_probability_max[k]??0}%${fallS(dayFall(W,dd.time[k])).slice(0,1).map(x=>`<small>${x}</small>`).join('')}</span></span><span class="mut">${deg(l)}</span><div class="rg"><i class="rxc" style="left:${(l-gl)/gs*100}%;right:${100-(hh-gl)/gs*100}%;background:linear-gradient(90deg,${col(l)},${col(hh)})"></i></div><span>${deg(hh)}</span></div>`}).join('');
  const tile=(k,v,s)=>`<div role="listitem"><small>${k}</small><b>${v}</b>${s?`<span>${s}</span>`:''}</div>`;
  box.innerHTML=(al?`<h3>Alerts</h3>${al}`:'')+aqh+`<div id="rxnext"></div>
  <h3>Next 24 hours</h3><div class="strip rxhr" tabindex="0" role="group" aria-label="Hourly forecast, scrolls sideways"><div>${hr}</div></div>
  <h3>Next ${ks.length} days</h3>${chart}<div class="p rxdl"><div class="list" role="list">${list}</div></div>
  <h3>Details</h3><div class="rxgrid" role="list">
- ${tile('Feels like',deg(c.apparent_temperature))}${tile('Pressure',SET.pres=='hPa'?r0(c.pressure_msl)+' hPa':pr.toFixed(2)+' inHg')}
- ${tile('Humidity',c.relative_humidity_2m+'%')}${tile('Dew point',deg(c.dew_point_2m))}
- ${tile('Wind',spdU(c.wind_speed_10m),'from '+dir(c.wind_direction_10m))}${tile('Gusts',spdU(c.wind_gusts_10m))}
- ${tile('Visibility',(vis>=10?r0(vis):vis.toFixed(1))+' mi')}${tile('Air quality',aq==null?'–':aq,aq==null?'':esc(WXL.aqBand(aq)[1]))}
- ${tile('UV index',uv<1?'0':r0(uv),uv<3?'Low':uv<6?'Moderate':uv<8?'High':uv<11?'Very high':'Extreme')}${m?tile('Moon',m.name):''}
+ ${tile('Feels like',deg(c.apparent_temperature))}${tile('Pressure',c.pressure_msl==null?'Unknown':SET.pres=='hPa'?r0(c.pressure_msl)+' hPa':pr.toFixed(2)+' inHg',c.pressure_msl==null?'not in this forecast':'')}
+ ${tile('Humidity',pct(c.relative_humidity_2m))}${tile('Dew point',deg(c.dew_point_2m))}
+ ${c.wind_speed_10m==null?tile('Wind','Unknown','not in this forecast'):tile('Wind',spdU(c.wind_speed_10m),c.wind_direction_10m==null?'':'from '+dir(c.wind_direction_10m))}${c.wind_gusts_10m==null?tile('Gusts','Unknown','not in this forecast'):tile('Gusts',spdU(c.wind_gusts_10m))}
+ ${c.visibility==null?tile('Visibility','Unknown','not in this forecast'):tile('Visibility',(vis>=10?r0(vis):vis.toFixed(1))+' mi')}${tile('Air quality',aq==null?'–':aq,aq==null?'':esc(WXL.aqBand(aq)[1]))}
+ ${uv==null?tile('UV index','Unknown','not in this forecast'):tile('UV index',uv<1?'0':r0(uv),uv<3?'Low':uv<6?'Moderate':uv<8?'High':uv<11?'Very high':'Extreme')}${m?tile('Moon',m.name):''}
  ${tile('Sunrise',tf(dd.sunrise[T]))}${tile('Sunset',tf(dd.sunset[T]))}</div>`;
  next2()}
 // the next 2 hours of rain, every 15 minutes: a separate small request, only while the details are open
@@ -421,10 +419,11 @@ async function next2(){const box=$('rxnext');if(!box||!W||$('rxmore').hidden)ret
    const m=j.minutely_15;if(!m||!m.time)throw 0;const now=Date.now()/1e3-900;const k=Math.max(0,m.time.findIndex(t=>t>=now));
    OD.m15={key,t:Date.now(),v:m.precipitation.slice(k,k+8),tt:m.time.slice(k,k+8)}}catch(e){OD.m15={key,t:Date.now(),err:1}}}
  const x=OD.m15,b=$('rxnext');if(!b)return;if(x.err||!x.v.length){b.innerHTML='';return}
- const mx=Math.max(.04,...x.v),any=x.v.some(v=>v>=.004);
- b.innerHTML=`<h3>Next 2 hours</h3><div class="p rx2"><p>${any?(x.v[0]>=.004?'Rain now, ':'Rain starting around '+esc(tf(x.tt[x.v.findIndex(v=>v>=.004)]*1e3))+', ')+'up to '+esc(rainU(Math.max(...x.v)*4))+' an hour.':'No rain expected in the next 2 hours.'}</p>
+ const mx=Math.max(.04,...x.v),h=W.hourly,cn=W.current.weather_code,at=t=>{const s=new Date((t+(W.utc_offset_seconds||0))*1e3).toISOString().slice(0,13)+':00',k=h.time.indexOf(s);return k<0?0:h.weather_code[k]||0},W1=.001,f=x.v.findIndex(v=>v>=W1),wn=cn>=51||x.v[0]>=W1,any=f>=0||wn,
+  word=wn?wetWord(cn>=51?cn:at(x.tt[0])):any?wetWord(at(x.tt[f])):'',top=Math.max(...x.v)*4; // light drizzle is about 0.01 in an hour, a quarter of that in each bar
+ b.innerHTML=`<h3>Next 2 hours</h3><div class="p rx2"><p>${any?word+(wn?' now':' starting around '+esc(tf(x.tt[f]*1e3)))+(top>=.005?', up to '+esc(rainU(top))+(word=='Snow'?' of water':'')+' an hour.':', very light.'):'No rain expected in the next 2 hours.'}</p>
   <div class="rx2b" aria-hidden="true">${x.v.map((v,k)=>`<div><i style="height:${Math.max(2,v/mx*100)}%"></i><small>${k%2?'':esc(hf(x.tt[k]*1e3))}</small></div>`).join('')}</div></div>`}
-function srcs(){const b=$('rxsrc');if(b)b.innerHTML=`Forecast from Open-Meteo. Alerts and forecaster notes from the US National Weather Service. Loop: ${esc(cur?cur.attr||'Open-Meteo forecast model':'')}. Each map layer names its source in the key above.`}
+function srcs(){const b=$('rxsrc');if(b)b.innerHTML=`${BK.on()?'Backup forecast from the US National Weather Service, because the usual one did not answer.':'Forecast from Open-Meteo.'} Alerts and forecaster notes from the US National Weather Service. Loop: ${esc(cur?cur.attr||'Open-Meteo forecast model':'')}. Each map layer names its source in the key above.`}
 function expand(x){const s=$('rxs'),m=$('rxmore'),g=$('rxGrip');if(x==null)x=m.hidden;m.hidden=!x;g.setAttribute('aria-expanded',x);g.querySelector('.sr').textContent=x?'Hide details':'Show details';
  d.documentElement.classList.toggle('rxopen',x);if(x){details();afd();srcs();s.scrollTop=0}}
 // pull the sheet up or down by its handle or its summary; a short tap on the handle toggles it
@@ -436,7 +435,7 @@ function drag(){const s=$('rxs');let y0=null,moved=0;
  d.addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('rxmore').hidden&&on()&&!d.querySelector('dialog[open]'))expand(false)})}
 
 // ---------- start ----------
-let started=0,mvT;
+let started=0,mvT,gT;
 function init(){
  if(started)return;started=1;
  {const s=store('ov')||{};for(const k in ODEF)if(typeof s[k]=='boolean')OV[k]=s[k]}
@@ -478,7 +477,7 @@ function start(){init();
  map.on('dragstart',()=>{fDrag=1;clearTimeout(fT)});
  map.on('moveend',()=>{if(!fDrag)return;fDrag=0;clearTimeout(fT);fT=setTimeout(follow,600)});
  map.on('moveend',mark);map.on('resize',()=>{if(on()&&spot)put(spot)});cross();
- map.on('moveend',()=>{clearTimeout(mvT);mvT=setTimeout(()=>{if(!on())return;grids();if(OV.fire)fires();if(OV.avi)avi()},400)});
+ map.on('moveend',()=>{clearTimeout(mvT);mvT=setTimeout(()=>{if(!on())return;grids();if(OV.fire)fires();if(OV.avi)avi()},450)}); // as long as the wind layer waits in app.js, so that both can share one request
  wxMaps().catch(()=>{}).then(()=>{bar();setLoop(store('loop')||'radar');G.clouds&&G.clouds()}); /* the cloud layer uses the same list of pictures */apply();summary()}
 // the page's forecast changed (new place or refresh)
 function data(){summary();if(!$('rxmore').hidden){details();afd()}if(map&&on()){bar();if(OV.afd)afd();fresh()}}

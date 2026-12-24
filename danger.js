@@ -6,7 +6,7 @@
 //  - a warning counts from its start to its end, and only for the place it was asked for
 (function(G){
 'use strict';
-const MIN=6e4,GAP=15*MIN,OLD=5*MIN,HOLD=120*MIN,KEEP=8;
+const MIN=6e4,GAP=15*MIN,OLD=5*MIN,HOLD=120*MIN,KEEP=21; // KEEP: the 20 saved places and the one on screen
 
 // ---------- the warnings ----------
 // A: the list for the place on screen. st: wait, ok, err (the last try failed), out (not a US place). t: when the last good list came
@@ -68,7 +68,7 @@ function sky(){const s=LT.st,t=Date.now(),k=fkey(loc),busy=ltBusy&&t-ltAt<3e4;if
  return {st:busy||s=='wait'&&t-(LT.at||0)<3e4?'wait':'err',lv:0,t:L?L.t:0}}
 // could a storm be near? Then a gap in the data is said louder
 function risk(){if(LAST&&LAST.k==fkey(loc)&&LAST.lv&&Date.now()-LAST.t<HOLD)return true;if(A.list.some(a=>/Thunderstorm|Tornado/.test(a.event)&&on(a)))return true;
- return !W||W.hourly.weather_code.slice(I,I+4).some(c=>c>=95)}
+ return !W||W.hourly.weather_code.slice(I,I+4).some(c=>c==null||c>=95)}
 
 // ---------- times ----------
 // in the clock of the place on screen: the forecast's time zone, or a saved forecast's. With neither, a warning's own offset is used, for the lightning too

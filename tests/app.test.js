@@ -34,11 +34,13 @@ describe('the drone rating', { concurrency: 3 }, () => {
     ['strong wind', { wind_speed_10m: 25 }, 'Not recommended', /Winds above the limits/],
     ['strong wind at 400 ft only', { wind_speed_120m: 40 }, 'Not recommended', /Winds above the limits/],
     ['2.5 miles of visibility', { visibility: 13200 }, 'Not recommended', /3 mile Part 107 minimum/],
-    ['rain', { precipitation: 0.1 }, /caution/i, /Precipitation/],
+    ['rain now', { precipitation: 0.1 }, 'Not recommended', /Rain is falling now/],
+    ['a 45% chance of rain', { precipitation_probability: 45 }, /caution/i, /Chance of rain, 45%/],
+    ['a trace of water with a low chance', { precipitation: 0.004, precipitation_probability: 20 }, 'Good to fly', /within limits/i],
     ['a low overcast', { cloud_cover_low: 90, temperature_2m: 52, dew_point_2m: 50 }, 'Not recommended', /leaves no height to fly/],
   ];
   for (const [name, now, word, why] of cases) test(name, async () => {
-    const a = await app({ tab: 'drone', weather: { now } });
+    const a = await app({ tab: 'drone', weather: { now, sun: [0, 24] } }); // daylight at whatever hour the tests run
     await a.page.waitForFunction(() => /^(?!Checking)./.test(document.querySelector('#dw .status')?.textContent || ''));
     const s = await a.page.textContent('#dw .status');
     typeof word === 'string' ? assert.ok(s.includes(word), s) : assert.match(s, word);
@@ -171,6 +173,18 @@ describe('danger first', { concurrency: 3 }, () => {
     assert.match(await a.page.textContent('#dgr'), /could not be checked/);
     await a.close();
   });
+
+  // the warning is also read out by a hidden line, and a look that gave every small text a box of its own once made that line, and with it the page, wider than the phone
+  for (const [look, v] of [['sky', 'live'], ['night', 'red'], ['topo', 'forest'], ['fly', 'day'], ['frogd', 'day'], ['frogd', 'photo'], ['plains', 'day'], ['launch', 'day'], ['chair', 'day'], ['above', 'day'], ['iso', 'day'], ['chart', 'ifr'], ['sea', 'harbor']])
+    test(`a warning does not make the page wider than a phone: ${look} ${v}`, async () => {
+      const a = await app({ width: 320, store: { set: { look, ['v' + look]: v } }, weather: { alerts: [soon('Severe Thunderstorm Warning'), soon('Tornado Warning'), soon('Flash Flood Warning')] } }), p = a.page;
+      await p.waitForSelector('#dgr .dg'); await p.waitForFunction(() => document.getElementById('dgsay').textContent.length > 60);
+      for (const tab of ['today', 'acts', 'drone']) {
+        await p.evaluate(t => { location.hash = t; }, tab); await p.waitForSelector(`#${tab}.on`);
+        assert.deepEqual(await p.evaluate(() => [innerWidth, document.documentElement.scrollWidth]), [320, 320], tab);
+      }
+      await a.close();
+    });
 });
 
 describe('the drone card says what stops a flight', { concurrency: 3 }, () => {
@@ -191,6 +205,142 @@ describe('the drone card says what stops a flight', { concurrency: 3 }, () => {
     if (weather.obs) await a.page.waitForFunction(() => OBS);
     assert.match(await a.page.textContent('#dw .status'), says);
     assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
+// the main sentence, read off a made-up day: hours is [hour of the day, code, chance, inches of water, inches of snow, gusts], counted from today's midnight
+// a forecast can arrive with holes in it: the last day or two often come without rain or a kind of weather. Nobody knows what is in them, so they never make a rating good
+describe('a forecast with missing values', { concurrency: 3 }, () => {
+  const RAIN = { precipitation: null, precipitation_probability: null };
+  const cases = [
+    ['wind', { wind_speed_10m: null }, /came without wind, so check it yourself/],
+    ['gusts', { wind_gusts_10m: null }, /came without gusts, so/],
+    ['wind and gusts', { wind_speed_10m: null, wind_gusts_10m: null }, /came without wind and gusts, so check them yourself/],
+    ['wind higher up', { wind_speed_120m: null }, /came without wind higher up, so/],
+    ['visibility', { visibility: null }, /came without visibility, so/],
+    ['rain', RAIN, /came without rain chances, so/],
+    ['a kind of weather', { weather_code: null }, /came without storm chances, so/],
+    ['low cloud', { cloud_cover_low: null, cloud_cover: 60 }, /came without cloud height, so/],
+    ['a dew point under low cloud', { cloud_cover_low: 50, dew_point_2m: null }, /came without cloud height, so/],
+  ];
+  for (const [name, now, says] of cases) test(`no ${name}: the drone is not green, now or later`, async () => {
+    const a = await app({ tab: 'drone', weather: { now } });
+    await a.page.waitForFunction(() => document.querySelector('#dw .status b') && !/Checking/.test(document.querySelector('#dw .status b').textContent), null, { timeout: 15000 });
+    const card = await a.page.textContent('#dw .status');
+    assert.match(card, /^Use caution/); assert.match(card, says); assert.doesNotMatch(card, /within limits/);
+    assert.equal(await a.page.locator('#dw .win .s0').count(), 0, 'no green hour');
+    assert.match(await a.page.textContent('#dw h2'), /^No good/);
+    assert.doesNotMatch(await a.page.textContent('#dw'), /NaN|null|undefined/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('few clouds in all are few low clouds, and what only "now" lacks comes from this hour', async () => {
+    const rate = async weather => { const a = await app({ tab: 'drone', weather });
+      await a.page.waitForFunction(() => document.querySelector('#dw .status b') && !/Checking/.test(document.querySelector('#dw .status b').textContent), null, { timeout: 15000 });
+      const t = await a.page.textContent('#dw .status'); assert.deepEqual(a.errors, []); await a.close(); return t; };
+    assert.match(await rate({ now: { cloud_cover_low: null, cloud_cover: 10 } }), /^Good to fly/);
+    assert.match(await rate({ current: { wind_speed_10m: null, wind_gusts_10m: null, visibility: null, weather_code: null } }), /^Good to fly/);
+    assert.match(await rate({ now: { wind_gusts_10m: 45 }, current: { wind_gusts_10m: null } }), /^Not recommended.*Winds above the limits/);
+  });
+
+  test('sports, the road, clothes and everyday jobs say what is missing and are never good', async () => {
+    const a = await app({ tab: 'acts', weather: { now: { ...RAIN, wind_speed_10m: null, wind_gusts_10m: null, weather_code: null, snow_depth: null, visibility: null, uv_index: null } }, store: { act: { sp: [{ id: 'soccer', t: 'any', d: [0, 1, 2, 3, 4, 5, 6] }] } } });
+    await a.page.waitForSelector('#acts .bd');
+    // tomorrow, so that the clock of the test does not matter
+    await a.page.locator('#acts .ds button').nth(1).click();
+    const day = await a.page.textContent('#acts');
+    assert.doesNotMatch(day, /NaN|null|undefined/);
+    assert.doesNotMatch(day, /Good for soccer|Good outside|No rain expected|No rain for 3 days|Dry with a clear view|Fresh and dry|Dry ground|Dry air|Dry for days/);
+    assert.match(day, /Fair for soccer/); assert.match(day, /The forecast came without wind, gusts, rain chances and storm chances/);
+    assert.match(day, /Umbrella, just in case/);
+    const bad = await a.page.evaluate(() => { const r = {}; for (const id of ['soccer', 'golf', 'run', 'bike', 'mtb', 'ski', 'fish', 'sail', 'drone', 'out', 'walk', 'spray']) { const x = ACT.rate(id, { w: W, aq: null, l: loc }, I + 24); if (x && !x[0]) r[id] = x; } return r; });
+    assert.deepEqual(bad, {});
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('an amount of rain without a chance is still rain', async () => {
+    const a = await app({ tab: 'acts', weather: { now: { precipitation: 0.2, precipitation_probability: null, weather_code: 63 } } });
+    await a.page.waitForFunction(() => typeof W !== 'undefined' && W);
+    const [n, why] = await a.page.evaluate(() => ACT.rate('tennis', { w: W, aq: null, l: loc }, I + 24));
+    assert.equal(n, 2); assert.ok(why.some(x => /^Rain likely/.test(x[1])), JSON.stringify(why));
+    await a.close();
+  });
+
+  test('Today and Radar show what is missing as unknown, not as zero, dry or sunny', async () => {
+    const a = await app({ tab: 'today', weather: { now: { ...RAIN, wind_speed_10m: null, wind_gusts_10m: null, wind_direction_10m: null, weather_code: null, relative_humidity_2m: null, dew_point_2m: null, cloud_cover: null, cloud_cover_low: null, visibility: null, uv_index: null, pressure_msl: null, apparent_temperature: null, is_day: null } } });
+    await a.page.waitForSelector('#today .hero .t');
+    const t = await a.page.evaluate(() => $('today').querySelector('.hero').textContent + $('today').querySelector('.lead').textContent), tiles = await a.page.locator('#today .tl').allTextContents();
+    assert.match(t, /The forecast came without rain chances and storm chances, so look at the sky\./);
+    assert.doesNotMatch(await a.page.textContent('#today'), /NaN|null|undefined/); assert.doesNotMatch(t, /No rain|unlikely|Sunny|Partly|Dry right now/);
+    for (const n of ['Wind', 'Humidity', 'UV index', 'Rain', 'Visibility', 'Pressure', 'Cloud cover']) assert.ok(tiles.some(x => x.startsWith(n) && /Unknown.*Not in this forecast/.test(x)), n + ': ' + tiles.join(' | '));
+    for (const m of ['f', 'p', 'w', 'c', 'u', 'h']) { await a.page.evaluate(m => DO.metric(m), m); assert.match(await a.page.textContent('#hsBox'), /not in this forecast/); }
+    await a.page.evaluate(() => { DO.metric('t'); DO.hours(W.daily.time[T + 1]); });
+    assert.doesNotMatch(await a.page.textContent('#sht'), /NaN|null|undefined/); assert.equal(await a.page.locator('#sht .dot.s0').count(), 1, 'only the one in the key is green');
+    await a.page.evaluate(() => { $('sht').close(); location.hash = 'radar'; });
+    await a.page.waitForSelector('#rxsum *', { state: 'attached' });
+    assert.doesNotMatch(await a.page.evaluate(() => $('rxsum').textContent + $('rxdet').textContent), /NaN|null|undefined|0 mph|Sunny/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('without a temperature it is no forecast, and the backup steps in', async () => {
+    const a = await app({ tab: 'today', weather: { now: { temperature_2m: null }, grid: {} } });
+    await a.page.waitForFunction(() => typeof W !== 'undefined' && W && W.src === 'nws', null, { timeout: 20000 });
+    assert.match(await a.page.textContent('#off'), /Backup forecast/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
+describe('the words on Today', { concurrency: 2 }, () => {
+  const say = (p, now, hours, temp) => p.evaluate(([now, hours, temp]) => {
+    const h = W.hourly, i0 = h.time.indexOf(W.current.time.slice(0, 10) + 'T00:00');
+    h.time.forEach((_, k) => { h.precipitation[k] = h.snowfall[k] = 0; h.precipitation_probability[k] = 3; h.weather_code[k] = 1; h.wind_gusts_10m[k] = 9; h.temperature_2m[k] = temp ? temp[(k - i0 + 240) % 24] + (k < i0 + 12 ? temp[24] : 0) : 60; });
+    for (const [q, c, p, mm, sn, g] of hours) h.weather_code[i0 + q] = c, h.precipitation_probability[i0 + q] = p, h.precipitation[i0 + q] = mm, h.snowfall[i0 + q] = sn || 0, h.wind_gusts_10m[i0 + q] = g || 9;
+    W.current.time = W.current.time.slice(0, 11) + String(now).padStart(2, '0') + ':20'; W.current.weather_code = h.weather_code[i0 + now]; setIdx();
+    return { wet: wetText(), night: nightText(), day: fallU(dayFall(W, W.current.time.slice(0, 10))).join(' and ') };
+  }, [now, hours, temp]);
+  const span = (a, b, ...x) => Array.from({ length: b - a }, (_, k) => [a + k, ...x]);
+
+  test('the sentence names storms, ice and snow, their hours and their chance', async () => {
+    const a = await app({ tab: 'today' });
+    await a.page.waitForSelector('#today .lead');
+    const is = async (now, hours, want) => assert.equal((await say(a.page, now, hours)).wet, want);
+    await is(9, [], 'No rain expected in the next 24 hours.');
+    await is(9, span(17, 20, 95, 78, .3, 0, 57), 'Thunderstorms are likely from 5pm to 8pm, 78%, with gusts to 57 mph.');
+    await is(9, span(17, 19, 95, 45, .1), 'There is a 45% chance of thunderstorms between 5pm and 7pm.');
+    await is(9, [...span(12, 14, 61, 70, .05), ...span(17, 20, 95, 80, .4)], 'Rain is likely from noon to 2pm, 70%. Thunderstorms are likely from 5pm to 8pm, 80%.');
+    await is(6, span(4, 9, 56, 65, .01), 'Freezing drizzle is likely to end around 9am. Ice on roads and steps.');
+    await is(9, span(26, 29, 66, 60, .05), 'Freezing rain is likely overnight from 2am to 5am, 60%. Ice on roads and steps.');
+    await is(7, span(15, 34, 73, 92, .05, .4), 'Snow is likely from 3pm to 10am tomorrow, 92%, about 8 in.');
+    await is(9, span(17, 18, 61, 25, .01), 'Rain is unlikely in the next 24 hours, 25% at most.');
+    await is(9, span(9, 13, 73, 90, .05, .5), 'Snow is likely to end around 1pm, about 2 in more.');
+    assert.equal((await say(a.page, 7, span(15, 20, 73, 92, .05, 1))).day, '5 in of snow');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('tonight’s low is the coming night’s, at any hour, next to last night’s', async () => {
+    const a = await app({ tab: 'today' });
+    await a.page.waitForSelector('#today .lead');
+    // coldest at 6 am; every hour before noon today is 7 degrees warmer than the same hour a day later
+    const day = Array.from({ length: 24 }, (_, q) => 31 + Math.min(Math.abs(q - 6), 24 - Math.abs(q - 6)) * 2);
+    for (const now of [7, 12, 20]) assert.equal((await say(a.page, now, [], [...day, 7])).night, 'Tonight’s low is 31° around 6am, colder than last night’s 38°.', 'at ' + now);
+    assert.match((await say(a.page, 9, [], [...day, 0])).night, /31° around 6am, about the same as last night’s 31°/);
+    await a.close();
+  });
+
+  test('the ring on Radar runs from the cold color at L to the warm one at H, and light drizzle is not "no rain"', async () => {
+    const a = await app({ tab: 'radar', weather: { now: { weather_code: 51, precipitation: .01, precipitation_probability: 65 } } });
+    await a.page.waitForSelector('#rxsum .rxring path');
+    const r = await a.page.evaluate(() => { const p = [...document.querySelectorAll('.rxring g path')], x = e => +e.getAttribute('d').slice(1).split(' ')[0], hue = e => +e.getAttribute('stroke').match(/hsl\(([\d.]+)/)[1]; return { left: x(p[0]) < 40, right: x(p[p.length - 1]) > 40, colder: hue(p[0]) > hue(p[p.length - 1]) }; });
+    assert.deepEqual(r, { left: true, right: true, colder: true });
+    await a.page.click('#rxGrip');
+    await a.page.waitForSelector('#rxnext p');
+    assert.match(await a.page.textContent('#rxnext p'), /^Drizzle now/);
     await a.close();
   });
 });
@@ -296,6 +446,30 @@ describe('the drawn scenes', { concurrency: 3 }, () => {
     await a.close();
   });
 
+  test('the charts and Isobars say that they are drawn, in letters that can be read, and no other look does', async () => {
+    for (const [look, v, says] of [['chart', 'sectional', 'Drawn, not radar. Not for navigation'], ['chart', 'nightops', 'Drawn, not radar. Not for navigation'], ['sea', 'harbor', 'Drawn. Not for navigation'], ['iso', 'day', 'Drawn, not the real pressure map'], ['plains', 'day', '']]) {
+      const a = await app({ width: 320, store: { set: { look, ['v' + look]: v, motion: 'calm' } }, weather: { now: { weather_code: 95 } } });
+      await a.page.waitForFunction(() => document.documentElement.dataset.drawn);
+      const seen = () => a.page.evaluate(() => { const e = document.getElementById('scnote'); if (!e || !e.offsetHeight) return ''; const r = e.getBoundingClientRect(); return parseFloat(getComputedStyle(e).fontSize) >= 11 && r.left >= 0 && r.right <= 320 && r.bottom <= document.querySelector('nav').getBoundingClientRect().top + 1 ? e.textContent : 'out of sight'; });
+      assert.equal(await seen(), says, look + ' ' + v);
+      await a.page.evaluate(() => { location.hash = 'radar'; }); await a.page.waitForFunction(() => document.documentElement.classList.contains('rx'));
+      assert.equal(await seen(), '', 'the real radar has no such label');
+      await a.close();
+    }
+  });
+
+  test('a chart moves down with the words when a warning stands on top', async () => {
+    const a = await app({ store: { set: { look: 'chart', vchart: 'ifr', motion: 'calm' } }, weather: { alerts: [soon('Severe Thunderstorm Warning')] } }), p = a.page;
+    await p.waitForSelector('#dgr .dg'); await p.waitForFunction(() => /\d/.test(document.documentElement.dataset.drawn || '') && SCN.kit.carto.pushed() > 50);
+    const key = () => p.evaluate(() => document.documentElement.dataset.drawn), top = () => p.evaluate(() => SCN.kit.carto.pushed() - document.getElementById('dgr').offsetHeight);
+    await p.waitForFunction(() => JSON.parse(document.documentElement.dataset.drawn)[15] === undefined || JSON.stringify(JSON.parse(document.documentElement.dataset.drawn)).includes(',' + Math.round(SCN.kit.carto.pushed() / 4) + ']'));
+    assert.ok(Math.abs(await top()) <= 12);
+    // a warning that is opened to be read moves nothing behind it
+    const was = await key(); await p.click('#dgr summary'); await p.waitForTimeout(500);
+    assert.equal(await key(), was);
+    await a.close();
+  });
+
   test('lightning close by turns the scene into a storm, and another look puts the scene away', async () => {
     const a = await app({ store: { set: { look: 'plains', motion: 'calm' } } });
     await drawn(a.page);
@@ -364,6 +538,29 @@ const cross = () => { const x = document.getElementById('rxX').getBoundingClient
 const near = (a, b, msg) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1.5, `${msg}: ${a} and ${b}`);
 const covered = s => s.at[0] + 14 > s.dock.left && s.at[0] - 14 < s.dock.right && s.at[1] + 14 > s.dock.top && s.at[1] - 14 < s.dock.bottom;
 
+// Open-Meteo counts each point of the map's wind and temperatures as a request
+describe('the map asks for few points', { concurrency: 2 }, () => {
+  for (const [name, width, height] of [['a phone', 390, 844], ['a computer', 1440, 900]]) test('on ' + name + ', a drag asks only for the points that are new, and the way back asks for none', async () => {
+    const a = await app({ tab: 'radar', width, height, store: { lyr: { wind: true, cloud: false, aq: false, trop: false }, ov: { temps: true } } }), p = a.page;
+    let points = 0, asks = [];
+    p.on('request', r => { const u = new URL(r.url()), n = (u.searchParams.get('latitude') || '').split(',').length; if (u.host === 'api.open-meteo.com' && n > 1) { points += n; asks.push(/wind_speed_10m/.test(u.search) && /snowfall_sum/.test(u.search)); } });
+    await p.waitForSelector('.rxtp', { state: 'attached' }); await p.waitForTimeout(700);
+    const labels = () => p.$$eval('.rxtp span', e => e.filter(x => { const r = x.getBoundingClientRect(); return r.left > 0 && r.right < innerWidth && r.top > 0 && r.bottom < innerHeight; }).length);
+    const drag = async (x, y) => { const was = points; await p.evaluate(([x, y]) => { const s = map.getSize(); map.panBy([s.x * x, s.y * y], { animate: false }); }, [x, y]); await p.waitForTimeout(900); return points - was; };
+    assert.ok(await labels() >= 6);
+    points = 0; asks = [];
+    const there = await drag(.5, 0);
+    assert.ok(there > 0 && there <= 30, there + ' new points for half a screen'); assert.deepEqual(asks, [true], 'one request, with wind and temperatures in it');
+    assert.equal(await drag(-.5, 0), 0);
+    assert.ok(await labels() >= 6);
+    await p.evaluate(() => map.setView([31, -97.5], 17, { animate: false })); await p.waitForTimeout(1000);
+    assert.equal(await labels(), 1, 'close in, one temperature in the middle');
+    assert.equal(await p.evaluate(() => WXL.windAt(map, WD, map.getCenter()).mph.toFixed(1)), '5.0');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
 describe('the cross on the radar map keeps one spot', { concurrency: 3 }, () => {
   for (const [name, width, height, iphone] of [['a phone', 390, 844], ['the iPhone app', 402, 874, true], ['a small phone', 320, 568], ['a phone on its side', 874, 402, true], ['a tablet', 820, 1180], ['a computer', 1280, 800]]) test(name, async () => {
     const a = await app({ tab: 'radar', width, height, iphone, store: { set: { follow: 'on' } } }), p = a.page, asked = [];
@@ -417,12 +614,588 @@ describe('the cross on the radar map keeps one spot', { concurrency: 3 }, () => 
   });
 });
 
+// the nearest airport's report and forecast: the codes, the FAA's categories and the card
+describe('the airport card', { concurrency: 3 }, () => {
+  const two = n => String(n).padStart(2, '0'), z = (h, f = 'dh') => { const d = new Date(Math.floor(Date.now() / 36e5) * 36e5 + h * 36e5); return f.replace('d', two(d.getUTCDate())).replace('h', two(d.getUTCHours())).replace('m', '00'); };
+  const stamp = min => { const d = new Date(Date.now() - min * 6e4); return two(d.getUTCDate()) + two(d.getUTCHours()) + two(d.getUTCMinutes()) + 'Z'; };
+  const obs = (rest, o = {}) => ({ layers: [], vis: null, age: 20, ...o, raw: `KTST ${stamp(o.age ?? 20)} ${rest}` });
+  const taf = (body, id = 'KTST') => `\n000\nFTUS43 KXXX ${z(0, 'dhm')}\nTAF${id.slice(1)}\nTAF\n${id} ${z(0, 'dhm')}Z ${z(0)}/${z(24)} ${body}=\n`;
+  const LOW = '18004KT 2SM BR OVC008\n     FM' + z(6, 'dhm') + ' 20008KT P6SM SCT040\n      PROB30 ' + z(8) + '/' + z(10) + ' 1/2SM TSRA OVC020CB';
+  const card = (p, w = 'd') => p.locator(`[data-apt=${w}]`), line = p => p.waitForFunction(() => /ago|did not|no airport/.test(document.querySelector('[data-apt=d]')?.textContent || '')).then(() => p.textContent('[data-apt=d]'));
+
+  test('categories follow the FAA to the foot, and are never guessed', async () => {
+    const a = await app(), k = await a.page.evaluate(() => { const { level, metar, lev } = AERO._, of = s => lev(metar('KTST 101853Z ' + s)).k;
+      return { edges: [[400, 10], [500, 10], [900, 10], [1000, 10], [3000, 10], [3100, 10], [1 / 0, .75], [1 / 0, 1], [1 / 0, 2.75], [1 / 0, 3], [1 / 0, 5], [1 / 0, 6], [null, 10], [null, 2], [null, .5], [300, null], [5000, null]].map(x => level(...x).k),
+        lines: ['32019G28KT 10SM FEW037 FEW250 M02/M08 A2987 RMK AO2', '00000KT 1/4SM BR VV002 01/01 A3030', '13005KT 1 1/2SM R01R/3500VP6000 RA BR SCT010 BKN023 OVC090 17/16 A2977', '13005KT 1 SM +RA BR BKN008 17/16 A2978', 'AUTO 32021G38KT 1 1/2SM -SN M09/M13 A2957', 'AUTO 33027KT FEW046 M06/M16 A2983', '18004KT M1/4SM FG OVC001 17/17 A2990', 'AUTO 18004KT 10SM BKN/// 17/17 A2990'].map(of) }; });
+    assert.deepEqual(k.edges, [3, 2, 2, 1, 1, 0, 3, 2, 2, 1, 1, 0, null, null, 3, 3, null]);
+    assert.deepEqual(k.lines, [0, 3, 2, 2, null, null, 3, null]);
+    await a.close();
+  });
+
+  test('a forecast is read whole or not at all', async () => {
+    const a = await app(), r = await a.page.evaluate(() => { const { taf } = AERO._, at = Date.UTC(2026, 11, 31, 23, 30), day = t => new Date(t).toISOString().slice(5, 13), of = (t, id = 'KTST') => { const x = taf(t, id, at); return x && { bad: x.bad, nil: x.nil, lim: x.lim, B: x.B.map(b => [day(b.a), day(b.b), b.k]) }; };
+      const T = 'TAF AMD\nKTST 312330Z 0100/0124 33023G35KT P6SM BKN018\n TEMPO 0100/0104 1SM -SN BKN004\n FM010900 32016KT 4SM BR SCT030\n BECMG 0112/0114 P6SM NSW SKC';
+      return [of(T + '='), of(T.replace('SCT030', 'SCT030 XQ7') + '='), of('KOTH 312330Z 0100/0124 00000KT P6SM SKC=\nKTST 312330Z NIL='), of(T + '=', 'KOTH'), of(T + ' AMD NOT SKED 0106/0112='), of('KTST 312330Z 0100/0124 00000KT P6SM=')]; });
+    const whole = [['01-01T00', '01-01T09', 1], ['01-01T09', '01-01T14', 1], ['01-01T14', '01-02T00', 0]].reduce((o, x) => { const l = o[o.length - 1]; if (l && l[2] === x[2]) l[1] = x[1]; else o.push(x); return o; }, []);
+    assert.deepEqual(r[0].B, whole); assert.deepEqual(r[0].bad, []);
+    assert.deepEqual(r[1].bad, ['XQ7']); assert.equal(r[2].nil, 1); assert.equal(r[3], null);
+    assert.deepEqual([r[4].lim, r[4].bad], [1, []]);
+    assert.equal(r[5].B[0][2], null, 'a forecast without clouds has no category');
+    await a.close();
+  });
+
+  test('one line on the Drone tab, and the forecast loads only when it is opened', async () => {
+    const a = await app({ tab: 'drone', weather: { obs: obs('18004KT 1 1/2SM -FZDZ BR OVC004 M02/M03 A3013 RMK AO2 T10171028'), taf: { TST: [taf(LOW)] } } }), p = a.page, asked = [];
+    p.on('request', r => { if (/products/.test(r.url())) asked.push(r.url()); });
+    assert.match(await line(p), /^Airport report KTST LIFR 2\d.min ago$/);
+    await p.waitForTimeout(300); assert.deepEqual(asked, []);
+    await p.click('.aptt'); await p.waitForSelector('[data-apt=d] .aptb');
+    const t = (await card(p).innerText()).replace(/\s+/g, ' ');
+    for (const w of ['The ceiling is 400 ft.', 'Light freezing drizzle, mist', '30.13 inHg', '29° dew point 27°', 'IFR until ', 'A 30% chance of LIFR', '30% chance, ', 'Thunderstorm with rain', 'Not an official briefing', '1800wxbrief.com']) assert.ok(t.includes(w), w + ' is missing in: ' + t);
+    assert.equal(asked.length, 3); // which airports have one, this airport's list, the text
+    await p.focus('[data-do="apt raw"]'); await p.keyboard.press('Enter');
+    assert.match(await p.textContent('.aptw'), /PROB30/);
+    assert.equal(await p.evaluate(() => document.activeElement.dataset.do), 'apt raw');
+    assert.deepEqual(await p.evaluate(pastEdge), []); assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('cloud that is only in the raw line stops the drone rating too', async () => {
+    const a = await app({ tab: 'drone', weather: { obs: obs('18004KT 10SM OVC004 17/15 A2990') } });
+    await a.page.waitForFunction(() => /^Not recommended/.test(document.querySelector('#dw .status')?.textContent || ''));
+    assert.match(await a.page.textContent('#dw'), /overcast at 400 ft/);
+    await a.close();
+  });
+
+  test('a newer reading that is worse counts, a better one does not', async () => {
+    for (const [quick, word] of [[{ layers: [['OVC', 300]], vis: .5, age: 6 }, /LIFR 6.min ago/], [{ layers: [['CLR', null]], vis: 10, age: 6 }, /MVFR 2\d.min ago/]]) {
+      const a = await app({ tab: 'drone', weather: { obs: obs('18004KT 4SM BR OVC020 17/15 A2990', { quick }) } });
+      assert.match(await line(a.page), word); await a.close();
+    }
+  });
+
+  test('what is not known is said: no cloud height, an old report, a word that can not be read, no airport, not the US', async () => {
+    const see = async (weather, open = true) => { const a = await app({ tab: 'drone', weather }); await line(a.page); if (open) { await a.page.click('.aptt'); await a.page.waitForFunction(() => !/Loading the airport/.test(document.querySelector('[data-apt=d]').textContent)); } const t = (await card(a.page).innerText()).replace(/\s+/g, ' '), bars = await a.page.locator('.aptb').count(); assert.deepEqual(a.errors, []); await a.close(); return [t, bars]; };
+    let [t] = await see({ obs: obs('AUTO 18004KT 2SM BR 17/17 A2990') });
+    assert.match(t, /KTST Unknown/); assert.match(t, /no cloud height, so it has no category\. The visibility is 2 mi, which alone makes it IFR or worse/); assert.doesNotMatch(t, /VFR/);
+    [t] = await see({ obs: obs('18004KT 10SM SKC 17/10 A2990', { age: 80 }) }); assert.match(t, /VFR 8\d min ago, late/);
+    [t] = await see({ obs: obs('18004KT 10SM SKC 17/10 A2990', { age: 150 }) }); assert.match(t, /Too old/); assert.match(t, /too old to use/); assert.doesNotMatch(t, /VFR/);
+    let bars; [t, bars] = await see({ obs: obs('18004KT 10SM SKC 17/10 A2990'), taf: { TST: [taf(LOW + ' XQ7')] } });
+    assert.match(t, /could not be read, so only the raw text is shown/); assert.match(t, /XQ7/); assert.equal(bars, 0);
+    [t] = await see({ obs: obs('18004KT 10SM SKC 17/10 A2990'), taf: { TST: ['\nTAF AMD\nKTST ' + z(0, 'dhm') + 'Z NIL=\n', taf(LOW)] } }); assert.match(t, /KTST has no forecast right now/);
+    [t] = await see({ abroad: true }, false); assert.match(t, /There is no airport reading here\. It covers the US only\./);
+    [t] = await see({ down: h => h === 'api.weather.gov' }); assert.match(t, /The airport report did not load\. Try again/);
+  });
+
+  test('Today has it only when it is switched on, also when the forecast service is down', async () => {
+    const weather = { obs: obs('18004KT 10SM BKN045 17/10 A2990'), taf: { TST: [taf(LOW)] } }, a = await app({ weather }), p = a.page;
+    await p.waitForSelector(shown.today); assert.equal(await p.locator('[data-apt=t]').count(), 0);
+    await p.evaluate(() => { document.getElementById('bSet').click(); const i = document.querySelector('input[name=aptday][value=on]'); i.checked = true; i.dispatchEvent(new Event('change', { bubbles: true })); STG.close(); });
+    await p.waitForSelector('[data-apt=t] .aptb'); assert.match(await p.textContent('[data-apt=t]'), /No ceiling at 3,000.ft or lower/);
+    await a.close();
+    const b = await app({ store: { set: { aptday: 'on' } }, weather: { ...weather, down: h => h === 'api.open-meteo.com' } });
+    await b.page.waitForSelector('[data-apt=t] .aptb'); assert.match(await b.page.textContent('#today'), /did not load/); assert.deepEqual(b.errors, []);
+    await b.close();
+  });
+
+  test('nothing in a report or a forecast can become part of the page', async () => {
+    const evil = '<img src=x onerror=document.title=1>', a = await app({ tab: 'drone', weather: { obs: obs('18004KT 10SM SKC 17/10 A2990 RMK ' + evil), taf: { TST: [taf(LOW + ' ' + evil.replace(/=/g, ''))] } } });
+    await line(a.page); await a.page.click('.aptt'); await a.page.waitForSelector('.aptw');
+    assert.match(await a.page.textContent('[data-apt=d] code'), /<img/); assert.equal(await a.page.locator('[data-apt=d] img').count(), 0);
+    await a.close();
+  });
+});
+
 test('units follow Settings', async () => {
   const a = await app({ tab: 'drone', store: { set: { temp: 'C', wind: 'kmh' } } });
   assert.match(await a.page.textContent('#dw'), /8 km\/h/); // 5 mph
   await a.page.click('nav button[data-t=today]');
   assert.match(await a.page.textContent(shown.today), /21°/); // 70 °F
   await a.close();
+});
+
+describe('heat rules', { concurrency: 3 }, () => {
+  const all = [0, 1, 2, 3, 4, 5, 6], team = (heat, ...ids) => ({ act: { sp: (ids.length ? ids : ['football']).map(id => ({ id, d: all, t: 'any' })), al: [], ...(heat ? { heat: 1 } : {}) } });
+  const day = n => new Date(Date.now() - 6 * 36e5 + n * 864e5).toISOString().slice(0, 10), plan = (k = 'football', t = 'Team practice') => ({ plans: [{ id: 'p', t, d: day(1), a: '15:30', b: '18:00', k }] });
+  const hot = { now: { temperature_2m: 88, apparent_temperature: 95, dew_point_2m: 74 } }, says = (a, re) => a.page.waitForFunction(s => new RegExp(s, 's').test(document.querySelector('#acts').textContent), re.source);
+
+  test('off until it is turned on: nothing is asked for, then the sheet, the board and the rating follow it', async () => {
+    const a = await app({ tab: 'acts', store: team(0), weather: { ...hot, wbgt: 91 } }), asked = [];
+    a.page.on('request', r => { if (/gridpoints\/TST\/5,5$/.test(r.url())) asked.push(r.url()); });
+    await a.page.waitForSelector('#acts .lnb');
+    await a.page.evaluate(() => DO.act('day', W.daily.time.find(t => t > W.current.time.slice(0, 10))));
+    assert.doesNotMatch(await a.page.textContent('#acts'), /WBGT/);
+    await a.page.click('#acts .lnb[data-id=football]');
+    assert.equal(asked.length, 0);
+    const sw = a.page.getByRole('switch', { name: /^Heat rules/ });
+    assert.equal(await sw.getAttribute('aria-checked'), 'false');
+    await sw.click();
+    await a.page.waitForFunction(() => /One hour at most. No gear and no conditioning. 20 minutes of breaks.*WBGT 91 at.*meter on the field decides.*Georgia high schools’ rule.*may differ/s.test(document.querySelector('#shtB').textContent));
+    assert.equal(asked.length, 1);
+    assert.equal(await a.page.evaluate(() => document.activeElement.dataset.k), 'heat', 'the switch keeps the focus');
+    assert.match(await a.page.textContent('#shtB .sv1'), /WBGT 91: one hour at most/);
+    assert.match(await a.page.textContent('#acts .bgrid'), /WBGT91.*One hour at most, no gear, 20 minutes of breaks/s);
+    assert.equal(await a.page.getAttribute('#acts .lnb[data-id=football]', 'data-s'), '2');
+    assert.equal(await a.page.evaluate(() => JSON.parse(localStorage.getItem('act')).heat), 1);
+    await a.page.evaluate(() => { document.querySelector('#sht').close(); DO.settings(); });
+    assert.equal(await a.page.getAttribute('#actHt', 'aria-checked'), 'true');
+    await a.page.evaluate(() => document.querySelector('#actHt').click());
+    assert.doesNotMatch(await a.page.textContent('#acts'), /WBGT/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('each level starts where the rule says, and holds the rating down', async () => {
+    const mild = { now: { temperature_2m: 76, apparent_temperature: 78 } }, a = await app({ tab: 'acts', store: team(1), weather: { ...mild, wbgt: 80 } });
+    await says(a, /No heat limits, 3 breaks of 3 minutes/);
+    assert.deepEqual(await a.page.evaluate(() => [81.9, 82, 86.9, 87, 89.9, 90, 92, 92.1].map(HEAT._.level)), [0, 1, 1, 2, 2, 3, 3, 4]);
+    await a.close();
+    for (const [wbgt, bad, word] of [[84, 0, 'Care with hard or long drills'], [88, 1, 'Two hours at most, helmet, shoulder pads and shorts'], [92, 2, 'One hour at most, no gear'], [93, 2, 'No outdoor workouts']]) {
+      const b = await app({ tab: 'acts', store: team(1), weather: { ...mild, wbgt } });
+      await says(b, new RegExp(word));
+      await b.page.evaluate(() => { DO.act('day', W.daily.time.find(t => t > W.current.time.slice(0, 10))); const r = document.querySelector('#actR'); r.value = 13; r.dispatchEvent(new Event('input', { bubbles: true })); });
+      assert.equal(await b.page.getAttribute('#acts .lnb[data-id=football]', 'data-s'), String(bad), 'WBGT ' + wbgt);
+      await b.close();
+    }
+  });
+
+  test('a plan reads out warnings, then the worst level of its hours, then the storms that start later', async () => {
+    const wbgt = Array(24).fill(80); wbgt[15] = 89; wbgt[16] = 91; wbgt[17] = 88; wbgt[18] = 95; // 6 pm is after practice
+    const store = { ...team(1), ...plan() }, a = await app({ tab: 'acts', store, weather: { ...hot, wbgt } });
+    await says(a, /Team practice3:30 pm to 6:00 pmWBGT 91\. One hour at most, no gear, 20 minutes of breaks(?!\. )/);
+    await a.page.evaluate(d => { const i = W.hourly.time.indexOf(d + 'T16:00'); for (const k of [i, i + 1]) { W.hourly.weather_code[k] = 95; W.hourly.precipitation_probability[k] = 70; } ACT.render(); }, day(1));
+    await says(a, /pmWBGT 91\. One hour at most, no gear, 20 minutes of breaks\. Storms after 4pm/);
+    await a.close();
+    const b = await app({ tab: 'acts', store, weather: { ...hot, wbgt, alerts: [soon('Heat Advisory', -10, 3600)] } });
+    await says(b, /6:00 pmHeat Advisory\. WBGT 91\. One hour/);
+    await b.close();
+    const c = await app({ tab: 'acts', store: { ...team(1), ...plan('soccer') }, weather: { ...hot, wbgt } });
+    await says(c, /pmWBGT 91\. One hour at most, 20 minutes of breaks/); // the gear part is football's alone
+    await c.close();
+  });
+
+  test('with no WBGT it says so and keeps the ordinary limits', async () => {
+    const store = { ...team(1), ...plan() };
+    for (const [name, weather] of [['the office leaves it out', { wbgt: null }], ['another country', { abroad: true, wbgt: 91 }], ['a value in a unit it does not know', { wbgt: 91, wbgtUnit: 'wmoUnit:other' }], ['the service is down', { wbgt: 91, down: h => h === 'api.weather.gov' }]]) {
+      const a = await app({ tab: 'acts', store, weather: { ...hot, ...weather } });
+      await says(a, /WBGT is not available here/);
+      await says(a, /6:00 pmHot, feels like 95°\. WBGT is not available here/);
+      assert.equal(await a.page.evaluate(d => ACT.wxFor(ACT.items(d)[0], d).s, day(1)), 1, name);
+      assert.deepEqual(a.errors, [], name);
+      await a.close();
+    }
+  });
+});
+
+describe('fields and drives', { concurrency: 3 }, () => {
+  const all = [0, 1, 2, 3, 4, 5, 6], spray = { act: { sp: [{ id: 'spray', d: all, t: 'any' }, { id: 'own:Spray herbicide', d: all, t: 'any' }], al: [] } };
+  // the day after tomorrow with weather of its own: `base` for every hour, `at` for the hours named; the sun is up from 7 to 18
+  const rate = (p, base, at = {}, id = 'spray', hour = 12) => p.evaluate(([base, at, id, hour]) => {
+    const h = W.hourly, i = h.time.indexOf(W.daily.time[T + 1] + 'T00:00');
+    for (let q = i; q < h.time.length; q++) Object.entries({ wind_speed_10m: 6, wind_gusts_10m: 9, cloud_cover: 60, precipitation_probability: 5, precipitation: 0, weather_code: 1, ...base }).forEach(([n, v]) => { h[n][q] = v; });
+    for (const q in at) Object.entries(at[q]).forEach(([n, v]) => { h[n][i + +q] = v; });
+    const [s, why] = ACT.rate(id, { w: W, aq: null, l: loc }, i + hour); return s + ' ' + why.map(x => x[1]).join(', ').replace(/\u00a0/g, ' ');
+  }, [base, at, id, hour]);
+
+  test('spraying goes by wind, the time of day, rain to come and still air, also under a name of its own', async () => {
+    const a = await app({ tab: 'acts', store: spray }), p = a.page;
+    await p.waitForSelector(shown.acts, { state: 'attached' });
+    for (const id of ['spray', 'own:Spray herbicide']) assert.equal(await rate(p, {}, {}, id), '0 ', id);
+    assert.equal(await rate(p, { wind_speed_10m: 2 }), '2 Too still, wind 2 mph');
+    assert.equal(await rate(p, { wind_speed_10m: 13 }), '2 Too much wind, 13 mph');
+    assert.equal(await rate(p, { wind_gusts_10m: 18 }), '1 Gusts 18 mph');
+    assert.equal(await rate(p, {}, {}, 'spray', 7), '2 Too early, wait until 8:00 am');
+    assert.equal(await rate(p, {}, {}, 'spray', 8), '0 ');
+    assert.equal(await rate(p, {}, {}, 'spray', 15), '0 ');
+    assert.equal(await rate(p, {}, {}, 'spray', 16), '2 Too late, stop at 4:00 pm');
+    assert.match(await rate(p, {}, { 45: { precipitation_probability: 60, weather_code: 61 } }), /^2 Rain due \w+ 9pm, 60%$/);
+    assert.equal(await rate(p, {}, { 61: { precipitation_probability: 60, weather_code: 61 } }), '0 ', 'rain after 49 hours');
+    assert.equal(await rate(p, { cloud_cover: 10 }, {}, 'spray', 9), '2 Inversion likely');
+    assert.equal(await rate(p, { cloud_cover: 10 }, {}, 'spray', 10), '0 ', '3 hours after sunrise');
+    assert.equal(await rate(p, { cloud_cover: 10, wind_speed_10m: 8 }, {}, 'spray', 9), '0 ', 'the wind mixes the air');
+    assert.equal(await rate(p, { cloud_cover: null }, {}, 'spray', 9), '1 Inversion not known');
+    assert.equal(await rate(p, { wind_speed_10m: null }), '1 Wind is not in this forecast');
+    assert.deepEqual(await p.evaluate(() => ['Spray herbicide', 'Spraying the north 80', 'pesticide', 'Spray paint the shed', 'Spray tan', 'Soccer'].map(t => ACT.guess(t))), ['spray', 'spray', 'spray', '', '', 'soccer']);
+    // the limits are the person's own to change
+    await p.evaluate(() => DO.act('sport', 'spray'));
+    assert.match(await p.textContent('#sht'), /Follow your label/);
+    await p.click('#sht summary');
+    await p.selectOption('#sht [data-spl=hi]', '15');
+    assert.equal(await rate(p, { wind_speed_10m: 13 }), '0 ');
+    assert.ok(await p.isVisible('#sht [data-spl=hi]'), 'the sheet stays open');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('the rain gauge adds up what fell, and never what is still to come', async () => {
+    // the app opens on Today, and the rain is asked for only once Activities is on the screen
+    const a = await app({ width: 320, store: { ...spray, locs: [{ lat: 31.2, lon: -97.4, name: 'North 80', s: 1, near: 'Testville, Texas' }] }, weather: { rain: { hour: .01, ahead: 9, day: .5 } } }), p = a.page, asked = []; p.on('request', r => { if (r.url().includes('/iemre/')) asked.push(r.url()); });
+    await p.waitForSelector('.fgt', { state: 'attached' }); await p.waitForTimeout(300); assert.deepEqual(asked, []);
+    await p.evaluate(() => { location.hash = 'acts'; });
+    await p.waitForFunction(() => document.querySelectorAll('.fgt td').length === 6);
+    const [d, m] = await p.evaluate(() => [new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }), new Date().getTime()]);
+    const now = Math.min(24, Math.floor((m - Date.parse(d + 'T06:00Z')) / 36e5) + 1), day = now * .01, past = +d.slice(8) - 1;
+    const cells = () => p.$$eval('.fgt tbody tr:last-child td', e => e.map(x => +x.textContent));
+    assert.deepEqual(await cells(), [.24, 3 + day, past * .5 + day].map(v => +v.toFixed(2)));
+    assert.match(await p.textContent('.fgt'), /North 80/);
+    await p.fill('[data-fgs]', new Date(Date.parse(d) - 1 * 864e5).toISOString().slice(0, 10));
+    await p.waitForFunction(v => +document.querySelector('.fgt tbody tr:last-child td:last-child').textContent === v, +(.5 + day).toFixed(2));
+    assert.deepEqual(await p.evaluate(pastEdge), []);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+    // a service that is down is said so, with no number
+    const b = await app({ tab: 'acts', store: spray, weather: { down: h => h.startsWith('mesonet') } });
+    await b.page.waitForFunction(() => /Did not load/.test(document.querySelector('.fgt')?.textContent || ''));
+    assert.doesNotMatch(await b.page.textContent('.fgt tbody'), /\d/);
+    await b.close();
+  });
+
+  test('two drive times: a line for each on Today, snow and warnings in it, and the next day once it is over', async () => {
+    const drives = [{ n: 'To work', t: '07:40', d: 'all' }, { n: 'Pickup', t: '15:15', d: 'all' }], a = await app({ width: 320, store: { drives } }), p = a.page;
+    await p.waitForSelector('#drv');
+    const line = (time, at = {}, base = {}) => p.evaluate(async ([time, at, base]) => {
+      const h = W.hourly, d = W.daily.time[T], i = h.time.indexOf(d + 'T00:00'), o = Date.now;
+      for (let q = i; q < i + 48; q++) Object.entries({ temperature_2m: 26, dew_point_2m: 5, precipitation: 0, precipitation_probability: 5, weather_code: 3, visibility: 60000, wind_gusts_10m: 9, ...base, ...(at[q - i] || {}) }).forEach(([n, v]) => { h[n][q] = v; });
+      const now = Date.parse(d + 'T' + time + 'Z') - W.utc_offset_seconds * 1e3; Date.now = () => now; renderToday(); Date.now = o;
+      return [...document.querySelectorAll('#drv button')].map(b => b.querySelector('.dot').className.slice(4) + ' ' + b.textContent.replace(/\u00a0/g, ' '));
+    }, [time, at, base]);
+    const snow = { precipitation: .05, precipitation_probability: 80, weather_code: 73 };
+    assert.deepEqual(await line('06:00', { 15: snow, 16: snow }), ['s0 To work 7:40 am26°, dry with a clear view.', 's2 Pickup 3:15 pm26°, snow starting, go slow.']);
+    assert.match((await line('06:00', { 13: snow, 14: snow, 15: snow }))[1], /snow falling, go slow/);
+    assert.match((await line('06:00', { 7: { weather_code: 66, precipitation_probability: 60, precipitation: .02 } }))[0], /freezing rain, go slow/);
+    assert.match((await line('09:00'))[0], /To work 7:40 am tomorrow/);
+    // the form
+    await p.click('#drv button'); await p.fill('#sht [name=n1]', 'School run'); await p.fill('#sht [name=t1]', '14:50'); await p.click('#sht .btn');
+    assert.match(await p.textContent('#drv'), /School run 2:50/);
+    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('drives')).length), 2);
+    await p.evaluate(() => { location.hash = 'acts'; }); await p.waitForSelector('#acts.on');
+    assert.match(await p.textContent('.ev'), /Edit drive times/);
+    assert.deepEqual(await p.evaluate(pastEdge), []);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
+// the usual forecast service refuses, and the National Weather Service's grid takes its place
+describe('the backup forecast', { concurrency: 2 }, () => {
+  const line = /^Backup forecast from the National Weather Service, because the usual one did not answer\.$/;
+  const backup = p => p.waitForFunction(() => W && BK.on() && !SAVED);
+  const word = (coverage, weather, intensity = null) => ({ coverage, weather, intensity });
+
+  test('a new phone: every tab works on it, and what the grid does not have is said to be missing', async () => {
+    const a = await app({ width: 320, weather: { limit: true, grid: {} } });
+    await backup(a.page);
+    assert.match(await a.page.textContent('#off'), line);
+    const today = await a.page.textContent('#today');
+    assert.match(today, /70°/); assert.match(today, /UV index\s*Unknown\s*Not in this forecast/); assert.match(today, /Pressure\s*Unknown\s*Not in this forecast/);
+    assert.ok(await a.page.evaluate(() => W.daily.time.length >= 7 && W.hourly.time.length === W.daily.time.length * 24 && W.hourly.uv_index.every(v => v === null) && W.current.pressure_msl === null));
+    for (const tab of TABS) {
+      await a.page.evaluate(t => { location.hash = t; }, tab);
+      await a.page.waitForSelector(shown[tab], { state: 'attached' });
+      await a.page.waitForTimeout(300);
+      assert.deepEqual(await a.page.evaluate(pastEdge), [], tab);
+    }
+    await a.page.evaluate(() => { DO.hours(W.daily.time[T]); $('sht').close(); DO.metric('u'); RX.expand(true); });
+    assert.match(await a.page.textContent('#hsBox'), /UV index is not in this forecast/);
+    assert.match(await a.page.textContent('#rxdet'), /UV indexUnknown/);
+    assert.doesNotMatch(await a.page.textContent('main'), /NaN|undefined|null/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  const cases = [
+    ['a calm day', [], /^Use caution.*Wind higher up is not in this forecast/s],
+    ['strong wind', [[-6, 30, { windSpeed: 45, windGust: 70 }]], /^Not recommended.*Winds above the limits/s],
+    ['a forecast ceiling of 400 ft', [[-6, 30, { skyCover: 100, ceilingHeight: 122 }]], /^Not recommended.*Cloud at about 400 ft leaves no height/s],
+    ['a gray sky with no ceiling given', [[-6, 30, { skyCover: 90 }]], /^Use caution.*Wind higher up and cloud height are not in this forecast/s],
+    ['no visibility and no gusts', [[-6, 30, { visibility: null, windGust: null }]], /^Use caution.*Wind higher up, gusts and visibility are not in this forecast/s],
+    ['a slight chance of thunderstorms', [[-6, 30, { probabilityOfPrecipitation: 20, weather: [word('slight_chance', 'thunderstorms')] }]], /^Use caution.*A thunderstorm is possible/s],
+  ];
+  for (const [name, hours, says] of cases) test('the drone rating on ' + name, async () => {
+    const a = await app({ tab: 'drone', weather: { limit: true, grid: { hours } } });
+    await backup(a.page);
+    await a.page.waitForFunction(() => /^(?!Checking)./.test(document.querySelector('#dw .status')?.textContent || ''));
+    const s = await a.page.textContent('#dw');
+    assert.match(s, says); assert.match(s, /No hour is rated good/); assert.doesNotMatch(s, /260 ft|Good to fly/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('the forecasters’ words become the sentence on Today', async () => {
+    const a = await app({ weather: { limit: true, grid: {} } });
+    await backup(a.page);
+    const say = hours => a.page.evaluate(async hours => {
+      const g = await NG.load(loc), p = JSON.parse(JSON.stringify(g.p)), h0 = Math.floor(Date.now() / 36e5) * 36e5;
+      for (const [a, b, v] of hours) for (const k in v) for (const x of p[k].values) { const q = (Date.parse(x.validTime.split('/')[0]) - h0) / 36e5; if (q >= a && q < b) x.value = v[k]; }
+      W = BK.make({ ...g, p }, loc, 'Etc/GMT+6', []); setIdx();
+      return { text: wetText().replace(/ (today|tomorrow|overnight)/g, ''), now: W.current.weather_code, codes: [...new Set(W.hourly.weather_code.slice(I, I + 6))] };
+    }, hours);
+    assert.match((await say([])).text, /^No rain expected/);
+    let r = await say([[1, 5, { probabilityOfPrecipitation: 80, weather: [word('likely', 'rain_showers', 'moderate'), word('slight_chance', 'thunderstorms')] }]]);
+    assert.match(r.text, /^Rain is likely .*80%\. Thunderstorms are possible too\.$/); assert.ok(r.codes.includes(95));
+    r = await say([[0, 5, { probabilityOfPrecipitation: 35, quantitativePrecipitation: 1, weather: [word('chance', 'snow', 'light')] }]]);
+    assert.match(r.text, /^There is a 35% chance of snow/); assert.ok(r.now < 4, 'a chance of snow is not snow now');
+    r = await say([[0, 5, { probabilityOfPrecipitation: 90, weather: [word('definite', 'freezing_rain', 'light'), word('likely', 'sleet', 'light')] }]]);
+    assert.match(r.text, /^Freezing rain is likely to end/); assert.equal(r.now, 66);
+    r = await say([[1, 4, { probabilityOfPrecipitation: 60, weather: [word('likely', 'sleet', 'light')] }]]);
+    assert.match(r.text, /^Sleet is likely .* Ice on roads and steps\./);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('rain before the grid began, snow on the ground and wind higher up count as unknown in the sports, never as fine', async () => {
+    const a = await app({ tab: 'acts', weather: { limit: true, grid: { back: 0 } } });
+    await backup(a.page);
+    const why = id => a.page.evaluate(id => ACT.rate(id, { w: W, aq: null, l: loc }, I), id);
+    for (const [id, says] of [['mtb', 'Earlier rain is not in this forecast'], ['ski', 'Snow depth is not in this forecast'], ['drone', 'Wind higher up is not in this forecast']]) { const [n, r] = await why(id); assert.ok(n >= 1 && r.some(x => x[1] === says), id + ': ' + JSON.stringify(r)); }
+    assert.ok((await a.page.evaluate(() => ACT.rate('soccer', { w: W, aq: null, l: loc }, I + 24)))[1].every(x => !/forecast/.test(x[1])));
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('a saved forecast under 3 hours old stays, an older one gives way and is not lost, and the usual service takes over again', async () => {
+    const weather = { grid: {} }, a = await app({ weather });
+    await a.page.waitForFunction(() => W && !BK.on() && store('fc'));
+    weather.limit = true;
+    await a.page.evaluate(() => load());
+    assert.match(await a.page.textContent('#off'), /^Saved forecast/);
+    const age = h => a.page.evaluate(h => { const f = store('fc'); for (const k in f) f[k].t = Date.now() - h * 36e5; store('fc', f); }, h);
+    await age(5);
+    await a.page.evaluate(() => load());
+    assert.match(await a.page.textContent('#off'), line);
+    // last night comes from the saved forecast, which is still there, and the backup has a copy of its own
+    assert.ok(await a.page.evaluate(() => W.hourly.time[0] < W.daily.time[T] && W.hourly.temperature_2m[0] != null && Object.values(store('fc')).every(x => !x.W.src) && Object.values(store('fcb')).length === 1));
+    weather.down = () => true; // no service at all: the newer of the two copies shows, and says what it is
+    await a.page.reload();
+    await a.page.waitForFunction(() => /^Saved backup forecast from the National Weather Service, downloaded/.test(document.querySelector('#off').textContent));
+    weather.down = null; weather.limit = false;
+    await a.page.evaluate(() => load());
+    assert.deepEqual(await a.page.evaluate(() => [BK.on(), $('off').hidden, store('fcb')]), [false, true, {}]);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('another place while the service is down gets its own backup, and a place outside the US none', async () => {
+    const a = await app({ weather: { limit: true, grid: {} } });
+    await backup(a.page);
+    await a.page.evaluate(() => { W.current.temperature_2m = 1; setLoc({ lat: 41, lon: -97, name: 'Otherville, Kansas' }); });
+    await backup(a.page);
+    assert.match(await a.page.textContent('#today'), /70°/); assert.equal(await a.page.textContent('#h1'), 'Weather for Otherville, Kansas');
+    await a.page.evaluate(() => setLoc({ lat: 48.8, lon: 2.3, name: 'Farville, France' }));
+    await a.page.waitForSelector('#today [role=alert]');
+    assert.doesNotMatch(await a.page.textContent('#today'), /Weather Service/);
+    assert.ok(await a.page.evaluate(() => $('off').hidden));
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('when neither service answers, the message says so', async () => {
+    const a = await app({ weather: { limit: true } });
+    await a.page.waitForSelector('#today [role=alert]');
+    assert.match(await a.page.textContent('#today'), /daily limit.*backup from the National Weather Service did not load either.*Reload forecast/s);
+    await a.close();
+  });
+});
+
+describe('named spots and the drone pin', { concurrency: 2 }, () => {
+  const town = p => p.route(/nominatim/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ address: { town: 'Sampleton', state: 'Texas' } }) }));
+  const card = p => p.textContent('#dw .status'), rated = p => p.waitForFunction(() => /^(?!Checking)./.test(document.querySelector('#dw .status')?.textContent || ''));
+  const drop = (p, lat, lon) => p.evaluate(([lat, lon]) => checkPin(L.latLng(lat, lon)), [lat, lon]), mapUp = p => p.waitForFunction(() => typeof amap !== 'undefined' && !!amap && !!W);
+
+  test('a pin more than a mile away gets its own weather, and one tap or a restart leads back', async () => {
+    const a = await app({ tab: 'drone' }), p = a.page, asked = [];
+    await town(p); await mapUp(p); await rated(p); assert.match(await card(p), /Good to fly/);
+    let go; const held = new Promise(ok => { go = ok; });
+    await p.route(/api\.open-meteo\.com\/v1\/forecast.*daily=/, async r => { asked.push(new URL(r.request().url()).searchParams.get('latitude')); await held; await r.fallback(); });
+    await p.evaluate(() => document.getElementById('amap').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300);
+    const where = () => p.evaluate(() => [amap.getCenter().lat, amap.getCenter().lng, amap.getZoom(), Math.round(document.getElementById('amap').getBoundingClientRect().top)]), was = await where();
+    await drop(p, 40.005, -98.005); await p.waitForTimeout(1100);
+    assert.deepEqual(asked, [], 'half a mile away is the same weather'); assert.match(await card(p), /Good to fly/);
+    // several taps are one request, and until it is answered no rating is shown
+    for (const lat of [40.3, 40.4, 40.5]) { await drop(p, lat, -98); assert.ok(!await p.$('#dw .status'), 'the old rating was shown for the pin'); await p.waitForTimeout(150); }
+    await p.waitForFunction(() => loc.lat === 40.5); await p.waitForTimeout(300);
+    assert.deepEqual(asked, ['40.500']); assert.ok(!await p.$('#dw .status'));
+    go(); await rated(p); await p.waitForFunction(() => loc.name === 'Drone pin, near Sampleton'); await p.waitForTimeout(500);
+    assert.deepEqual(await where(), was, 'the map moved');
+    assert.match(await p.textContent('#pinbar'), /weather at your drone pin, 35 mi from Testville\..*Back to Testville, Texas/);
+    assert.equal(await p.evaluate(() => savedLocs().some(l => /pin/.test(l.name))), false);
+    await p.reload(); await p.waitForSelector('#pinbar button'); await mapUp(p);
+    assert.deepEqual(await p.evaluate(() => [loc.lat, pin.lat]), [40.5, 40.5]);
+    await p.click('#pinbar button'); await p.waitForFunction(() => W && document.querySelector('h1').textContent === 'Weather for Testville, Texas');
+    assert.ok(await p.isHidden('#pinbar')); assert.deepEqual(await p.evaluate(() => [loc.lat, pin.lat]), [40, 40]);
+    assert.deepEqual(a.errors, []); await a.close();
+  });
+
+  test('when the weather at the pin can not load, the card names the other place and is never green', async () => {
+    const down = {}, a = await app({ tab: 'drone', weather: { down: h => down.on && h === 'api.open-meteo.com' } }), p = a.page;
+    await town(p); await mapUp(p); await rated(p);
+    const says = why => p.waitForFunction(w => new RegExp('Use caution.*This weather is for Testville, Texas, 35 mi from the pin.*' + w, 's').test(document.querySelector('#dw .status')?.textContent || ''), why);
+    down.on = 1; await drop(p, 40.5, -98); await says('did not load');
+    assert.equal(await p.locator('.win i.s0').count(), 0); assert.equal(await p.evaluate(() => pin.lat), 40.5);
+    down.on = 0; await p.click('[data-do=pinwx]'); await p.waitForSelector('#pinbar button'); await rated(p); assert.match(await card(p), /Good to fly/);
+    await p.click('#pinbar button'); await p.waitForFunction(() => W && loc.lat === 40);
+    await a.context.setOffline(true); await p.waitForFunction(() => !navigator.onLine); await drop(p, 40.5, -98.001); await says('You are offline');
+    assert.equal(await p.locator('.win i.s0').count(), 0);
+    await a.context.setOffline(false); await p.waitForFunction(() => W && loc.lat === 40.5 && !SAVED); assert.deepEqual(a.errors, []); await a.close();
+  });
+
+  test('a spot gets a name, joins the saved places, can be renamed, and a plan can use it', async () => {
+    const a = await app({ tab: 'drone' }), p = a.page; await town(p); await mapUp(p); await rated(p);
+    await drop(p, 40.2, -98); await p.click('#pinrow [data-do="savespot pin"]');
+    await p.waitForFunction(() => /Near Sampleton, Texas/.test(document.getElementById('spN').textContent));
+    await p.fill('#sht input[name=n]', '  <b>Miller</b>   roof '); await p.click('#sht .btn'); await p.waitForFunction(() => W && loc.s);
+    assert.deepEqual(await p.evaluate(() => SPOTS.list()), [{ lat: 40.2, lon: -98, name: '<b>Miller</b> roof', s: 1, near: 'Sampleton, Texas' }]);
+    assert.equal(await p.textContent('#locName'), '<b>Miller</b> roof, near Sampleton, Texas'); assert.deepEqual(await p.evaluate(() => [pin.lat, savedLocs().length]), [40.2, 2]);
+    await p.evaluate(() => ACT.readAll()); await p.click('nav button[data-t=acts]'); await p.evaluate(() => DO.act('add'));
+    await p.fill('.pf [name=t]', 'Roof check'); await p.selectOption('.pf [name=at]', { label: 'Testville, Texas' }); await p.selectOption('.pf [name=at]', { index: 0 }); await p.click('.pf .btn');
+    await p.evaluate(() => openSaved()); await p.click('#svl .ren >> nth=0'); await p.fill('#sht input[name=n]', 'North 80'); await p.click('#sht .btn');
+    assert.match(await p.textContent('#svl'), /North 80.*near Sampleton, Texas/); assert.equal(await p.textContent('h1'), 'Weather for North 80');
+    assert.equal(await p.evaluate(() => store('plans')[0].at.name), 'North 80');
+    await p.evaluate(() => sv.close()); await p.reload(); await p.waitForFunction(() => typeof W !== 'undefined' && !!W); assert.equal(await p.textContent('#locName b'), 'North 80');
+    assert.deepEqual(a.errors, []); await a.close();
+  });
+
+  test('only the same coordinates replace each other, and a named spot is never pushed out or renamed by a search', async () => {
+    const spots = Array.from({ length: 18 }, (_, i) => ({ lat: 41 + i / 10, lon: -98, name: 'Field ' + i, s: 1 }));
+    const a = await app({ store: { locs: [{ lat: 40, lon: -98, name: 'Testville, Texas' }, ...spots, { lat: 39, lon: -98, name: 'Oldtown, Texas' }] } }), p = a.page;
+    await p.waitForFunction(() => typeof W !== 'undefined' && !!W);
+    const towns = () => p.evaluate(() => savedLocs().filter(l => !l.s).map(l => l.name + ' ' + l.lat)), pick = l => p.evaluate(l => setLoc(l), l);
+    await pick({ lat: 40.05, lon: -98, name: 'Testville, Texas' }); assert.deepEqual(await towns(), ['Testville, Texas 40.05', 'Testville, Texas 40']);
+    await pick({ lat: 41.1, lon: -98, name: 'Newtown, Texas' }); assert.equal(await p.evaluate(() => loc.name), 'Field 1');
+    assert.equal(await p.evaluate(() => savedLocs().length), 20); assert.equal(await p.evaluate(() => SPOTS.list().length), 18);
+    // the phone's own position is never quite the same twice: one entry for the town
+    await town(p);
+    for (const lat of [38.11, 38.12]) { await p.evaluate(lat => { navigator.geolocation.getCurrentPosition = ok => ok({ coords: { latitude: lat, longitude: -98 } }); gps(); }, lat); await p.waitForFunction(lat => loc.lat === lat, lat); }
+    assert.deepEqual((await towns())[0], 'Sampleton, Texas 38.12'); assert.equal((await towns()).filter(t => /Sampleton/.test(t)).length, 1);
+    assert.deepEqual(a.errors, []); await a.close();
+  });
+
+  test('a full phone keeps the newest forecasts and says which are missing', async () => {
+    const a = await app({ store: { locs: [{ lat: 40, lon: -98, name: 'Testville, Texas' }, ...Array.from({ length: 5 }, (_, i) => ({ lat: 41 + i, lon: -98, name: 'Field ' + i, s: 1 }))] } }), p = a.page;
+    await p.waitForFunction(() => typeof W !== 'undefined' && !!W && !!localStorage.fc);
+    await p.evaluate(() => { const one = localStorage.fc.length; let n = 0, k = 1e6; for (; k > 500; k = Math.floor(k / 2)) try { for (;;) { localStorage.setItem('z' + n, 'x'.repeat(k)); n++; } } catch {} for (let free = 0; free < one * 2.5 + 3e4;) { n--; free += localStorage['z' + n].length; localStorage.removeItem('z' + n); if (free > one * 4) localStorage.setItem('z' + n, 'x'.repeat(Math.floor(free - one * 2.5 - 3e4))); } });
+    await p.evaluate(() => dlAll()); const n = await p.evaluate(() => Object.keys(fcAll()).length);
+    assert.ok(n > 1 && n < 6, n + ' forecasts'); assert.match(await p.textContent('#dls'), new RegExp(n + ' of 6 saved\\. This phone has no room'));
+    await p.evaluate(() => openSaved()); assert.equal(await p.locator('#svl .r', { hasText: 'this phone is full' }).count(), 6 - n); assert.match(await p.textContent('#svl'), /no room for/);
+    assert.ok(await p.evaluate(() => fcAll()[fkey(loc)])); assert.deepEqual(a.errors, []); await a.close();
+  });
+});
+
+// the drone's good hours, read off a made-up day: tomorrow, so that the real clock is always before it. cur is the weather right now, hours is [from hour, to hour, {values}], counted from that day's midnight
+describe('the drone’s good hours', { concurrency: 3 }, () => {
+  const show = (p, time, o = {}) => p.evaluate(([time, { cur = {}, hours = [], sun = ['07:26', '18:04'], set = {} }]) => {
+    window.H0 ||= structuredClone([W.hourly, W.current]); [W.hourly, W.current] = structuredClone(H0); Object.assign(W.current, cur);
+    const h = W.hourly, D = W.daily, d = D.time[D.time.indexOf(W.current.time.slice(0, 10)) + 1], i0 = h.time.indexOf(d + 'T00:00');
+    D.time.forEach((t, j) => { const n = new Date(Date.parse(t) + 864e5).toISOString().slice(0, 10); D.sunrise[j] = t + 'T' + sun[0]; D.sunset[j] = sun[1] === '24:00' ? n + 'T00:00' : t + 'T' + sun[1]; });
+    const min = t => +t.slice(11, 13) * 60 + +t.slice(14, 16);
+    h.time.forEach((t, k) => { h.is_day[k] = sun[1] === '24:00' || min(t) >= min('0000-00-00T' + sun[0]) && min(t) < min('0000-00-00T' + sun[1]) ? 1 : 0; });
+    for (const [a, b, v] of hours) for (let k = i0 + a; k < i0 + b; k++) for (const x in v) h[x][k] = v[x];
+    W.current.time = d + 'T' + time; setIdx(); SET = { ...SDEF, ...set }; ACT.render(); renderDrone();
+    const q = s => (document.querySelector(s)?.textContent || '').replace(/\u00a0/g, ' ');
+    return { head: q('#dw h2'), note: q('.dwl'), card: q('#dw .status'), acts: q('#acts .av'), faded: document.querySelectorAll('.win .n').length };
+  }, [time, o]);
+  const gusts = { wind_gusts_10m: 45 }, rain = { precipitation_probability: 80, precipitation: .05, weather_code: 61 };
+  const act = { act: { sp: [{ id: 'drone', d: [0, 1, 2, 3, 4, 5, 6], t: 'any' }], al: [] } };
+
+  test('the heading names the day, ends at sunset to the minute, and says why there is none', async () => {
+    const a = await app({ tab: 'drone', store: act });
+    await a.page.waitForSelector(shown.drone);
+    await a.page.waitForFunction(() => TFR.state() === 'ok' && AIRS.st !== 'wait');
+    const is = async (time, o, want) => assert.equal((await show(a.page, time, o)).head, want, time);
+    await is('14:20', {}, 'Next good window: now to 6:04 pm');
+    await is('14:20', { hours: [[17, 20, gusts]] }, 'Next good window: now to 5pm');
+    await is('14:20', { cur: gusts, hours: [[14, 16, gusts]] }, 'Next good window: 4pm to 6:04 pm');
+    await is('13:00', { cur: gusts, hours: [[13, 32, gusts], [37, 40, gusts]] }, 'Next good window: tomorrow, 8am to 1pm');
+    await is('18:20', {}, 'Next good window: tomorrow, 7:26 am to 6:04 pm');
+    await is('00:30', {}, 'Next good window: 7:26 am to 6:04 pm');
+    await is('23:30', { set: { clock: '24' } }, 'Next good window: tomorrow, 07:26 to 18:04');
+    await is('11:00', { cur: gusts, hours: [[11, 40, gusts]] }, 'No good daylight window in the next 24 hours, because of wind');
+    await is('11:00', { cur: rain, hours: [[11, 40, rain], [15, 18, { ...gusts, precipitation_probability: 5, precipitation: 0, weather_code: 1 }]] }, 'No good daylight window in the next 24 hours, mostly because of rain');
+    await is('14:00', { sun: ['00:00', '24:00'] }, 'Next good window: now, for the next 24 hours');
+    await is('14:00', { sun: ['00:00', '24:00'], hours: [[27, 40, rain]] }, 'Next good window: now to 3am tomorrow');
+    await is('14:00', { sun: ['00:00', '00:00'] }, 'No daylight in the next 24 hours');
+    assert.equal((await show(a.page, '14:20')).faded, 13); // the night hours stay in the strip, faded
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('with Fly after sunset on, a window runs through the night and says what the dark hours ask for', async () => {
+    const a = await app({ tab: 'drone', store: act });
+    await a.page.waitForSelector(shown.drone);
+    await a.page.click('#bSet');
+    await a.page.click('#dgrp summary');
+    await a.page.click('#dgrp label:has([name=dusk][value=on])');
+    assert.equal(await a.page.evaluate(() => JSON.parse(localStorage.getItem('set')).dusk), 'on');
+    assert.match(await a.page.textContent('#s-drone'), /after sunset too/);
+    await a.page.evaluate(() => document.querySelector('#stg').close());
+    const set = { dusk: 'on' }, r = await show(a.page, '14:20', { set, hours: [[27, 40, rain]] });
+    assert.equal(r.head, 'Next good window: now to 3am tomorrow');
+    assert.equal(r.note, 'You need a flashing light, seen from 3 miles away, from 6:04 pm on. You also need night training from 6:34 pm on.');
+    assert.equal((await show(a.page, '14:20', { set })).note, 'You need a flashing light, seen from 3 miles away, from 6:04 pm to 7:26 am. You also need night training from 6:34 pm to 6:56 am.');
+    assert.equal((await show(a.page, '14:20')).note, '');
+    assert.match((await show(a.page, '18:20')).card, /In twilight you need a flashing light/);
+    assert.match((await show(a.page, '05:30')).card, /At night you need night training and a flashing light/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('Activities gives the same hours for a drone, and says when a flight runs into the dark', async () => {
+    const a = await app({ tab: 'acts', store: act });
+    await a.page.waitForSelector(shown.acts, { state: 'attached' });
+    // here the clock moves too: Activities leaves out the hours that are over
+    const show2 = async (time, o) => { const day = await a.page.evaluate(() => { window.DAY1 ||= W.daily.time[W.daily.time.indexOf(W.current.time.slice(0, 10)) + 1]; return DAY1; });
+      await a.page.clock.setFixedTime(Date.parse(day + 'T' + time + 'Z') + 6 * 36e5); await a.page.evaluate(() => { TFR.state = () => 'ok'; return DGR.load(loc, 1); }); return show(a.page, time, o); };
+    assert.equal((await show2('10:00')).acts, 'Drone flying: best 10am to 6:04 pm');
+    assert.equal((await show2('06:10')).acts, 'Drone flying: best 7:26 am to 6:04 pm');
+    assert.equal((await show2('18:30')).acts, 'Your sports are done for today');
+    assert.equal((await show2('10:00', { hours: [[12, 24, rain]] })).acts, 'Drone flying: best 10am to 12pm');
+    assert.equal((await show2('10:00', { set: { dusk: 'on' } })).acts, 'Drone flying: good all day');
+    await show2('10:00');
+    const say = (m0, m1) => a.page.evaluate(([m0, m1]) => DWIN.plan(W, W.current.time.slice(0, 10), m0, m1).replace(/\u00a0/g, ' '), [m0, m1]);
+    assert.deepEqual([await say(600, 660), await say(1050, 1110), await say(420, 480), await say(1200, 1260)], ['', 'Goes on after sunset at 6:04 pm', 'Starts before sunrise at 7:26 am', '']);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('rain is a no: the word that falls and its chance, the worst reason first', async () => {
+    const a = await app({ tab: 'drone' });
+    await a.page.waitForSelector(shown.drone);
+    const r = await a.page.evaluate(() => { const ok = { ws: 5, g: 8, w120: 10, vis: 10, precip: 0, pop: 0, temp: 70, dew: 50, lowC: 0, day: 1 }, f = x => { const r = fly({ ...ok, ...x }, LIMS.mid); return r.st + ' ' + (r.why[0] || ''); };
+      return [f({ pop: 80, code: 61 }), f({ pop: 65, code: 73 }), f({ pop: 30, code: 3 }), f({ pop: 29, code: 3 }), f({ pop: 45, code: 53, precip: .02 }), f({ pop: 15, code: 61, precip: .02 }), f({ pop: 20, code: 51, precip: .004 }), f({ pop: null, code: 61, precip: .02 }), f({ now: 51, pop: 20 }), f({ pop: 70, code: 95 }), f({ pop: 65, code: 56 }), f({ g: 25, pop: 80, code: 61 }), f({ few: 500, base: 1e6, ws: 40 })]; });
+    assert.deepEqual(r, ['2 Rain likely, 80%', '2 Snow likely, 65%', '1 Chance of rain, 30%', '0 ', '1 Chance of drizzle, 45%', '1 Rain is possible, 15%', '0 ', '2 Rain likely', '2 Drizzle is falling now', '2 Thunderstorms likely, 70%', '2 Freezing drizzle ices up propellers, 65% chance', '2 Rain likely, 80%', '2 Winds above the limits for your drone']);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
+// what the app showed for one flight, kept on the device
+describe('the flight record', { concurrency: 2 }, () => {
+  test('it keeps the rating, the airspace and the ticks with what the person adds, and makes a PDF', async () => {
+    const a = await app({ tab: 'drone', weather: { sun: [0, 24], air: { cls: 'D', ceiling: 100 }, obs: { layers: [['OVC', 3000]], vis: 10 } } }), p = a.page;
+    await p.waitForFunction(() => /FAA approval needed/.test(document.querySelector('#dw .status')?.textContent || ''));
+    await p.evaluate(() => { document.querySelector('.chkd').open = true; }); await p.check('#chk [name=wx]');
+    await p.click('#recNew');
+    await p.fill('.recf [name=job]', '<img src=x onerror=window.bad=1> Roof'); await p.fill('.recf [name=auth]', 'TEST-1'); await p.fill('.recf [name=notes]', 'One\nTwo é');
+    await p.click('.recf .btn');
+    await p.waitForSelector('.recr');
+    const r = await p.evaluate(() => { const x = REC.list()[0], d = REC.pdf(x); return { n: REC.list().length, text: REC.text(x), pdf: d.slice(0, 8), end: d.slice(-5), xref: d.startsWith('xref', +d.match(/startxref\n(\d+)/)[1]), ascii: /^[\x00-\x7f]*$/.test(d), bad: window.bad, imgs: document.querySelectorAll('#sht img').length }; });
+    assert.match(r.text, /Rating: FAA approval needed/); assert.match(r.text, /FAA approval number: TEST-1/); assert.match(r.text, /ceiling 3,000 ft/); assert.match(r.text, /Ticked: 1 of 18/); assert.match(r.text, /Not measured at the site/);
+    assert.deepEqual([r.n, r.pdf, r.end, r.xref, r.ascii, r.bad, r.imgs], [1, '%PDF-1.4', '%%EOF', true, true, undefined, 0]);
+    // it takes two taps to remove one
+    await p.click('#sht [data-k=d]'); assert.equal(await p.evaluate(() => REC.list().length), 1);
+    await p.click('#sht [data-k=d]'); assert.equal(await p.evaluate(() => REC.list().length), 0);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('what was not checked is said in it', async () => {
+    const a = await app({ tab: 'drone', weather: { down: h => /weather\.gov|vercel|arcgis/.test(h) } }), p = a.page;
+    await p.waitForFunction(() => /could not be checked/.test(document.querySelector('#dw .status')?.textContent || ''));
+    await p.click('#recNew'); await p.click('.recf .btn'); await p.waitForSelector('.recr');
+    const t = await p.evaluate(() => REC.text(REC.list()[0]));
+    assert.match(t, /Airspace: .*could not be checked/i); assert.match(t, /The FAA list was not complete/); assert.match(t, /Weather warnings: Could not be checked/); assert.match(t, /Nearest airport: No reading/);
+    await a.close();
+  });
 });
 
 describe('accessibility rules (WCAG A and AA)', { concurrency: 3 }, () => {

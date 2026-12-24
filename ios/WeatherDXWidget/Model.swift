@@ -52,8 +52,8 @@ func jsRound(_ v: Double) -> Int { v.isFinite ? Int((min(max(v, -9999), 9999) + 
 // Weather words, as the app uses them.
 func white(_ c: Int) -> Bool { (c >= 71 && c <= 77) || c == 85 || c == 86 }
 func word(_ c: Int) -> String {
-    c == 0 ? "Clear" : c == 1 ? "Mostly clear" : c == 2 ? "Partly cloudy" : c == 3 ? "Overcast" : c <= 48 ? "Fog" : c <= 57 ? "Drizzle"
-        : c <= 67 ? "Rain" : c <= 77 ? "Snow" : c <= 82 ? "Showers" : c <= 86 ? "Snow showers" : "Thunderstorm"
+    c == 0 ? "Clear" : c == 1 ? "Mostly clear" : c == 2 ? "Partly cloudy" : c == 3 ? "Overcast" : c <= 48 ? "Fog" : c <= 55 ? "Drizzle"
+        : c <= 57 ? "Freezing drizzle" : c <= 65 ? "Rain" : c <= 67 ? "Freezing rain" : c <= 77 ? "Snow" : c <= 82 ? "Showers" : c <= 86 ? "Snow showers" : "Thunderstorm"
 }
 
 enum Warnings {

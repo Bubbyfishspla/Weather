@@ -48,12 +48,14 @@
  <!-- warnings, lightning and what could not be checked: danger.js fills it, and it stays above every tab -->
  <section id="dgr" aria-label="Warnings" hidden></section>
  <p class="off" id="off" role="status" hidden></p>
+ <!-- the app is on the weather at the drone pin, and the way back: spots.js fills it -->
+ <div class="spbar" id="pinbar" role="status" hidden></div>
  <section class="page" id="today"></section>
  <section class="page" id="acts"></section>
  <section class="page" id="drone"><div id="dw"></div>
   <p class="offnote mut" style="margin:18px 2px 0">The airspace map is hidden while you're offline. It comes back when you have a connection.</p>
   <div class="net"><div class="hh"><h2>Airspace</h2><button type="button" class="inf" data-do="info air" aria-label="About this"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500h.01"/></svg></button></div>
-  <div class="air2"><div id="amap" role="region" aria-label="Airspace map"></div>
+  <div class="air2"><div class="amapc"><div id="amap" role="region" aria-label="Airspace map"></div><div class="p sprow" id="pinrow" hidden></div></div>
    <div class="p" id="air" aria-live="polite"></div>
    <div class="tools"><p class="mut" id="ms" aria-live="polite"></p>
     <p class="pinb"><button class="reset" data-do="pinhere">Move pin to map center</button><button class="reset" data-do="pinshow">Center map on pin</button></p>
@@ -84,7 +86,9 @@
    <label><input type="checkbox" name="rth">Return-to-home altitude clears the tallest obstacle</label>
    <label><input type="checkbox" name="light">Anti-collision light is on, for civil twilight or night</label>
    <button class="reset" type="reset">Clear checklist</button>
-  </form></details></section>
+  </form></details>
+  <div class="hh"><h2>Flight record</h2></div>
+  <div class="p recc"><p class="mut">Keeps what the app shows right now: the time, the spot, the weather, the airspace, flight bans and your checklist.</p><button type="button" class="btn" id="recNew" data-do="rec new">Make a flight record</button><div id="recL"></div></div></section>
  <section class="page" id="radar"><h2 class="sr">Weather map</h2><div id="map" role="region" aria-label="Weather map. Pinch or use the zoom buttons to zoom."></div><svg id="rxX" class="rxx" hidden aria-hidden="true" viewBox="0 0 28 28"><g stroke-linecap="round" fill="none"><path d="M14 3v8M14 17v8M3 14h8M17 14h8" stroke="var(--solid,#000)" stroke-width="5" opacity=".55"/><path d="M14 3v8M14 17v8M3 14h8M17 14h8" stroke="var(--onsolid,#fff)" stroke-width="2.2"/></g><circle cx="14" cy="14" r="2.6" fill="var(--onsolid,#fff)" stroke="var(--solid,#000)" stroke-width="1.2"/></svg>
   <div class="rxtop"><button class="rxb" id="rxLay" aria-label="Map layers and loops" title="Layers"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 21.5 8 12 13 2.5 8Z"/><path d="M2.5 12 12 17l9.5-5M2.5 16 12 21l9.5-5"/></svg></button>
    <button class="rxb" id="rxHome" aria-label="Show my place on the map" title="My place"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l7 2.9 2.9 7Z"/></svg></button></div>
@@ -97,6 +101,7 @@
     <button class="rxgrip" id="rxGrip" aria-expanded="false" aria-controls="rxmore"><span class="sr">Show details</span></button>
     <div id="rxsum"></div>
     <div id="rxmore" hidden>
+     <div class="sprow" id="rxspot" hidden></div>
      <div id="rxdet"></div>
      <div class="p rxafd" id="rxafd" hidden></div>
      <h3>Map key</h3><p class="lk" id="lk" aria-live="polite"></p><div id="lkx" aria-live="polite"></div>
@@ -104,7 +109,7 @@
      <p class="tsrc" id="rxsrc"></p></div></div></div></section>
 </main>
 <footer>
- <p id="upd" role="status"></p><p class="sr" id="ltgsay" role="status"></p><p class="sr" id="dgsay" role="alert"></p>
+ <p id="upd" role="status"></p><p class="sr" id="ltgsay" role="status"></p><p class="sr" id="dgsay" role="alert"></p><p class="sr" id="spsay" role="status"></p>
  <p>Weather by <a href="https://open-meteo.com">Open-Meteo</a>, with the National Weather Service, NOAA, FAA and others. Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors and Esri. <a href="sources.html">All sources and licenses</a></p>
  <p class="fl"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms of use</a></p></footer>
 <dialog id="dlg" aria-label="Choose a location"><label for="q">Search for a city</label><input id="q" placeholder="For example, Denver" autocomplete="off"><div id="res" aria-live="polite"></div>
@@ -212,6 +217,7 @@
  </div></details>
  <details class="sg"><summary><b>Activities</b><span id="s-act"></span></summary><div class="sgb">
   <button type="button" class="sr2" data-do="actset sports"><span><b>Your sports</b><small id="actSp"></small></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button>
+  <button type="button" class="sr2 htsw" role="switch" aria-checked="false" data-do="act heat" id="actHt"><span><b>Heat rules</b><small>Practice time, gear and breaks for football, other field and court sports, and running, by the heat of each hour. US only.</small></span><i class="rxsw" aria-hidden="true"></i></button>
   <button type="button" class="sr2" data-do="actset allergy"><span><b>Allergies</b><small id="actAl"></small></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button>
   <button type="button" class="sr2" data-do="actset cal"><span><b>Calendar</b><small id="actCal"></small></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button>
  </div></details>
@@ -240,9 +246,13 @@
   <optgroup label="Anything else"><option value="own">Hand-built, or my own limit</option></optgroup></select></label></div>
  <div class="pf own2" id="ownD" hidden><label>Its name<input name="dn" type="text" maxlength="30" autocomplete="off" placeholder="My drone"></label><label>Highest wind I fly it in, <span id="dwu">mph</span><input name="dw" type="text" inputmode="decimal" autocomplete="off"></label></div>
  <p class="note2" id="dlim"></p>
+ <fieldset><legend>Fly after sunset</legend><div class="opts"><label><input type="radio" name="dusk" value="off">No</label><label><input type="radio" name="dusk" value="on">Yes</label></div></fieldset>
+ <p class="note2">Only with night training and a flashing light.</p>
  </div></details>
  <details class="sg"><summary><b>App</b><span id="s-app"></span></summary><div class="sgb">
  <fieldset><legend>Open the app on</legend><div class="opts"><label><input type="radio" name="tab" value="today">Today</label><label><input type="radio" name="tab" value="acts">Activities</label><label><input type="radio" name="tab" value="drone">Drone</label><label><input type="radio" name="tab" value="radar">Radar</label></div></fieldset>
+ <fieldset><legend>Airport card on Today</legend><div class="opts"><label><input type="radio" name="aptday" value="off">Off</label><label><input type="radio" name="aptday" value="on">On</label></div></fieldset>
+ <p class="note2">For pilots: the nearest airport’s report and forecast. It is always on the Drone tab. US only.</p>
  <fieldset><legend>Text size</legend><div class="opts"><label><input type="radio" name="text" value="m">Standard</label><label><input type="radio" name="text" value="l">Large</label><label><input type="radio" name="text" value="xl">Largest</label></div></fieldset>
  <fieldset><legend>Motion</legend><div class="opts"><label><input type="radio" name="motion" value="full">Full</label><label><input type="radio" name="motion" value="calm">Reduced</label></div></fieldset>
  <h4>App icon</h4>
@@ -274,7 +284,16 @@
 <script defer src="calendar.js"></script>
 <script defer src="google.js"></script>
 <script defer src="places.js"></script>
+<script defer src="grid.js"></script>
 <script defer src="danger.js"></script>
+<script defer src="heat.js"></script>
+<script defer src="field.js"></script>
+<script defer src="drives.js"></script>
+<script defer src="backup.js"></script>
+<script defer src="spots.js"></script>
+<script defer src="windows.js"></script>
+<script defer src="record.js"></script>
 <script defer src="app.js"></script>
+<script defer src="airport.js"></script>
 <script defer src="activities.js"></script>
 <script defer src="start.js"></script></body></html>
