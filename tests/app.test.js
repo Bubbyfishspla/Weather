@@ -171,6 +171,18 @@ describe('danger first', { concurrency: 3 }, () => {
     assert.match(await a.page.textContent('#dgr'), /could not be checked/);
     await a.close();
   });
+
+  // the warning is also read out by a hidden line, and a look that gave every small text a box of its own once made that line, and with it the page, wider than the phone
+  for (const [look, v] of [['sky', 'live'], ['night', 'red'], ['topo', 'forest'], ['fly', 'day'], ['frogd', 'day'], ['frogd', 'photo'], ['plains', 'day'], ['launch', 'day'], ['chair', 'day'], ['above', 'day'], ['iso', 'day'], ['chart', 'ifr'], ['sea', 'harbor']])
+    test(`a warning does not make the page wider than a phone: ${look} ${v}`, async () => {
+      const a = await app({ width: 320, store: { set: { look, ['v' + look]: v } }, weather: { alerts: [soon('Severe Thunderstorm Warning'), soon('Tornado Warning'), soon('Flash Flood Warning')] } }), p = a.page;
+      await p.waitForSelector('#dgr .dg'); await p.waitForFunction(() => document.getElementById('dgsay').textContent.length > 60);
+      for (const tab of ['today', 'acts', 'drone']) {
+        await p.evaluate(t => { location.hash = t; }, tab); await p.waitForSelector(`#${tab}.on`);
+        assert.deepEqual(await p.evaluate(() => [innerWidth, document.documentElement.scrollWidth]), [320, 320], tab);
+      }
+      await a.close();
+    });
 });
 
 describe('the drone card says what stops a flight', { concurrency: 3 }, () => {
