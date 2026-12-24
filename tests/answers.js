@@ -27,6 +27,13 @@ function forecast(q, w) {
 // the closest airport's own instruments: { layers: [['OVC', feet]], vis: miles, age: minutes, raw: the line it sent }. quick: a newer 5 minute reading in the same shape, which has no raw line
 const reading = o => ({ properties: { rawMessage: o.raw || '', timestamp: new Date(Date.now() - (o.age ?? 20) * 6e4).toISOString(), cloudLayers: o.layers.map(([amount, ft]) => ({ amount, base: { value: ft == null ? null : ft / 3.28084 } })), visibility: { value: o.vis === null ? null : (o.vis ?? 10) * 1609.34 } } });
 
+// the National Weather Service's hourly grid, as far as heat rules read it: w.wbgt is the wet bulb globe temperature in °F, one number or one for each hour of the day; null: the office leaves it out
+function heatGrid(w) {
+  const t0 = Math.floor((Date.now() + OFFSET) / 864e5) * 864e5 - OFFSET, t = h => new Date(t0 + h * HOUR).toISOString().slice(0, 19) + '+00:00', C = f => (f - 32) * 5 / 9;
+  return { properties: { updateTime: new Date().toISOString(), temperature: { uom: 'wmoUnit:degC', values: [{ validTime: t(0) + '/P7D', value: 30 }] },
+    wetBulbGlobeTemperature: { uom: w.wbgtUnit || 'wmoUnit:degC', values: w.wbgt === null ? [] : Array.from({ length: 168 }, (_, h) => ({ validTime: t(h) + '/PT1H', value: C(Array.isArray(w.wbgt) ? w.wbgt[h % 24] : w.wbgt) })) } } };
+}
+
 // the National Weather Service's hourly grid, in its own units, for a mild day (70°F, wind 5 mph). `hours` are changes: [from, to, {values}], counted from this hour
 const GRID = { temperature: ['degC', 21.111], dewpoint: ['degC', 10], apparentTemperature: ['degC', 21.111], relativeHumidity: ['percent', 49], skyCover: ['percent', 15], windSpeed: ['km_h-1', 8.047], windGust: ['km_h-1', 12.875], windDirection: ['degree_(angle)', 190], probabilityOfPrecipitation: ['percent', 5], quantitativePrecipitation: ['mm', 0], snowfallAmount: ['mm', 0], visibility: ['m', 16093.44], ceilingHeight: ['m', null], weather: ['', [{ coverage: null, weather: null, intensity: null }]] };
 function grid(g) {
@@ -35,7 +42,7 @@ function grid(g) {
   return { properties: p };
 }
 
-// `w` is what one test asks for: { now: {values}, alerts: [..], down: host => true, obs: an airport reading, air: { cls, ceiling } at the pin, tfr: [..], sun: [rise, set] in hours, limit: the usual forecast service refuses, grid: { hours, back, ahead, made } for the backup forecast }
+// `w` is what one test asks for: { now: {values}, alerts: [..], down: host => true, obs: an airport reading, air: { cls, ceiling } at the pin, tfr: [..], sun: [rise, set] in hours, limit: the usual forecast service refuses, grid: { hours, back, ahead, made } for the backup forecast, wbgt: the heat level }
 async function answer(route, w) {
   const u = new URL(route.request().url()), h = u.host, head = { 'access-control-allow-origin': '*' };
   const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: head, body: JSON.stringify(o) });
@@ -51,8 +58,9 @@ async function answer(route, w) {
     return json({ ...o, current: { ...o.current, us_aqi: 42 } });
   }
   if (h === 'api.weather.gov' && u.pathname.startsWith('/alerts')) return json({ features: (w.alerts || []).map(properties => ({ properties })) });
-  if (h === 'api.weather.gov' && u.pathname.startsWith('/points/')) return w.abroad ? json({}, 404) : json({ properties: { timeZone: w.grid ? 'Etc/GMT+6' : 'America/Chicago', observationStations: 'https://api.weather.gov/gridpoints/TST/5,5/stations', ...(w.grid ? { forecastGridData: 'https://api.weather.gov/gridpoints/TST/5,5' } : {}) } });
+  if (h === 'api.weather.gov' && u.pathname.startsWith('/points/')) return w.abroad ? json({}, 404) : json({ properties: { timeZone: w.grid ? 'Etc/GMT+6' : 'America/Chicago', observationStations: 'https://api.weather.gov/gridpoints/TST/5,5/stations', ...(w.grid || w.wbgt !== undefined ? { forecastGridData: 'https://api.weather.gov/gridpoints/TST/5,5' } : {}) } });
   if (h === 'api.weather.gov' && w.grid && u.pathname.endsWith('/gridpoints/TST/5,5')) return json(grid(w.grid));
+  if (h === 'api.weather.gov' && w.wbgt !== undefined && u.pathname === '/gridpoints/TST/5,5') return json(heatGrid(w));
   if (h === 'api.weather.gov' && w.obs) {
     if (u.pathname.endsWith('/stations')) return json({ features: [{ geometry: { coordinates: [-98.05, 40.02] }, properties: { stationIdentifier: 'KTST', name: 'Test Field' } }] });
     if (u.pathname.endsWith('/observations/latest')) return json(reading(w.obs.quick || w.obs));

@@ -593,6 +593,79 @@ test('units follow Settings', async () => {
   await a.close();
 });
 
+describe('heat rules', { concurrency: 3 }, () => {
+  const all = [0, 1, 2, 3, 4, 5, 6], team = (heat, ...ids) => ({ act: { sp: (ids.length ? ids : ['football']).map(id => ({ id, d: all, t: 'any' })), al: [], ...(heat ? { heat: 1 } : {}) } });
+  const day = n => new Date(Date.now() - 6 * 36e5 + n * 864e5).toISOString().slice(0, 10), plan = (k = 'football', t = 'Team practice') => ({ plans: [{ id: 'p', t, d: day(1), a: '15:30', b: '18:00', k }] });
+  const hot = { now: { temperature_2m: 88, apparent_temperature: 95, dew_point_2m: 74 } }, says = (a, re) => a.page.waitForFunction(s => new RegExp(s, 's').test(document.querySelector('#acts').textContent), re.source);
+
+  test('off until it is turned on: nothing is asked for, then the sheet, the board and the rating follow it', async () => {
+    const a = await app({ tab: 'acts', store: team(0), weather: { ...hot, wbgt: 91 } }), asked = [];
+    a.page.on('request', r => { if (/gridpoints\/TST\/5,5$/.test(r.url())) asked.push(r.url()); });
+    await a.page.waitForSelector('#acts .lnb');
+    await a.page.evaluate(() => DO.act('day', W.daily.time.find(t => t > W.current.time.slice(0, 10))));
+    assert.doesNotMatch(await a.page.textContent('#acts'), /WBGT/);
+    await a.page.click('#acts .lnb[data-id=football]');
+    assert.equal(asked.length, 0);
+    const sw = a.page.getByRole('switch', { name: /^Heat rules/ });
+    assert.equal(await sw.getAttribute('aria-checked'), 'false');
+    await sw.click();
+    await a.page.waitForFunction(() => /One hour at most. No gear and no conditioning. 20 minutes of breaks.*WBGT 91 at.*meter on the field decides.*Georgia high schools’ rule.*may differ/s.test(document.querySelector('#shtB').textContent));
+    assert.equal(asked.length, 1);
+    assert.equal(await a.page.evaluate(() => document.activeElement.dataset.k), 'heat', 'the switch keeps the focus');
+    assert.match(await a.page.textContent('#shtB .sv1'), /WBGT 91: one hour at most/);
+    assert.match(await a.page.textContent('#acts .bgrid'), /WBGT91.*One hour at most, no gear, 20 minutes of breaks/s);
+    assert.equal(await a.page.getAttribute('#acts .lnb[data-id=football]', 'data-s'), '2');
+    assert.equal(await a.page.evaluate(() => JSON.parse(localStorage.getItem('act')).heat), 1);
+    await a.page.evaluate(() => { document.querySelector('#sht').close(); DO.settings(); });
+    assert.equal(await a.page.getAttribute('#actHt', 'aria-checked'), 'true');
+    await a.page.evaluate(() => document.querySelector('#actHt').click());
+    assert.doesNotMatch(await a.page.textContent('#acts'), /WBGT/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('each level starts where the rule says, and holds the rating down', async () => {
+    const mild = { now: { temperature_2m: 76, apparent_temperature: 78 } }, a = await app({ tab: 'acts', store: team(1), weather: { ...mild, wbgt: 80 } });
+    await says(a, /No heat limits, 3 breaks of 3 minutes/);
+    assert.deepEqual(await a.page.evaluate(() => [81.9, 82, 86.9, 87, 89.9, 90, 92, 92.1].map(HEAT._.level)), [0, 1, 1, 2, 2, 3, 3, 4]);
+    await a.close();
+    for (const [wbgt, bad, word] of [[84, 0, 'Care with hard or long drills'], [88, 1, 'Two hours at most, helmet, shoulder pads and shorts'], [92, 2, 'One hour at most, no gear'], [93, 2, 'No outdoor workouts']]) {
+      const b = await app({ tab: 'acts', store: team(1), weather: { ...mild, wbgt } });
+      await says(b, new RegExp(word));
+      await b.page.evaluate(() => { DO.act('day', W.daily.time.find(t => t > W.current.time.slice(0, 10))); const r = document.querySelector('#actR'); r.value = 13; r.dispatchEvent(new Event('input', { bubbles: true })); });
+      assert.equal(await b.page.getAttribute('#acts .lnb[data-id=football]', 'data-s'), String(bad), 'WBGT ' + wbgt);
+      await b.close();
+    }
+  });
+
+  test('a plan reads out warnings, then the worst level of its hours, then the storms that start later', async () => {
+    const wbgt = Array(24).fill(80); wbgt[15] = 89; wbgt[16] = 91; wbgt[17] = 88; wbgt[18] = 95; // 6 pm is after practice
+    const store = { ...team(1), ...plan() }, a = await app({ tab: 'acts', store, weather: { ...hot, wbgt } });
+    await says(a, /Team practice3:30 pm to 6:00 pmWBGT 91\. One hour at most, no gear, 20 minutes of breaks(?!\. )/);
+    await a.page.evaluate(d => { const i = W.hourly.time.indexOf(d + 'T16:00'); for (const k of [i, i + 1]) { W.hourly.weather_code[k] = 95; W.hourly.precipitation_probability[k] = 70; } ACT.render(); }, day(1));
+    await says(a, /pmWBGT 91\. One hour at most, no gear, 20 minutes of breaks\. Storms after 4pm/);
+    await a.close();
+    const b = await app({ tab: 'acts', store, weather: { ...hot, wbgt, alerts: [soon('Heat Advisory', -10, 3600)] } });
+    await says(b, /6:00 pmHeat Advisory\. WBGT 91\. One hour/);
+    await b.close();
+    const c = await app({ tab: 'acts', store: { ...team(1), ...plan('soccer') }, weather: { ...hot, wbgt } });
+    await says(c, /pmWBGT 91\. One hour at most, 20 minutes of breaks/); // the gear part is football's alone
+    await c.close();
+  });
+
+  test('with no WBGT it says so and keeps the ordinary limits', async () => {
+    const store = { ...team(1), ...plan() };
+    for (const [name, weather] of [['the office leaves it out', { wbgt: null }], ['another country', { abroad: true, wbgt: 91 }], ['a value in a unit it does not know', { wbgt: 91, wbgtUnit: 'wmoUnit:other' }], ['the service is down', { wbgt: 91, down: h => h === 'api.weather.gov' }]]) {
+      const a = await app({ tab: 'acts', store, weather: { ...hot, ...weather } });
+      await says(a, /WBGT is not available here/);
+      await says(a, /6:00 pmHot, feels like 95°\. WBGT is not available here/);
+      assert.equal(await a.page.evaluate(d => ACT.wxFor(ACT.items(d)[0], d).s, day(1)), 1, name);
+      assert.deepEqual(a.errors, [], name);
+      await a.close();
+    }
+  });
+});
+
 // the usual forecast service refuses, and the National Weather Service's grid takes its place
 describe('the backup forecast', { concurrency: 2 }, () => {
   const line = /^Backup forecast from the National Weather Service, because the usual one did not answer\.$/;

@@ -834,3 +834,11 @@ html[data-look=night] :is(.fc0,.fcu){--c:color-mix(in srgb,var(--tx) 16%,#000);-
 .aptg{list-style:none;margin:10px 0 0;padding:0}.aptg li{display:grid;grid-template-columns:calc(60px*var(--grow)) 1fr;gap:10px;align-items:start;padding:11px 0;border-top:1px solid var(--ln)}.aptg .in{margin-left:14px;border-top-style:dashed}.aptg .cat{justify-self:start;font-size:calc(13px*var(--grow));padding:2px 8px}.aptg b{font-weight:600}.aptg p{margin-top:2px;font-size:calc(15px*var(--grow));line-height:1.4}
 main .apt .apti .lk2{padding-left:0;padding-right:0;border-radius:0}.apt .aptf{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln)}.aptn{line-height:1.7}
 @media(min-width:900px){.apti{display:grid;grid-template-columns:1fr 1fr;gap:0 36px}.apti h3{margin-top:0;padding-top:8px;border-top:0}.aptf{grid-column:1/-1}}
+/* Heat rules (heat.js): the switch, the line on the day board and the part in a sport's sheet */
+.htsw{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 0;text-align:left;border-radius:0}.htsw>span{flex:1;min-width:0}.htsw b{display:block;font-weight:600}.htsw small{display:block}.htsw:hover{background:var(--track)}
+.htsw[aria-checked=true] .rxsw{background:var(--acc);box-shadow:none}.htsw[aria-checked=true] .rxsw::after{transform:translateX(20px);background:var(--onacc)}
+:is(.bg,.bp).htl{border-top:1px solid var(--ln)}.bp.htl{min-height:58px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px 0}
+.htw{display:grid}.htw>span{grid-area:1/1;visibility:hidden}.htw>.on{visibility:visible} /* every level of the day takes the same space, so the board keeps its height while an hour is read */
+.htn{position:relative;height:calc(18px*var(--grow));margin-top:4px;font-weight:600;font-variant-numeric:tabular-nums}.htn span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.hrule{border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);margin:0 0 12px}.hrule .htno{margin:4px 0 8px}.hrule .hrl{margin-bottom:0}.hrule .lead2{margin:8px 0}.hrule strong{display:block;font-weight:600;color:var(--tx)}.htnb{white-space:nowrap}
+@media(max-width:560px){.hrule .gr{grid-template-columns:14px 1fr;gap:2px 10px}.hrule .gr>span{grid-column:2}} /* on a phone the rule goes under its hours, so the numbers have room */

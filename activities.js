@@ -1,8 +1,8 @@
 // The Activities tab: one day at a time on a shared time line, with only the sports the person plays, their plans and calendar, allergies and air,
 // everyday jobs, and the sun, moon and stars. Everything is worked out here from the forecast the page already has.
-// Kept on the device only: 'act' (sports, days, times, allergies), 'plans', 'cal' (events from linked calendars), 'plc' (towns looked up for them, in places.js),
+// Kept on the device only: 'act' (sports, days, times, allergies, heat rules on or off), 'plans', 'cal' (events from linked calendars), 'plc' (towns looked up for them, in places.js),
 // 'pfc' (forecasts for those towns) and 'norm' (usual temperatures for far-off dates).
-// Extra requests, only when needed: the forecast for a plan at another place and past years for a plan more than 16 days away (Open-Meteo), and the FAA's TFR list when drone flying is one of the sports or plans.
+// Extra requests, only when needed: the forecast for a plan at another place and past years for a plan more than 16 days away (Open-Meteo), the FAA's TFR list when drone flying is one of the sports or plans, and the National Weather Service's heat levels when heat rules are on (heat.js).
 // Warnings, lightning, heat advisories and flight bans come before the weather numbers: rate() asks danger.js and tfr.js about every hour, so nothing here is called good while one of them is on.
 // It reads the page's values (W, AQ, loc, SET, deg, hf and so on) only when a function runs, never at load.
 (function(G){
@@ -119,7 +119,7 @@ function readAll(){
  const a=store('act')||{};ACT={sp:[],al:[]};
  (Array.isArray(a.sp)?a.sp:[]).slice(0,40).forEach(x=>{if(!x||typeof x.id!='string')return;const own=x.id.startsWith('own:');if(!own&&(!S[x.id]||x.id=='out'))return;if(ACT.sp.some(y=>y.id==x.id))return;
   ACT.sp.push({id:own?x.id.slice(0,44):x.id,d:Array.isArray(x.d)?[...new Set(x.d.filter(n=>Number.isInteger(n)&&n>=0&&n<7))].sort():[0,1,2,3,4,5,6],t:TIMES[x.t]?x.t:'any'})});
- if(Array.isArray(a.al))ACT.al=a.al.filter(k=>ALS[k]);
+ if(Array.isArray(a.al))ACT.al=a.al.filter(k=>ALS[k]);if(a.heat===1)ACT.heat=1;HEAT.set(ACT.heat); // heat rules (heat.js): on or off for every sport they cover
  const okD=s=>/^\d{4}-\d\d-\d\d$/.test(s),okT=s=>/^\d\d:\d\d$/.test(s);
  PLANS=(Array.isArray(store('plans'))?store('plans'):[]).filter(p=>p&&typeof p.t=='string'&&okD(p.d)).slice(0,300).map(p=>({id:String(p.id||p.d+p.t).slice(0,40),t:p.t.slice(0,80),d:p.d,a:okT(p.a)?p.a:'',b:okT(p.b)?p.b:'',rep:p.rep=='week'?'week':'',k:typeof p.k=='string'?p.k.slice(0,44):'',
   at:p.at&&isFinite(p.at.lat)&&isFinite(p.at.lon)?{lat:+p.at.lat,lon:+p.at.lon,name:String(p.at.name||'').slice(0,80)}:null}));
@@ -165,7 +165,7 @@ const airNow=(l,spot)=>fkey(l)==fkey(loc)&&pin&&pinFor===loc&&Math.abs(pin.lat-l
 // returns [0 good, 1 fair, 2 poor, reasons with the worst first]
 function rate(id,X,k,lit){ // lit: they play in the evening, so a field with lights is taken as given
  const sp=spec(id),h=X.w.hourly,v=(n,j=k)=>h[n]?h[n][j]:null,why=[];let s=0;
- const hit=(n,t,p=0)=>{s=Math.max(s,n);why.push([n,t,p])},done=()=>{why.sort((x,y)=>y[0]-x[0]||(y[2]||0)-(x[2]||0));return [s,why]}; // the third number puts a storm ahead of a reason that is only as bad
+ const hit=(n,t,p=0)=>{s=Math.max(s,n);why.push([n,t,p])},done=()=>{why.sort((x,y)=>y[0]-x[0]||(y[2]||0)-(x[2]||0));return [s,HEAT.order(why)]}; // the third number puts a storm ahead of a reason that is only as bad
  const f=v('apparent_temperature'),T0=v('temperature_2m'),ws=v('wind_speed_10m')??0,g=v('wind_gusts_10m')??0,p=v('precipitation_probability')??0,mm=v('precipitation')??0,c=v('weather_code')??0,day=v('is_day'),sd=(v('snow_depth')??0)*39.37;
  if(f==null)return null;
  danger(id,X,k).forEach(x=>hit(...x));
@@ -176,6 +176,7 @@ function rate(id,X,k,lit){ // lit: they play in the evening, so a field with lig
   if(r.st)hit(r.st,r.why[0],r.top=='thunderstorms'?5:0);if(!DWIN.part(X.w,k))DWIN.night()?hit(0,'After dark, with a flashing light and night training'):hit(1,'After dark');return done()}
  const [t0,t1,t2,t3]=sp.t;
  if(f<t0)hit(2,'Too cold, feels like '+deg(f));else if(f<t1)hit(1,'Cold, feels like '+deg(f));else if(f>t3)hit(2,'Too hot, feels like '+deg(f));else if(f>t2)hit(1,'Hot, feels like '+deg(f));
+ if(HEAT.on(id)){const x=HEAT.hour(id,X,k);if(x){s=Math.max(s,x[0]);why.push(x)}}
  if(ws>sp.w[1]||g>sp.g[1])hit(2,'Strong wind, gusts '+spdU(g));else if(ws>sp.w[0]||g>sp.g[0])hit(1,'Windy, gusts '+spdU(g));
  if(sp.lo&&ws<sp.lo)hit(ws<sp.lo*.6?2:1,'Light wind, '+spdU(ws));
  const snow=isSnow(c),ww=wetWord(c);if(isIce(c)&&(p>=20||mm>0))hit(2,ww,4);
@@ -198,7 +199,7 @@ function best(id,X,d,t='any'){
  if(sunk){if(wall&&day&&![...Array(24).keys()].some(h=>h>=wall&&lit(h)))return {s:3,over:1};R.forEach(x=>{if(!lit(x[0]))x[1]=null})}
  const need=Math.min(2,R.filter(x=>x[1]).length||1),cut=q=>{if(!sunk)return q;const p=lit(q.a)[0]/60,e=1-lit(q.b-1)[1]/60;return {a:q.a+p,b:q.b-e,all:!p&&!e&&q.b-q.a==R.length}},long=q=>q&&q.b-q.a>=need&&(!sunk||(x=>x.b-x.a>.16)(cut(q)));
  const run=m=>{let q=null,o=null;for(const [h,r] of R){if(r&&r[0]<=m){if(!o)o={a:h,b:h+1};else o.b=h+1;if(!q||o.b-o.a>q.b-q.a)q={...o}}else o=null}return q};
- const top=(m,x)=>{const c={};R.forEach(([h,r])=>{if(r&&(!x||h>=x.a&&h<x.b))r[1].filter(w=>w[0]>=m).slice(0,1).forEach(w=>{const k=w[1].split(',')[0].replace(/\d+/g,'');(c[k]=c[k]||[0,w[1]])[0]++})});return (Object.values(c).sort((p,q)=>q[0]-p[0])[0]||[0,''])[1]};
+ const top=(m,x)=>{const c={},L=[];R.forEach(([h,r])=>{if(r&&(!x||h>=x.a&&h<x.b)){L.push(r[1]);r[1].filter(w=>w[0]>=m).slice(0,1).forEach(w=>{const k=w[1].split(',')[0].replace(/\d+/g,'');(c[k]=c[k]||[0,w])[0]++})}});return HEAT.lead((Object.values(c).sort((p,q)=>q[0]-p[0])[0]||[])[1],L)};
  const g=run(0);if(long(g))return {s:0,all:g.b-g.a==R.length,...cut(g)};
  const o=run(1);if(long(o))return {s:1,why:top(1,o),all:o.b-o.a==R.length,...cut(o)};
  return {s:2,why:top(2)||top(1)||(sunk?day?'After dark':'The sun does not rise':'')}}
@@ -255,7 +256,7 @@ function wxFor(it,d){if(it.ask){G.PLC.ask(it.adr,render);return {wait:1}}
  // a warning at a place that is not on the person's own list is not looked up, and one that did not load is said
  const soon=hourMs(X.w,i+a)<Date.now()+864e5,ws=soon&&X.l?DGR.of(X.l).st:'ok';
  const away=X.l&&fkey(X.l)!=fkey(loc),nw=away&&(ws=='no'&&inNWS(X.l)||ws=='err'),nl=away&&inNWS(X.l)&&hourMs(X.w,i+a)<Date.now()+36e5&&hourMs(X.w,i+b-1)+36e5>Date.now()&&DGR.there(X.l).st=='no';
- return {nw:nw&&nl?'Storm warnings and lightning there were not checked':nw?'Storm warnings there were not checked':nl?'Lightning there was not checked':'',X,lo:g('temperature_2m',Math.min),hi:g('temperature_2m',Math.max),fe:h.apparent_temperature[mid],p:g('precipitation_probability',Math.max),g:g('wind_gusts_10m',Math.max),c:wet>=51?wet:h.weather_code[mid],wet:wetWord(wet).toLowerCase(),day:h.is_day[mid],s,why:w?id=='out'?w[1].replace(/^Too (cold|hot)/,'Very $1'):!late?w[1]:/^After dark/.test(w[1])?late:w[1]+'. '+late:late,id}}
+ return {nw:nw&&nl?'Storm warnings and lightning there were not checked':nw?'Storm warnings there were not checked':nl?'Lightning there was not checked':'',X,lo:g('temperature_2m',Math.min),hi:g('temperature_2m',Math.max),fe:h.apparent_temperature[mid],p:g('precipitation_probability',Math.max),g:g('wind_gusts_10m',Math.max),c:wet>=51?wet:h.weather_code[mid],wet:wetWord(wet).toLowerCase(),day:h.is_day[mid],s,why:HEAT.on(id)&&HEAT.plan(id,X,i+a,i+b,R)||(w?id=='out'?w[1].replace(/^Too (cold|hot)/,'Very $1'):!late?w[1]:/^After dark/.test(w[1])?late:w[1]+'. '+late:late),id}}
 // the place an event's forecast is for, so a wrong match is easy to spot
 const fcFor=it=>it.src!='cal'||!it.adr||it.ask?'':it.at?it.at.name:loc.name;
 
@@ -402,10 +403,11 @@ function board(X){const i=ix(X,sel),h=X.w.hourly,D=X.w.daily,k=dIx(X,sel),H=Arra
  row('tmp','<small>Temp</small><b data-g="t"></b><small data-g="f"></small>',`<svg viewBox="0 0 180 50" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${line}L${c(Tk[Tk.length-1])} 50L${c(Tk[0])} 50Z"/><path class="ln" d="${line}"/></svg>${tag(hiJ,mx,'hi')}${loJ!=hiJ?tag(loJ,mn,'lo'):''}`);
  row('rn',`<small>${dayFall(X.w,sel).snow>=.05?'Snow':'Rain'}</small><b data-g="p"></b><small data-g="mm"></small>`,wet?H.map((q,j)=>`<i style="height:${Math.max(0,Rn[j])}%"></i>`).join(''):'<span class="no">No rain expected</span>');
  row('wn',`<small>Wind</small><b data-g="w"></b><small data-g="gu"></small>`,H.map((q,j)=>`<i style="height:${Gn[j]/wm*100}%"><b style="height:${Gn[j]?Math.min(100,Wn[j]/Gn[j]*100):0}%"></b></i>`).join(''));
- const L=ACT.sp.length?todays(sel):[{id:'out',t:'any'}];
+ const L=ACT.sp.length?todays(sel):[{id:'out',t:'any'}],hot=L.map(x=>x.id).filter(HEAT.on);
  L.forEach(x=>{const R=H.map(q=>rate(x.id,X,i+q,x.t=='eve')),[,ta,tb]=TIMES[x.t],o=best(x.id,X,sel,x.t),runs=[];R.forEach((q,j)=>{const s=q?q[0]:2,m=runs[runs.length-1],inn=H[j]>=ta&&H[j]<tb&&(!isT||H[j]>=Math.floor(nw));if(m&&m.s==s&&m.in==inn)m.b=j+1;else runs.push({s,a:j,b:j+1,in:inn})});
   row('ln2',btn('act sport '+encodeURIComponent(x.id),icon(x.id,22)+`<span>${esc(spec(x.id).n)}</span>`,'lnb',`data-g="s" data-id="${esc(x.id)}" data-t2="${x.t}" aria-label="${esc(spec(x.id).n)}: ${esc(tell(o,x.t))}. Details"`),
-   `<span class="vt">${o&&!o.over&&o.s<3?mark(o.s,WORD[o.s]):''}${esc(tell(o,x.t))}</span><div class="tk" aria-hidden="true">${runs.map(m=>`<i class="s${m.s}${m.in?'':' dim'}" style="left:${m.a/NH*100}%;width:${(m.b-m.a)/NH*100}%"></i>`).join('')}</div>`)});
+   `<span class="vt">${o&&!o.over&&o.s<3?mark(o.s,WORD[o.s]):''}${esc(tell(o,x.t))}</span><div class="tk" aria-hidden="true">${runs.map(m=>`<i class="s${m.s}${m.in?'':' dim'}" style="left:${m.a/NH*100}%;width:${(m.b-m.a)/NH*100}%"></i>`).join('')}</div>`);
+  if(hot.length&&x.id==hot[hot.length-1]){const z=HEAT.row(X,i+A0,NH,hot);row('htl',z.g,z.p)}});
  const it=items(sel),tm=it.filter(x=>!x.all);
  if(it.length)row('ln2 pls',`<span class="lnb">${ic('cal',22)}<span>Plans</span></span>`,`<span class="vt">${esc(it.length==1?it[0].t+(it[0].all?', all day':', '+at2(sel,it[0].m0)):it.length+' plans, first '+(tm[0]?at2(sel,tm[0].m0):'all day'))}</span><div class="tk" aria-hidden="true">${tm.map(x=>{const p=Math.max(0,px(x.m0/60)),q=Math.min(100,px(x.m1/60));return q<=0||p>=100?'':`<i class="pe" style="left:${p}%;width:${Math.max(2.500,q-p)}%"></i>`}).join('')}</div>`);
  const night=(l,w)=>w>0?`<i class="nt" style="left:${l}%;width:${w}%"></i>`:'';
@@ -418,7 +420,7 @@ function board(X){const i=ix(X,sel),h=X.w.hourly,D=X.w.daily,k=dIx(X,sel),H=Arra
 function read(h){const X=here(),el=$('acts'),i=ix(X,sel);if(i<0)return;cur=h=Math.max(A0,Math.min(A1-1,h));const w=X.w.hourly,v=n=>w[n]?w[n][i+h]:null,g=(k,t)=>{const e=el.querySelector(`[data-g="${k}"]`);if(e)e.textContent=t},c=el.querySelector('.cu');if(!c)return;
  c.style.left=(h-A0+.5)/NH*100+'%';g('time',hh(h));if(v('temperature_2m')==null){g('sky','Not in this forecast');['t','f','p','mm','w','gu'].forEach(k=>g(k,''));el.querySelectorAll('[data-g="s"]').forEach(b=>b.dataset.s=2);const r=$('actR');if(r){r.value=h;r.setAttribute('aria-valuetext',hh(h)+': not in this forecast')}return}g('sky',WC(v('weather_code'),v('is_day'))[1]);g('t',deg(v('temperature_2m')));g('f','feels '+deg(v('apparent_temperature')));g('p',(v('precipitation_probability')??0)+'%');g('mm',fallS(fallen(w,i+h,i+h+1))[0]||'');g('w',spdU(v('wind_speed_10m')??0));g('gu','gusts '+spd(v('wind_gusts_10m')??0));
  el.querySelectorAll('[data-g="s"]').forEach(b=>{const r=rate(b.dataset.id,X,i+h,b.dataset.t2=='eve');b.dataset.s=r?r[0]:2});
- const r=$('actR');if(r){r.value=h;r.setAttribute('aria-valuetext',`${hh(h)}: ${deg(v('temperature_2m'))}, ${WC(v('weather_code'),v('is_day'))[1]}, ${v('precipitation_probability')??0}% chance of ${wetWord(v('weather_code')||0).toLowerCase()}, wind ${spdU(v('wind_speed_10m')??0)}`)}}
+ const heat=HEAT.read(el,X,i+h),r=$('actR');if(r){r.value=h;r.setAttribute('aria-valuetext',`${hh(h)}: ${deg(v('temperature_2m'))}, ${WC(v('weather_code'),v('is_day'))[1]}, ${v('precipitation_probability')??0}% chance of ${wetWord(v('weather_code')||0).toLowerCase()}, wind ${spdU(v('wind_speed_10m')??0)}${heat}`)}}
 
 // your week: one mark per sport and day, so the best day stands out
 function week(X){if(!ACT.sp.length)return '';const ds=X.w.daily.time.filter(t=>t>=today()&&has(X,t)).slice(0,7);let pick=null;
@@ -507,12 +509,12 @@ function change(f){f();save('act');sports();render();if(G.actSet)G.actSet()}
 function sport(id){const X=here(),i=ix(X,sel),x=ACT.sp.find(y=>y.id==id)||{id,t:'any',d:[]},sp=spec(id),r=best(id,X,sel,x.t),[,a,b]=TIMES[x.t],rows=[];
  for(let q=a;q<b;q++){const y=rate(id,X,i+q,x.t=='eve');if(y&&!(sel==today()&&q<Math.floor(nowH())))rows.push([q,y])}
  // hours with the same rating and reason become one line
- const G2=[];rows.forEach(([q,y])=>{const w=y[1].map(z=>z[1].split(',')[0]).slice(0,2).join(', ')||'Nothing in the way',m=G2[G2.length-1];if(m&&m.s==y[0]&&m.w==w)m.b=q+1;else G2.push({a:q,b:q+1,s:y[0],w})});
+ const G2=[];rows.forEach(([q,y])=>{const w=y[1].map(HEAT.brief).slice(0,2).join(', ')||'Nothing in the way',m=G2[G2.length-1];if(m&&m.s==y[0]&&m.w==w)m.b=q+1;else G2.push({a:q,b:q+1,s:y[0],w})});
  // a drone's hours end and start with the daylight, to the minute
  if(sp.fly&&!DWIN.night())G2.map(m=>[DWIN.part(X.w,i+m.a),DWIN.part(X.w,i+m.b-1)]).forEach(([p,e],j)=>{const m=G2[j];if(!p||!e)return;if(p[0]){m.a+=p[0]/60;if(j)G2[j-1].b=m.a}if(e[1]<60){m.b-=1-e[1]/60;if(G2[j+1])G2[j+1].a=m.b}});
  const lim=sp.fly?`Uses the limits for ${esc(droneName())} from Settings, the 3 mile visibility rule, storm warnings and TFRs. ${DWIN.night()?'After dark you need night training and a flashing light.':'Hours after sunset are left out, unless you choose Fly after sunset in Settings, Drone.'} The Drone tab also checks the airspace, and a new TFR can appear at any time.`:`Good when it feels like ${deg(sp.t[1])} to ${deg(sp.t[2])}, with wind under ${spdU(sp.w[0])} and gusts under ${spdU(sp.g[0])}${sp.lo?', and at least '+spdU(sp.lo)+' of wind':''}.${sp.wet?' Allows time for the ground to dry.':''}${sp.sn==2?' Counts natural snow only, so check your resort: most make their own.':''}${id=='swim'?' Water temperature isn\'t included.':''}`;
- sheet(sp.n,`<p class="sv1">${r&&!r.over&&r.s<3?mark(r.s,WORD[r.s]):''}<b>${dname(sel)}: ${esc(tell(r,x.t))}</b></p><div class="list hrl">${G2.map(m=>`<div class="gr">${mark(m.s,WORD[m.s])}<b>${span(m.a,m.b)}</b><span>${esc(m.w)}</span></div>`).join('')||'<p class="pe0">No hours left in the time you picked.</p>'}</div>
-  <p class="lead2">${lim} These are common-sense limits, not league rules.</p><div class="pa">${r&&r.s<2?btn(`act planit ${encodeURIComponent(id)}`,ic('plus',18)+'Plan it for '+span(r.a,Math.min(r.b,r.a+2)),'bt2'):''}${btn('act sports','Edit sports','lk2')}</div>`)}
+ sheet(sp.n,`<p class="sv1">${r&&!r.over&&r.s<3?mark(r.s,WORD[r.s]):''}<b>${dname(sel)}: ${esc(tell(r,x.t))}</b></p><div class="list hrl">${G2.map(m=>`<div class="gr">${mark(m.s,WORD[m.s])}<b>${span(m.a,m.b)}</b><span>${esc(m.w)}</span></div>`).join('')||'<p class="pe0">No hours left in the time you picked.</p>'}</div>${HEAT.panel(id,X,rows.map(r=>i+r[0]))}
+  <p class="lead2">${lim} These are common-sense limits, not league rules.</p><div class="pa">${r&&r.s<2?btn(`act planit ${encodeURIComponent(id)}`,ic('plus',18)+'Plan it for '+span(r.a,Math.min(r.b,r.a+2)),'bt2'):''}${btn('act sports','Edit sports','lk2')}</div>`,'sp:'+id)}
 
 function editPlan(p,isNew){const ps=[loc,...fcPlaces().filter(l=>fkey(l)!=fkey(loc))],atk=p.at?fkey(p.at):fkey(loc);if(p.at&&!ps.some(l=>fkey(l)==atk))ps.push(p.at);const mine=ACT.sp.map(x=>x.id),rest=Object.keys(S).filter(k=>k!='out'&&!mine.includes(k)),o=(k)=>`<option value="${esc(k)}" ${p.k==k?'selected':''}>${esc(spec(k).n)}</option>`;
  sheet(isNew?'Add a plan':'Edit plan',`<form class="pf" data-form="plan" data-id="${esc(isNew?'':p.id)}"><label>What<input name="t" required maxlength="80" value="${esc(p.t)}" placeholder="For example, soccer game" autocomplete="off"></label>
@@ -575,6 +577,7 @@ const DOA={
  more:()=>{allPlans=!allPlans;render()},cal:()=>calendar(),calrm:id=>{const g=GC();CAL.list=CAL.list.filter(c=>c.id!=id);if(!CAL.list.length){CAL.off=[];G.PLC.forget();try{localStorage.removeItem('pfc')}catch(e){}}save('cal');if(g&&g.id==id)return gout();calendar();render()},calios:()=>ios(1),goog:()=>gin(),
  plc:l=>{CAL.off=CAL.off.includes(l)?CAL.off.filter(x=>x!=l):[...CAL.off,l].slice(-60);save('cal');$('sht').close();render()},
  hide:t=>{CAL.hide.push(t);save('cal');$('sht').close();render()},unhide:()=>{CAL.hide=[];save('cal');calendar();render()},
+ heat:id=>{if(ACT.heat)delete ACT.heat;else ACT.heat=1;save('act');HEAT.set(ACT.heat);render();if(id)sport(id)},
  allergy:()=>allergy(),al:k=>{ACT.al=ACT.al.includes(k)?ACT.al.filter(x=>x!=k):[...ACT.al,k];save('act');allergy();render();if(G.actSet)G.actSet()}};
 DO.act=(k,...a)=>{if(!ACT)readAll();if(Object.hasOwn(DOA,k))DOA[k](...a.map(x=>{try{return decodeURIComponent(x)}catch(e){return x}}))};
 FORM.own=f=>{const n=$('ownN').value.replace(/\s+/g,' ').trim().slice(0,30);if(!n)return;const g=guess(n),k=g&&S[g].n.toLowerCase()==n.toLowerCase()?g:'own:'+n;change(()=>{if(!ACT.sp.some(x=>x.id==k))ACT.sp.push({id:k,d:[0,1,2,3,4,5,6],t:'any'})})};
