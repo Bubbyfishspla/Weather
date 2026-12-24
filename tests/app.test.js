@@ -470,6 +470,98 @@ describe('the cross on the radar map keeps one spot', { concurrency: 3 }, () => 
   });
 });
 
+// the nearest airport's report and forecast: the codes, the FAA's categories and the card
+describe('the airport card', { concurrency: 3 }, () => {
+  const two = n => String(n).padStart(2, '0'), z = (h, f = 'dh') => { const d = new Date(Math.floor(Date.now() / 36e5) * 36e5 + h * 36e5); return f.replace('d', two(d.getUTCDate())).replace('h', two(d.getUTCHours())).replace('m', '00'); };
+  const stamp = min => { const d = new Date(Date.now() - min * 6e4); return two(d.getUTCDate()) + two(d.getUTCHours()) + two(d.getUTCMinutes()) + 'Z'; };
+  const obs = (rest, o = {}) => ({ layers: [], vis: null, age: 20, ...o, raw: `KTST ${stamp(o.age ?? 20)} ${rest}` });
+  const taf = (body, id = 'KTST') => `\n000\nFTUS43 KXXX ${z(0, 'dhm')}\nTAF${id.slice(1)}\nTAF\n${id} ${z(0, 'dhm')}Z ${z(0)}/${z(24)} ${body}=\n`;
+  const LOW = '18004KT 2SM BR OVC008\n     FM' + z(6, 'dhm') + ' 20008KT P6SM SCT040\n      PROB30 ' + z(8) + '/' + z(10) + ' 1/2SM TSRA OVC020CB';
+  const card = (p, w = 'd') => p.locator(`[data-apt=${w}]`), line = p => p.waitForFunction(() => /ago|did not|no airport/.test(document.querySelector('[data-apt=d]')?.textContent || '')).then(() => p.textContent('[data-apt=d]'));
+
+  test('categories follow the FAA to the foot, and are never guessed', async () => {
+    const a = await app(), k = await a.page.evaluate(() => { const { level, metar, lev } = AERO._, of = s => lev(metar('KTST 101853Z ' + s)).k;
+      return { edges: [[400, 10], [500, 10], [900, 10], [1000, 10], [3000, 10], [3100, 10], [1 / 0, .75], [1 / 0, 1], [1 / 0, 2.75], [1 / 0, 3], [1 / 0, 5], [1 / 0, 6], [null, 10], [null, 2], [null, .5], [300, null], [5000, null]].map(x => level(...x).k),
+        lines: ['32019G28KT 10SM FEW037 FEW250 M02/M08 A2987 RMK AO2', '00000KT 1/4SM BR VV002 01/01 A3030', '13005KT 1 1/2SM R01R/3500VP6000 RA BR SCT010 BKN023 OVC090 17/16 A2977', '13005KT 1 SM +RA BR BKN008 17/16 A2978', 'AUTO 32021G38KT 1 1/2SM -SN M09/M13 A2957', 'AUTO 33027KT FEW046 M06/M16 A2983', '18004KT M1/4SM FG OVC001 17/17 A2990', 'AUTO 18004KT 10SM BKN/// 17/17 A2990'].map(of) }; });
+    assert.deepEqual(k.edges, [3, 2, 2, 1, 1, 0, 3, 2, 2, 1, 1, 0, null, null, 3, 3, null]);
+    assert.deepEqual(k.lines, [0, 3, 2, 2, null, null, 3, null]);
+    await a.close();
+  });
+
+  test('a forecast is read whole or not at all', async () => {
+    const a = await app(), r = await a.page.evaluate(() => { const { taf } = AERO._, at = Date.UTC(2026, 11, 31, 23, 30), day = t => new Date(t).toISOString().slice(5, 13), of = (t, id = 'KTST') => { const x = taf(t, id, at); return x && { bad: x.bad, nil: x.nil, lim: x.lim, B: x.B.map(b => [day(b.a), day(b.b), b.k]) }; };
+      const T = 'TAF AMD\nKTST 312330Z 0100/0124 33023G35KT P6SM BKN018\n TEMPO 0100/0104 1SM -SN BKN004\n FM010900 32016KT 4SM BR SCT030\n BECMG 0112/0114 P6SM NSW SKC';
+      return [of(T + '='), of(T.replace('SCT030', 'SCT030 XQ7') + '='), of('KOTH 312330Z 0100/0124 00000KT P6SM SKC=\nKTST 312330Z NIL='), of(T + '=', 'KOTH'), of(T + ' AMD NOT SKED 0106/0112='), of('KTST 312330Z 0100/0124 00000KT P6SM=')]; });
+    const whole = [['01-01T00', '01-01T09', 1], ['01-01T09', '01-01T14', 1], ['01-01T14', '01-02T00', 0]].reduce((o, x) => { const l = o[o.length - 1]; if (l && l[2] === x[2]) l[1] = x[1]; else o.push(x); return o; }, []);
+    assert.deepEqual(r[0].B, whole); assert.deepEqual(r[0].bad, []);
+    assert.deepEqual(r[1].bad, ['XQ7']); assert.equal(r[2].nil, 1); assert.equal(r[3], null);
+    assert.deepEqual([r[4].lim, r[4].bad], [1, []]);
+    assert.equal(r[5].B[0][2], null, 'a forecast without clouds has no category');
+    await a.close();
+  });
+
+  test('one line on the Drone tab, and the forecast loads only when it is opened', async () => {
+    const a = await app({ tab: 'drone', weather: { obs: obs('18004KT 1 1/2SM -FZDZ BR OVC004 M02/M03 A3013 RMK AO2 T10171028'), taf: { TST: [taf(LOW)] } } }), p = a.page, asked = [];
+    p.on('request', r => { if (/products/.test(r.url())) asked.push(r.url()); });
+    assert.match(await line(p), /^Airport report KTST LIFR 2\d.min ago$/);
+    await p.waitForTimeout(300); assert.deepEqual(asked, []);
+    await p.click('.aptt'); await p.waitForSelector('[data-apt=d] .aptb');
+    const t = (await card(p).innerText()).replace(/\s+/g, ' ');
+    for (const w of ['The ceiling is 400 ft.', 'Light freezing drizzle, mist', '30.13 inHg', '29° dew point 27°', 'IFR until ', 'A 30% chance of LIFR', '30% chance, ', 'Thunderstorm with rain', 'Not an official briefing', '1800wxbrief.com']) assert.ok(t.includes(w), w + ' is missing in: ' + t);
+    assert.equal(asked.length, 3); // which airports have one, this airport's list, the text
+    await p.focus('[data-do="apt raw"]'); await p.keyboard.press('Enter');
+    assert.match(await p.textContent('.aptw'), /PROB30/);
+    assert.equal(await p.evaluate(() => document.activeElement.dataset.do), 'apt raw');
+    assert.deepEqual(await p.evaluate(pastEdge), []); assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('cloud that is only in the raw line stops the drone rating too', async () => {
+    const a = await app({ tab: 'drone', weather: { obs: obs('18004KT 10SM OVC004 17/15 A2990') } });
+    await a.page.waitForFunction(() => /^Not recommended/.test(document.querySelector('#dw .status')?.textContent || ''));
+    assert.match(await a.page.textContent('#dw'), /overcast at 400 ft/);
+    await a.close();
+  });
+
+  test('a newer reading that is worse counts, a better one does not', async () => {
+    for (const [quick, word] of [[{ layers: [['OVC', 300]], vis: .5, age: 6 }, /LIFR 6.min ago/], [{ layers: [['CLR', null]], vis: 10, age: 6 }, /MVFR 2\d.min ago/]]) {
+      const a = await app({ tab: 'drone', weather: { obs: obs('18004KT 4SM BR OVC020 17/15 A2990', { quick }) } });
+      assert.match(await line(a.page), word); await a.close();
+    }
+  });
+
+  test('what is not known is said: no cloud height, an old report, a word that can not be read, no airport, not the US', async () => {
+    const see = async (weather, open = true) => { const a = await app({ tab: 'drone', weather }); await line(a.page); if (open) { await a.page.click('.aptt'); await a.page.waitForFunction(() => !/Loading the airport/.test(document.querySelector('[data-apt=d]').textContent)); } const t = (await card(a.page).innerText()).replace(/\s+/g, ' '), bars = await a.page.locator('.aptb').count(); assert.deepEqual(a.errors, []); await a.close(); return [t, bars]; };
+    let [t] = await see({ obs: obs('AUTO 18004KT 2SM BR 17/17 A2990') });
+    assert.match(t, /KTST Unknown/); assert.match(t, /no cloud height, so it has no category\. The visibility is 2 mi, which alone makes it IFR or worse/); assert.doesNotMatch(t, /VFR/);
+    [t] = await see({ obs: obs('18004KT 10SM SKC 17/10 A2990', { age: 80 }) }); assert.match(t, /VFR 8\d min ago, late/);
+    [t] = await see({ obs: obs('18004KT 10SM SKC 17/10 A2990', { age: 150 }) }); assert.match(t, /Too old/); assert.match(t, /too old to use/); assert.doesNotMatch(t, /VFR/);
+    let bars; [t, bars] = await see({ obs: obs('18004KT 10SM SKC 17/10 A2990'), taf: { TST: [taf(LOW + ' XQ7')] } });
+    assert.match(t, /could not be read, so only the raw text is shown/); assert.match(t, /XQ7/); assert.equal(bars, 0);
+    [t] = await see({ obs: obs('18004KT 10SM SKC 17/10 A2990'), taf: { TST: ['\nTAF AMD\nKTST ' + z(0, 'dhm') + 'Z NIL=\n', taf(LOW)] } }); assert.match(t, /KTST has no forecast right now/);
+    [t] = await see({ abroad: true }, false); assert.match(t, /There is no airport reading here\. It covers the US only\./);
+    [t] = await see({ down: h => h === 'api.weather.gov' }); assert.match(t, /The airport report did not load\. Try again/);
+  });
+
+  test('Today has it only when it is switched on, also when the forecast service is down', async () => {
+    const weather = { obs: obs('18004KT 10SM BKN045 17/10 A2990'), taf: { TST: [taf(LOW)] } }, a = await app({ weather }), p = a.page;
+    await p.waitForSelector(shown.today); assert.equal(await p.locator('[data-apt=t]').count(), 0);
+    await p.evaluate(() => { document.getElementById('bSet').click(); const i = document.querySelector('input[name=aptday][value=on]'); i.checked = true; i.dispatchEvent(new Event('change', { bubbles: true })); STG.close(); });
+    await p.waitForSelector('[data-apt=t] .aptb'); assert.match(await p.textContent('[data-apt=t]'), /No ceiling at 3,000.ft or lower/);
+    await a.close();
+    const b = await app({ store: { set: { aptday: 'on' } }, weather: { ...weather, down: h => h === 'api.open-meteo.com' } });
+    await b.page.waitForSelector('[data-apt=t] .aptb'); assert.match(await b.page.textContent('#today'), /did not load/); assert.deepEqual(b.errors, []);
+    await b.close();
+  });
+
+  test('nothing in a report or a forecast can become part of the page', async () => {
+    const evil = '<img src=x onerror=document.title=1>', a = await app({ tab: 'drone', weather: { obs: obs('18004KT 10SM SKC 17/10 A2990 RMK ' + evil), taf: { TST: [taf(LOW + ' ' + evil.replace(/=/g, ''))] } } });
+    await line(a.page); await a.page.click('.aptt'); await a.page.waitForSelector('.aptw');
+    assert.match(await a.page.textContent('[data-apt=d] code'), /<img/); assert.equal(await a.page.locator('[data-apt=d] img').count(), 0);
+    await a.close();
+  });
+});
+
 test('units follow Settings', async () => {
   const a = await app({ tab: 'drone', store: { set: { temp: 'C', wind: 'kmh' } } });
   assert.match(await a.page.textContent('#dw'), /8 km\/h/); // 5 mph
