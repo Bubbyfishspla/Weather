@@ -26,7 +26,7 @@ function plan(L,p,s){const{W,H,u}=L,Y=p.Y,hot=s.temp>99||s.temp<-9,q=(x,y,...o)=
    dry:[[a(0,-60,540),a(0,20,548),a(l,10,600),a(l,18,680),a(0,20,730),a(0,-60,740)],[a(g,120,-60),a(g,150,10),a(g,220,40),a(g,330,30),a(g,380,-60)],[a(W,60,560),a(W,-20,580),a(r,-20*t,640),a(r,0,730),a(W,60,760)]],
    mora:[],zone:[a(r,-130*t,800),a(r,0,782),[W+40*z,Y(806)]],cop:[3,.6],remote:null,
    clouds:[bare?a(G[0],62,140,32*z,40*z):a(G[2],-44,130,46*z,44*z),a(l,34*t,748,54*z,36*z),a(r,38*t,590,42*z,38*z),a(l,-30*t,56,48*z,34*z),a(r,-34*t,790,40*z,34*z)],deck:[a(g,20,150,430*z,190*z),a(l,-20,330,210*z,170*z),a(r,0,330,330*z,190*z),a(r,20,800,240*z,120*z),a(l,0,840,180*z,90*z)],
-   rain:[a(g,70,220,210*z,150*z),a(e,230,440,290*z,80*z),a(r,0,440,150*z,210*z),a(l,-20,330,120*z,130*z),a(l,0,700,110*z,110*z)],cells:[a(r,0,560,62*z,84*z),a(G[2],-46,170,50*z,66*z),a(e,330,450,80*z,30*z)],
+   rain:[a(g,70,220,210*z,150*z),a(e,230,440,290*z,80*z),a(r,0,440,150*z,210*z),a(l,-20,330,120*z,130*z),a(l,0,700,110*z,110*z)],cells:[a(r,4*t,640,62*z,60*z),a(G[2],-46,170,50*z,66*z),a(e,330,450,80*z,30*z)],
    warn:[a(r,-62*t,476),a(r,40*t,462),[W+20*z,Y(480)],[W+20*z,Y(744)],a(r,-54*t,752)],mist:[a(l,0,520,120*z,280*z),a(e,230,440,340*z,72*z),a(g,40,220,230*z,120*z),a(r,0,600,150*z,260*z)],ice:[a(g,90,210,170*z,130*z),a(e,260,440,220*z,60*z),a(r,0,480,130*z,190*z)],
    jet:[...a(g,0,212),330],turb:[a(e,250,440,230*z,50*z),a(l,0,540,90*z,130*z)],
    tag:[a(G[2],-45,120),a(G[2],-45,226),a(G[2],-44,262),a(l,36*t,776),a(l,-30*t,80),a(r,34*t,610),a(e,300,400),a(l,36*t,330)],sig:a(G[2],-44,254),signs:[a(l,38*t,300),a(r,34*t,640),a(G[2],-45,216),a(l,36*t,744),a(G[2],-45,96),a(l,-34*t,640),a(r,-36*t,600),a(l,-34*t,60)]}}
@@ -53,7 +53,7 @@ function plan(L,p,s){const{W,H,u}=L,Y=p.Y,hot=s.temp>99||s.temp<-9,q=(x,y,...o)=
   clouds:[q(508,884,102,42),q(330,96,104,42),q(738,834,58,30),q(566,718,74,28),q(66,868,56,30)],deck:[q(400,840,330,170),q(720,560,150,170),q(120,720,160,90),q(600,120,260,90)],
   rain:[q(500,870,240,130),q(690,690,150,150),q(300,960,190,90),q(740,960,110,110)],cells:[q(580,836,122,54),q(692,874,54,50),q(462,902,44,32)],
   warn:m([[404,784],[640,742],[784,852],[742,1052],[420,1066],[352,930]]),mist:[q(260,890,300,150),q(600,960,250,110)],ice:[q(560,900,220,130),q(700,700,110,110)],jet:q(420,850,500),turb:[q(560,880,200,110)],
-  tag:m([[560,1010],[250,1020],[600,870],[330,900],[560,800],[330,760],[100,1010],[740,820]]),top:q(722,829),sig:q(540,719),signs:m([[380,890],[500,800],[620,850],[270,760],[590,1010],[740,810],[60,1000],[420,1015]])}}
+  tag:m([[560,1010],[250,1020],[600,870],[330,900],[560,800],[330,760],[100,1010],[740,820]]),sig:q(540,719),signs:m([[380,890],[500,800],[620,850],[270,760],[590,1010],[740,810],[60,1000],[420,1015]])}}
 
 SCN.reg('chart-ifr',{build(k,s,L){
  const{W,H}=L,p=C.page(s,L),tab=!L.wide&&W*L.u>760;
@@ -215,12 +215,12 @@ function weather(k,s,L,p,pl,Q,R,{path,disc,fil,o0,rim,night,leg,legs}){
  /* thunderstorms: the bold scalloped line that pilots' weather charts put round an area of thunderclouds, hatched in the same ink, with small engraved clouds in it, inside a dashed area with a label that says what it is */
  if(w=='storm'){const ink=Q.i,tone=(night?['#eef2fa','#dbe2ef','#bcc7db','#8e9cb8','#5d6c8c']:['#ffffff','#f3f6f9','#d9e1e9','#a8b5c4','#6c7d92']),side=vx<-.25?-1:1;u+=fil(k.poly(pl.warn),ink,'opacity=".05"')+path(k.poly(pl.warn),ink,2.4,`stroke-dasharray="${f(14*z)} ${f(8*z)}"`);
   const g=area(pl.cells.map(([x,y,a,b])=>[x,y,a*1.12,b*1.2]),{seed:21,rag:.22,size:70,c:8}),l=loops(g,.44,60).filter(q=>q.length>8),d=l.map(q=>C.scallop(q,11*z)).join('');u+=fil(d,white,'opacity=".72"')+fil(d,'#3c4a78','opacity=".16"')+path(rows(l,-40,7),ink,1,'opacity=".5"')+path(d,ink,3.2);
-  const[x,y,a,b0]=pl.cells[0],bw=L.wide?82:96,q=place([pl.sig,...pl.tag],bw,46);if(q){t+=`<rect x="${f(q[0]-bw/2*z)}" y="${f(q[1]-23*z)}" width="${f(bw*z)}" height="${f(46*z)}" fill="${white}" stroke="${ink}" stroke-width="${f(1.8*z)}"/>`+tag(q[0],q[1]-9.500*z,'TS AREA',{ink,size:bw<90?14.5:16.5,w:800,halo:0,gap:.6})+tag(q[0],q[1]+10*z,'EXAMPLE',{ink,size:bw<90?12.5:14.5,halo:0,gap:.8})}
+  const bw=L.wide?82:96,q=place([pl.sig,...pl.tag],bw,46);if(q){t+=`<rect x="${f(q[0]-bw/2*z)}" y="${f(q[1]-23*z)}" width="${f(bw*z)}" height="${f(46*z)}" fill="${white}" stroke="${ink}" stroke-width="${f(1.8*z)}"/>`+tag(q[0],q[1]-9.500*z,'TS AREA',{ink,size:bw<90?14.5:16.5,w:800,halo:0,gap:.6})+tag(q[0],q[1]+10*z,'EXAMPLE',{ink,size:bw<90?12.5:14.5,halo:0,gap:.8})}
   // the clouds, in fine line. The first two light up from inside now and then, together with their bolt.
   pl.cells.slice(0,2).forEach(([x,y,a,b],i)=>{const v=(i?92:120)*z*Math.min(1,Math.max(.72,(a+b)/(i?100:150)/z)),h=v*.8;if(x<v*.4||x>W+v*.2)return;const c=C.thunder('it'+i,x,y+h*.62,v,h,{side,tone,ink,drop:Q.wet,edge:ink,core:'#fffef4',lw:1.5*z,seed:9+i*5,fork:i?-.1:.12,fall:.32});t+=c.body+c.bolt();R.take(x,y,v*.6,h*1.1);
    if(!s.calm){const[X,Y,r]=c.spot,e=r*1.2;over.push(...C.beacon(C.boxed([[X,Y]],v*.95,disc(X,Y,e,`fill="url(#ifl${i})"`)+c.bolt(),{defs:k.rg('ifl'+i,[[0,'#fffef2',.95],[.45,'#eceeff',.45],[1,'#dfe4ff',0]])}),9,i?[[4.6,5.3]]:[[0,.4],[.8,1.5]]))}});
   const c3=pl.cells[2];if(c3&&R.ok(c3[0],c3[1],30*z,30*z)){t+=C.sign('storm',c3[0],c3[1],13*z,white,1,8*z)+C.sign('storm',c3[0],c3[1],13*z,ink,1,3*z);R.take(c3[0],c3[1],36*z,36*z)}
-  const h=place([...pl.top?[pl.top]:[],[x+a*.2,y-b0-14*z],[x-a*.6,y+b0+8*z],...pl.tag],66,18);if(h)t+=tag(...h,'TSRA',{ink,size:14});falls(g,.5,30,14,Q.wet,1.8,2.6)}
+  falls(g,.5,30,14,Q.wet,1.8,2.6)}
  /* strong wind: a broad arrow like the ones that mark a jet stream, and rough air in brown */
  if(s.wind>=25||s.gust>=38){const[x,y,n]=pl.jet,c=[];for(let i=0;i<=24;i++){const d=(i/24-.5)*n*z,h=Math.sin(i/24*Math.PI)*46*z*(vx<0?1:-1);c.push([x+vx*d-vy*h,y+vy*d+vx*h])}const a=C.beside(c,15*z),b=C.beside(c,-15*z),e=c[24],g=leg(c[22],e),on=(i,m,o)=>{const v=leg(c[Math.max(0,i-1)],c[Math.min(24,i+1)]),q=v.t*RAD,[X,Y]=c[i];return[X+Math.cos(q)*m*z-Math.sin(q)*o*z,Y+Math.sin(q)*m*z+Math.cos(q)*o*z]},P=(m,o)=>on(24,m,o);
   // the feathers at its tail count its speed as a wind barb does: a flag 50, a whole one 10
