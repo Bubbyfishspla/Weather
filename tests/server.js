@@ -1,6 +1,6 @@
 // Serves the app's folder on this computer and opens it in Chrome, with made-up answers in place of every weather service.
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
-const { chromium } = require('playwright-core'), { answer } = require('./answers');
+const { webkit } = require('playwright-core'), { answer } = require('./answers');
 const ROOT = path.join(__dirname, '..');
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', avif: 'image/avif', webmanifest: 'application/manifest+json' };
 
@@ -15,7 +15,7 @@ function serve() {
 }
 
 // CHROME can name another Chrome or Chromium; without it the installed Chrome is used
-const launch = () => chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ['--no-sandbox', '--headless=new'] } : { channel: 'chrome' });
+const launch = () => webkit.launch();
 
 // Opens one tab of the app on a phone-sized screen. `weather` changes the made-up answers, `store` is what the phone has saved.
 // Returns the page and the list of errors it has shown so far.
