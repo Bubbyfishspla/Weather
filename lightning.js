@@ -147,7 +147,7 @@ function box(lat,lon){const st=(()=>{try{return JSON.parse(localStorage.getItem(
  return {v:1,lat,lon,files:{}}}
 const save=()=>{try{localStorage.setItem('ltg',JSON.stringify(C))}catch(e){}};
 // Bring the place's flashes up to date. onFile() runs after each new file, newest first, so the answer appears before the backfill ends.
-async function update(lat,lon,onFile,fetchFn=(u,o)=>fetch(u,o)){
+async function update(lat,lon,onFile,fetchFn=(u,o)=>fetch(u,{...o,...(AbortSignal.timeout?{signal:AbortSignal.timeout(12000)}:{})})){ // a request that hangs is given up, so the next look can start
  const s=sat(lat,lon);if(!s)return {covered:false};
  if(!C||C.bucket!=s.bucket||Math.abs(C.lat-lat)>=0.75||Math.abs(C.lon-lon)>=0.75){C=box(lat,lon);if(C.bucket!=s.bucket)C={v:1,lat,lon,bucket:s.bucket,files:{}}}
  const since=Date.now()-KEEP_MIN*6e4;
@@ -163,8 +163,10 @@ async function update(lat,lon,onFile,fetchFn=(u,o)=>fetch(u,o)){
  if(dirty)save();
  const ks=Object.keys(C.files),newest=ks.length?Math.max(...ks.map(k=>C.files[k].t))+2e4:null;
  return {covered:true,sat:s,bad,newest,complete:!bad&&todo.length==dirty}}
-// nearest flash in the last `minutes`: {best:{mi,bearing,t}|null, n10, n30, last10 (time of the latest flash within 10 miles)}
-function near(lat,lon,minutes){const since=Date.now()-minutes*6e4,c=Math.cos(lat*RAD);let best=null,n10=0,n30=0,last10=0,last30=0;
+// is this place well inside the area whose flashes are kept?
+const covers=(lat,lon)=>!!C&&Object.keys(C.files).length>0&&Math.abs(C.lat-lat)<BOX-1&&Math.abs(C.lon-lon)<BOX-1;
+// nearest flash in the last `minutes` before `ref` (now, or the end of the newest file when the data has stopped): {best:{mi,bearing,t}|null, n10, n30, last10 (time of the latest flash within 10 miles)}
+function near(lat,lon,minutes,ref=Date.now()){const since=ref-minutes*6e4,c=Math.cos(lat*RAD);let best=null,n10=0,n30=0,last10=0,last30=0;
  if(C)for(const k in C.files){const f=C.files[k],p=f.p;if(f.t<since)continue;const t=f.t+1e4; // middle of the 20 s file
   for(let i=0;i<p.length;i+=2){const la=p[i];let dx=p[i+1]-lon;if(dx>180)dx-=360;if(dx<-180)dx+=360;
    const a=Math.sin((la-lat)*RAD/2)**2+c*Math.cos(la*RAD)*Math.sin(dx*RAD/2)**2,mi=2*MI*Math.asin(Math.min(1,Math.sqrt(a)));
@@ -175,5 +177,5 @@ function near(lat,lon,minutes){const since=Date.now()-minutes*6e4,c=Math.cos(lat
 const newest=()=>{let m=0;if(C)for(const k in C.files)m=Math.max(m,C.files[k].t);return m?m+2e4:null}; // end of the newest file read
 // every saved flash from the last `minutes` near the place: [lat, lon, time, ...], newest file first
 function points(minutes){const since=Date.now()-minutes*6e4,out=[];if(C)for(const f of Object.values(C.files).sort((a,b)=>b.t-a.t)){if(f.t<since)break;for(let i=0;i<f.p.length;i+=2)out.push(f.p[i],f.p[i+1],f.t+1e4)}return out}
-G.GLM={sat,update,near,newest,points,_test:{readFile,list,startOf,hourPrefix,links,ranged}};
+G.GLM={sat,update,near,newest,points,covers,_test:{readFile,list,startOf,hourPrefix,links,ranged}};
 })(typeof window!='undefined'?window:globalThis);

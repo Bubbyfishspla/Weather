@@ -34,7 +34,6 @@ html:not([data-scn]) .scc{display:none}
 html[data-scn] :is(#today .hero>div:first-child,#today .hero .note,#today .sunl,main .lead){text-shadow:var(--halo)}
 html[data-scn] main h2:not(.sr){width:fit-content;padding:5px 14px;border-radius:19px}
 html[data-scn] main .lk2{border-radius:22px;padding:0 14px;min-height:36px}
-html[data-scn] .ltg.l2{--sun:#ffd76b}
 html[data-scn] main .inf{width:36px;height:36px;margin:4px;color:var(--tx)}
 html[data-scn] main .asub{width:fit-content;border-radius:14px;padding:5px 14px;margin:2px 0 10px;color:var(--tx)}
 html[data-scn] .ds{margin:10px 0 0}html[data-scn] .ds [aria-pressed=true]{background:var(--bg)}
@@ -44,7 +43,7 @@ html[data-scn] footer p{width:fit-content;border-radius:14px;padding:6px 14px}ht
 html[data-scn] :is(.ds,.ah,main h2:not(.sr),main .hh .lk2,main .inf,main .asub,.net .tools,.net .fine,footer p){background:var(--card);-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
 html[data-scn] :is(.ds,.ah){border-radius:var(--r);box-shadow:0 0 0 var(--bw,0px) var(--bd,transparent)}
 html[data-scn] main .ah :is(h2:not(.sr),.inf,.lk2){background:none;padding-left:0;-webkit-backdrop-filter:none;backdrop-filter:none}
-html[data-scn] :is(#locBtn,.ib,.p,.ltg,.strip,.rxgrid>div,.off,dialog){-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
+html[data-scn] :is(#locBtn,.ib,.p,.dg,.dgm,.strip,.rxgrid>div,.off,dialog){-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
 html[data-scn]:is([data-tone=dawn],[data-tone=day],[data-tone=grey],[data-tone=dusk]) .chk input:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 html:is([data-look=chart],[data-look=sea]) :is(#scn,.scc){transition:opacity .35s}html.dim :is(#scn,.scc){opacity:.42} /* while Today's words slide over it (see capOn in app.js) */
 /* the two charts: panels are square-cornered boxes with a fine border, like the data boxes on a chart, and words stand clear of the lines by a rim of paper colour */

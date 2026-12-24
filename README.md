@@ -4,7 +4,9 @@ Local weather, rain radar, plans and drone flying conditions, in one app that op
 
 **Open it:** <https://weather-dx.vercel.app>
 
-- **Today:** now, the next hours, the next 10 days, and lightning near you.
+Weather warnings and lightning near you stand on top of every tab, the worst first, also when the forecast does not load.
+
+- **Today:** now, the next hours and the next 10 days.
 - **Activities:** the best hours for your sports and plans, with your calendar if you link it.
 - **Drone:** a rating against the Part 107 limits and your drone's wind limits, US airspace, flight restrictions and a preflight checklist.
 - **Radar:** rain, satellite clouds, wind, storms, hurricanes, wildfires and more on one map.
@@ -48,6 +50,7 @@ npm test
 | `index.html`, `app.css` | The page and every look |
 | `boot.js`, `start.js` | What runs first and last: the look before the page draws, updates, refresh |
 | `app.js` | The forecast, Today, Drone, airspace, settings and offline forecasts |
+| `danger.js` | Warnings and lightning: what is shown on top of every tab, and what each one means for a sport, a plan or a flight |
 | `activities.js`, `calendar.js`, `google.js`, `places.js` | Sports, plans, calendars and place search |
 | `radar.js`, `layers.js`, `lightning.js`, `tfr.js` | Map layers, storms, lightning and flight restrictions |
 | `art.js` | The drawn scenes of the Flyway and Frog valley looks |
