@@ -378,21 +378,21 @@ function summary(){const box=$('rxsum');if(!box)return;
  if(!W){box.innerHTML=`<div class="rxhd"><button class="rxpl" data-loc>${esc(loc.name)}<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></div><p class="mut" style="margin:4px 2px 8px">${noFx?'The forecast did not load. <button type="button" class="lk2" data-do="reload">Try again</button>':'Loading the forecast…'}</p>`;return}
  const c=W.current,h=W.hourly,dd=W.daily,n=Math.min(24,h.time.length-I),T24=h.temperature_2m.slice(I,I+n);
  let hiK=I,loK=I;for(let k=I+1;k<I+n;k++){if(h.temperature_2m[k]>h.temperature_2m[hiK])hiK=k;if(h.temperature_2m[k]<h.temperature_2m[loK])loK=k}
- const lo=Math.min(dd.temperature_2m_min[T],...T24),hi=Math.max(dd.temperature_2m_max[T],...T24),pp=Math.max(0,...h.precipitation_probability.slice(I,I+12).map(v=>v||0));
+ const lo=Math.min(dd.temperature_2m_min[T],...T24),hi=Math.max(dd.temperature_2m_max[T],...T24),ps=h.precipitation_probability.slice(I,I+12).filter(v=>v!=null),pp=ps.length?Math.max(...ps):null;
  const day=k=>{const dn=new Date(dd.time[k]+'T12:00');return `<div class="rxday"><small>${dn.toLocaleDateString([], {weekday:'short'}).toUpperCase()}</small>${wi(dd.weather_code[k],1,26,1)}<span><b>${deg(dd.temperature_2m_max[k])}</b> ${deg(dd.temperature_2m_min[k])}</span></div>`};
  box.innerHTML=`<div class="rxhd"><button class="rxpl" data-loc><span class="sr">Change location, now </span>${esc(loc.name)}<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>${AL.length?`<button class="rxal" data-more>${AL.length==1?esc(AL[0].event):AL.length+' alerts'}</button>`:''}</div>
  <div class="rxs1"><div class="rxnow" role="img" aria-label="Now ${deg(c.temperature_2m)}, ${WC(c.weather_code,c.is_day)[1]}. Low ${deg(h.temperature_2m[loK])} at ${hf(h.time[loK])}, high ${deg(h.temperature_2m[hiK])} at ${hf(h.time[hiK])}">${ring(c.temperature_2m,lo,hi)}</div>
   <div class="rxhl"><span class="rxpill"><b>${deg(h.temperature_2m[hiK])}</b> ${hf(h.time[hiK])}</span><span class="rxpill"><b>${deg(h.temperature_2m[loK])}</b> ${hf(h.time[loK])}</span></div>
-  <div class="rxcn">${wi(c.weather_code,c.is_day,30,1)}<span>${DROP}${pp}%<span class="sr"> chance of rain in the next 12 hours</span></span></div>
+  <div class="rxcn">${wi(c.weather_code,c.is_day,30,1)}<span>${DROP}${pct(pp)}<span class="sr"> chance of rain in the next 12 hours</span></span></div>
   ${T+1<dd.time.length?day(T+1):''}${T+2<dd.time.length?day(T+2):''}</div>`}
 function details(){const box=$('rxdet');if(!box)return;if(!W){box.innerHTML=DGR.rowsHTML()+'<p class="mut">The rest comes with the forecast.</p>';return} // never the last place's weather
- const c=W.current,h=W.hourly,dd=W.daily,i=I,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,uv=h.uv_index[i]||0,vis=(c.visibility??0)/1609.34,m=moon(),pr=c.pressure_msl*.02953;
+ const c=W.current,h=W.hourly,dd=W.daily,i=I,aq=AQ&&AQ.us_aqi!=null?AQ.us_aqi:null,uv=h.uv_index[i],vis=(c.visibility??0)/1609.34,m=moon(),pr=c.pressure_msl*.02953;
  // alerts
  const al=DGR.rowsHTML(); // warnings, lightning and what could not be checked: the open panel covers the block at the top
  // air quality on the EPA scale, 0 to 300
  const aqh=aq==null?'':`<h3>Air quality</h3><div class="rxaq"><b>${aq}</b><span>${esc(WXL.aqBand(aq)[1])}</span></div><div class="rxbar rxc" style="background:linear-gradient(90deg,${WXL.AQB.slice(0,5).map(([,,cc],k)=>`rgb(${cc}) ${k*20+10}%`).join(',')})"><i style="left:${Math.min(100,aq/300*100)}%"></i></div>`;
  // next 24 hours
- const N=Math.min(24,h.time.length-i);let hr='';for(let k=0;k<N;k++){const j=i+k;hr+=`<div><small>${k?hf(h.time[j]):'Now'}</small>${wi(h.weather_code[j],h.is_day[j],26,1)}<b>${deg(h.temperature_2m[j])}</b><span class="mut">${(h.precipitation_probability[j]||0)>=20?h.precipitation_probability[j]+'%':'&nbsp;'}</span><span class="rxw">${arrow(h.wind_direction_10m[j],14)}${spd(h.wind_speed_10m[j])}</span></div>`}
+ const N=Math.min(24,h.time.length-i);let hr='';for(let k=0;k<N;k++){const j=i+k;hr+=`<div><small>${k?hf(h.time[j]):'Now'}</small>${wi(h.weather_code[j],h.is_day[j],26,1)}<b>${deg(h.temperature_2m[j])}</b><span class="mut">${(h.precipitation_probability[j]||0)>=20?h.precipitation_probability[j]+'%':'&nbsp;'}</span><span class="rxw">${h.wind_direction_10m[j]==null?'':arrow(h.wind_direction_10m[j],14)}${spd(h.wind_speed_10m[j])}</span></div>`}
  // 10 days: a line chart of highs and lows, then the list
  const ks=dd.time.map((_,k)=>k).slice(T,T+10).filter(k=>dd.temperature_2m_max[k]!=null),hs=ks.map(k=>dd.temperature_2m_max[k]),ls=ks.map(k=>dd.temperature_2m_min[k]),mx=Math.max(...hs),mn=Math.min(...ls),cw=44,H0=110,y=v=>14+(mx-v)/((mx-mn)||1)*(H0-34);
  const line=(a,cl)=>`<path d="${a.map((v,k)=>(k?'L':'M')+(k*cw+cw/2)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="${cl}" stroke-width="2.5" stroke-linejoin="round"/>`+a.map((v,k)=>`<circle cx="${k*cw+cw/2}" cy="${y(v).toFixed(1)}" r="3" fill="${cl}"/><text x="${k*cw+cw/2}" y="${(y(v)+(cl=='var(--lo)'?15:-7)).toFixed(1)}" text-anchor="middle" font-size="11" fill="currentColor">${deg(v)}</text>`).join('');
@@ -405,11 +405,11 @@ function details(){const box=$('rxdet');if(!box)return;if(!W){box.innerHTML=DGR.
  <h3>Next 24 hours</h3><div class="strip rxhr" tabindex="0" role="group" aria-label="Hourly forecast, scrolls sideways"><div>${hr}</div></div>
  <h3>Next ${ks.length} days</h3>${chart}<div class="p rxdl"><div class="list" role="list">${list}</div></div>
  <h3>Details</h3><div class="rxgrid" role="list">
- ${tile('Feels like',deg(c.apparent_temperature))}${tile('Pressure',BK.on()?'Unknown':SET.pres=='hPa'?r0(c.pressure_msl)+' hPa':pr.toFixed(2)+' inHg',BK.on()?'not in this forecast':'')}
- ${tile('Humidity',c.relative_humidity_2m+'%')}${tile('Dew point',deg(c.dew_point_2m))}
- ${tile('Wind',spdU(c.wind_speed_10m),'from '+dir(c.wind_direction_10m))}${c.wind_gusts_10m==null?tile('Gusts','Unknown','not in this forecast'):tile('Gusts',spdU(c.wind_gusts_10m))}
- ${BK.on()&&c.visibility==null?tile('Visibility','Unknown','not in this forecast'):tile('Visibility',(vis>=10?r0(vis):vis.toFixed(1))+' mi')}${tile('Air quality',aq==null?'–':aq,aq==null?'':esc(WXL.aqBand(aq)[1]))}
- ${BK.on()?tile('UV index','Unknown','not in this forecast'):tile('UV index',uv<1?'0':r0(uv),uv<3?'Low':uv<6?'Moderate':uv<8?'High':uv<11?'Very high':'Extreme')}${m?tile('Moon',m.name):''}
+ ${tile('Feels like',deg(c.apparent_temperature))}${tile('Pressure',c.pressure_msl==null?'Unknown':SET.pres=='hPa'?r0(c.pressure_msl)+' hPa':pr.toFixed(2)+' inHg',c.pressure_msl==null?'not in this forecast':'')}
+ ${tile('Humidity',pct(c.relative_humidity_2m))}${tile('Dew point',deg(c.dew_point_2m))}
+ ${c.wind_speed_10m==null?tile('Wind','Unknown','not in this forecast'):tile('Wind',spdU(c.wind_speed_10m),c.wind_direction_10m==null?'':'from '+dir(c.wind_direction_10m))}${c.wind_gusts_10m==null?tile('Gusts','Unknown','not in this forecast'):tile('Gusts',spdU(c.wind_gusts_10m))}
+ ${c.visibility==null?tile('Visibility','Unknown','not in this forecast'):tile('Visibility',(vis>=10?r0(vis):vis.toFixed(1))+' mi')}${tile('Air quality',aq==null?'–':aq,aq==null?'':esc(WXL.aqBand(aq)[1]))}
+ ${uv==null?tile('UV index','Unknown','not in this forecast'):tile('UV index',uv<1?'0':r0(uv),uv<3?'Low':uv<6?'Moderate':uv<8?'High':uv<11?'Very high':'Extreme')}${m?tile('Moon',m.name):''}
  ${tile('Sunrise',tf(dd.sunrise[T]))}${tile('Sunset',tf(dd.sunset[T]))}</div>`;
  next2()}
 // the next 2 hours of rain, every 15 minutes: a separate small request, only while the details are open

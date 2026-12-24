@@ -21,7 +21,8 @@ function codes(L,pop,cloud,vis,tstm){const N=[];if(tstm>=15&&!L.some(x=>x.w=='th
  if(!N.length)return [dry(cloud),null];const top=N[0],lead=N.reduce((a,b)=>b[1]>a[1]&&b[0]>50?b:a);return [top[0],lead!==top&&lead[0]!=top[0]?lead[0]:null]}
 // "now" is the hour that is under way (k), but a chance of rain is not rain that falls: that takes 50% or more. Day and night change at the minute, not at the hour
 function now(w,c,k){const h=w.hourly,p=h.precipitation_probability[k],x=h.lead&&h.lead[k]!=null?h.lead[k]:h.weather_code[k];c.weather_code=x;if(p!=null&&p<50){c.precipitation=0;if(x>=51)c.weather_code=dry(h.cloud_cover[k])}
- const d=w.daily,j=d.time.indexOf(c.time.slice(0,10));if(j>=0&&d.sunrise)c.is_day=c.time>=d.sunrise[j]&&c.time<d.sunset[j]||j>0&&c.time<d.sunset[j-1]?1:0}
+ c.is_day=day(w,c.time)??c.is_day}
+function day(w,t){const d=w.daily,j=d.time.indexOf(t.slice(0,10));return j<0||!d.sunrise||!d.sunset?null:t>=d.sunrise[j]&&t<d.sunset[j]||j>0&&t<d.sunset[j-1]?1:0}
 const SEV=c=>c>=95?5:c==56||c==57||c==66||c==67||c==79?4:isSnow(c)?3:c>=61?2:c>=51?1:0;
 
 // ---------- the grid as a forecast ----------
@@ -82,6 +83,8 @@ const box=()=>'<b>Backup forecast</b> from the National Weather Service, because
 
 // ---------- what is not in it ----------
 const list=a=>a.length<2?a[0]||'':a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+// the same for a usual forecast that arrived with gaps, which it hardly ever does
+const came=no=>'The forecast came without '+list(no);
 // for one hour of the drone rating. x: what an airport measured. The forecast ceiling counts where nothing was measured, and little cloud makes no ceiling
 function air(h,k,x){const o={},no=[],v=(n,q=k)=>h[n]?h[n][q]:null;if(v('wind_speed_120m')==null)no.push('wind higher up');if(v('wind_gusts_10m')==null)no.push('gusts');
  const vis=x.vis!=null||v('visibility')!=null,fog=v('weather_code')==45||v('weather_code')==48;if(!vis)no.push('visibility');
@@ -91,14 +94,18 @@ function air(h,k,x){const o={},no=[],v=(n,q=k)=>h[n]?h[n][q]:null;if(v('wind_spe
 const cloud=(f,room,txt,h,i)=>f.ceil?[tone(room>=400?'400 ft usable':room>0?'Stay below '+room+' ft':'Ceiling too low',room>=400?0:room>0?1:2),'ceiling '+txt.toLowerCase()+', forecast']:f.base==1e6?[tone('No ceiling forecast',0),'']:[tone('Unknown',1),'not in this forecast'];
 // did it rain in the n hours before hour k? Nobody knows when those hours are missing
 const lost=(h,k,n)=>{for(let j=k-n;j<k;j++)if(j<0||h.precipitation[j]==null&&(h.precipitation_probability[j]==null||h.precipitation_probability[j]>=30))return true;return false};
+// what one hour of any forecast leaves out, of the things that sports, jobs and roads go by. A chance of rain or an amount will do. The backup always gives a kind of weather, with its own words for doubt
+const gone=(h,k)=>{const no=n=>!h[n]||h[n][k]==null;return [no('wind_speed_10m')&&'wind',no('wind_gusts_10m')&&'gusts',no('precipitation_probability')&&no('precipitation')&&'rain',no('weather_code')&&'storms'].filter(Boolean)};
+// the same in words. A usual forecast says "came without", because "storms are not in this forecast" would read as good news
+const miss=(no,w)=>{const t=list(no);return on(w)?`${t[0].toUpperCase()+t.slice(1)} ${no.length>1||no[0]=='gusts'?'are':'is'} not in this forecast`:came(no.map(x=>x=='rain'||x=='storms'?x.replace(/s$/,'')+' chances':x))};
 // the same for a sport (sp, from activities.js): [how bad, words] for what it needs and nobody can say
-function play(sp,h,k){const o=[],T0=h.temperature_2m[k],no=[['wind_speed_10m','wind'],['wind_gusts_10m','gusts'],['precipitation_probability','rain']].filter(([n])=>!h[n]||h[n][k]==null).map(x=>x[1]);
- if(no.length){const t=list(no);o.push([1,`${t[0].toUpperCase()+t.slice(1)} ${no.length>1||no[0]=='gusts'?'are':'is'} not in this forecast`])}
- if(sp.fog&&(h.visibility||[])[k]==null&&(h.weather_code[k]==45||h.weather_code[k]==48))o.push([1,'Fog possible']);
- if(sp.sn==2)o.push([1,'Snow depth is not in this forecast']);else if(sp.sn==1&&T0<=38)o.push([1,'Snow on the ground is not in this forecast']);
+function play(sp,h,k,w){const o=[],T0=h.temperature_2m[k],P=h.precipitation_probability&&h.precipitation_probability[k],mm=h.precipitation&&h.precipitation[k],no=on(w)?[['wind_speed_10m','wind'],['wind_gusts_10m','gusts'],['precipitation_probability','rain']].filter(([n])=>!h[n]||h[n][k]==null).map(x=>x[1]):gone(h,k);
+ if(no.length)o.push([1,miss(no,w)]);if(!on(w)&&P==null&&mm>=.02)o.push([sp.r==2?2:1,wetWord((h.weather_code||[])[k])+' likely']); // an amount without a chance
+ if(sp.fog&&(h.visibility||[])[k]==null&&((h.weather_code||[])[k]==45||(h.weather_code||[])[k]==48))o.push([1,'Fog possible']);
+ if((h.snow_depth||[])[k]==null){if(sp.sn==2)o.push([1,'Snow depth is not in this forecast']);else if(sp.sn==1&&T0<=38)o.push([1,'Snow on the ground is not in this forecast'])}
  if(sp.wet&&lost(h,k,Math.ceil(sp.wet*(T0<45?1.5:1))))o.push([1,'Earlier rain is not in this forecast']);if(sp.ice&&T0<=33&&lost(h,k,8))o.push([1,'Ice possible']);return o}
 // could the sun burn that day? With clear sky the UV index reaches 3 once the sun stands about 35 degrees high
 const burn=(l,d)=>90-Math.abs(l.lat-23.44*Math.sin((Date.parse(d+'T12:00Z')-Date.parse(d.slice(0,4)+'-03-21T12:00Z'))/DAY/365.25*2*Math.PI))>=35;
 
-window.BK={on,get,make,now,saved,fresh,keep,drop,box,air,cloud,lost,play,burn,note:l=>seen={k:fkey(l),t:Date.now()},failed:l=>bad==fkey(l)&&inNWS(l)};
+window.BK={on,get,make,now,day,came,saved,fresh,keep,drop,box,air,cloud,lost,gone,miss,play,burn,note:l=>seen={k:fkey(l),t:Date.now()},failed:l=>bad==fkey(l)&&inNWS(l)};
 })();

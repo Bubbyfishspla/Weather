@@ -32,7 +32,7 @@ function air(X,d){const i=X.w.hourly.time.indexOf(d+'T00:00'),now=Date.now(),R=[
 // ---------- one hour ----------
 // the reasons against spraying in hour k: [how bad, words, order], as rate() in activities.js reads them
 function hour(X,k){const L=lim(),h=X.w.hourly,o=[],hit=(n,t,p=0)=>o.push([n,t,p]),v=h.wind_speed_10m[k],g=h.wind_gusts_10m&&h.wind_gusts_10m[k],m=lm(h.time[k]),S=sun(X.w,k);
- if(v==null)hit(1,'Wind is not in this forecast');else if(r0(v)<L.lo)hit(2,'Too still, wind '+spdU(v),2);else if(r0(v)>L.hi)hit(2,'Too much wind, '+spdU(v),2);else if(g!=null&&g>L.hi*1.5)hit(1,'Gusts '+spdU(g),1);
+ if(v==null)hit(1,'Wind is not in this forecast');else if(r0(v)<L.lo)hit(2,'Too still, wind '+spdU(v),2);else if(r0(v)>L.hi)hit(2,'Too much wind, '+spdU(v),2);else if(g==null)hit(1,'Gusts are not in this forecast');else if(g>L.hi*1.5)hit(1,'Gusts '+spdU(g),1);
  const z=still(X,k);if(z)hit(2,'Inversion likely',4);else if(z===null)hit(1,'Inversion not known',1);
  if(S){if(m<S[0]+L.morn*60)hit(2,'Too early, wait until '+clock(S[0]+L.morn*60),3);else if(m+60>S[1]-L.eve*60)hit(2,'Too late, stop at '+clock(S[1]-L.eve*60),3)}else if(!h.is_day[k])hit(2,'After dark',3);
  // rain: falling in this hour, or expected within the hours that were picked. "Expected" is a chance of half or more, or a smaller one with real water in the forecast

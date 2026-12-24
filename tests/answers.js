@@ -16,7 +16,7 @@ function forecast(q, w) {
   const list = (k, n, f) => (q.get(k) || '').split(',').filter(Boolean).reduce((o, x) => (o[x] = Array.from({ length: n }, (_, i) => f(x, i)), o), {});
   const o = { latitude: +q.get('latitude'), longitude: +q.get('longitude'), utc_offset_seconds: OFFSET / 1e3, timezone: 'America/Chicago' };
   o.current = { time: at(Math.floor((now + OFFSET) / 9e5) * 9e5) };
-  for (const x of (q.get('current') || '').split(',')) o.current[x] = v[x] ?? 0;
+  for (const x of (q.get('current') || '').split(',')) o.current[x] = x in { ...w.now, ...w.current } ? { ...w.now, ...w.current }[x] : v[x] ?? 0; // null: the service left it out
   o.current_units = { visibility: 'ft' }; o.hourly_units = { visibility: 'ft', snow_depth: 'ft' };
   o.hourly = { time: Array.from({ length: days * 24 }, (_, i) => at(midnight + i * HOUR)), ...list('hourly', days * 24, x => v[x] ?? null) };
   o.daily = { time: Array.from({ length: days }, (_, i) => unix ? at(midnight + i * 864e5) : at(midnight + i * 864e5).slice(0, 10)),
@@ -42,7 +42,7 @@ function grid(g) {
   return { properties: p };
 }
 
-// `w` is what one test asks for: { now: {values}, alerts: [..], down: host => true, obs: an airport reading, air: { cls, ceiling } at the pin, tfr: [..], sun: [rise, set] in hours, limit: the usual forecast service refuses, grid: { hours, back, ahead, made } for the backup forecast, wbgt: the heat level, rain: { hour, ahead, day } for the rain gauge }
+// `w` is what one test asks for: { now: {values}, current: {values that only "now" has}, alerts: [..], down: host => true, obs: an airport reading, air: { cls, ceiling } at the pin, tfr: [..], sun: [rise, set] in hours, limit: the usual forecast service refuses, grid: { hours, back, ahead, made } for the backup forecast, wbgt: the heat level, rain: { hour, ahead, day } for the rain gauge }
 async function answer(route, w) {
   const u = new URL(route.request().url()), h = u.host, head = { 'access-control-allow-origin': '*' };
   const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: head, body: JSON.stringify(o) });

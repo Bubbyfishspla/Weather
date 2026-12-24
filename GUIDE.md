@@ -18,24 +18,24 @@ Everything someone new needs to understand this app, find the right file and cha
 
 Name files and functions here, never line numbers. This repository is public: no names, addresses, home places, keys or preview links, here or anywhere else in it. Describe a security weakness to the owner in private, not in this file.
 
-Last checked in full against the code: December 24, 2026, with `wx-v44`.
+Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49` changed were updated with it.
 
 ## 1. The app in two minutes
 
 A free weather app for phones, also for people who fly drones. It opens fast, works without a signal, and has no accounts, ads or tracking. It is plain HTML, CSS and JavaScript with no build step and no framework: the files in this repository are the app.
 
-Weather warnings and lightning nearby stand on top of every tab, the worst first, also when the forecast did not load. What could not be checked is said there too.
+Weather warnings and lightning nearby stand on top of every tab, the worst first, also when the forecast did not load. What could not be checked is said there too. In the US a backup forecast from the National Weather Service steps in when the usual one does not answer, and says that it is one.
 
 **The four tabs**
 
 | Tab | Address | What it shows |
 | --- | --- | --- |
-| Today | `#today` | Temperature, sky, the sun or moon on its arc, a sentence about rain and tonight's low, hour by hour (seven measures), 10 days, and tiles for wind, humidity, UV, air and more |
-| Activities | `#acts` | Pick a day of 16. A headline (in a storm: stay inside, and until when), what to wear, a board of the day's hours with your sports, your week, everyday jobs, plans and linked calendars, allergies and air, daylight and night sky |
-| Drone | `#drone` | A rating for now (Good to fly, Use caution, Not recommended, or FAA approval needed) with reasons, the next good window, wind at three heights, Part 107 limits, whether four weather models agree, an airspace map with a pin, flight restrictions (TFRs) and a preflight checklist |
+| Today | `#today` | Temperature, sky, the sun or moon on its arc, a sentence about rain, storms and ice with their hours and chance, tonight's low next to last night's, two drive times, hour by hour (seven measures), 10 days with inches of rain or snow, and tiles for wind, humidity, UV, air and more. The airport card, when it is switched on |
+| Activities | `#acts` | Pick a day of 16. A headline (in a storm: stay inside, and until when), what to wear, a board of the day's hours with your sports, your week, everyday jobs, plans and linked calendars, a rain gauge for people who spray or name spots, allergies and air, daylight and night sky. Heat levels for sports, off until turned on |
+| Drone | `#drone` | A rating for now (Good to fly, Use caution, Not recommended, or FAA approval needed) with reasons, the next good window with its day and the sunset in it, the nearest airport's report and forecast, wind at three heights, Part 107 limits, whether four weather models agree, an airspace map with a pin, flight restrictions (TFRs), a preflight checklist and flight records to save as a PDF. A pin more than a mile away gets its own weather |
 | Radar | `#radar` | A full-screen map with six loops, 20 layers, a color key and a panel with the forecast that pulls up |
 
-The top bar has the place button (search and saved places), use my location, Settings and refresh, and on wider screens a button for saved places. **Settings** holds: Look (and its version, and the field for Plains), Units and clock, Activities, Offline forecasts, Radar (follow the map, wind streaks or arrows), Drone (a size, a DJI model, or your own with its top wind) and App (first tab, text size, motion, app icon).
+The top bar has the place button (search and saved places), use my location, Settings and refresh, and on wider screens a button for saved places. **Settings** holds: Look (and its version, and the field for Plains), Units and clock, Activities, Offline forecasts, Radar (follow the map, wind streaks or arrows), Drone (a size, a DJI model, or your own with its top wind, and Fly after sunset) and App (first tab, text size, motion, the airport card on Today, app icon). Heat rules are switched on in Activities.
 
 **The looks**
 
@@ -50,7 +50,7 @@ The top bar has the place button (search and saved places), use my location, Set
 | Frog valley | `frogd` | auto, dawn, day, night, photo | `frogBuild()` in `art.js`; `photo` shows the pictures in `bg/` and sets `data-look` to `frog` |
 | Plains, Launch day, First chair, Above the clouds, Isobars | `plains`, `launch`, `chair`, `above`, `iso` | auto, dawn, day, night | One file each in `scenes/` |
 
-The charts and the scenes in the last row follow the real weather, wind and sun. Everything drawn on them (places, frequencies, depths, pressure lines) is made up, and the charts say "Not for navigation".
+The charts and the scenes in the last row follow the real weather, wind and sun. Everything drawn on them (places, frequencies, depths, pressure lines) is made up. The charts and Isobars carry a label that says so ("Drawn, not radar. Not for navigation"), and their storms are clouds in ink: no scene uses radar colors.
 
 **Three ways people get it**
 
@@ -71,9 +71,18 @@ Search for the name with `grep -n`; lines in this code are long.
 | Weather words and icons | `WC()` and `ART`, `wi()` in `app.js`. The widgets have their own words, see [12](#12-the-iphone-app-and-its-widgets) |
 | Warnings and lightning on top of the tabs: order, words, advice | `danger.js`: `RANK`, `level()`, `DOIT`, `rows()`, `bolt()`, `gaps()`; see [7](#7-the-ratings) |
 | What a warning means for a sport, a plan or an everyday job | `means()` in `danger.js` |
+| The sentence on Today, tonight's low, inches of rain and snow | `wetText()`, `nightLow()`, `fallen()` in `app.js` |
+| Drive times | `drives.js`; how the roads look is `roads()` in `activities.js` |
+| Heat levels for sports | `heat.js`. The levels are a published rule, linked in `RULE` |
+| Spraying, still air, the rain gauge | `field.js`: `PICK` (limits), `hour()`, `still()`, `rain()` |
+| The backup forecast, and what is said about values that are missing | `backup.js`; see [7](#7-the-ratings) |
 | The drone rating | `fly()`, see [7](#7-the-ratings), then the [recipe](#a-change-to-the-drone-rating) |
 | Drone models and wind limits | `DRONES`, `LIMS`, `limits()` in `app.js`; the menu is `select name="drone"` in `index.html`; allowed values are `SOK.drone` |
 | The Drone tab's layout | `drawDrone()`, called through `renderDrone()`; model agreement is `modelData()`, `modelRow()`, `DO.models` |
+| The drone's good hours: day, sunset, after dark | `windows.js` |
+| The airport card (METAR, TAF, categories) | `airport.js` |
+| Flight records | `record.js`; in the iPhone app the PDF goes through `share` in `WeatherDXApp.swift` |
+| Named spots, the weather at the pin and the way back | `spots.js` |
 | Airspace layers and advice | `AIR`, `APT`, `checkPin()`, `drawAir()`, `initAir()` in `app.js`; what the airspace does to the rating is `airRate()` |
 | Flight restrictions and stadium events | `tfr.js` for the check, map and words; `api/tfr.js` for how the FAA's list is read |
 | The preflight checklist | The form `#chk` in `index.html`; saving is `CHK`, `chkGet`, `chkShow` in `app.js` |
@@ -102,10 +111,10 @@ Search for the name with `grep -n`; lines in this code are long.
 
 1. `boot.js`, in the head, at once: notes how the app was opened (`WXAPP`), puts the saved look on `<html>` before anything draws, and asks for the forecast early (`WXEARLY`).
 2. `app.css`, `scenes.css`.
-3. Deferred, in this order: `lib/suncalc.js`, `lightning.js`, `layers.js`, `tfr.js`, `radar.js`, `calendar.js`, `google.js`, `places.js`, `danger.js`, `app.js`, `activities.js`, `start.js`.
+3. Deferred, in this order: `lib/suncalc.js`, `lightning.js`, `layers.js`, `tfr.js`, `radar.js`, `calendar.js`, `google.js`, `places.js`, `grid.js`, `danger.js`, `heat.js`, `field.js`, `drives.js`, `backup.js`, `spots.js`, `windows.js`, `record.js`, `app.js`, `airport.js`, `activities.js`, `start.js`.
 4. Later, only when needed: Leaflet and satellite.js (`libs()` in `app.js`: after the first forecast, or when Drone or Radar opens), `art.js` (Flyway, Frog valley), and `scenes/kit.js` plus the one scene chosen.
 
-There are no modules. Most files wrap themselves in a function and put one object on `window`. `app.js` does not, so its top-level names are shared with every file; the others read them only when a function runs, never while loading. Only `activities.js` and `start.js`, which come after it, use them at once.
+There are no modules. Most files wrap themselves in a function and put one object on `window`. `app.js` does not, so its top-level names are shared with every file; the others read them only when a function runs, never while loading. Only `airport.js`, `activities.js` and `start.js`, which come after it, use them at once. A file that comes before `app.js` adds its buttons to `DO` and `FORM` inside a `DOMContentLoaded` listener.
 
 | Object | From | Used for |
 | --- | --- | --- |
@@ -114,6 +123,12 @@ There are no modules. Most files wrap themselves in a function and put one objec
 | `TFR` | `tfr.js` | `load()`, `state()`, `html(pin)`, `rate(pin)`, `hour(pin,time)`, `popup()`, `layer()`, `on(fn)` |
 | `DGR` | `danger.js` | `load(place)`, `put()` (draw if something changed), `sky()` (lightning), `of(place)` (warnings there), `hour(place,from,to,sport)`, `inside()`, `risk()` |
 | `RX` | `radar.js` | The Radar tab: `init`, `start`, `data`, `shown`, `status`, `keys`, `tap`, `setLoop` |
+| `NG` | `grid.js` | `load(place)`: the National Weather Service's hourly grid, in the app's units; `row()` one value for each hour, `words()` the forecasters' words |
+| `BK` | `backup.js` | `on()` (is the backup on screen), `get()`, `saved()`, and for gaps in any forecast `gone()`, `miss()`, `lost()`, `play()` |
+| `DWIN` | `windows.js` | `next()` the next good window, `say()`, `light()` (day, twilight, night), `plan()` |
+| `SPOTS` | `spots.js` | `list()`, `save()`, `whose()` and `far()` (is this weather the pin's), `card()` |
+| `AERO`, `REC` | `airport.js`, `record.js` | The airport card; flight records |
+| `HEAT`, `FIELD`, `DRV` | `heat.js`, `field.js`, `drives.js` | Heat levels; spraying and rain gauge; drive times |
 | `ICS`, `GCAL`, `PLC` | `calendar.js`, `google.js`, `places.js` | Calendar files, Google Calendar, event towns |
 | `ACT` | `activities.js` | `render`, `rate`, `best`, `items`, `summary` |
 | `SCN` | `scenes/kit.js` | `reg(name, scene)`, `show()`, `off()`; drawing tools in `SCN.kit` |
@@ -122,7 +137,7 @@ There are no modules. Most files wrap themselves in a function and put one objec
 
 | Name | Holds |
 | --- | --- |
-| `W` | The forecast: `current`, `hourly` (lists), `daily` (lists), `timezone`, `utc_offset_seconds`. Null until one loads |
+| `W` | The forecast: `current`, `hourly` (lists), `daily` (lists), `timezone`, `utc_offset_seconds`, and `src: 'nws'` when it is the backup. Null until one loads. A value that did not arrive is null, never 0 |
 | `I`, `T` | Index of this hour in `W.hourly` and of today in `W.daily` (yesterday is there too) |
 | `AQ`, `KP`, `SATS` | Air quality and pollen, geomagnetic index, GPS satellites in view |
 | `AL` | Warnings from the National Weather Service (NWS) for this place, sorted. Only `danger.js` fills it. Before you say "none", ask `DGR.of(loc).st`: an empty list may mean that nobody could check |
@@ -134,7 +149,7 @@ There are no modules. Most files wrap themselves in a function and put one objec
 
 **From opening to screen**
 
-`start.js` calls `load()`. It shows a saved forecast at once if there is one (`showSaved`), then `fetchWx()` asks for the forecast, air quality and Kp together. With nothing on screen yet the forecast draws after 0.4 s, even if the others are slow. `tidy()` checks and converts it, `fcSave()` keeps it, and `renderAll()` draws Today, Activities and Drone. `RX.data()` updates the Radar panel. It repeats when the app comes back after 10 minutes, and every 10 minutes while it is open, unless something has the focus or a sheet is open.
+`start.js` calls `load()`. It shows a saved forecast at once if there is one (`showSaved`), then `fetchWx()` asks for the forecast, air quality and Kp together. With nothing on screen yet the forecast draws after 0.4 s, even if the others are slow. `tidy()` checks and converts it and turns it away when it has no temperature. If none comes, `BK.get()` tries the backup. `fcSave()` keeps it, and `renderAll()` draws Today, Activities and Drone. `RX.data()` updates the Radar panel. It repeats when the app comes back after 10 minutes, and every 10 minutes while it is open, unless something has the focus or a sheet is open.
 
 Warnings and lightning don't wait for the forecast: `load()` starts them, and a timer in `start.js` keeps them fresh (lightning every minute, warnings every 2 minutes, or every minute while they fail). Only a missing connection counts as offline (`net()`); a forecast service that fails takes only the forecast away.
 
@@ -152,12 +167,21 @@ Warnings and lightning don't wait for the forecast: `load()` starts them, and a 
 | `boot.js` | Runs first: look before drawing, app or website, the forecast address `WXU()`, live map options `WXLIVE()`, icon links |
 | `app.js` | Helpers, units, settings, forecast, saved forecasts, Today, Drone, airspace, base maps, older radar layers, tabs, places |
 | `activities.js` | The Activities tab |
+| `grid.js` | Reads the National Weather Service's hourly grid for a spot. Only asked when something needs it |
+| `backup.js` | The backup forecast, made from that grid into the same shape as the usual one. Also what is said and rated when a value is missing from any forecast |
+| `heat.js` | Heat rules for sports, by the forecast heat level (WBGT) and Georgia high schools' rule |
+| `field.js` | Spraying by its own limits, still air (an inversion), the rain gauge |
+| `drives.js` | Two drive times, a line for each on Today and a card on Activities |
+| `spots.js` | Named spots, the forecast at the drone pin, the row on top that leads back (`#pinbar`) |
+| `windows.js` | The drone's good hours, daylight and after dark |
+| `record.js` | Flight records and their PDF, made on the device |
+| `airport.js` | The nearest airport's report and forecast: reads the codes, sorts them into the FAA's categories, draws the card |
 | `danger.js` | Warnings and lightning: loading, keeping, order, the block on top of every tab (`#dgr`), and what each one means for an hour, a sport or a job |
 | `calendar.js` | Reads .ics files, and .zip files of them, on the device, with limits on size and count |
 | `google.js` | Google Calendar, read only. Its client IDs are public by design |
 | `places.js` | Finds the town in an event's location. Only the town or ZIP code is sent |
 | `radar.js` | The Radar tab: loops, layers, panel, follow the map |
-| `layers.js` | Grid requests, wind streaks, air quality picture, hurricanes |
+| `layers.js` | Grid requests (`gridFor()`, points on a fixed net that are kept for 20 minutes, so a drag asks for few new ones), wind streaks, air quality picture, hurricanes |
 | `lightning.js` | Reads NOAA's satellite lightning files in the browser, a few KB of each |
 | `tfr.js` | The flight restriction list: loading, checking, map, words |
 | `api/tfr.js` | A Vercel function that joins the FAA's shapes, list and notices into one answer. No keys, nothing about the person |
@@ -165,8 +189,8 @@ Warnings and lightning don't wait for the forecast: `load()` starts them, and a 
 | `start.js` | Runs last: updates, refresh times, starts everything |
 | `sw.js` | The offline copy and app updates |
 | `app.css`, `scenes.css`, `legal.css` | Styles: the app, the drawn scenes and charts, the four text pages |
-| `scenes/kit.js` | What all scenes share: weather and sun (`state()`), screen size (`layout()`), sky, clouds, rain, snow, fog, lightning, movement, tinted pictures |
-| `scenes/carto.js` | What the eight charts share: land, contour lines, lettering, wind barbs, weather signs |
+| `scenes/kit.js` | What all scenes share: weather and sun (`state()`), screen size (`layout()`), sky, clouds, rain, snow, fog, lightning, movement, tinted pictures, and the label that says a picture is drawn (`NOTE`) |
+| `scenes/carto.js` | What the eight charts share: land, contour lines, lettering, wind barbs, weather signs, thunderclouds (`thunder()`), and moving down under warnings (`pushed()`) |
 | `scenes/*.js`, `scenes/*.webp` | One file per scene or chart. Pictures are gray and get their colors in the browser |
 | `bg/`, `icons/`, `contour-*.svg`, `stars.svg`, root icons | Photos, app icons and patterns |
 | `manifest.webmanifest`, `README.md`, `CLAUDE.md`, `AGENTS.md` | How the app looks when installed; the front page for people; pointers to this guide |
@@ -185,14 +209,17 @@ Nearly all of it goes through `store(key, value)` in `app.js`, which is `localSt
 | Key | What |
 | --- | --- |
 | `set` | Settings |
-| `loc`, `locs` | The place on screen (Los Angeles until one is picked), saved places |
-| `fc` | Saved forecasts, up to 8 places |
+| `loc`, `locs` | The place on screen (Los Angeles until one is picked), saved places. A named spot is one with `s: 1` |
+| `pinat`, `gpk` | Where the pin's weather leads back to; which saved places came from the phone's own location |
+| `fc`, `fcb`, `fcx` | Saved forecasts, for 20 places and the one on screen; backup forecasts; places that did not fit on a full phone |
 | `fp`, `fw` | Last time of day and kind of weather, so the next start opens in the right colors |
 | `al` | Warnings for up to 8 places, for 2 days, so they show with no signal |
-| `drone`, `chk` | Your own drone; checklist ticks, for 12 hours |
+| `drone`, `chk`, `recs` | Your own drone; checklist ticks, for 12 hours; flight records, up to 60 |
+| `taf` | Which airports have a forecast, for a week |
+| `drives`, `spray`, `gauge` | Drive times; the person's spraying limits; the rain gauge, for an hour |
 | `pt`, `stn`, `gpsTle`, `stTle`, `ltg` | What the NWS knows of a point, and airports nearby (30 days), satellite orbits (6 hours), recent lightning |
 | `bm`, `lyr`, `ov`, `loop`, `ltOn`, `hm` | Base map, older layers, newer layers, loop, lightning on the map, the hour strip's measure |
-| `act`, `plans`, `cal` | Sports and allergies, plans, linked calendars with their events |
+| `act`, `plans`, `cal` | Sports, allergies and heat rules, plans, linked calendars with their events |
 | `plc`, `pfc`, `norm` | Towns found for events, their forecasts (8), usual temperatures |
 | `gcal-go`, and `gcal` in `sessionStorage` | A Google sign-in under way; the website's one hour of access |
 
@@ -204,18 +231,18 @@ All are free and need no key. Each address must be in the policy at the top of `
 
 | Service | Used for, and where | Units and quirks | When it fails |
 | --- | --- | --- | --- |
-| `api.open-meteo.com` | The forecast (`WXU`, `fetchWx`); map grids (`gLoad` in `radar.js`, `fetchGrid` in `layers.js`); four models (`modelData`); next 2 hours of rain (`next2`) | Asked in °F, mph and inches, 16 days and yesterday. **Visibility and snow depth then come in feet**; `tidy()` makes them meters. Pressure is in hPa. Several points in one request return a list. Non-commercial use, with a daily limit per network | The saved forecast shows with its age. With none, a message and a retry; over the limit it says so. Warnings and lightning go on |
+| `api.open-meteo.com` | The forecast (`WXU`, `fetchWx`); map grids (`gLoad` in `radar.js`, `fetchGrid` in `layers.js`); four models (`modelData`); next 2 hours of rain (`next2`) | Asked in °F, mph and inches, 16 days and yesterday. **Visibility and snow depth then come in feet**; `tidy()` makes them meters. Pressure is in hPa. The last day or two can come without rain, snow depth or a kind of weather. Several points in one request return a list. Non-commercial use, with a daily limit per network | The saved forecast shows with its age. With none, the backup below in the US, elsewhere a message and a retry; over the limit it says so. Warnings and lightning go on |
 | `air-quality-api.open-meteo.com` | Air quality, pollen (Europe only), 5 days | US air quality index | "Did not load", never "good" |
 | `archive-api.open-meteo.com` | Usual temperatures for plans over 16 days away (`normal`) | Five past years | The plan shows without them |
 | `geocoding-api.open-meteo.com` | Place search, event towns (`places.js`) | | Says the search did not load |
-| `api.weather.gov` | Warnings (`ask` in `danger.js`), a point's time zone and airports (`nwsPoint`), nearest airport (`obsData`), forecaster notes (`afd`) | US only: `inNWS()` keeps most other places from being sent, and a 404 for a point means not in the US. Readings are in meters | Warnings: "could not be checked" on top of every tab, the last known ones stay until they end, and the drone is not green. Airport: the forecast is used, and the card says so |
+| `api.weather.gov` | Warnings (`ask` in `danger.js`), a point's time zone and airports (`nwsPoint`), nearest airport (`obsData`, and `airport.js` for its report and forecast), forecaster notes (`afd`), the hourly grid (`grid.js`) for the backup forecast and heat levels | US only: `inNWS()` keeps most other places from being sent, and a 404 for a point means not in the US. Readings are in meters | Warnings: "could not be checked" on top of every tab, the last known ones stay until they end, and the drone is not green. Airport: the forecast is used, and the card says so. Grid: no backup, and heat levels are "not known" |
 | `services.swpc.noaa.gov` | Kp index | Rows were lists, now objects; both are read | "Unavailable" |
 | `noaa-goes19` and `noaa-goes18` on `s3.amazonaws.com` | Lightning (`lightning.js`) | East and West satellites, the Americas only. The buckets change when NOAA swaps satellites: see `SATS` | "Could not be checked". Strikes that were close when the data stopped keep counting for up to 2 hours |
 | `weather-dx.vercel.app/api/tfr` | Flight restrictions (`tfr.js`) | Our own function. Cached 2 minutes. About a third of notices have no shape and are only listed | See the TFR rules in [7](#7-the-ratings) |
 | `tfr.faa.gov` | The FAA's own picture of the TFR areas, only when the list above is missing, old or incomplete (`layer()` in `tfr.js`) | A picture can't be checked for the pin | The words say TFRs could not be checked |
 | `services1`, `services6.arcgis.com`, `tiles.arcgis.com` | FAA airspace, LAANC grid, airports, stadium events, sectional chart; park boundaries | US only. Shared servers, sometimes busy | Says which part is missing. An empty answer is never worded as permission |
 | `api.librewxr.net` | Radar and satellite pictures | The answer names a host and paths; both are checked (`okHost`, `okPath`) | "Did not load" |
-| `mesonet.agron.iastate.edu` | NWS mosaic, HRRR radar forecast, hail | US | "Did not load" |
+| `mesonet.agron.iastate.edu` | NWS mosaic, HRRR radar forecast, hail; the rain gauge (`rain()` in `field.js`) | US; the rain gauge the lower 48 states. It fills hours to come with a forecast, so only hours that are over count | "Did not load". A total with a gap says "at least" |
 | `mapservices.weather.noaa.gov` | Alert areas, storm outlook, discussions, fronts (`SVC` in `radar.js`), hurricanes (`layers.js`) | | "Did not load" |
 | `earthquake.usgs.gov`, `api.avalanche.org`, `services3` and `services5.arcgis.com` | Earthquakes, avalanche danger, wildfires, drought | | "Did not load" |
 | `celestrak.org` | GPS and space station orbits | Asks apps not to fetch often, so answers are kept 6 hours | "Unavailable" |
@@ -231,6 +258,8 @@ Levels everywhere: 0 good, 1 caution (or fair), 2 not recommended (or poor).
 
 **Danger comes first.** `danger.js` keeps three rules: silence is never an all clear, a danger that was there when the data stopped stays until newer data says otherwise (lightning for 2 hours at most), and a warning counts from its start to its end, for its own place. `sky()` gives lightning as 2 (within 10 miles in the last 30 minutes), 1 (within 30 miles in the last 10) or 0, with a `st` that says whether anybody looked. `hour()` gives what is on during one hour for a sport or job, through the lists in `means()`: `STORM`, `HARSH`, `SOME` and the ones for water, trails, fire and snow. `inside()` and `hard()` decide when Activities says to stay inside.
 
+**A value that did not arrive** is null all the way from `tidy()` to the screen. On screen it is "Unknown" or a dash (`deg()`, `spd()`, `spdU()` and `pct()` do that for null). In a rating it is a caution with the words "The forecast came without …", never a zero: `fly()` looks for its own gaps, and `BK.play()` and `BK.gone()` do it for sports, the road and everyday jobs. The backup forecast never has wind higher up, UV, pressure or snow on the ground, so with it no drone hour is green.
+
 **Drone.** `fly(x, limits)` in `app.js` rates the weather of one moment and returns `{st, why, base, ceil}`. It sees only what it is handed in `x`:
 
 | In `x` | What |
@@ -242,18 +271,19 @@ Levels everywhere: 0 good, 1 caution (or fair), 2 not recommended (or poor).
 | `base`, `few`, `hid` | From an airport: cloud base in feet (1e6 for none), height of a few clouds, cloud seen without a height |
 | `lowC`, `solid` | From the forecast: low cloud in %, and whether it covers the sky (80%) |
 | `code`, `day` | Weather code, and 1 for daylight |
+| `miss` | What the backup forecast leaves out, in words. Without it `fly()` lists the gaps itself |
 
 | Rating | When |
 | --- | --- |
 | Not recommended | Wind over the drone's upper limits; visibility under 3 miles (the Part 107 minimum); cloud at 500 ft or lower (heights are rounded to 100 ft first); thunderstorms with a 25% chance or more, or with rain; freezing rain or drizzle; under 14 or over 104 °F |
-| Caution | Wind over the lower limits; cloud under 900 ft, or of unknown height; rain, or a 60% chance; snow; a thunderstorm that is only possible |
+| Caution | Wind over the lower limits; cloud under 900 ft, or of unknown height; rain, or a 60% chance; snow; a thunderstorm that is only possible; anything in the table above that is missing, unless an airport measured it |
 | A reason in words only | Under 41 °F; after sunset; dew point within 3 °F of the temperature |
 
 Without a measured cloud base it is an estimate, 227 ft per °F between temperature and dew point, counted when low cloud is 30% or more. Under 60% such an estimate gives caution at most.
 
 **Who fills in `x`.** A new value has to be added in each of these.
 
-1. `flyAt(k, sky)`: one forecast hour. `skyAt(k)` hands it the airport's cloud and visibility, which count for now and, for low cloud, some hours on.
+1. `flyAt(k, sky)`: one forecast hour, with null for what is missing (`lowAt()`, `visAt()`). `skyAt(k)` hands it the airport's cloud and visibility, which count for now and, for low cloud, some hours on.
 2. `drawDrone()`: calls `flyAt` for now, and puts the current values over the hour's. Only for values that Open-Meteo gives under `current`.
 3. `rate()` in `activities.js`: uses `flyAt` for the place on screen, but fills in its own `x` for plans in other places. Those can come from the full forecast or from a smaller saved copy that holds only the values in `PF`, rounded, so add it there too (older copies are then dropped by themselves). It also leaves out reasons with the words sunset, condensation or batteries, so don't use those words for a reason that matters.
 4. `windSt()` hands over a made-up calm day, to rate the wind alone for the weather models.
@@ -266,11 +296,19 @@ Without a measured cloud base it is an estimate, 227 ft per °F between temperat
 | The hour bars, and "Every hour" on Today, through `flyHour()` | Warnings, lightning and TFRs in that hour. Not the airspace, and not what could not be checked: a line under the bars says so. The bar for now also counts the age of the forecast |
 | "Drone flying" on Activities, through `danger()` in `activities.js` | The same, and fair when warnings or TFRs could not be checked, and the airspace where it rules flying out. Bad air counts here and not on the Drone tab. After dark it is fair at best |
 
+**The next good window** is `DWIN.next()`: hours that are green, cut at sunrise and sunset to the minute unless Fly after sunset is on. A window always names its day. A pin over a mile from the place on screen moves the app's weather there; until that has loaded, `SPOTS.whose()` keeps the card from being green.
+
+**The airport card** gives a category (VFR to LIFR) only when it has both cloud and visibility, and shows the raw line first. A word it can't read leaves the forecast as raw text.
+
 A self-check of `fly()` runs each time the app loads and prints to the console if a limit no longer holds.
 
 **TFRs.** `TFR.state()` is `ok`, `part`, `old` (over 30 minutes), `none` or `wait`. Only `ok` may read as clear. Stadium events are a list of their own (`seaOK()`): when it fails, a line under the pin says so and the rating stays. A notice with no readable times counts as in effect. The words say what covers the pin and link to the notice, never that a flight is legal.
 
 **Sports.** `rate(id, forecast, hour)` in `activities.js` starts with `danger()` (warnings and lightning), storms and bad air, then uses the row in `S`: `t` feels-like limits, `w` wind, `g` gusts, `r` rain, `wet` hours to dry, `d` dark, `sn` snow, and a few more, explained above the table. `best()` finds the longest good stretch.
+
+**Heat rules** (`heat.js`), when they are on, take the forecast heat level (WBGT) from the National Weather Service's grid and can only lower a rating. The levels, breaks and gear are the Georgia High School Association's. With no number for an hour that is said, and the ordinary limits stay.
+
+**Spraying** (`field.js`) replaces the usual sport limits: wind from 3 to 10 mph, no inversion, no rain expected for 48 hours, and from 1 hour after sunrise to 2 hours before sunset. Those are the EPA's for dicamba, the person can change them, and the sheet says that the label comes first.
 
 ## 8. Traps, and why
 
@@ -281,7 +319,7 @@ A self-check of `fly()` runs each time the app loads and prints to the console i
 | A new outside address goes in the policy in `index.html` | The browser refuses anything not on the list. The app then says "did not load", as if the service were down; only the console, and `a.errors` in the tests, name the policy |
 | No inline scripts, no `onclick`, no `eval`, no code from other sites | The same policy refuses them. Inline styles are allowed |
 | Treat every answer from outside as hostile: check its shape, make numbers numbers, put text through `esc()` | It is the only thing between a bad answer and the page |
-| Missing or old data must never read as clear, good or safe. Say what is not known, and look out for values that quietly turn into 0 or a default on the way | People decide whether to fly or shelter by this |
+| Missing or old data must never read as clear, good or safe. Say what is not known, and look out for values that quietly turn into 0 or a default on the way: `null < 3` and `null + 1` count null as 0 | People decide whether to fly or shelter by this |
 | Tell places apart by `fkey(place)`, never by name | Two places can have the same name, and a name can change after the data came |
 | Convert units only where a value is shown: `deg()`, `spd()`, `spdU()`, `rainU()`. Pressure has no helper: it is in hPa, and `SET.pres` says whether to show it times 0.02953 as inHg | Every limit is in °F, mph and inches |
 | Visibility: `W.current.visibility` and `W.hourly.visibility` are meters after `tidy()` | Open-Meteo sends feet when rain is asked in inches. Read as meters, 2 miles would look like more than 6, and fog would look safe to fly in |
@@ -294,6 +332,9 @@ A self-check of `fly()` runs each time the app loads and prints to the console i
 | In scenes, move only `transform` and `opacity`, on elements of their own, never inside an svg; no svg filters | iPhones redraw the whole drawing each frame |
 | No `Math.random()` in scenes, use `k.rnd(seed)`; no movement with Reduced motion | The picture must be the same on every redraw, and look finished when still |
 | Set a look's color variables on `html` and also on `header, nav, main, footer, dialog`, as the blocks there do | Those five have the Sky look's colors set on themselves, so what is only on `html` never reaches them |
+| Keep words that are only read aloud (`.sr`) out of a look's rules for paragraphs: `p:where(:not(.sr))` | One of them once made the page 619 px wide on a phone during a warning. A screenshot hides that; compare `innerWidth` with the phone's width |
+| A card that loads its data only while its tab is open must also listen for `hashchange` | It is drawn before the tab opens, and would stay on "Loading…". Test it by coming from another tab |
+| Drawn storms never use radar's greens, yellows and reds | People took them for radar |
 | Look names live in both `boot.js` (`V`) and `app.js` (`SOK`) | `boot.js` runs before `app.js`. If they differ, the app opens in the wrong look |
 | Don't write double curly brackets, or a curly bracket with a percent sign, in any .md file | GitHub Pages reads them as template code, and its build can fail |
 | Test pictures use the made-up place Testville, Texas (40, -98) | A real place in a public picture says where someone lives |
@@ -348,7 +389,7 @@ For a layer called `tide`, all in `radar.js` unless said:
 
 1. Ask the owner when a rule will turn many ordinary hours to caution.
 2. `fly()` for the weather itself, or `drawDrone()` for something that is only known now.
-3. A value that `fly()` doesn't get yet: add it everywhere listed under "Who fills in `x`" in [7](#7-the-ratings). Forget one and that place still says "Good to fly", and no test compares them. A value that did not arrive must not pass as a good one, so check what `flyAt()` and `rate()` put in its place.
+3. A value that `fly()` doesn't get yet: add it everywhere listed under "Who fills in `x`" in [7](#7-the-ratings). Forget one and that place still says "Good to fly", and no test compares them. A value that did not arrive must not pass as a good one, so hand it on as null and add it to the list of gaps in `fly()`.
 4. The self-check under `fly()`, the cases in `tests/app.test.js` ("the drone rating"), `INFO.p107` if its text no longer holds, `setDlim()` if wind limits change, and part 7 here.
 5. Look at the Drone card, the hour bars, "Every hour" on Today, Drone flying on Activities, and a drone plan at another saved place.
 
@@ -403,7 +444,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first). `app.test.js` checks every tab at 320 and 390 px, the drone rating and what stops a flight, warnings and lightning, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross and accessibility. `ios/tests/main.swift` checks the widget's rules, on GitHub.
+About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first). `app.test.js` checks every tab at 320 and 390 px, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross and accessibility. `ios/tests/main.swift` checks the widget's rules, on GitHub.
 
 **Pictures with made-up weather**, from the `tests` folder, after `npm ci`. This makes one for each kind of weather, by day and by night. Change the tab, `store`, `width` and `now` as needed; `answers.js` lists the values.
 
@@ -433,9 +474,10 @@ EOF
 Good to know:
 
 - `now` sets this moment and every hour to the same values, so charts come out flat. To change one hour, run `a.page.evaluate(() => { W.hourly.pressure_msl[I + 3] = 990; renderAll(); })`.
+- A value of null in `now` is one that the service left out.
 - `visibility` in `now` is in feet, as Open-Meteo sends it: 52,800 is 10 miles.
 - The clock is your computer's, so the sun on its arc and "The sun has set" follow the real time.
-- `iphone: true` shows it as added to a Home Screen, `down: host => true` inside `weather` makes services fail. Inside `weather` go also `alerts`, `obs` (an airport reading), `air` (airspace at the pin), `tfr` and `abroad`; `answers.js` explains each. `offlineCopy: true` allows `sw.js`, but the page only starts it on https, so register it as the test "no signal" does.
+- `iphone: true` shows it as added to a Home Screen, `down: host => true` inside `weather` makes services fail. Inside `weather` go also `alerts`, `current` (values that only "now" has), `limit: true` (the usual forecast service refuses), `grid` (the National Weather Service's hourly grid), `taf`, `rain` (the rain gauge), `wbgt` (heat level), `obs` (an airport reading), `air` (airspace at the pin), `tfr` and `abroad`; `answers.js` explains each. `offlineCopy: true` allows `sw.js`, but the page only starts it on https, so register it as the test "no signal" does.
 - Maps come out as one plain color, because the tiles are made up.
 
 **Look at every visible change** at 320 and 390 px, in a light look, a dark look and Night vision, with Motion set to Reduced, before you ask for a yes.
@@ -485,7 +527,7 @@ Both sites show the new `V`, the TFR answer starts with its version and time, an
 
 | File | Job |
 | --- | --- |
-| `WeatherDX/WeatherDXApp.swift` | Shows the bundled pages from `wxapp://localhost` (`BundleScheme`), and answers the page (`WebHost`): `geo` location, `cal` calendar, `google` sign-in, `icon`. Only the app's own page may ask (`isOwnPage`). Other links open in Safari |
+| `WeatherDX/WeatherDXApp.swift` | Shows the bundled pages from `wxapp://localhost` (`BundleScheme`), and answers the page (`WebHost`): `geo` location, `cal` calendar, `google` sign-in, `icon`, `share` for a flight record. Only the app's own page may ask (`isOwnPage`). Other links open in Safari |
 | `WeatherDX/GoogleSignIn.swift` | Google's sign-in sheet; the lasting sign-in stays in the Keychain |
 | `WeatherDXWidget/Model.swift` | The widgets' own forecast (`Forecast.load`), severe warnings (`Warnings`), words (`word`), what the Lock Screen shows (`Lock`), location, storage (`Store`) |
 | `WeatherDXWidget/Views.swift` | Layout. `Ctx` holds the parts: `hero` (now), `sky` (sun path), `next` (24 hours), `tenDays`. `WidgetBody` puts them together by size, `LockViews` is the Lock Screen |
@@ -519,27 +561,17 @@ These hold until the owner says otherwise. Don't undo them in passing.
 - The Topo background is drawn upright with smooth lines on phones.
 - Plains lets you pick its field: wheat, grass, corn or sunflowers. The Radar cross stays in one spot.
 - The sun arc on Today stays as large as it is.
+- Heat rules and the airport card on Today are off until someone turns them on.
 - No notifications while the app is closed. They were offered and skipped.
 - The iPhone app is built on GitHub's Intel Macs (`macos-15-intel`), because the newer ones were often all taken.
 - The app is called Weather DX. It used to be Drone WX.
 
 ## 14. Not tried yet, and open work
 
-**Not tried on a real device:** the calendar permission, Google sign-in inside the iPhone app, the Home and Lock Screen widgets, warnings on top of the tabs, TFRs, the charts and scenes, and the Radar cross on an iPhone; anything on an Android phone. They were checked in Chrome, WebKit or the iPhone simulator. Say so when you report on them.
+**Not tried on a real device:** the calendar permission, Google sign-in inside the iPhone app, the Home and Lock Screen widgets, warnings on top of the tabs, TFRs, the charts and scenes, the Radar cross, and sharing a flight record on an iPhone; anything on an Android phone. They were checked in Chrome, WebKit or the iPhone simulator. Say so when you report on them.
 
-**Known differences, nothing planned:** the Home Screen widget does not have the drawn scenes or the drawn charts.
+**Known differences, nothing planned:** the Home Screen widget does not have the drawn scenes or the drawn charts. The widgets name only the warnings in `Warnings.severe`, not flash floods, heat or cold, and no lightning.
 
-**Open work.** The list on GitHub is the truth; update this one when something opens, lands or is dropped.
+**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. Nothing is open as of `wx-v49`.
 
-| Work | Where | State |
-| --- | --- | --- |
-| Keep the page as wide as the phone while a warning is on, in looks with a picture (`app.css`, `scenes.css`) | Pull request #62, `claude/fix-width` | Ready. The owner wants it to go live together with the rows below, once they are done |
-| Clearer words for storms, ice, snow and tonight's low. New file `grid.js` | `claude/real-words` | Being built |
-| More for drone pilots: spots, flying windows, a flight record. New files `spots.js`, `windows.js`, `record.js` | `claude/drone-spots`, on top of the one above | Being built |
-| The NWS forecast as a backup, and an airport card. New files `backup.js`, `airport.js` | `claude/airport-backup`, on top of the one above | Being built |
-| Heat levels for sports, limits for spraying and still air, two drive times. New files `heat.js`, `field.js`, `drives.js` | `claude/heat-field`, on top of the one above | Being built |
-| Storms on the chart looks as drawings, with a label. Takes in all of the above, #62 too | `claude/drawn-storms`, on top of the one above | Being built |
-
-**A test that fails late in the evening.** From 10 PM to midnight US Central time, "lightning close by: go inside on Activities" fails on `main`, and it is right: after 10 PM Activities opens on tomorrow, and a danger that turns up after that doesn't bring it back to today. The fix is on `claude/drawn-storms`. Take this out when it lands.
-
-Whoever lands one of these updates parts 2 to 7 for what it changes. Most other `claude/…` branches are finished work that is already on `main`, and those named scratch must never be merged. If you are not sure about one, compare it with `main` and ask the owner.
+Most other `claude/…` branches are finished work that is already on `main`, and those named scratch must never be merged. If you are not sure about one, compare it with `main` and ask the owner.

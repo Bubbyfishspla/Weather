@@ -68,7 +68,7 @@ function sky(){const s=LT.st,t=Date.now(),k=fkey(loc),busy=ltBusy&&t-ltAt<3e4;if
  return {st:busy||s=='wait'&&t-(LT.at||0)<3e4?'wait':'err',lv:0,t:L?L.t:0}}
 // could a storm be near? Then a gap in the data is said louder
 function risk(){if(LAST&&LAST.k==fkey(loc)&&LAST.lv&&Date.now()-LAST.t<HOLD)return true;if(A.list.some(a=>/Thunderstorm|Tornado/.test(a.event)&&on(a)))return true;
- return !W||W.hourly.weather_code.slice(I,I+4).some(c=>c>=95)}
+ return !W||W.hourly.weather_code.slice(I,I+4).some(c=>c==null||c>=95)}
 
 // ---------- times ----------
 // in the clock of the place on screen: the forecast's time zone, or a saved forecast's. With neither, a warning's own offset is used, for the lightning too
