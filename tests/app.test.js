@@ -367,7 +367,7 @@ describe('the drawn scenes', { concurrency: 3 }, () => {
       await a.page.waitForFunction(() => document.documentElement.dataset.drawn);
       const seen = () => a.page.evaluate(() => { const e = document.getElementById('scnote'); if (!e || !e.offsetHeight) return ''; const r = e.getBoundingClientRect(); return parseFloat(getComputedStyle(e).fontSize) >= 11 && r.left >= 0 && r.right <= 320 && r.bottom <= document.querySelector('nav').getBoundingClientRect().top + 1 ? e.textContent : 'out of sight'; });
       assert.equal(await seen(), says, look + ' ' + v);
-      await a.page.evaluate(() => { location.hash = 'radar'; }); await a.page.waitForSelector('#radar.on');
+      await a.page.evaluate(() => { location.hash = 'radar'; }); await a.page.waitForFunction(() => document.documentElement.classList.contains('rx'));
       assert.equal(await seen(), '', 'the real radar has no such label');
       await a.close();
     }
