@@ -18,7 +18,7 @@ Everything someone new needs to understand this app, find the right file and cha
 
 Name files and functions here, never line numbers. This repository is public: no names, addresses, home places, keys or preview links, here or anywhere else in it. Describe a security weakness to the owner in private, not in this file.
 
-Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49` and `wx-v50` changed were updated with them.
+Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50` and `wx-v51` changed were updated with them.
 
 ## 1. The app in two minutes
 
@@ -33,7 +33,7 @@ Weather warnings and lightning nearby stand on top of every tab, the worst first
 | Today | `#today` | Temperature, sky, the sun or moon on its arc, a sentence about rain, storms and ice with their hours and chance, tonight's low next to last night's, two drive times, hour by hour (seven measures), 10 days with inches of rain or snow, and tiles for wind, humidity, UV, air and more. The airport card, when it is switched on |
 | Activities | `#acts` | Pick a day of 16. A headline (in a storm: stay inside, and until when), what to wear, a board of the day's hours with your sports, your week, everyday jobs, plans and linked calendars, a rain gauge for people who spray or name spots, allergies and air, daylight and night sky. Heat levels for sports, off until turned on |
 | Drone | `#drone` | A rating for now (Good to fly, Use caution, Not recommended, or FAA approval needed) with reasons, the next good window with its day and the sunset in it, the nearest airport's report and forecast, wind at three heights, Part 107 limits, whether four weather models agree, an airspace map with a pin, flight restrictions (TFRs), a preflight checklist and flight records to save as a PDF. A pin more than a mile away gets its own weather |
-| Radar | `#radar` | A full-screen map with six loops, 20 layers, a color key and a panel with the forecast that pulls up |
+| Radar | `#radar` | A full-screen map with six loops, 20 layers, a color key, a note with the time of the fronts and what did not load, and a panel with the forecast that pulls up |
 
 The top bar has the place button (search and saved places), use my location, Settings and refresh, and on wider screens a button for saved places. **Settings** holds: Look (and its version, and the field for Plains), Units and clock, Activities, Offline forecasts, Radar (follow the map, wind streaks or arrows), Drone (a size, a DJI model, or your own with its top wind, and Fly after sunset) and App (first tab, text size, motion, the airport card on Today, app icon). Heat rules are switched on in Activities.
 
@@ -91,6 +91,8 @@ Search for the name with `grep -n`; lines in this code are long.
 | Plans and calendars | `items()`, `wxFor()`, `ctx()`, `plans()`, `calendar()` in `activities.js`; files are read by `calendar.js`, Google by `google.js`, event towns by `places.js` |
 | A radar loop | `LOOPS` in `radar.js` |
 | A radar layer | [Recipe](#a-new-layer-on-radar). Clouds, wind, air quality and hurricanes are older and live in `app.js` (`LY`, `clouds()`, `gridLoad()`, `trop()`) with drawing in `layers.js` |
+| Fronts, highs and lows | `fronts.js`: `read()` for the text, `Signs` for the drawing, `note()`, `key()` and `at()` for the words. `fronts()` in `radar.js` puts them on the map |
+| The note beside the color key | `note()`, `failed()` and `noteTap()` in `radar.js` |
 | Base maps | `setBase()` in `app.js`; the buttons are in `sheetHTML()` in `radar.js` |
 | Lightning | `lightning.js` finds the strikes, `lightning()` in `app.js` asks each minute, `sky()` in `danger.js` says what they mean, `drawStrikes()` puts them on the map |
 | The Radar panel | `summary()`, `details()`, `next2()`, `afd()` in `radar.js` |
@@ -111,7 +113,7 @@ Search for the name with `grep -n`; lines in this code are long.
 
 1. `boot.js`, in the head, at once: notes how the app was opened (`WXAPP`), puts the saved look on `<html>` before anything draws, and asks for the forecast early (`WXEARLY`).
 2. `app.css`, `scenes.css`.
-3. Deferred, in this order: `lib/suncalc.js`, `lightning.js`, `layers.js`, `tfr.js`, `radar.js`, `calendar.js`, `google.js`, `places.js`, `grid.js`, `danger.js`, `heat.js`, `field.js`, `drives.js`, `backup.js`, `spots.js`, `windows.js`, `record.js`, `app.js`, `airport.js`, `activities.js`, `start.js`.
+3. Deferred, in this order: `lib/suncalc.js`, `lightning.js`, `layers.js`, `tfr.js`, `fronts.js`, `radar.js`, `calendar.js`, `google.js`, `places.js`, `grid.js`, `danger.js`, `heat.js`, `field.js`, `drives.js`, `backup.js`, `spots.js`, `windows.js`, `record.js`, `app.js`, `airport.js`, `activities.js`, `start.js`.
 4. Later, only when needed: Leaflet and satellite.js (`libs()` in `app.js`: after the first forecast, or when Drone or Radar opens), `art.js` (Flyway, Frog valley), and `scenes/kit.js` plus the one scene chosen.
 
 There are no modules. Most files wrap themselves in a function and put one object on `window`. `app.js` does not, so its top-level names are shared with every file; the others read them only when a function runs, never while loading. Only `airport.js`, `activities.js` and `start.js`, which come after it, use them at once. A file that comes before `app.js` adds its buttons to `DO` and `FORM` inside a `DOMContentLoaded` listener.
@@ -122,7 +124,8 @@ There are no modules. Most files wrap themselves in a function and put one objec
 | `WXL` | `layers.js` | Grids of points, wind streaks, air quality picture, hurricanes |
 | `TFR` | `tfr.js` | `load()`, `state()`, `html(pin)`, `rate(pin)`, `hour(pin,time)`, `popup()`, `layer()`, `on(fn)` |
 | `DGR` | `danger.js` | `load(place)`, `put()` (draw if something changed), `sky()` (lightning), `of(place)` (warnings there), `hour(place,from,to,sport)`, `inside()`, `risk()` |
-| `RX` | `radar.js` | The Radar tab: `init`, `start`, `data`, `shown`, `status`, `keys`, `tap`, `setLoop` |
+| `FRN` | `fronts.js` | `load()`, `state()` (`wait`, `ok`, or `chart` when NOAA's forecast chart takes its place), `read(text)`, `draw(group)`, `at(map, place)` (what lies under a finger), `note()`, `key()`, `on(fn)` |
+| `RX` | `radar.js` | The Radar tab: `init`, `start`, `data`, `shown`, `status`, `keys`, `keep` (each minute: what is old or failed is asked for again), `tap`, `setLoop` |
 | `NG` | `grid.js` | `load(place)`: the National Weather Service's hourly grid, in the app's units; `row()` one value for each hour, `words()` the forecasters' words |
 | `BK` | `backup.js` | `on()` (is the backup on screen), `get()`, `saved()`, and for gaps in any forecast `gone()`, `miss()`, `lost()`, `play()` |
 | `DWIN` | `windows.js` | `next()` the next good window, `say()`, `light()` (day, twilight, night), `plan()` |
@@ -181,6 +184,7 @@ Warnings and lightning don't wait for the forecast: `load()` starts them, and a 
 | `google.js` | Google Calendar, read only. Its client IDs are public by design |
 | `places.js` | Finds the town in an event's location. Only the town or ZIP code is sent |
 | `radar.js` | The Radar tab: loops, layers, panel, follow the map |
+| `fronts.js` | The map of fronts: reads the Weather Prediction Center's text and draws it |
 | `layers.js` | Grid requests (`gridFor()`, points on a fixed net that are kept for 20 minutes, so a drag asks for few new ones), wind streaks, air quality picture, hurricanes |
 | `lightning.js` | Reads NOAA's satellite lightning files in the browser, a few KB of each |
 | `tfr.js` | The flight restriction list: loading, checking, map, words |
@@ -235,15 +239,15 @@ All are free and need no key. Each address must be in the policy at the top of `
 | `air-quality-api.open-meteo.com` | Air quality, pollen (Europe only), 5 days | US air quality index | "Did not load", never "good" |
 | `archive-api.open-meteo.com` | Usual temperatures for plans over 16 days away (`normal`) | Five past years | The plan shows without them |
 | `geocoding-api.open-meteo.com` | Place search, event towns (`places.js`) | | Says the search did not load |
-| `api.weather.gov` | Warnings (`ask` in `danger.js`), a point's time zone and airports (`nwsPoint`), nearest airport (`obsData`, and `airport.js` for its report and forecast), forecaster notes (`afd`), the hourly grid (`grid.js`) for the backup forecast and heat levels | US only: `inNWS()` keeps most other places from being sent, and a 404 for a point means not in the US. Readings are in meters | Warnings: "could not be checked" on top of every tab, the last known ones stay until they end, and the drone is not green. Airport: the forecast is used, and the card says so. Grid: no backup, and heat levels are "not known" |
+| `api.weather.gov` | Warnings (`ask` in `danger.js`), a point's time zone and airports (`nwsPoint`), nearest airport (`obsData`, and `airport.js` for its report and forecast), forecaster notes (`afd`), the map of fronts (`fronts.js`: product `COD`, place `SUS`), the hourly grid (`grid.js`) for the backup forecast and heat levels | US only: `inNWS()` keeps most other places from being sent, and a 404 for a point means not in the US. Readings are in meters | Warnings: "could not be checked" on top of every tab, the last known ones stay until they end, and the drone is not green. Airport: the forecast is used, and the card says so. Grid: no backup, and heat levels are "not known" |
 | `services.swpc.noaa.gov` | Kp index | Rows were lists, now objects; both are read | "Unavailable" |
 | `noaa-goes19` and `noaa-goes18` on `s3.amazonaws.com` | Lightning (`lightning.js`) | East and West satellites, the Americas only. The buckets change when NOAA swaps satellites: see `SATS` | "Could not be checked". Strikes that were close when the data stopped keep counting for up to 2 hours |
 | `weather-dx.vercel.app/api/tfr` | Flight restrictions (`tfr.js`) | Our own function. Cached 2 minutes. About a third of notices have no shape and are only listed | See the TFR rules in [7](#7-the-ratings) |
 | `tfr.faa.gov` | The FAA's own picture of the TFR areas, only when the list above is missing, old or incomplete (`layer()` in `tfr.js`) | A picture can't be checked for the pin | The words say TFRs could not be checked |
 | `services1`, `services6.arcgis.com`, `tiles.arcgis.com` | FAA airspace, LAANC grid, airports, stadium events, sectional chart; park boundaries | US only. Shared servers, sometimes busy | Says which part is missing. An empty answer is never worded as permission |
 | `api.librewxr.net` | Radar and satellite pictures | The answer names a host and paths; both are checked (`okHost`, `okPath`) | "Did not load" |
-| `mesonet.agron.iastate.edu` | NWS mosaic, HRRR radar forecast, hail; the rain gauge (`rain()` in `field.js`) | US; the rain gauge the lower 48 states. It fills hours to come with a forecast, so only hours that are over count | "Did not load". A total with a gap says "at least" |
-| `mapservices.weather.noaa.gov` | Alert areas, storm outlook, discussions, fronts (`SVC` in `radar.js`), hurricanes (`layers.js`) | | "Did not load" |
+| `mesonet.agron.iastate.edu` | NWS mosaic, HRRR radar forecast, hail; the rain gauge (`rain()` in `field.js`); a copy of the text for the fronts (`fronts.js`), only when the NWS has none | US; the rain gauge the lower 48 states. It fills hours to come with a forecast, so only hours that are over count | "Did not load". A total with a gap says "at least" |
+| `mapservices.weather.noaa.gov` | Alert areas, storm outlook, discussions (`SVC` in `radar.js`), the forecast chart of fronts when `fronts.js` has no map, hurricanes (`layers.js`) | One picture for the whole view and a margin, in the screen's sharpness up to 3,000 px. Alerts are asked for again after 5 minutes, the rest after 10 | The note on the map says which did not load, with Try again; it also tries by itself each minute |
 | `earthquake.usgs.gov`, `api.avalanche.org`, `services3` and `services5.arcgis.com` | Earthquakes, avalanche danger, wildfires, drought | | "Did not load" |
 | `celestrak.org` | GPS and space station orbits | Asks apps not to fetch often, so answers are kept 6 hours | "Unavailable" |
 | `server.arcgisonline.com`, `tile.openstreetmap.org` | Base maps | OpenStreetMap has a usage policy | Esri's map takes over after 3 failed tiles |
@@ -251,6 +255,14 @@ All are free and need no key. Each address must be in the policy at the top of `
 | `www.googleapis.com/calendar/v3`, `oauth2.googleapis.com` | Google Calendar, and ending its access | Read only. The website's access lasts an hour | Asks to sign in again |
 
 What each one is told about the person is in `privacy.html`; credits are in `sources.html`.
+
+### The fronts
+
+The Weather Prediction Center draws a new map every 3 hours, for 00, 03, 06 … UTC, and sends it as text (CODSUS) about an hour and a half later. `fronts.js` shows it with its time. A map over 7 hours old is called late. One over 12 hours old is not shown: NOAA's forecast chart takes its place, and the words say that it is a forecast and for about when (it comes out at 10 and 22 UTC, for 12 and 24 UTC).
+
+The text comes twice for each map: `ASUS02` with tenths of a degree, which is taken when it is there, and `ASUS01` with whole degrees. Triangles and half circles go on the left of a line as its points are listed. On a stationary front the half circles go on the right.
+
+Rain (z 7) lies over NOAA's shading (z 6), so a warning's color never hides the storm in it. A loop that covers the whole map, satellite or temperature, has `z: 5` and lies under it.
 
 ## 7. The ratings
 
@@ -320,7 +332,8 @@ A self-check of `fly()` runs each time the app loads and prints to the console i
 | No inline scripts, no `onclick`, no `eval`, no code from other sites | The same policy refuses them. Inline styles are allowed |
 | Treat every answer from outside as hostile: check its shape, make numbers numbers, put text through `esc()` | It is the only thing between a bad answer and the page |
 | Missing or old data must never read as clear, good or safe. Say what is not known, and look out for values that quietly turn into 0 or a default on the way: `null < 3` and `null + 1` count null as 0 | People decide whether to fly or shelter by this |
-| A square of the map that is not 256 px wide has its own zoom: count with `c.z + this.options.zoomOffset`, as `AGS` in `radar.js` does | From December 15 to 24, 2026 NOAA was asked for the wrong part of the world, so alert areas, the storm outlook, discussions and fronts were missing from the map, with no error. The tests answer with a blank dot, which hid it. "pictures from NOAA lie where they belong" now compares the area asked for with where the picture lies |
+| A picture from NOAA lies exactly where its `bbox` says. Work both out from the same pixels, as `PIC` in `radar.js` does | From December 15 to 24, 2026 the app asked NOAA for the wrong part of the world, so alert areas, the storm outlook, discussions and fronts were missing from the map, with no error. The tests answer with a blank dot, which hid it. "pictures from NOAA lie where they belong" now compares the area asked for with where the picture lies |
+| A map layer that did not load says so on the map, in the note beside the color key (`note()` in `radar.js`), not only in the key | An empty map looks like a clear one |
 | Tell places apart by `fkey(place)`, never by name | Two places can have the same name, and a name can change after the data came |
 | Convert units only where a value is shown: `deg()`, `spd()`, `spdU()`, `rainU()`. Pressure has no helper: it is in hPa, and `SET.pres` says whether to show it times 0.02953 as inHg | Every limit is in °F, mph and inches |
 | Visibility: `W.current.visibility` and `W.hourly.visibility` are meters after `tidy()` | Open-Meteo sends feet when rain is asked in inches. Read as meters, 2 miles would look like more than 6, and fog would look safe to fly in |
@@ -382,7 +395,7 @@ For a layer called `tide`, all in `radar.js` unless said:
 2. `ROWS`: its key, name and short description, in one of the three groups. `IC`: its icon.
 3. The loader. Copy `fires()` for the area on screen, or `quakes()` for one list for the whole world. From `fires()` keep four things: the smallest zoom, the check that the answer has `features` (a map server can send an error that looks like an answer), the counter that drops late answers (`OD.fseq`; give yours its own name), and a word when the list was cut at its maximum. Start with `if(!vec('tide'))return;`, draw into `grp('tide')`, put every text through `esc()`, and end with `oKey('tide', …)`, which is the line in the map key. Say so when it did not load.
 4. `apply()`: `if(o('tide'))tide();`. If it depends on the area, also `if(OV.tide)tide();` in the last `moveend` handler in `start()`.
-5. For a picture layer from NOAA's map server instead, an entry in `SVC` and one in `KEYS` is enough in place of steps 3 and 4. To read it on a tap, give it `q` and add it to `tap()`, which asks for each such layer by name.
+5. For a picture layer from NOAA's map server instead, an entry in `SVC` (`every` is how long a picture stays good), one in `KEYS` that ends with `mark2()`, and its name in `NOTED` are enough in place of steps 3 and 4. To read it on a tap, give it `q` and add it to `tap()`, which asks for each such layer by name.
 6. The address in the policy in `index.html` (`connect-src` for data, `img-src` for pictures), a row in `sources.html`, `privacy.html` if it learns the place (with the dates at the top of both), the list of sources at the top of `radar.js`, a new `V`, and parts 1 (the count) and 6 here.
 7. Test it with `store: { ov: { tide: true } }` and `tab: 'radar'`; its words are in `#lkx`. Give it an answer in `tests/answers.js`, above the general rules at the end. Without one, most addresses get a 404, but anything on `arcgis.com` gets an empty list, and a path with `tile`, `wms` or `export` a one-dot picture. Check four things: points, none in view, did not load, and hostile text. For that, let the test choose the answer with a new field of its own on `w`, as `alerts` and `obs` do. `a.errors` must be empty: "did not load" also shows when step 6 was forgotten.
 
@@ -445,7 +458,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first). `app.test.js` checks every tab at 320 and 390 px, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, where NOAA's pictures lie on the map, and accessibility. `ios/tests/main.swift` checks the widget's rules, on GitHub.
+About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first). `app.test.js` checks every tab at 320 and 390 px, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, where NOAA's pictures lie on the map and what is said when one fails, the fronts, and accessibility. `ios/tests/main.swift` checks the widget's rules, on GitHub.
 
 **Pictures with made-up weather**, from the `tests` folder, after `npm ci`. This makes one for each kind of weather, by day and by night. Change the tab, `store`, `width` and `now` as needed; `answers.js` lists the values.
 
@@ -478,7 +491,7 @@ Good to know:
 - A value of null in `now` is one that the service left out.
 - `visibility` in `now` is in feet, as Open-Meteo sends it: 52,800 is 10 miles.
 - The clock is your computer's, so the sun on its arc and "The sun has set" follow the real time.
-- `iphone: true` shows it as added to a Home Screen, `down: host => true` inside `weather` makes services fail. Inside `weather` go also `alerts`, `current` (values that only "now" has), `limit: true` (the usual forecast service refuses), `grid` (the National Weather Service's hourly grid), `taf`, `rain` (the rain gauge), `wbgt` (heat level), `obs` (an airport reading), `air` (airspace at the pin), `tfr` and `abroad`; `answers.js` explains each. `offlineCopy: true` allows `sw.js`, but the page only starts it on https, so register it as the test "no signal" does.
+- `iphone: true` shows it as added to a Home Screen, `down: host => true` inside `weather` makes services fail. Inside `weather` go also `alerts`, `current` (values that only "now" has), `limit: true` (the usual forecast service refuses), `grid` (the National Weather Service's hourly grid), `taf`, `rain` (the rain gauge), `fronts` (the map of fronts), `wbgt` (heat level), `obs` (an airport reading), `air` (airspace at the pin), `tfr` and `abroad`; `answers.js` explains each. `offlineCopy: true` allows `sw.js`, but the page only starts it on https, so register it as the test "no signal" does.
 - Maps come out as one plain color, because the tiles are made up.
 
 **Look at every visible change** at 320 and 390 px, in a light look, a dark look and Night vision, with Motion set to Reduced, before you ask for a yes.
@@ -569,10 +582,10 @@ These hold until the owner says otherwise. Don't undo them in passing.
 
 ## 14. Not tried yet, and open work
 
-**Not tried on a real device:** the calendar permission, Google sign-in inside the iPhone app, the Home and Lock Screen widgets, warnings on top of the tabs, TFRs, the charts and scenes, the Radar cross, and sharing a flight record on an iPhone; anything on an Android phone. They were checked in Chrome, WebKit or the iPhone simulator. Say so when you report on them.
+**Not tried on a real device:** the calendar permission, Google sign-in inside the iPhone app, the Home and Lock Screen widgets, warnings on top of the tabs, TFRs, the charts and scenes, the Radar cross, the fronts, and sharing a flight record on an iPhone; anything on an Android phone. They were checked in Chrome, WebKit or the iPhone simulator. Say so when you report on them.
 
 **Known differences, nothing planned:** the Home Screen widget does not have the drawn scenes or the drawn charts. The widgets name only the warnings in `Warnings.severe`, not flash floods, heat or cold, and no lightning.
 
-**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. As of `wx-v50`: newer fronts with their time, and words for NOAA pictures that did not load, are being built.
+**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. Nothing is open as of `wx-v51`.
 
 Most other `claude/…` branches are finished work that is already on `main`, and those named scratch must never be merged. If you are not sure about one, compare it with `main` and ask the owner.

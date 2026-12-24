@@ -63,7 +63,7 @@ To change something, start with [GUIDE.md](GUIDE.md). In short:
 | `drives.js` | Two drive times of the person's own, with a line for each on Today |
 | `heat.js` | Heat rules for sports: the forecast heat level (WBGT) of each hour with Georgia high schools' practice time, gear and breaks. Off until turned on |
 | `activities.js`, `calendar.js`, `google.js`, `places.js` | Sports, plans, calendars and place search |
-| `radar.js`, `layers.js`, `lightning.js`, `tfr.js` | Map layers, storms, lightning and flight restrictions |
+| `radar.js`, `layers.js`, `lightning.js`, `tfr.js`, `fronts.js` | Map layers, storms, lightning, flight restrictions and weather fronts |
 | `art.js` | The drawn scenes of the Flyway and Frog valley looks |
 | `scenes.css`, `scenes/` | The Plains, Launch day, First chair, Above the clouds and Isobars looks. `kit.js` holds what they share (sky, sun, clouds, rain, snow, fog, lightning), each look has a file of its own, and the pictures are gray and get their colors from the hour and the weather |
 | `scenes/carto.js`, `scenes/chart-*.js`, `scenes/sea-*.js` | The Flight chart and Nautical chart looks, one file for each version, drawn by code when they open. `carto.js` holds what they share (land and sea floor, contour lines, chart lettering, wind barbs, weather signs). Every place, frequency and depth is made up; only the weather, the wind, the sun and the moon are real |

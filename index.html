@@ -93,7 +93,7 @@
   <div class="rxtop"><button class="rxb" id="rxLay" aria-label="Map layers and loops" title="Layers"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 21.5 8 12 13 2.5 8Z"/><path d="M2.5 12 12 17l9.5-5M2.5 16 12 21l9.5-5"/></svg></button>
    <button class="rxb" id="rxHome" aria-label="Show my place on the map" title="My place"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l7 2.9 2.9 7Z"/></svg></button></div>
   <div class="rxdock" id="rxdock">
-   <div class="rxlg" id="rxlg" role="img" hidden></div>
+   <div class="rxkr"><div class="rxlg" id="rxlg" role="img" hidden></div><button class="rxnt" id="rxnt" aria-live="polite" hidden></button></div>
    <div class="rxlb"><button class="rxl" id="rxLoop" aria-haspopup="dialog"><span id="rxThumb"></span><span class="rxt"><b id="rxName">Radar</b><span id="rt">Loading…</span></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
     <button class="rxp" id="play" aria-label="Play radar loop"></button>
     <div class="rxtk"><i aria-hidden="true"><i id="rxpr"></i></i><input type="range" id="rng" min="0" max="0" value="0" aria-label="Loop frame"></div></div>
@@ -280,6 +280,7 @@
 <script defer src="lightning.js"></script>
 <script defer src="layers.js"></script>
 <script defer src="tfr.js"></script>
+<script defer src="fronts.js"></script>
 <script defer src="radar.js"></script>
 <script defer src="calendar.js"></script>
 <script defer src="google.js"></script>

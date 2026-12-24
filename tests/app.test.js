@@ -562,6 +562,87 @@ describe('pictures from NOAA lie where they belong', { concurrency: 2 }, () => {
   });
 });
 
+// the map of fronts: read from the Center's text, drawn by the app, and never passed off as newer than it is
+const { front } = require('./answers');
+const ONLY = o => ({ ov: { alerts: false, afd: false, ...o }, lyr: { trop: false } }), SOUTH = 'HIGHS 1033 4301010\nLOWS 1007 4500950\nCOLD 4300980 4150980 4000980 3850980 3700980\nSTNRY 4300960 4150960 4000960 3850960\n3700960\nWARM WK 4500950 4500900\nOCFNT 4500950 4600960\nTROF 3900930 3700930';
+describe('fronts on the radar map', { concurrency: 3 }, () => {
+  test('the text is read in its long and its short form, over the turn of the year, and nothing else counts', () => {
+    require('../fronts.js'); const { read, chartFor } = globalThis.FRN, now = Date.parse('2027-01-01T01:00Z');
+    const a = read('VALID 123121Z\nHIGHS 1029 6760722 1030\n4041075\nCOLD WK 4690887 4660876\n4620867\nTROF 4600900\n$$\nWARM 4000900 4100900', now);
+    assert.equal(new Date(a.t).toISOString(), '2026-12-31T21:00:00.000Z');
+    assert.deepEqual(a.c, [{ k: 'H', mb: 1029, p: [67.6, -72.2] }, { k: 'H', mb: 1030, p: [40.4, -107.5] }]);
+    assert.deepEqual(a.f, [{ k: 'COLD', p: [[46.9, -88.7], [46.6, -87.6], [46.2, -86.7]] }]);
+    const b = read('VALID 010100Z\nLOWS 1008 1075 959 6222\nSTNRY 4078 4078 45101', now);
+    assert.deepEqual([b.c, b.f], [[{ k: 'L', mb: 1008, p: [10, -75] }, { k: 'L', mb: 959, p: [62, -22] }], [{ k: 'STNRY', p: [[40, -78], [45, -101]] }]]);
+    for (const bad of ['', null, 'COLD 4690887 4660876', 'VALID 010100Z\nHIGHS 1029 6760722', 'VALID 010100Z\nCOLD <img src=x> 9990887', '<html>VALID soon</html>']) assert.equal(read(bad, now), null);
+    assert.deepEqual([9, 10, 21, 22].map(h => new Date(chartFor(Date.UTC(2026, 11, 24, h))).toISOString().slice(5, 13)), ['12-24T00', '12-24T12', '12-24T12', '12-25T00']);
+  });
+
+  test('they are drawn with their signs on the right side, say their time, and answer a tap', async () => {
+    const a = await app({ tab: 'radar', store: ONLY({ fronts: true }), weather: { fronts: { text: front(3, SOUTH) } } }), p = a.page;
+    await p.waitForFunction(() => /^Fronts at \d+ [ap]m$|^Fronts at \w+ \d+ [ap]m$/.test(document.getElementById('rxnt').innerText));
+    await p.evaluate(() => map.setView([41, -97], 7, { animate: false })); await p.waitForTimeout(400);
+    // both fronts run south. Triangles point east, half circles of the stationary front west
+    const at = await p.evaluate(() => { const x = lon => map.latLngToLayerPoint([40, lon]).x, mid = (color, n) => { const e = [...document.querySelectorAll('#map path[fill="' + color + '"]')].map(e => e.getBBox()).filter(b => b.width < 30 && b.height > 60); return e.map(b => b.x + b.width / 2); };
+      return { cold: x(-98), still: x(-96), blue: mid('#1747d1'), red: mid('#d6202b') }; });
+    assert.equal(at.blue.length, 2); assert.equal(at.red.length, 1);
+    for (const line of [at.cold, at.still]) assert.ok(at.blue.some(x => x > line + 2 && x < line + 12), JSON.stringify(at));
+    assert.ok(at.red[0] < at.still - 2 && at.red[0] > at.still - 12, JSON.stringify(at));
+    assert.deepEqual(await p.$$eval('.rxhp span', e => e.map(x => x.innerText.replace(/\s+/g, ' ')).sort()), ['H 30.50', 'L 29.74']);
+    const tap = async ll => { const [x, y] = await p.evaluate(ll => { const r = map.getContainer().getBoundingClientRect(), q = map.latLngToContainerPoint(ll); map.closePopup(); return [r.left + q.x, r.top + q.y]; }, ll); await p.mouse.click(x, y); await p.waitForSelector('.leaflet-popup-content'); return p.innerText('.leaflet-popup-content'); };
+    await p.evaluate(() => map.setView([41, -97], 6, { animate: false })); await p.waitForTimeout(400);
+    assert.match(await tap([41.5, -98]), /Cold front at .*\n.*triangles/); await p.waitForTimeout(400);
+    assert.match(await tap([41.5, -96]), /Stationary front at/);
+    const key = await p.evaluate(() => { RX.expand(true); return document.getElementById('lkx').textContent; });
+    for (const word of ['Cold front', 'Warm front', 'Stationary front', 'Occluded front', 'Trough', 'High pressure', 'Low pressure']) assert.ok(key.includes(word), word);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  const chart = () => [...document.querySelectorAll('#map img')].some(i => /natl_fcst_wx_chart/.test(i.src));
+  for (const [name, fronts, says, pic, down] of [
+    ['a copy steps in when the first source has none', { text: front(3, SOUTH), nws: false }, /^Fronts at \w+/, false],
+    ['a map that should have been replaced is called late', { text: front(9, SOUTH) }, /, late$/, false],
+    ['one from yesterday is not shown: the forecast chart is, and it is called one', { text: front(26, SOUTH) }, /^Fronts forecast for /, true],
+    ['with no text at all it is the forecast chart too', { nws: false, iem: false }, /^Fronts forecast for /, true],
+    ['when that fails as well, the map says so', { nws: false, iem: false }, /^Fronts did not load\s+Try again$/, false, h => h === 'mapservices.weather.noaa.gov'],
+  ]) test(name, async () => {
+    const a = await app({ tab: 'radar', store: ONLY({ fronts: true }), weather: { fronts, down } }), p = a.page;
+    await p.waitForFunction(re => new RegExp(re).test(document.getElementById('rxnt').innerText), says.source);
+    await p.waitForTimeout(300); assert.equal(await p.evaluate(chart), pic);
+    assert.equal(await p.locator('#map path[stroke="#1747d1"]').count() > 0, /^Fronts at/.test(await p.innerText('#rxnt')));
+    if (!/at/.test(says)) assert.match(await p.evaluate(() => document.getElementById('lkx').textContent), down ? /did not load either/ : /where fronts were expected/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
+describe('pictures from NOAA that fail or grow old', { concurrency: 2 }, () => {
+  test('a picture that did not load is never silent, and Try again gets it', async () => {
+    let bad = true; const a = await app({ tab: 'radar', store: ONLY({ alerts: true, spc: true }), weather: { down: h => bad && h === 'mapservices.weather.noaa.gov' } }), p = a.page, note = () => p.innerText('#rxnt');
+    await p.waitForFunction(() => /2 layers did not load/.test(document.getElementById('rxnt').innerText));
+    assert.match(await p.evaluate(() => document.getElementById('lkx').textContent), /An empty map does not mean that there is nothing/);
+    assert.ok(!(await p.evaluate(() => { const c = document.getElementById('rxX').getBoundingClientRect(), n = document.getElementById('rxnt').getBoundingClientRect(); return c.bottom > n.top && c.right > n.left; })), 'the note covers the cross');
+    bad = false; await p.click('#rxnt'); await p.waitForFunction(() => document.getElementById('rxnt').hidden);
+    assert.match(await p.evaluate(() => document.getElementById('lkx').textContent), /Picture from \d+:\d\d/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+  test('it is asked for again when it is old or the map has left it, not on every small drag', async () => {
+    const a = await app({ tab: 'radar', store: ONLY({ alerts: true }) }), p = a.page; let n = 0;
+    await p.waitForFunction(() => [...document.querySelectorAll('#map img')].some(i => /\/export\?/.test(i.src) && i.style.opacity > 0));
+    p.on('request', r => { if (/\/export\?/.test(r.url())) n++; });
+    const go = async f => { const was = n; await p.evaluate(f); await p.waitForTimeout(500); return n - was; };
+    assert.equal(await go(() => map.panBy([40, 40], { animate: false })), 0, 'a small drag');
+    assert.equal(await go(() => map.panBy([300, 0], { animate: false })), 1, 'out of the picture');
+    assert.equal(await go(() => RX.keep()), 0, 'still new');
+    assert.equal(await go(() => { const t = Date.now; Date.now = () => t() + 301e3; RX.keep(); }), 1, 'over 5 minutes old');
+    assert.equal(await p.evaluate(() => [...document.querySelectorAll('#map img')].filter(i => /\/export\?/.test(i.src)).length), 1, 'the old one is gone');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
 // Open-Meteo counts each point of the map's wind and temperatures as a request
 describe('the map asks for few points', { concurrency: 2 }, () => {
   for (const [name, width, height] of [['a phone', 390, 844], ['a computer', 1440, 900]]) test('on ' + name + ', a drag asks only for the points that are new, and the way back asks for none', async () => {
