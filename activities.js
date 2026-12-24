@@ -231,10 +231,20 @@ const PX={},FRESH=6*36e5,PKEEP=8,PF=['temperature_2m','apparent_temperature','pr
 const near=(a,b)=>{const y=(a.lat-b.lat)*111,x=(a.lon-b.lon)*111*Math.cos(a.lat*Math.PI/180);return x*x+y*y<64};
 // only the hours and values that a plan is rated by are kept, for the last few places
 const good=x=>Date.now()-x.t<(BK.on(x.w)?36e5:FRESH);
-function pSave(k,w){const h={time:w.hourly.time};PF.forEach(n=>{if(w.hourly[n])h[n]=w.hourly[n].map(v=>v==null?null:n=='snow_depth'||n=='precipitation'?+v.toFixed(3):Math.round(v))});
- const o=store('pfc')||{};o[k]={t:Date.now(),w:{...(BK.on(w)?{src:w.src}:{}),timezone:w.timezone,utc_offset_seconds:w.utc_offset_seconds,current:{},hourly:h,daily:{time:w.daily.time,sunrise:w.daily.sunrise,sunset:w.daily.sunset}}};
+function pSave(k,w,t=Date.now()){const h={time:w.hourly.time};PF.forEach(n=>{if(w.hourly[n])h[n]=w.hourly[n].map(v=>v==null?null:n=='snow_depth'||n=='precipitation'?+v.toFixed(3):Math.round(v))});
+ const o=store('pfc')||{};o[k]={t,w:{...(BK.on(w)?{src:w.src}:{}),timezone:w.timezone,utc_offset_seconds:w.utc_offset_seconds,current:{},hourly:h,daily:{time:w.daily.time,sunrise:w.daily.sunrise,sunset:w.daily.sunset}}};
  const ks=Object.keys(o).sort((a,b)=>o[b].t-o[a].t).slice(0,PKEEP),q={};ks.forEach(x=>q[x]=o[x]);if(store('pfc',q)===null)try{localStorage.removeItem('pfc')}catch(e){}}
 function pKept(k){const s=(store('pfc')||{})[k];try{if(!s||!s.w||!s.w.hourly||!s.w.hourly.time||!PF.every(n=>n=='snow_depth'||Array.isArray(s.w.hourly[n])))return null;ICS.zone(s.w.timezone);const w=rebase(s.w);return w&&{w,aq:null,t:s.t}}catch(e){return null}}
+// ---------- a place that is deleted ----------
+// plans still to come at a place (k as fkey). A plan has its own copy of its place, so it goes on without the saved one
+const todayL=()=>W?today():new Date(Date.now()-864e5).toLocaleDateString('en-CA'),ahead=p=>p.rep||p.d>=todayL();
+const uses=k=>{if(!ACT)readAll();return PLANS.filter(p=>p.at&&fkey(p.at)==k&&ahead(p)).length};
+// The place l is off the person's list. Plans there keep its forecast; with none to come, plans that are over lose the place, and what was kept for plans there goes
+function leave(l){const k=fkey(l);if(uses(k)){const s=fcGet(l),o=pKept(k);if(s&&s.W&&!(o&&o.t>=s.t)){const w=rebase(s.W);if(w)pSave(k,w,s.t)}return}
+ if(PLANS.some(p=>p.at&&fkey(p.at)==k)){PLANS.forEach(p=>{if(p.at&&fkey(p.at)==k)p.at=null});save('plans')}
+ delete PX[k];const drop=(n,hit)=>{const o=store(n);if(!o||typeof o!='object')return;const ks=Object.keys(o).filter(hit);if(ks.length){ks.forEach(x=>delete o[x]);store(n,o)}},at=(+l.lat).toFixed(1)+','+(+l.lon).toFixed(1)+'|';drop('pfc',x=>x==k);drop('norm',x=>x.startsWith(at))}
+// a plan was deleted, moved or is over: a place that was only left in it goes too
+function left(at){if(at&&!MINE(fkey(at))){leave(at);fcForget(at)}}
 // {w, aq, t}, or null while it loads, or {bad} when it could not be loaded
 function ctx(at){if(!at||fkey(at)==fkey(loc)||at.ev&&near(at,loc))return here();const X=away(at);if(X&&X.w)X.l=at;return X}
 function away(at){const k=fkey(at),now=Date.now(),c=PX[k];
@@ -586,7 +596,7 @@ const DOA={
  tod:(k,id)=>change(()=>{const x=ACT.sp.find(y=>y.id==id);if(x&&TIMES[k])x.t=k}),
  add:()=>editPlan({t:'',d:sel,a:'',b:'',k:'',rep:'',at:null},1),
  planit:id=>{const r=best(id,here(),sel,(ACT.sp.find(x=>x.id==id)||{}).t);editPlan({t:spec(id).n,d:sel,a:hm(r.a),b:hm(Math.min(r.b,r.a+2)),k:id,rep:'',at:null},1)},
- item:(s,d,id)=>item(s,d,id),del:id=>{PLANS=PLANS.filter(p=>p.id!=id);save('plans');$('sht').close();render()},
+ item:(s,d,id)=>item(s,d,id),del:id=>{const p=PLANS.find(p=>p.id==id);PLANS=PLANS.filter(p=>p.id!=id);save('plans');if(p)left(p.at);$('sht').close();render()},
  more:()=>{allPlans=!allPlans;render()},cal:()=>calendar(),calrm:id=>{const g=GC();CAL.list=CAL.list.filter(c=>c.id!=id);if(!CAL.list.length){CAL.off=[];G.PLC.forget();try{localStorage.removeItem('pfc')}catch(e){}}save('cal');if(g&&g.id==id)return gout();calendar();render()},calios:()=>ios(1),goog:()=>gin(),
  plc:l=>{CAL.off=CAL.off.includes(l)?CAL.off.filter(x=>x!=l):[...CAL.off,l].slice(-60);save('cal');$('sht').close();render()},
  hide:t=>{CAL.hide.push(t);save('cal');$('sht').close();render()},unhide:()=>{CAL.hide=[];save('cal');calendar();render()},
@@ -596,12 +606,12 @@ DO.act=(k,...a)=>{if(!ACT)readAll();if(Object.hasOwn(DOA,k))DOA[k](...a.map(x=>{
 FORM.own=f=>{const n=$('ownN').value.replace(/\s+/g,' ').trim().slice(0,30);if(!n)return;const g=guess(n),k=g&&S[g].n.toLowerCase()==n.toLowerCase()?g:'own:'+n;change(()=>{if(!ACT.sp.some(x=>x.id==k))ACT.sp.push({id:k,d:[0,1,2,3,4,5,6],t:'any'})})};
 FORM.plan=f=>{const v=n=>f.elements[n].value,t=v('t').trim();if(!t||!/^\d{4}-\d\d-\d\d$/.test(v('d')))return;const l=planPlaces[+v('at')],id=f.dataset.id||'p'+Date.now().toString(36);
  const p={id,t:t.slice(0,80),d:v('d'),a:v('a'),b:v('a')?v('b'):'',k:v('k'),rep:f.elements.rep.checked?'week':'',at:l?{lat:l.lat,lon:l.lon,name:l.name}:null};
- PLANS=PLANS.filter(x=>x.id!=id);PLANS.push(p);save('plans');$('sht').close();if(W.daily.time.includes(p.d)&&p.d>=today()){auto=0;sel=p.d;cur=null}render()};
+ const was=PLANS.find(x=>x.id==id);PLANS=PLANS.filter(x=>x.id!=id);PLANS.push(p);save('plans');if(was)left(was.at);$('sht').close();if(W.daily.time.includes(p.d)&&p.d>=today()){auto=0;sel=p.d;cur=null}render()};
 document.addEventListener('change',e=>{if(e.target.id=='calF')addFile(e.target.files[0])});
-function start(){readAll();if(CAL.list.some(c=>c.src=='ios'))ios();
+function start(){readAll();PLANS.filter(p=>p.at&&!ahead(p)).forEach(p=>left(p.at));if(CAL.list.some(c=>c.src=='ios'))ios();
  const r=G.GCAL.back();
  if(r&&r.ok){if(!r.quiet||!GC())calendar('Reading your Google Calendar…');gsync(!r.quiet||!GC())}else if(r)calendar(gsay(r.why));else if(GC()&&!GC().out&&G.GCAL.on()&&G.GCAL.live())gsync();
  // the app can stay open for days, so a linked calendar is read again when it comes back on screen
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const old=k=>CAL.list.some(x=>x.src==k&&!x.out&&Date.now()-x.at>6e5);if(old('ios'))ios();if(old('google')&&G.GCAL.on()&&G.GCAL.live())gsync()})}
-G.ACT={render,flies,roads,has:k=>has1(k),again:()=>{render();const k=$('sht').dataset.k||'';if($('sht').open&&k.startsWith('sp:'))sport(k.slice(3))},daily,wxFor,start,rate,best,guess,items,pollen,seasons,readAll,summary:()=>{if(!ACT)readAll();return {sports:ACT.sp.map(x=>spec(x.id).n),al:ACT.al.map(k=>ALS[k]),cal:CAL.list.length}},S,P,GROUPS,ic};
+G.ACT={render,uses,leave,flies,roads,has:k=>has1(k),again:()=>{render();const k=$('sht').dataset.k||'';if($('sht').open&&k.startsWith('sp:'))sport(k.slice(3))},daily,wxFor,start,rate,best,guess,items,pollen,seasons,readAll,summary:()=>{if(!ACT)readAll();return {sports:ACT.sp.map(x=>spec(x.id).n),al:ACT.al.map(k=>ALS[k]),cal:CAL.list.length}},S,P,GROUPS,ic};
 })(typeof window!='undefined'?window:globalThis);

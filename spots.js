@@ -33,6 +33,8 @@ function put(a){for(;;){if(store('locs',a)!==null)return true;const all=fcAll(),
 // coordinates each time, so a new one in the same town replaces the one before it that also came from there ('gpk'), but nothing that was searched for or named
 function keep(l,gps){const k=fkey(l),g=store('gpk'),was=Array.isArray(g)?g.filter(x=>typeof x=='string'):[];
  const ok=put(fit([l,...savedLocs().filter(x=>fkey(x)!=k&&!(gps&&!x.s&&x.name==l.name&&was.includes(fkey(x))))]));if(gps)store('gpk',[k,...was.filter(x=>x!=k)].slice(0,FCMAX));store('pinat',null);return ok}
+// a place was deleted (k as fkey): it is no longer the way back from the pin, nor one that came from the phone's location, nor one that found no room
+function forget(k){const r=store('pinat'),g=store('gpk');if(r&&(r.k==k||r.back&&fkey(r.back)==k))store('pinat',null);if(Array.isArray(g)&&g.includes(k))store('gpk',g.filter(x=>x!=k));room([k],[])}
 const spotAt=(lat,lon)=>savedLocs().find(x=>x.s&&fkey(x)==fkey({lat,lon}));
 // forecasts that were left out because the phone's storage is full ('fcx'), so the list can say so
 let NO=null;const none=()=>NO||=new Set((a=>Array.isArray(a)?a:[])(store('fcx')));
@@ -45,13 +47,13 @@ let DR=null; // the spot being named: {lat, lon, near, how, old}. how: pin, here
 function save(lat,lon,how='here'){lat=+(+lat).toFixed(5);lon=+((((+lon+180)%360)+360)%360-180).toFixed(5);if(!isFinite(lat)||!isFinite(lon)||Math.abs(lat)>90)return;
  const k=fkey({lat,lon}),old=savedLocs().find(x=>fkey(x)==k)||(fkey(loc)==k?loc:null),d=DR={lat,lon,how,old,near:old?nearOf(old):''},named=old&&old.s;
  const tell=x=>{const e=$('spN');if(e)e.textContent=x+(named?'':' It joins your saved places, with its own forecast and warnings.')};
- sheet(named?'Rename this spot':how=='list'?'Name this place':'Save this spot',`<form class="pf" data-form="spot"><label>Name<input name="n" required maxlength="30" value="${named?esc(old.name):''}" autocomplete="off" enterkeyhint="done" placeholder="For example, practice field"></label><p class="lead2" id="spN" role="status"></p><div class="pa"><button class="btn">Save</button></div></form>`,'','Cancel');
+ sheet(named?'Rename this spot':how=='list'?'Name this place':'Save this spot',`<form class="pf" data-form="spot"><label>Name<input name="n" required maxlength="30" value="${named?esc(old.name):''}" autocomplete="off" enterkeyhint="done" placeholder="For example, practice field"></label><p class="lead2" id="spN" role="status"></p><div class="pa"><button class="btn">Save</button>${savedLocs().some(x=>fkey(x)==k)?'<button type="button" class="lk2" data-do="delspot">Delete</button>':''}</div></form>`,'','Cancel');
  const i=$('shtB').querySelector('input');i.focus();i.select();
  if(d.near)return tell('Near '+d.near+'.');tell('Finding the nearest town…');
  town(lat,lon).then(t=>{if(d!==DR)return;d.near=t.join(', ');tell(d.near?'Near '+d.near+'.':`At ${at(d)}. The nearest town could not be looked up.`)})}
 function form(f){const n=clean(f.elements.n.value).slice(0,30).trim(),d=DR;if(!d)return;if(!n){f.elements.n.value='';f.elements.n.reportValidity();return}
  const l={lat:d.lat,lon:d.lon,name:n,s:1,...(d.near?{near:d.near}:{})},k=fkey(l),all=savedLocs(),was=all.find(x=>fkey(x)==k),here=k==fkey(loc),no=x=>{$('spN').textContent=x};
- if(!(was&&was.s)&&all.filter(x=>x.s).length>=FCMAX)return no(`You have ${FCMAX} named spots, and that is all that fit. Remove one in Saved places first.`);
+ if(!(was&&was.s)&&all.filter(x=>x.s).length>=FCMAX)return no(`You have ${FCMAX} named spots, and that is all that fit. Delete one in Saved places first.`);
  if(!(was&&!here&&d.how=='list'?put(all.map(x=>x===was?l:x)):keep(l)))return no('This phone has no room left to keep it.');
  DR=null;renamePlans(k,n);$('sht').close();$('spsay').textContent=`Saved as ${n}.`;
  // the place on screen only gets its new name; any other spot opens, so its forecast is on the phone from now on
@@ -142,7 +144,7 @@ document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='spq'){e
 document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form!='plan'||!added||!PS||PS[+f.elements.at.value]!==added)return;const a=savedLocs();if(!a.some(x=>fkey(x)==fkey(added)))put(fit([...a.slice(0,1),added,...a.slice(1)]))},true);
 
 document.addEventListener('DOMContentLoaded',()=>{FORM.spot=form;
- Object.assign(DO,{savespot:w=>w=='pin'&&pin?save(pin.lat,pin.lng,'pin'):save(loc.lat,loc.lon,'here'),pinwx:()=>wait(0),
+ Object.assign(DO,{delspot:()=>{const k=DR&&fkey(DR);if(!k)return;$('sht').close();if(sv.open){ASK=k;savedList()}else openSaved(k);$('svl').querySelector('.svq .btn')?.focus()},savespot:w=>w=='pin'&&pin?save(pin.lat,pin.lng,'pin'):save(loc.lat,loc.lon,'here'),pinwx:()=>wait(0),
   pinback:()=>{const b=back();if(!b)return;stop();store('pinat',null);b.f?followLoc(b):setLoc(b);if(map)RX.home();$('locBtn').focus({preventScroll:true})}})});
-G.SPOTS={list:()=>savedLocs().filter(l=>l.s),save,town:async(a,b)=>(await town(a,b)).join(', '),sub,line,row,fit,put,keep,room,full:k=>none().has(k),match,spotAt,moved,draw,card,whose,far,lost,map:onMap,options,finder};
+G.SPOTS={list:()=>savedLocs().filter(l=>l.s),save,from:back,forget,town:async(a,b)=>(await town(a,b)).join(', '),sub,line,row,fit,put,keep,room,full:k=>none().has(k),match,spotAt,moved,draw,card,whose,far,lost,map:onMap,options,finder};
 })(window);

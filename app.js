@@ -26,7 +26,9 @@ function showName(n,l){const e=$('locName'),spot=l&&l.s,c=spot?-1:String(n).inde
 // s: the person named it (spots.js), near: the town by it
 function place(l){return l&&typeof l=='object'&&isFinite(l.lat)&&isFinite(l.lon)&&Math.abs(l.lat)<=90&&Math.abs(l.lon)<=180?{lat:+l.lat,lon:+l.lon,name:String(l.name||'Your place').slice(0,l.s?30:120),...(l.f?{f:1}:{}),...(l.s?{s:1}:{}),...(typeof l.near=='string'&&l.near.trim()?{near:l.near.trim().slice(0,80)}:{})}:null}
 const savedLocs=()=>{const a=store('locs');return Array.isArray(a)?a.map(place).filter(Boolean):[]};
-let loc=place(store('loc'))||{lat:34.0522,lon:-118.2437,name:'Los Angeles, California'};
+// START is what the app shows before anybody has picked a place, and after the last one was deleted. It is not saved ('loc' is empty then), and the lists don't show it
+const START={lat:34.0522,lon:-118.2437,name:'Los Angeles, California'};
+let loc=place(store('loc'))||{...START};
 let W,AQ,AL=[],SATS=null,KP=null,I=0,T=1,map,mk;
 
 const D=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dir=d=>d==null?'':D[r0(d/22.5)%16];
@@ -151,10 +153,14 @@ const FCMAX=20,fkey=l=>(+l.lat).toFixed(3)+','+(+l.lon).toFixed(3);
 let SAVED=null,lastTry=0;
 const fcAll=()=>store('fc')||{},fcGet=l=>fcAll()[fkey(l)]||null;
 function fcPlaces(){const a=[loc,...savedLocs()],seen=new Set();return a.filter(l=>!seen.has(fkey(l))&&seen.add(fkey(l))).slice(0,FCMAX+1)} // one more than the list holds: the place on screen may not be on it
+const inList=l=>savedLocs().some(x=>fkey(x)==fkey(l));
+// the places that the lists show: the same, without START
+const fcListed=()=>fcPlaces().filter(l=>fkey(l)!=fkey(loc)||place(store('loc'))||inList(l));
+// is this place still the person's: on screen, on the list, or in a plan to come? Nothing is kept or looked up for any other
+window.MINE=k=>fcPlaces().some(x=>fkey(x)==k)||!!window.ACT&&ACT.uses(k)>0;
 // t0: when they are all being downloaded, the time that began. What was saved since then is not dropped for the next one
+// It never adds to the list of places: only picking a place does (SPOTS.keep), or a deleted one would be back with the next refresh
 function fcSave(l,d,t0){
- // the place you are viewing joins the location list, so its saved forecast is kept and listed
- const locs=savedLocs();if(!l.f&&!locs.some(x=>fkey(x)==fkey(l)))SPOTS.put(SPOTS.fit([place(l),...locs]));
  if(BK.on(d.W))return BK.keep(l,d);BK.drop(l); // the backup has a shelf of its own
  const all=fcAll(),keep=new Set(fcPlaces().map(fkey));all[fkey(l)]={loc:{lat:l.lat,lon:l.lon,name:l.name},t:Date.now(),W:d.W,AQ:d.AQ,KP:d.KP};if(d.AL&&inNWS(l))DGR.keep(l,d.AL,Date.now());
  // newest first; if the phone's storage is full, the oldest saved places are dropped until the rest fit
@@ -813,28 +819,51 @@ onhashchange=()=>show(location.hash.slice(1));show(location.hash.slice(1)||SET.t
 
 // location
 // Follow the map: the place becomes the spot under the cross after a drag. It is not added to Saved places.
-function followLoc(l){if(!place(l))return;loc=l;W=null;SAVED=null;store('loc',l);if(map)mk.setLatLng([l.lat,l.lon]);load()}
+// first: nobody has picked it (START), so it is not kept
+function followLoc(l,first){if(!place(l))return;loc=l;W=null;SAVED=null;store('loc',first?null:l);if(map)mk.setLatLng([l.lat,l.lon]);load()}
 window.followLoc=followLoc;
 // gps: it came from the phone's position. The same coordinates as a named spot open that spot, so its name is never lost
 function setLoc(l,gps){l=place(l&&{...l,f:0});if(!l)return;if(!l.s)l=SPOTS.spotAt(l.lat,l.lon)||l;loc=l;W=null;SAVED=null;sunAnim=true;store('loc',l);SPOTS.keep(l,gps);dlg.close();load()}
-function listLocs(a,empty){$('res').innerHTML=a.length?'':`<p class="mut">${empty}</p>`;
- a.forEach(l=>{const el=document.createElement('button');el.className='r';el.textContent=l.label||l.name;SPOTS.line(el,l);el.onclick=()=>setLoc(l);$('res').appendChild(el)})}
-const recent=()=>listLocs(fcPlaces(),navigator.onLine?'Type a city name. Places you pick will be listed here next time.':'No saved places yet.');
-// Saved places menu: each place with how old and how big its saved forecast is, a Remove button, and one button that downloads them all
+// The two lists of places: 'res' in the place search, which opens first on a phone, and 'svl' in Saved places. In both a tap on Delete turns the row into a question, and only its answer deletes.
+// ASK: the place (as fkey) that is being asked about
+let ASK='';
+const nick=l=>l.s?l.name:l.name.split(',')[0],el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;if(tag=='button')e.type='button';return e};
+// draw: makes the list anew. Afterwards the focus goes to the place that has moved up, so several can be deleted in a row
+function delBtn(l,draw){const x=el('button','rm del','Delete');x.dataset.k=fkey(l);x.setAttribute('aria-label','Delete '+l.name);x.onclick=()=>askDel(l,draw);return x}
+function askDel(l,draw){ASK=fkey(l);draw();document.querySelector('dialog[open] .svq .btn')?.focus()}
+function askRow(l,draw){const k=fkey(l),n=window.ACT?ACT.uses(k):0,to=afterDel(l),row=el('div','svq'),p=el('p'),b=el('div','pa'),yes=el('button','btn','Delete'),no=el('button','lk2','Keep');
+ p.append(el('b','',`Delete ${l.name}?`),el('small','',['Its saved forecast and warnings are deleted too.',n?n==1?'The plan there stays, with its own forecast.':`The ${n} plans there stay, with their own forecast.`:'',!to?'':to===START?`The app shows ${nick(START)} until you pick a place.`:`The app then shows ${nick(to)}.`].filter(Boolean).join(' ')));p.id=draw===savedList?'svqT':'rsqT';
+ row.setAttribute('role','group');yes.setAttribute('aria-describedby',p.id);yes.setAttribute('aria-label','Delete '+l.name);no.setAttribute('aria-label','Keep '+l.name);
+ const box=()=>document.querySelector('dialog[open] '+(draw===savedList?'#svl':'#res')),btns=()=>[...(box()?.querySelectorAll('.del')||[])];
+ no.onclick=()=>{ASK='';draw();btns().find(x=>x.dataset.k==k)?.focus()};
+ yes.onclick=()=>{const at=[...row.parentNode.children].filter(x=>x.matches('.sv,.svq')).indexOf(row);ASK='';fcRemove(l);draw();const d=document.querySelector('dialog[open]'),L=btns();d.querySelector('.svsay').textContent=l.name+' is deleted.';(L[Math.min(at,L.length-1)]||d.querySelector('.act button')).focus()};
+ b.append(yes,no);row.append(p,b);return row}
+// get: the places to list, asked again after each change. A place that is not saved, such as an answer of the search, has no Delete
+function listLocs(get,empty,mine){const box=$('res'),draw=()=>{const a=get();box.setAttribute('aria-live',mine?'off':'polite');box.innerHTML=a.length?mine?'<h3>Your places</h3>':'':`<p class="mut">${empty}</p>`;
+ a.forEach(l=>{const k=fkey(l),own=mine||inList(l);if(own&&k==ASK)return box.append(askRow(l,draw));
+  const r=el('button','r',l.label||l.name);SPOTS.line(r,l);r.onclick=()=>setLoc(l);if(!own)return box.append(r);const row=el('div','sv');row.append(r,delBtn(l,draw));box.append(row)})};draw()}
+const recent=()=>listLocs(fcListed,navigator.onLine?`No saved places. Type a city name, and it will be listed here next time.`:'No saved places yet.',1);
+// Saved places menu: each place with how old and how big its saved forecast is, buttons to name and to delete it, and one button that downloads them all
 const kb=n=>n<1024?'under 1 KB':r0(n/1024)+' KB';
-function fcRemove(l){DGR.forget(fkey(l));BK.drop(l);store('locs',savedLocs().filter(x=>fkey(x)!=fkey(l)));const all=fcAll();delete all[fkey(l)];store('fc',all);savedList()}
-function savedList(){const box=$('svl');box.innerHTML='';let tot=0;
- fcPlaces().forEach(l=>{const s=BK.saved(l),sz=s?JSON.stringify(s).length:0,cur=fkey(l)==fkey(loc),row=document.createElement('div'),b=document.createElement('button'),m=document.createElement('small');tot+=sz;
-  row.className='sv';b.className='r';b.textContent=l.name;SPOTS.line(b,l);
-  m.textContent=(cur?'Showing now. ':'')+(s&&s.W&&rebase(s.W)?(BK.on(s.W)?'Backup saved ':'Saved ')+agoT(s.t)+', '+kb(sz):s?'Saved forecast has run out':SPOTS.full(fkey(l))?'Forecast not saved, this phone is full':'Forecast not saved yet');b.appendChild(m);
-  b.onclick=()=>{sv.close();if(!cur)setLoc(l)};row.appendChild(b);SPOTS.row(l,row);
-  // the place on screen saves itself again on its next refresh, so it can only be removed once another place is showing
-  if(!cur){const x=document.createElement('button');x.className='rm';x.textContent='Remove';x.setAttribute('aria-label','Remove '+l.name);x.onclick=()=>fcRemove(l);row.appendChild(x)}
-  box.appendChild(row)});
- const out=fcPlaces().filter(l=>!BK.saved(l)&&SPOTS.full(fkey(l))).length,no=out?` There was no room for ${out} of the forecasts, so the newest were kept.`:'';if(no){const p=document.createElement('p');p.className='lead2 svn';p.textContent=no.trim()+' Remove a place to make room.';box.appendChild(p)}
+// where the app goes when the place on screen is deleted: back to the place the pin came from, else to the newest saved place, else to START. null: another place is deleted
+function afterDel(l){const k=fkey(l),b=SPOTS.from();return k!=fkey(loc)?null:b&&fkey(b)!=k?b:savedLocs().find(x=>fkey(x)!=k)||START}
+// Deletes a place, and with it everything that is kept under it. A plan there has its own copy of the place, so it goes on with its forecast and warnings
+function fcRemove(l){const k=fkey(l),to=afterDel(l);store('locs',savedLocs().filter(x=>fkey(x)!=k));ACT.leave(l);
+ const all=fcAll();delete all[k];store('fc',all);BK.drop(l);FIELD.forget(k);SPOTS.forget(k);
+ if(to===START)followLoc({...START},1);else if(to)followLoc(to);else{SPOTS.draw();if(W)ACT.render()}
+ fcForget(l)}
+// what else is kept for a place, once nothing needs it any more: warnings, and what the weather service said about the point (rounded, so a place close by may share it)
+function fcForget(l){const k=fkey(l),q=x=>(+x.lat).toFixed(2)+','+(+x.lon).toFixed(2);if(MINE(k))return;DGR.forget(k);
+ if(!fcPlaces().some(x=>q(x)==q(l)))for(const n of ['pt','stn']){const o=store(n);if(o&&o[q(l)]){delete o[q(l)];store(n,o)}}}
+function savedList(){const box=$('svl');box.innerHTML='';let tot=0;const L=fcListed();
+ L.forEach(l=>{const s=BK.saved(l),sz=s?JSON.stringify(s).length:0,cur=fkey(l)==fkey(loc),row=el('div','sv'),b=el('button','r',l.name);tot+=sz;if(fkey(l)==ASK)return box.append(askRow(l,savedList));
+  SPOTS.line(b,l);b.append(el('small','',cur&&!inList(l)?'Showing now, not one of your saved places':(cur?'Showing now. ':'')+(s&&s.W&&rebase(s.W)?(BK.on(s.W)?'Backup saved ':'Saved ')+agoT(s.t)+', '+kb(sz):s?'Saved forecast has run out':SPOTS.full(fkey(l))?'Forecast not saved, this phone is full':'Forecast not saved yet')));
+  b.onclick=()=>{sv.close();if(!cur)setLoc(l)};row.append(b);SPOTS.row(l,row);row.append(delBtn(l,savedList));box.append(row)});
+ if(!L.length)box.append(el('p','mut',`No saved places. The app shows ${nick(START)} until you pick one.`));
+ const out=L.filter(l=>!BK.saved(l)&&SPOTS.full(fkey(l))).length,no=out?` There was no room for ${out} of the forecasts, so the newest were kept.`:'';if(no)box.append(el('p','lead2 svn',no.trim()+' Delete a place to make room.'));
  $('svt').textContent='Space used on this phone: '+kb(tot)+'.'+no}
-function openSaved(){if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();sv.showModal()}
-$('bSv').onclick=openSaved;
+function openSaved(k=''){ASK=k;document.querySelectorAll('.svsay').forEach(e=>e.textContent='');if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();sv.showModal()}
+$('bSv').onclick=()=>openSaved();
 // Settings sheet
 const STG=$('stg');
 function paintBar(){ // browser and Android status bar colour: the sky, or the top colour of the chosen look and variant
@@ -864,7 +893,7 @@ function applySet(redraw){const h=document.documentElement;h.classList.toggle('c
  if(W){renderAll()}
  ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(map)RX.redraw();if(typeof windL!='undefined'&&windL&&windL._map)windL._reset();slide(1)}
 function openSettings(){STG.querySelectorAll('input[type=radio]').forEach(i=>i.checked=SET[i.name]==i.value);
- if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}savedList();setDlim();setSum();$('icDd').open=false;icText();STG.showModal();STG.scrollTop=0}
+ if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}ASK='';savedList();setDlim();setSum();$('icDd').open=false;icText();STG.showModal();STG.scrollTop=0}
 function icShow(){const i=STG.querySelector('input[name=icon]:checked');if(!i)return;const l=i.closest('label');$('icCur').src=l.querySelector('img').getAttribute('src');$('icName').textContent=l.textContent.trim()}
 function icText(){icShow(); // an iPhone keeps the icon it had when the app was added; the Home Screen app also keeps its own settings apart from Safari
  const app=!WXAPP&&document.documentElement.classList.contains('ios-app');$('icFs').disabled=app;
@@ -904,18 +933,20 @@ applySet();
 let dlBusy=0;
 async function dlAll(){if(dlBusy)return;dlBusy=1;$('dlb').disabled=true;
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{}); // asks the browser not to clear saved data when space runs low
- const ps=fcPlaces(),t0=Date.now();let ok=0,n=0,full=0;
- for(const p of ps){$('dls').textContent=`Downloading ${++n} of ${ps.length}: ${p.name}…`;const r=await fetchWx(p,fkey(p)==fkey(loc));if(r){if(fcSave(p,r,t0))ok++;else full++}}
+ let ps=fcPlaces();const t0=Date.now();let ok=0,n=0,full=0;
+ const here=p=>fcPlaces().some(x=>fkey(x)==fkey(p)),off=p=>{ps=ps.filter(x=>x!==p);n--}; // a place that is deleted meanwhile is not downloaded or kept
+ for(const p of [...ps]){if(!here(p)){n++;off(p);continue}$('dls').textContent=`Downloading ${++n} of ${ps.length}: ${p.name}…`;const r=await fetchWx(p,fkey(p)==fkey(loc));if(!here(p)){off(p);continue}if(r){if(fcSave(p,r,t0))ok++;else full++}}
  dlBusy=0;$('dlb').disabled=false;
- $('dls').textContent=full?`${ok} of ${ps.length} saved. This phone has no room for the rest, so remove a place to make some.`:ok==ps.length?(ok==1?'Saved. It will open with no signal.':`All ${ok} saved. They will open with no signal.`):ok?`${ok} of ${ps.length} saved. The rest did not download${navigator.onLine?'. Try again in a moment.':' because you are offline.'}`:`Nothing downloaded${navigator.onLine?'. Try again in a moment.':' because you are offline.'}`;
+ $('dls').textContent=full?`${ok} of ${ps.length} saved. This phone has no room for the rest, so delete a place to make some.`:ok==ps.length?(ok==1?'Saved. It will open with no signal.':`All ${ok} saved. They will open with no signal.`):ok?`${ok} of ${ps.length} saved. The rest did not download${navigator.onLine?'. Try again in a moment.':' because you are offline.'}`:`Nothing downloaded${navigator.onLine?'. Try again in a moment.':' because you are offline.'}`;
  savedList();
  if(SAVED&&ok)load()}
 async function ipLoc(){try{const j=await fetch('https://ipwho.is/').then(r=>r.json());if(!j.success)throw 0;setLoc({lat:j.latitude,lon:j.longitude,name:[j.city,j.region].filter(Boolean).join(', ')+' (approx.)'},1)}catch(x){alert('Your location could not be found. Search for a city instead.')}}
 function gps(){!navigator.geolocation?ipLoc():navigator.geolocation.getCurrentPosition(async p=>{const {latitude:lat,longitude:lon}=p.coords,name=await SPOTS.town(lat,lon)||'My location';
  setLoc({lat,lon,name},1)},e=>e&&e.code==1?alert('Location is off for Weather DX. Turn it on in your settings, or search for a city.'):ipLoc(),{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
 $('bGps').onclick=gps;$('bRef').onclick=()=>{sunAnim=true;load()};
-$('locBtn').onclick=()=>{$('q').value='';recent();dlg.showModal()};
-let st;$('q').oninput=e=>{clearTimeout(st);st=setTimeout(async()=>{const v=e.target.value.trim();if(!v)return recent();if(v.length<2)return;
+$('locBtn').onclick=()=>{ASK='';document.querySelectorAll('.svsay').forEach(e=>e.textContent='');$('q').value='';recent();dlg.showModal()};
+let st;$('q').oninput=e=>{clearTimeout(st);st=setTimeout(async()=>{const v=e.target.value.trim();ASK='';if(!v)return recent();if(v.length<2)return;
  try{const j=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&name='+encodeURIComponent(v)).then(r=>r.json());
-  listLocs([...SPOTS.match(v),...(j.results||[]).map(r=>({lat:r.latitude,lon:r.longitude,name:[r.name,r.admin1].filter(Boolean).join(', '),label:[r.name,r.admin1,r.country].filter(Boolean).join(', ')}))],`No place matches “${esc(v)}”. Check the spelling or try a nearby city.`)}
- catch(x){listLocs(SPOTS.match(v),'The search did not load. Check your connection and type again.')}},300)};
+  const found=(j.results||[]).map(r=>({lat:r.latitude,lon:r.longitude,name:[r.name,r.admin1].filter(Boolean).join(', '),label:[r.name,r.admin1,r.country].filter(Boolean).join(', ')}));
+  listLocs(()=>[...SPOTS.match(v),...found],`No place matches “${esc(v)}”. Check the spelling or try a nearby city.`)}
+ catch(x){listLocs(()=>SPOTS.match(v),'The search did not load. Check your connection and type again.')}},300)};

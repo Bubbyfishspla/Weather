@@ -36,11 +36,11 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
           xcodebuild -version
-      - name: Check the widget's rules
+      - name: Check the widget's rules and what stays out of backups
         working-directory: ios
         run: |
           mkdir -p build
-          swiftc WeatherDXWidget/Model.swift tests/main.swift -o build/check
+          swiftc WeatherDXWidget/Model.swift WeatherDX/LocalOnly.swift tests/main.swift -o build/check
           build/check
       - name: Build
         working-directory: ios
