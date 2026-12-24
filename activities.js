@@ -365,7 +365,7 @@ function daily(X,d){const i=ix(X,d),h=X.w.hourly,v=(n,q)=>h[n]&&h[n][i+q]!=null?
  return T1}
 
 // ---------- page state ----------
-let sel=null,cur=null,openWk=0,allPlans=0,busy=0;
+let sel=null,auto=0,cur=null,openWk=0,allPlans=0,busy=0;
 const A0=5,A1=23,NH=A1-A0;// the hours on the day board
 const px=h=>(h-A0)/NH*100;
 const has1=k=>{if(!ACT)readAll();return ACT.sp.some(x=>spec(x.id)[k])},sprays=d=>todays(d).some(x=>spec(x.id).spray);
@@ -494,7 +494,8 @@ function light(X){const D=X.w.daily,k=dIx(X,sel),i=ix(X,sel),h=X.w.hourly,ks=D.t
 // is drone flying one of the sports, or a plan in the next days? Then the FAA's list of flight bans is loaded here too
 function flies(){if(!ACT)readAll();return ACT.sp.some(x=>spec(x.id).fly)||!!W&&[0,1,2].some(n=>items(addD(today(),n)).some(x=>x.k=='drone'))}
 function render(){const el=$('acts');if(!el)return;if(!W||!W.hourly)return;if(!ACT)readAll();
- if(flies())TFR.load();const X=here(),ds=W.daily.time;if(!sel||sel<today()||!ds.includes(sel)||!has(X,sel)){sel=today();cur=null;if(nowH()>=22&&has(X,addD(sel,1))&&!DGR.inside()&&!DGR.hard())sel=addD(sel,1)}
+ if(flies())TFR.load();const X=here(),ds=W.daily.time;const dg=DGR.inside()||DGR.hard();if(!sel||sel<today()||!ds.includes(sel)||!has(X,sel)||auto&&dg){auto=0;sel=today();cur=null;if(nowH()>=22&&has(X,addD(sel,1))&&!dg){auto=1;sel=addD(sel,1)}} // late in the evening it opens on tomorrow, and a danger that turns up then brings it back to today
+ 
  const f=document.activeElement,fk=f&&el.contains(f)?f.dataset.k||f.dataset.do||f.id:'',old=el.querySelector('.ds'),sx=old?old.scrollLeft:null;
  el.innerHTML=strip(X)+head(X)+board(X)+`<div class="acols"><div class="acol">${week(X)}${every(X)}${FIELD.card()}${light(X)}</div><div class="acol">${plans()}${air(X)}</div></div>`;
  if(cur==null)cur=sel==today()?Math.floor(nowH()):(b=>b&&b.a!=null?Math.ceil(b.a):12)(best(ACT.sp.length&&todays(sel)[0]?todays(sel)[0].id:'out',X,sel));
@@ -576,7 +577,7 @@ async function gout(){gRun++;gBusy=0;const gone='Google Calendar is unlinked and
 function allergy(){sheet('Allergies',`<p class="lead2">Pick what bothers you. Only those rows show, and you can change this any time.</p><div class="chips">${Object.entries(ALS).map(([k,n])=>btn('act al '+k,n,'chip',`data-k="a${k}" aria-pressed="${ACT.al.includes(k)}"`)).join('')}</div>`)}
 
 const DOA={
- day:t=>{if(!has(here(),t)&&!W.daily.time.includes(t))return;sel=t;cur=null;render()},
+ day:t=>{if(!has(here(),t)&&!W.daily.time.includes(t))return;auto=0;sel=t;cur=null;render()},
  sport:id=>sport(id),sports:()=>sports(),pick:k=>change(()=>ACT.sp.push({id:k,d:[0,1,2,3,4,5,6],t:'any'})),
  rm:id=>change(()=>ACT.sp=ACT.sp.filter(x=>x.id!=id)),
  dow:(q,id)=>change(()=>{const x=ACT.sp.find(y=>y.id==id),n=+q;if(x)x.d=x.d.includes(n)?x.d.filter(z=>z!=n):[...x.d,n].sort()}),
@@ -593,7 +594,7 @@ DO.act=(k,...a)=>{if(!ACT)readAll();if(Object.hasOwn(DOA,k))DOA[k](...a.map(x=>{
 FORM.own=f=>{const n=$('ownN').value.replace(/\s+/g,' ').trim().slice(0,30);if(!n)return;const g=guess(n),k=g&&S[g].n.toLowerCase()==n.toLowerCase()?g:'own:'+n;change(()=>{if(!ACT.sp.some(x=>x.id==k))ACT.sp.push({id:k,d:[0,1,2,3,4,5,6],t:'any'})})};
 FORM.plan=f=>{const v=n=>f.elements[n].value,t=v('t').trim();if(!t||!/^\d{4}-\d\d-\d\d$/.test(v('d')))return;const l=planPlaces[+v('at')],id=f.dataset.id||'p'+Date.now().toString(36);
  const p={id,t:t.slice(0,80),d:v('d'),a:v('a'),b:v('a')?v('b'):'',k:v('k'),rep:f.elements.rep.checked?'week':'',at:l?{lat:l.lat,lon:l.lon,name:l.name}:null};
- PLANS=PLANS.filter(x=>x.id!=id);PLANS.push(p);save('plans');$('sht').close();if(W.daily.time.includes(p.d)&&p.d>=today()){sel=p.d;cur=null}render()};
+ PLANS=PLANS.filter(x=>x.id!=id);PLANS.push(p);save('plans');$('sht').close();if(W.daily.time.includes(p.d)&&p.d>=today()){auto=0;sel=p.d;cur=null}render()};
 document.addEventListener('change',e=>{if(e.target.id=='calF')addFile(e.target.files[0])});
 function start(){readAll();if(CAL.list.some(c=>c.src=='ios'))ios();
  const r=G.GCAL.back();
