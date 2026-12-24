@@ -12,14 +12,14 @@ const FAR = { id: '6/0001', type: 'SECURITY', name: 'Test Area', rule: 'uas', a:
 
 function forecast(q, w) {
   const now = Date.now(), v = { ...CALM, ...w.now }, past = +(q.get('past_days') || 0), days = past + +(q.get('forecast_days') || 7);
-  const midnight = Math.floor((now + OFFSET) / 864e5) * 864e5 - past * 864e5, at = ms => new Date(ms).toISOString().slice(0, 16);
+  const midnight = Math.floor((now + OFFSET) / 864e5) * 864e5 - past * 864e5, unix = q.get('timeformat') === 'unixtime', at = ms => unix ? (ms - OFFSET) / 1e3 : new Date(ms).toISOString().slice(0, 16);
   const list = (k, n, f) => (q.get(k) || '').split(',').filter(Boolean).reduce((o, x) => (o[x] = Array.from({ length: n }, (_, i) => f(x, i)), o), {});
   const o = { latitude: +q.get('latitude'), longitude: +q.get('longitude'), utc_offset_seconds: OFFSET / 1e3, timezone: 'America/Chicago' };
   o.current = { time: at(Math.floor((now + OFFSET) / 9e5) * 9e5) };
   for (const x of (q.get('current') || '').split(',')) o.current[x] = v[x] ?? 0;
   o.current_units = { visibility: 'ft' }; o.hourly_units = { visibility: 'ft', snow_depth: 'ft' };
   o.hourly = { time: Array.from({ length: days * 24 }, (_, i) => at(midnight + i * HOUR)), ...list('hourly', days * 24, x => v[x] ?? null) };
-  o.daily = { time: Array.from({ length: days }, (_, i) => at(midnight + i * 864e5).slice(0, 10)),
+  o.daily = { time: Array.from({ length: days }, (_, i) => unix ? at(midnight + i * 864e5) : at(midnight + i * 864e5).slice(0, 10)),
     ...list('daily', days, (x, i) => x === 'sunrise' ? at(midnight + i * 864e5 + (w.sun || [7, 18])[0] * HOUR) : x === 'sunset' ? at(midnight + i * 864e5 + (w.sun || [7, 18])[1] * HOUR) : DAILY[x] ?? null) };
   return o;
 }

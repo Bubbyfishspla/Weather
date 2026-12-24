@@ -724,18 +724,18 @@ async function clouds(){
  if(!satL)satL=L.tileLayer(u,WXLIVE({opacity:.7,maxNativeZoom:7,maxZoom:18,zIndex:4,keepBuffer:0,updateWhenZooming:false,updateWhenIdle:true,className:'wxsat',attribution:'Clouds: NOAA GMGSI'},400));else if(satL._url!=u)satL.setUrl(u);
  if(!map.hasLayer(satL))satL.addTo(map);
  lyKey.cloud=`<b>Clouds</b> from weather satellites at ${tf(f.time*1000)}. Brighter means thicker or higher cloud.`;lyKeys()}
-// wind and air quality: one request each for a grid of points over the visible map, kept for 20 minutes while the view stays inside it
-const fresh=d=>d&&Date.now()-d.t0<20*6e4&&Math.abs(d.g.zoom-map.getZoom())<=1&&L.latLngBounds(d.g.nw,d.g.se).contains(map.getBounds());
+// wind and air quality: a grid of points over the visible map (see layers.js), kept for 20 minutes while the view stays inside it
+const fresh=d=>WXL.gridOK(map,d);
 function grids(){clearTimeout(gridT);
  if(!LY.wind&&windL&&map.hasLayer(windL))map.removeLayer(windL);
  if(!LY.aq&&aqL&&map.hasLayer(aqL))map.removeLayer(aqL);
- gridT=setTimeout(gridLoad,300)}
+ gridT=setTimeout(gridLoad,450)}
 async function gridLoad(){
  if(!map||!$('radar').classList.contains('on')||document.hidden)return;
  await Promise.all(['wind','aq'].map(async k=>{if(!LY[k]||gBusy[k])return;
   let d=k=='wind'?WD:AQD;
   if(!fresh(d)){gBusy[k]=1;if(!d){gridKey(k);lyKeys()}
-   try{d=await WXL.fetchGrid(k,WXL.gridFor(map));d.t0=Date.now();if(k=='wind')WD=d;else AQD=d;gErr[k]=0}catch(e){gErr[k]=1}
+   try{d=await WXL.fetchGrid(k,WXL.gridFor(map,k[0]));if(k=='wind')WD=d;else AQD=d;gErr[k]=0}catch(e){gErr[k]=1}
    gBusy[k]=0}
   gridDraw(k)}));
  lyKeys();if(LY.wind&&WD&&!gErr.wind&&!fresh(WD)||LY.aq&&AQD&&!gErr.aq&&!fresh(AQD))grids()} // the map moved while loading

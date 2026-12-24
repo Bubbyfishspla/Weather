@@ -40,22 +40,17 @@ const SAT=[[0,[40,40,40]],[1,[245,245,245]]];
 const GREY='linear-gradient(90deg,#2a2a2a,#f4f4f4)';
 
 // ---------- grid of model data over the map (Open-Meteo) ----------
-// One request for about 80 points spaced across the view: temperatures now and for the next 12 hours, rain per hour, today's high and low and tomorrow's snow.
+// Temperatures now and for the next 12 hours, rain per hour, today's high and low and tomorrow's snow, at the points of the net in layers.js.
 let GD=null,gBusy=0,gErr=0,gWait=null;
-function gFresh(){return GD&&Date.now()-GD.t0<20*6e4&&Math.abs(GD.g.zoom-map.getZoom())<=1&&L.latLngBounds(GD.g.nw,GD.g.se).contains(map.getBounds())}
+const gFresh=()=>WXL.gridOK(map,GD);
 async function gLoad(){
  if(gFresh())return GD;if(gBusy)return gWait;
- gBusy=1;gWait=(async()=>{const g=WXL.gridFor(map,8);
-  const u='https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day&hourly=temperature_2m,precipitation'+
-   '&daily=temperature_2m_max,temperature_2m_min,weather_code,snowfall_sum&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto&timeformat=unixtime&forecast_days=3'+
-   '&latitude='+g.pts.map(p=>p[0].toFixed(2)).join(',')+'&longitude='+g.pts.map(p=>p[1].toFixed(2)).join(',');
-  try{let j=await json(u);if(!Array.isArray(j))j=[j];if(j.length!=g.pts.length||!j[0].hourly)throw 0;
-   const num=v=>v==null?null:+v,ht=j[0].hourly.time,h0=Math.floor(Date.now()/36e5)*3600,k0=Math.max(0,ht.findIndex(t=>t>=h0)),hrs=[];
-   for(let s=0;s<13&&k0+s<ht.length;s++){const t=ht[k0+s];
-    hrs.push({t:t*1e3,temp:j.map(p=>{const h=p.hourly,k=h.time.indexOf(t);return num(h.temperature_2m[k<0?k0+s:k])}),pcp:j.map(p=>{const h=p.hourly,k=h.time.indexOf(t);return num(h.precipitation[k<0?k0+s:k])})})}
-   const cu=j.map(p=>p.current||{}),dl=j.map(p=>p.daily||{});
-   GD={g,t0:Date.now(),t:(cu[0].time||h0)*1e3,hrs,temp:cu.map(c=>num(c.temperature_2m)),code:cu.map(c=>num(c.weather_code)),day:cu.map(c=>c.is_day),
-    hi:dl.map(x=>num((x.temperature_2m_max||[])[0])),lo:dl.map(x=>num((x.temperature_2m_min||[])[0])),dcode:dl.map(x=>num((x.weather_code||[])[0])),snow:dl.map(x=>num((x.snowfall_sum||[])[1]))};gErr=0}
+ gBusy=1;gWait=(async()=>{
+  try{const g=WXL.gridFor(map,'m'),{P,t,t0}=await WXL.fetchGrid('model',g),num=v=>v==null?null:+v,h0=Math.floor(Date.now()/36e5)*3600,hrs=[];
+   const ix=P.map(p=>new Map((p.h&&p.h.time||[]).map((t,i)=>[Math.floor(t/3600)*3600,i]))),v=(p,i,n,t)=>{const k=ix[i].get(t);return k==null?null:num(p.h[n][k])};
+   for(let s=0;s<13;s++){const t=h0+s*3600;if(ix.some(m=>m.has(t)))hrs.push({t:t*1e3,temp:P.map((p,i)=>v(p,i,'temperature_2m',t)),pcp:P.map((p,i)=>v(p,i,'precipitation',t))})}
+   if(!hrs.length)throw 0;const d=(n,j)=>P.map(p=>num((p.d[n]||[])[j]));
+   GD={g,t0,t,hrs,temp:P.map(p=>num(p.c.temperature_2m)),hi:d('temperature_2m_max',0),lo:d('temperature_2m_min',0),dcode:d('weather_code',0),snow:d('snowfall_sum',1)};gErr=0}
   catch(e){gErr=1}
   gBusy=0;return GD})();
  return gWait}
@@ -173,15 +168,17 @@ const cnv=()=>OD.cnv||(OD.cnv=L.canvas({padding:.3}));
 const dot=(c,s)=>L.divIcon({className:'rxdot',iconSize:[s,s],html:`<i style="background:${c}"></i>`});
 const inUS=()=>{const c=map.getCenter();return c.lat>17&&c.lat<72&&c.lng>-180&&c.lng<-60};
 
-// forecast and temperature labels at the grid points (every other point for the forecast, so they don't overlap)
+// forecast and temperature labels at the grid points (every other point for the forecast, so they stay apart)
 function labels(){
  const tg=grp('temps'),fg=grp('fcst');tg.clearLayers();fg.clearLayers();vec('temps');vec('fcst');
  if(!OV.temps&&!OV.fcst)return;
  if(!GD){oKey(OV.temps?'temps':'fcst',gErr?'<b>Map labels</b> did not load. Move the map to try again.':'<b>Map labels</b>: loading…');return}
- const g=GD.g;
- g.pts.forEach((p,i)=>{const c=i%g.cols,rw=Math.floor(i/g.cols);
+ const g=GD.g,B=map.getBounds(),c0=map.getCenter(),all=map.getZoom()-g.zoom>.5; // zoomed in, the points are far apart and every one gets its forecast
+ // very close in there may be no point on the screen: the nearest one is shown in the middle then
+ const near=g.pts.some(p=>B.contains(p))?-1:g.pts.reduce((m,p,i)=>{const q=c0.distanceTo(p);return q<m[0]?[q,i]:m},[1/0,0])[1];
+ g.pts.forEach((p,i)=>{if(near>=0&&i!=near)return;const c=g.x0+i%g.cols,rw=g.y0+Math.floor(i/g.cols);if(near>=0)p=c0;
   if(OV.temps&&GD.temp[i]!=null)L.marker(p,{interactive:false,keyboard:false,icon:L.divIcon({className:'rxtp',iconSize:null,html:`<span style="background:${col(GD.temp[i])}">${deg(GD.temp[i])}</span>`})}).addTo(tg);
-  if(OV.fcst&&(c+rw)%2==0&&GD.hi[i]!=null)L.marker(p,{interactive:false,keyboard:false,icon:L.divIcon({className:'rxfc',iconSize:null,html:`<span>${wi(GD.dcode[i],1,22,0)}<b>${deg(GD.hi[i])}</b><small>${deg(GD.lo[i])}</small></span>`})}).addTo(fg)});
+  if(OV.fcst&&(all||near>=0||(c+rw)%2==0)&&GD.hi[i]!=null)L.marker(p,{interactive:false,keyboard:false,icon:L.divIcon({className:'rxfc',iconSize:null,html:`<span>${wi(GD.dcode[i],1,22,0)}<b>${deg(GD.hi[i])}</b><small>${deg(GD.lo[i])}</small></span>`})}).addTo(fg)});
  if(OV.temps)oKey('temps',`<b>Temperatures</b> now (${tf(GD.t)}), from the Open-Meteo model.`);
  if(OV.fcst)oKey('fcst','<b>Forecast</b>: today\'s weather, high and low across the map, from the Open-Meteo model.')}
 function snow(){if(!vec('snow'))return;const g=grp('snow');g.clearLayers();
@@ -191,7 +188,8 @@ function snow(){if(!vec('snow'))return;const g=grp('snow');g.clearLayers();
  oKey('snow',`<b>Snow tomorrow</b>, from the Open-Meteo model:${any?[[.1,'A trace'],[1,'1 in'],[3,'3 in'],[6,'6 in'],[12,'12 in or more']].map(([v,n])=>sq(rgb(lerp(SNW,v)),SET.rain=='mm'?n.replace(/(\d+) in/,(m,a)=>r0(a*2.54)+' cm'):n)).join(''):' none expected in this area.'}<span>Tap the map for a reading.</span>`)}
 async function grids(){if(!map||!on())return;const need=OV.temps||OV.fcst||OV.snow||cur&&cur.kind=='grid';if(!need)return labels();
  const old=GD;await gLoad();labels();snow();
- if(cur&&cur.kind=='grid'&&GD&&GD!==old)setLoop(LK.find(k=>LOOPS[k]===cur),true)} // new data for the view: the loop picks it up
+ if(cur&&cur.kind=='grid'&&GD&&GD!==old)setLoop(LK.find(k=>LOOPS[k]===cur),true); // new data for the view: the loop picks it up
+ if(GD&&!gErr&&on()&&!gFresh()){clearTimeout(gT);gT=setTimeout(grids,450)}} // the map moved while loading
 
 async function hail(){if(!vec('hail'))return;const g=grp('hail');
  if(!OD.hail||Date.now()-OD.hail.t>15*6e4){oKey('hail','<b>Hail reports</b>: loading…');
@@ -437,7 +435,7 @@ function drag(){const s=$('rxs');let y0=null,moved=0;
  d.addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('rxmore').hidden&&on()&&!d.querySelector('dialog[open]'))expand(false)})}
 
 // ---------- start ----------
-let started=0,mvT;
+let started=0,mvT,gT;
 function init(){
  if(started)return;started=1;
  {const s=store('ov')||{};for(const k in ODEF)if(typeof s[k]=='boolean')OV[k]=s[k]}
@@ -479,7 +477,7 @@ function start(){init();
  map.on('dragstart',()=>{fDrag=1;clearTimeout(fT)});
  map.on('moveend',()=>{if(!fDrag)return;fDrag=0;clearTimeout(fT);fT=setTimeout(follow,600)});
  map.on('moveend',mark);map.on('resize',()=>{if(on()&&spot)put(spot)});cross();
- map.on('moveend',()=>{clearTimeout(mvT);mvT=setTimeout(()=>{if(!on())return;grids();if(OV.fire)fires();if(OV.avi)avi()},400)});
+ map.on('moveend',()=>{clearTimeout(mvT);mvT=setTimeout(()=>{if(!on())return;grids();if(OV.fire)fires();if(OV.avi)avi()},450)}); // as long as the wind layer waits in app.js, so that both can share one request
  wxMaps().catch(()=>{}).then(()=>{bar();setLoop(store('loop')||'radar');G.clouds&&G.clouds()}); /* the cloud layer uses the same list of pictures */apply();summary()}
 // the page's forecast changed (new place or refresh)
 function data(){summary();if(!$('rxmore').hidden){details();afd()}if(map&&on()){bar();if(OV.afd)afd();fresh()}}

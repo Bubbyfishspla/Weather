@@ -417,6 +417,29 @@ const cross = () => { const x = document.getElementById('rxX').getBoundingClient
 const near = (a, b, msg) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1.5, `${msg}: ${a} and ${b}`);
 const covered = s => s.at[0] + 14 > s.dock.left && s.at[0] - 14 < s.dock.right && s.at[1] + 14 > s.dock.top && s.at[1] - 14 < s.dock.bottom;
 
+// Open-Meteo counts each point of the map's wind and temperatures as a request
+describe('the map asks for few points', { concurrency: 2 }, () => {
+  for (const [name, width, height] of [['a phone', 390, 844], ['a computer', 1440, 900]]) test('on ' + name + ', a drag asks only for the points that are new, and the way back asks for none', async () => {
+    const a = await app({ tab: 'radar', width, height, store: { lyr: { wind: true, cloud: false, aq: false, trop: false }, ov: { temps: true } } }), p = a.page;
+    let points = 0, asks = 0;
+    p.on('request', r => { const u = new URL(r.url()), n = (u.searchParams.get('latitude') || '').split(',').length; if (u.host === 'api.open-meteo.com' && n > 1) { points += n; asks++; assert.ok(/wind_speed_10m/.test(u.search) && /snowfall_sum/.test(u.search), 'wind and temperatures share a request'); } });
+    await p.waitForSelector('.rxtp', { state: 'attached' }); await p.waitForTimeout(700);
+    const labels = () => p.$$eval('.rxtp span', e => e.filter(x => { const r = x.getBoundingClientRect(); return r.left > 0 && r.right < innerWidth && r.top > 0 && r.bottom < innerHeight; }).length);
+    const drag = async (x, y) => { const was = points; await p.evaluate(([x, y]) => { const s = map.getSize(); map.panBy([s.x * x, s.y * y], { animate: false }); }, [x, y]); await p.waitForTimeout(900); return points - was; };
+    assert.ok(await labels() >= 6);
+    points = asks = 0;
+    const there = await drag(.5, 0);
+    assert.ok(there > 0 && there <= 30, there + ' new points for half a screen'); assert.equal(asks, 1);
+    assert.equal(await drag(-.5, 0), 0);
+    assert.ok(await labels() >= 6);
+    await p.evaluate(() => map.setView([31, -97.5], 17, { animate: false })); await p.waitForTimeout(1000);
+    assert.equal(await labels(), 1, 'close in, one temperature in the middle');
+    assert.equal(await p.evaluate(() => WXL.windAt(map, WD, map.getCenter()).mph.toFixed(1)), '5.0');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
 describe('the cross on the radar map keeps one spot', { concurrency: 3 }, () => {
   for (const [name, width, height, iphone] of [['a phone', 390, 844], ['the iPhone app', 402, 874, true], ['a small phone', 320, 568], ['a phone on its side', 874, 402, true], ['a tablet', 820, 1180], ['a computer', 1280, 800]]) test(name, async () => {
     const a = await app({ tab: 'radar', width, height, iphone, store: { set: { follow: 'on' } } }), p = a.page, asked = [];

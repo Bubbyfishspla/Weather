@@ -1,7 +1,7 @@
 // Extra map layers for the Radar tab: satellite clouds, wind, air quality and the hurricane center.
 // Every source is free and needs no key:
 //  - clouds: NOAA's global satellite mosaic (GMGSI), served as map tiles by the same LibreWXR server as the radar
-//  - wind and air quality: Open-Meteo, asked for a small grid of points across the visible map in one request
+//  - wind and air quality: Open-Meteo, for a net of points across the visible map. radar.js uses the same net for temperatures, rain and snow
 //  - hurricanes: the National Hurricane Center's GIS service on mapservices.weather.noaa.gov
 // The page (index.html) owns the buttons and the map; this file fetches, draws and explains.
 (function(G){
@@ -16,11 +16,24 @@ const reduced=()=>G.document.documentElement.classList.contains('calm')||G.match
 const sp=m=>G.spdU?G.spdU(m):m+' mph'; // wind speed in the unit picked in Settings
 
 // ---------- grid of points over the map ----------
-// Points are spaced evenly in screen pixels across the view plus a margin, so a stretched picture of the grid lines up with the map exactly.
-function gridFor(map,cols=8){
- const s=map.getSize(),pad=.15,w=s.x*(1+2*pad),h=s.y*(1+2*pad),rows=Math.max(4,Math.min(10,r0(cols*h/w))),x0=-s.x*pad,y0=-s.y*pad,dx=w/cols,dy=h/rows,pts=[];
- for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const p=map.containerPointToLatLng([x0+(i+.5)*dx,y0+(j+.5)*dy]);pts.push([Math.max(-85,Math.min(85,p.lat)),((p.lng+540)%360)-180])}
- return {cols,rows,pts,nw:map.containerPointToLatLng([x0,y0]),se:map.containerPointToLatLng([x0+w,y0+h]),zoom:map.getZoom()}}
+// Open-Meteo counts every point as a request, and there is a daily limit for each internet address. So the points sit on a fixed net over the world: a point keeps its answer for 20 minutes,
+// and after a drag only the points that are new to the view are asked for. The net is even on the screen, so a stretched picture of the grid lines up with the map exactly.
+// Two zoom levels apart it is a new net, and it gets no finer than zoom 12, because the forecast itself knows no more than that.
+const KEEP=20*6e4,NET=12,PT=new Map(),FLY=new Map(),netZ=map=>Math.min(NET,r0(map.getZoom()));
+const have=(q,k)=>{const p=PT.get(q),x=p&&p[k];return x&&Date.now()-x.t0<KEEP?x:null};
+function gridFor(map,k){
+ const z=netZ(map),b=map.getBounds(),A=map.project(b.getNorthWest(),z),B=map.project(b.getSouthEast(),z),s=map.getSize(),st=[96,192,384].find(n=>s.x*s.y/n/n<=60)||768;
+ const ends=(a,b)=>{const p=Math.floor(a/st+.5),q=Math.ceil(b/st-.5);return q>p?[p,q]:[Math.floor((a+b)/2/st),Math.floor((a+b)/2/st)+1]};
+ const at=(i,j)=>{const p=map.unproject([i*st,j*st],z);return [Math.max(-85,Math.min(85,p.lat)),((p.lng+540)%360+360)%360-180]},key=p=>p[0].toFixed(2)+','+p[1].toFixed(2);
+ let [x0,x1]=ends(A.x,B.x),[y0,y1]=ends(A.y,B.y);const w=x1-x0,h=y1-y0;
+ // rows and columns next to the view that are still known come along, so the way back is already there
+ const known=(i0,i1,j0,j1)=>{for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(!have(key(at(i,j)),k))return false;return true};
+ for(let n=0;n<=w&&known(x0-1,x0-1,y0,y1);n++)x0--;for(let n=0;n<=w&&known(x1+1,x1+1,y0,y1);n++)x1++;
+ for(let n=0;n<=h&&known(x0,x1,y0-1,y0-1);n++)y0--;for(let n=0;n<=h&&known(x0,x1,y1+1,y1+1);n++)y1++;
+ const pts=[];for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)pts.push(at(i,j));
+ return {cols:x1-x0+1,rows:y1-y0+1,x0,y0,pts,keys:pts.map(key),nw:map.unproject([(x0-.5)*st,(y0-.5)*st],z),se:map.unproject([(x1+.5)*st,(y1+.5)*st],z),zoom:z}}
+// is this grid still good for what is on screen?
+const gridOK=(map,d)=>!!d&&Date.now()-d.t0<KEEP&&Math.abs(d.g.zoom-netZ(map))<=1&&L.latLngBounds(d.g.nw,d.g.se).contains(map.getBounds());
 // where a map point falls on the grid, in cell units (0,0 = first point)
 function gridXY(map,g,ll){const p=map.latLngToContainerPoint(ll),a=map.latLngToContainerPoint(g.nw),b=map.latLngToContainerPoint(g.se);return [(p.x-a.x)/(b.x-a.x)*g.cols-.5,(p.y-a.y)/(b.y-a.y)*g.rows-.5]}
 // bilinear blend of a grid value; null outside the grid or where a corner has no value
@@ -31,19 +44,31 @@ function sample(g,arr,x,y){
  const q=[v(i,j),v(i+1,j),v(i,j+1),v(i+1,j+1)];if(q.some(n=>n==null||isNaN(n)))return null;
  return q[0]*(1-fx)*(1-fy)+q[1]*fx*(1-fy)+q[2]*(1-fx)*fy+q[3]*fx*fy}
 
-// One request per layer for the whole grid. Open-Meteo answers a list when it is given several points.
-const OM={
- wind:g=>'https://api.open-meteo.com/v1/forecast?current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=mph&timezone=GMT',
- aq:g=>'https://air-quality-api.open-meteo.com/v1/air-quality?current=us_aqi&timezone=GMT'};
-async function fetchGrid(kind,g){
- const u=OM[kind](g)+'&latitude='+g.pts.map(p=>p[0].toFixed(2)).join(',')+'&longitude='+g.pts.map(p=>p[1].toFixed(2)).join(',');
- const r=await fetch(u);if(!r.ok)throw new Error(kind+' '+r.status);let j=await r.json();if(!Array.isArray(j))j=[j];
- if(j.length!=g.pts.length)throw new Error(kind+' short');
- const cur=j.map(x=>x&&x.current||{}),num=v=>v==null?null:+v,t=Date.parse((cur.find(c=>c.time)||{}).time+'Z')||Date.now();
- if(kind=='aq')return {g,t,aqi:cur.map(c=>num(c.us_aqi))};
+// What each layer needs of a point: w wind, m temperature, rain and snow, a air quality. Wind and temperature go in one request where a point needs both, which counts as one.
+const OM='https://api.open-meteo.com/v1/forecast?timeformat=unixtime&timezone=auto',ASK={
+ w:{current:'wind_speed_10m,wind_direction_10m,wind_gusts_10m',more:'&wind_speed_unit=mph'},
+ m:{current:'temperature_2m',more:'&hourly=temperature_2m,precipitation&daily=temperature_2m_max,temperature_2m_min,weather_code,snowfall_sum&temperature_unit=fahrenheit&precipitation_unit=inch&forecast_days=3'}};
+const urlFor=ks=>ks=='a'?'https://air-quality-api.open-meteo.com/v1/air-quality?timeformat=unixtime&timezone=auto&current=us_aqi':OM+'&current='+[...ks].map(k=>ASK[k].current).join(',')+[...ks].map(k=>ASK[k].more).join('');
+let JOBS=[],jobT=0;
+function flush(){const want=new Map();JOBS.forEach(([q,k])=>{if(!FLY.has(q+k))(want.get(q)||want.set(q,new Set()).get(q)).add(k)});
+ const by={};want.forEach((ks,q)=>{if(ks.has('a'))(by.a=by.a||[]).push(q);const n=(ks.has('m')?'m':'')+(ks.has('w')?'w':'');if(n)(by[n]=by[n]||[]).push(q)});
+ for(const n in by){const Q=by[n],job=(async()=>{
+   const r=await fetch(urlFor(n)+'&latitude='+Q.map(q=>q.split(',')[0]).join(',')+'&longitude='+Q.map(q=>q.split(',')[1]).join(','));if(!r.ok)throw new Error(n+' '+r.status);let j=await r.json();if(!Array.isArray(j))j=[j];
+   if(j.length!=Q.length||!j[0]||n.includes('m')&&!j[0].hourly)throw new Error(n+' short');const t0=Date.now();
+   Q.forEach((q,i)=>{const p=PT.get(q)||{},x=j[i]||{};PT.delete(q);for(const k of n)p[k]={t0,c:x.current||{},h:x.hourly||null,d:x.daily||{}};PT.set(q,p)}); // the newest are last
+   for(const q of PT.keys()){if(PT.size<=800)break;PT.delete(q)}})();
+  for(const q of Q)for(const k of n)FLY.set(q+k,job);const end=()=>{for(const q of Q)for(const k of n)FLY.delete(q+k)};job.then(end,end)}
+ const done=JOBS;JOBS=[];jobT=0;done.forEach(([q,k,ok,no])=>FLY.get(q+k).then(ok,no))}
+// asks for the points of a grid that are missing. What different layers want in the same moment goes together
+const fill=(g,k)=>Promise.all([...new Set(g.keys)].filter(q=>!have(q,k)).map(q=>new Promise((ok,no)=>{JOBS.push([q,k,ok,no]);if(!jobT)jobT=setTimeout(flush,60)})));
+const num=v=>v==null?null:+v;
+// a grid with the values of its points; t0 is when the oldest of them came
+async function fetchGrid(kind,g){const k=kind[0];await fill(g,k);const P=g.keys.map(q=>have(q,k)||(PT.get(q)||{})[k]);if(P.some(p=>!p))throw new Error(kind+' gaps');
+ const cur=P.map(p=>p.c),T=cur.map(c=>c.time).filter(Boolean),t0=Math.min(...P.map(p=>p.t0)),t=T.length?Math.min(...T)*1e3:t0;
+ if(k=='a')return {g,t,t0,aqi:cur.map(c=>num(c.us_aqi))};if(k=='m')return {g,t,t0,P};
  // wind blows FROM wind_direction; u,v point the way the air moves (east, north), in mph
  const s=cur.map(c=>num(c.wind_speed_10m)),d=cur.map(c=>num(c.wind_direction_10m));
- return {g,t,s,gust:cur.map(c=>num(c.wind_gusts_10m)),u:s.map((v,k)=>v==null||d[k]==null?null:-v*Math.sin(d[k]*RAD)),v:s.map((v,k)=>v==null||d[k]==null?null:-v*Math.cos(d[k]*RAD))}}
+ return {g,t,t0,s,gust:cur.map(c=>num(c.wind_gusts_10m)),u:s.map((v,k)=>v==null||d[k]==null?null:-v*Math.sin(d[k]*RAD)),v:s.map((v,k)=>v==null||d[k]==null?null:-v*Math.cos(d[k]*RAD))}}
 // reading at one spot, for a tap on the map
 function windAt(map,w,ll){const [x,y]=gridXY(map,w.g,ll),u=sample(w.g,w.u,x,y),v=sample(w.g,w.v,x,y);if(u==null||v==null)return null;
  return {mph:Math.hypot(u,v),from:(Math.atan2(-u,-v)/RAD+360)%360,gust:sample(w.g,w.gust,x,y)}}
@@ -205,5 +230,5 @@ function tropDraw(group,d){
    .bindTooltip(`${tip}: ${sp(kt2mph(s.now.kt))} now`).addTo(group)}}
 function stormBounds(s){const b=L.latLngBounds(s.pts.map(q=>[q.lat,q.lon]));s.cone.forEach(f=>b.extend(L.geoJSON(f).getBounds()));return b.pad(.15)}
 
-G.WXL={gridFor,gridXY,sample,fetchGrid,windAt,aqAt,aqBand,AQB,aqImage,windLayer,tropics,tropHTML,tropDraw,stormBounds,closest,classify,kt2mph,advTime,miles,cmp};
+G.WXL={gridFor,gridOK,gridXY,sample,fetchGrid,windAt,aqAt,aqBand,AQB,aqImage,windLayer,tropics,tropHTML,tropDraw,stormBounds,closest,classify,kt2mph,advTime,miles,cmp};
 })(typeof window!='undefined'?window:globalThis);
