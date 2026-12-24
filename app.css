@@ -230,12 +230,16 @@ html.rx .leaflet-control-attribution{font-size:calc(10px*var(--grow));max-width:
 .rxx{position:fixed;z-index:1;left:50%;top:calc((var(--rxt,0px) + 100% - var(--rxb,76px) - 284px)/2);width:28px;height:28px;margin:-14px 0 0 -14px;pointer-events:none}
 .rxx[hidden]{display:block;visibility:hidden} /* it keeps its spot while hidden: My place uses it too */
 @media(max-width:760px) and (max-height:420px){.rxx{top:50%}} /* no map shows above the panel here */
-.rxb,.rxlg,.rxlb,.rxs{background:var(--nav);box-shadow:0 4px 16px rgba(0,0,0,.22),0 0 0 var(--bw,0px) var(--bd,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.rxb,.rxlg,.rxnt,.rxlb,.rxs{background:var(--nav);box-shadow:0 4px 16px rgba(0,0,0,.22),0 0 0 var(--bw,0px) var(--bd,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .rxb:hover{background:var(--track)}
 .rxdock{position:fixed;z-index:22;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:var(--rxb,76px);display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .rxdock>*{pointer-events:auto}
 /* colour key for the loop: a bar with words under it */
-.rxlg{align-self:flex-start;padding:6px 10px 4px;width:min(260px,100%);border-radius:12px}
+.rxkr{display:flex;align-items:flex-end;gap:6px;pointer-events:none}.rxkr>*{pointer-events:auto}.rxkr:not(:has(>:not([hidden]))){display:none}
+.rxlg{padding:6px 10px 4px;flex:0 1 260px;min-width:0;border-radius:12px}
+/* the note beside it: when the fronts are from, and which NOAA pictures did not load */
+.rxnt{flex:0 1 auto;min-width:92px;min-height:32px;padding:5px 10px;border-radius:12px;text-align:left;font-size:calc(12px*var(--grow));line-height:1.25;color:var(--tx)}
+.rxnt[hidden]{display:none}.rxnt span{display:block}.rxnt .bad{font-weight:650}.rxnt b{font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .rxlg i.rxc{display:block;height:8px;border-radius:4px}
 .rxlg span{display:flex;justify-content:space-between;gap:8px;font-size:calc(11px*var(--grow));color:var(--mut);margin-top:2px}.rxlg b{font-weight:600}
 /* loop bar: thumbnail, loop name and time, play; the scrubber runs along its bottom edge */
@@ -263,7 +267,7 @@ html.rx .leaflet-control-attribution{font-size:calc(10px*var(--grow));max-width:
 .rxgrip{display:block;width:100%;height:22px;border-radius:var(--r) var(--r) 0 0;touch-action:none}
 .rxgrip::before{content:"";display:block;width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:var(--mut);opacity:.6}
 .rxgrip:active{transform:none}
-html.rxopen .rxlg,html.rxopen .rxlb{display:none}
+html.rxopen .rxkr,html.rxopen .rxlb{display:none}
 html.rxopen .rxs{max-height:calc(100dvh - var(--rxt) - 76px - 54px - max(14px,env(safe-area-inset-bottom,0px)) - 8px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 html.rxopen .rxgrip{position:sticky;top:0;z-index:2}
 .rxs .strip{touch-action:pan-x}html.rxopen .rxs .strip{touch-action:auto}
@@ -304,7 +308,13 @@ html.rxopen .rxgrip{position:sticky;top:0;z-index:2}
 .rxmorenote summary{display:flex;align-items:center;min-height:44px;font-weight:600}.rxmorenote p{font-size:calc(14px*var(--grow));line-height:1.45}
 #rxmore .lk{margin:4px 2px}#rxmore .trop{margin-top:4px}
 /* map labels and markers from radar.js */
-:is(.rxtp,.rxfc,.rxdot,.rxfire,.rxsat).leaflet-div-icon{background:none;border:0}
+:is(.rxtp,.rxfc,.rxdot,.rxfire,.rxsat,.rxhp).leaflet-div-icon{background:none;border:0}
+/* highs and lows on the fronts map */
+.rxhp span{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;font-family:system-ui,-apple-system,sans-serif;line-height:1;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
+.rxhp b{font-weight:800;font-size:22px}.rxhp small{font-weight:700;font-size:11px;margin-top:1px;color:inherit}.rxhp .hi{color:#1747d1}.rxhp .lo{color:#c4161f}
+.lk .rxH,.lk .rxL{margin-right:5px;font-weight:800;color:#5b83ff}.lk .rxL{color:#ff5a62}
+.lk i.ln.fr{box-shadow:0 0 0 1px rgba(255,255,255,.55)}.lk i.ln.fr.dash{box-shadow:none;border-color:currentColor;filter:brightness(1.5)}
+.lk i.ln.dash{height:0;background:none;border:0;border-top:2px dashed}
 .rxdot i{display:block;width:100%;height:100%;border-radius:50%;border:1.5px solid #10151c}
 .rxfire svg,.rxsat svg{width:100%;height:100%;filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
 .rxtp span{position:absolute;transform:translate(-50%,-50%);padding:2px 6px;border-radius:9px;font:700 calc(12px*var(--grow))/1.2 system-ui,-apple-system,sans-serif;color:#10151c;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap}

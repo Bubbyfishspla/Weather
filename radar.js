@@ -3,7 +3,8 @@
 //  - Radar and satellite loops: LibreWXR (the same server the app already used)
 //  - NWS radar mosaic and HRRR radar forecast: Iowa Environmental Mesonet (IEM) map tiles, US only
 //  - Temperature and rain loops, forecast and temperature labels, snow tomorrow: Open-Meteo, one request for a grid of points over the map
-//  - Weather alerts, storm outlook (SPC), mesoscale discussions, fronts: NOAA's map services on mapservices.weather.noaa.gov, drawn as pictures
+//  - Weather alerts, storm outlook (SPC), mesoscale discussions: NOAA's map services on mapservices.weather.noaa.gov, drawn as one picture for the whole view
+//  - Fronts: fronts.js, from the Weather Prediction Center's text; the forecast chart on NOAA's map services when that does not load
 //  - Forecaster notes: the National Weather Service Area Forecast Discussion from api.weather.gov
 //  - Hail reports: NWS local storm reports from IEM; earthquakes: USGS; wildfires: WFIGS (National Interagency Fire Center);
 //    drought: US Drought Monitor; avalanche danger: avalanche.org; aviation: FAA TFRs and controlled airspace; orbital: CelesTrak with satellite.js
@@ -62,6 +63,7 @@ function paint(g,arr,st,alpha){const S=16,Wd=g.cols*S,Ht=g.rows*S,c=d.createElem
 const gAt=(arr,ll)=>{if(!GD)return null;const [x,y]=WXL.gridXY(map,GD.g,ll);return WXL.sample(GD.g,arr,x,y)};
 
 // ---------- loops ----------
+// Rain lies over NOAA's shading (6), so that a warning's color never hides the storm in it. A loop that covers the whole map (z: 5) lies under it.
 let maps=null,mapsAt=0;
 async function wxMaps(){if(!maps||Date.now()-mapsAt>5*6e4){try{const j=await json(LWX+'/public/weather-maps.json'),ok=a=>Array.isArray(a)?a.filter(okPath):[];maps={host:okHost(j.host),radar:{past:ok(j.radar&&j.radar.past),nowcast:ok(j.radar&&j.radar.nowcast)},satellite:{infrared:ok(j.satellite&&j.satellite.infrared)}};mapsAt=Date.now();G.satFrames&&G.satFrames(maps)}catch(e){if(!maps){G.satFrames&&G.satFrames(null);throw e}}}return maps}
 const nowFrame=F=>{const n=Date.now();let b=0;F.forEach((f,i)=>{if(f.t<=n)b=i});return b};
@@ -80,10 +82,10 @@ const LOOPS={
    for(let m=0;m<=1080;m+=60){const t=i0+m*6e4;if(t<Date.now()-36e5)continue;F.push({t,fc:1,u:IEM+'hrrr::REFD-F'+String(m).padStart(4,'0')+'-'+stamp+'/{z}/{x}/{y}.png'})}
    return F},
   start:()=>0,scale:{st:NWS,lab:['5 dBZ','35','75 dBZ']},sw:'radial-gradient(circle at 60% 55%,#fd0000 0 12%,#fdf802 13% 26%,#008e00 27% 40%,transparent 41%)'},
- sat:{name:'Satellite',desc:'Clouds, last few hours',kind:'tile',mz:7,op:.8,attr:'Clouds: NOAA GMGSI via LibreWXR',
+ sat:{name:'Satellite',desc:'Clouds, last few hours',kind:'tile',mz:7,op:.8,z:5,attr:'Clouds: NOAA GMGSI via LibreWXR',
   load:async()=>{const j=await wxMaps(),h=j.host||LWX;return ((j.satellite&&j.satellite.infrared)||[]).map(f=>({t:f.time*1e3,u:h+f.path+'/256/{z}/{x}/{y}/0/0_0.png'}))},
   start:F=>F.length-1,scale:{css:GREY,lab:['Thin or low','Thick or high']},thumb:()=>{const s=maps&&maps.satellite&&maps.satellite.infrared;return s&&s.length?(maps.host||LWX)+s[s.length-1].path+'/256/{z}/{x}/{y}/0/0_0.png':''}},
- temp:{name:'Temperature',desc:'Next 12 hours',kind:'grid',op:.55,
+ temp:{name:'Temperature',desc:'Next 12 hours',kind:'grid',op:.55,z:5,
   load:async()=>{const g=await gLoad();if(!g)throw 0;return g.hrs.map((h,i)=>({t:h.t,fc:i>0,img:()=>h.ti||(h.ti=paint(g.g,h.temp,TMP,255)),g:g.g}))},
   start:()=>0,scale:{st:TMP,deg:1},sw:'linear-gradient(135deg,#5aa0f0,#f0d040,#eb5a30)'},
  rain:{name:'Rain forecast',desc:'Next 12 hours',kind:'grid',op:.85,
@@ -93,7 +95,7 @@ const LOOPS={
 const LK=Object.keys(LOOPS);
 
 let cur=null,F=[],fi=0,A=null,B=null,IMG=null,playT=null,playing=false,lseq=0,sseq=0;
-function tl(u){return L.tileLayer(u,G.WXLIVE({opacity:0,maxNativeZoom:cur.mz||10,maxZoom:18,zIndex:5,keepBuffer:0,updateWhenZooming:false,updateWhenIdle:true,attribution:cur.attr},400))} // the app loads the loop while the map moves (see WXLIVE in index.html)
+function tl(u){return L.tileLayer(u,G.WXLIVE({opacity:0,maxNativeZoom:cur.mz||10,maxZoom:18,zIndex:cur.z||7,keepBuffer:0,updateWhenZooming:false,updateWhenIdle:true,attribution:cur.attr},400))} // the app loads the loop while the map moves (see WXLIVE in index.html)
 function clearLoop(){[A,B,IMG].forEach(l=>{if(l&&map.hasLayer(l))map.removeLayer(l)});A=B=IMG=null}
 // two picture layers take turns: the next frame loads hidden, then swaps in, so the loop never flashes blank
 function swap(u){const me=++sseq;return new Promise(res=>{
@@ -107,7 +109,7 @@ function showF(n){if(!F.length)return Promise.resolve();fi=n;const f=F[n],r=$('r
  $('rt').textContent=(f.rel?t:day+t)+(f.fc&&!f.rel?' forecast':'');r.setAttribute('aria-valuetext',$('rt').textContent);
  $('rxpr').style.width=(F.length>1?n/(F.length-1)*100:100)+'%';$('rt').classList.toggle('fc',!!f.fc);
  if(cur.kind=='tile')return swap(f.u);
- const u=f.img();if(!IMG){IMG=L.imageOverlay(u,[f.g.nw,f.g.se],{opacity:cur.op,interactive:false,pane:'tilePane',zIndex:5,alt:''}).addTo(map)}else{IMG.setUrl(u);IMG.setBounds(L.latLngBounds(f.g.nw,f.g.se))}
+ const u=f.img();if(!IMG){IMG=L.imageOverlay(u,[f.g.nw,f.g.se],{opacity:cur.op,interactive:false,pane:'tilePane',zIndex:cur.z||7,alt:''}).addTo(map)}else{IMG.setUrl(u);IMG.setBounds(L.latLngBounds(f.g.nw,f.g.se))}
  return Promise.resolve()}
 function play(go){playing=go;clearTimeout(playT);const b=$('play');b.innerHTML=go?PAUSE:PLAY;b.setAttribute('aria-label',(go?'Pause ':'Play ')+(cur?cur.name.toLowerCase():'radar')+' loop');
  if(go)step()}
@@ -139,29 +141,62 @@ function bar(){if(!cur)return;$('rxName').textContent=cur.name;$('rxThumb').inne
 const ODEF={fcst:false,temps:false,alerts:true,spc:false,md:false,afd:true,fronts:false,snow:false,hail:false,avi:false,orb:false,eq:false,fire:false,drought:false,avy:false};
 const OV=Object.assign({},ODEF); // the saved choices are read in init(), once the page's store() exists
 const OL={},OK={},OD={};
-// NOAA map services drawn as pictures for each map tile, so they need no data download and work at any zoom
-// a square of 512 px covers four ordinary ones, so its size counts from the zoom with zoomOffset, not from the map's own zoom
-const AGS=()=>L.TileLayer.extend({getTileUrl(c){const E=20037508.342789244,s=2*E/2**(c.z+this.options.zoomOffset),x0=-E+c.x*s,y1=E-c.y*s,ts=this.getTileSize().x;
- return this._url+'/export?bbox='+[x0,y1-s,x0+s,y1].map(v=>v.toFixed(1)).join(',')+'&bboxSR=3857&imageSR=3857&size='+ts+','+ts+'&format=png32&transparent=true&layers=show:'+this.options.show+'&f=image'}});
-const SVC={alerts:{u:NOAA+'eventdriven/rest/services/WWA/watch_warn_adv/MapServer',show:'1',q:1,op:.6,z:6,attr:'Alerts: NWS'},
- spc:{u:NOAA+'vector/rest/services/outlooks/SPC_wx_outlks/MapServer',show:'1',q:1,op:.55,z:6,attr:'Outlook: NOAA Storm Prediction Center'},
- md:{u:NOAA+'vector/rest/services/outlooks/spc_mesoscale_discussion/MapServer',show:'0',q:0,op:.85,z:7,attr:'Mesoscale discussions: NOAA SPC'},
- fronts:{u:NOAA+'vector/rest/services/outlooks/natl_fcst_wx_chart/MapServer',show:'1,2',op:1,z:8,attr:'Fronts: NOAA Weather Prediction Center'}};
+// NOAA's map services draw a picture of any area. Each layer asks for one picture of the whole view and a margin around it, so there are no seams, and a sign is never cut in two.
+// It is asked for in the screen's own sharpness, again when the map stops somewhere the picture does not cover, and again when it is old. The old picture stays until the new one is there.
+// The area is counted in Web Mercator meters from the map's own pixels. A test compares the area that was asked for with where the picture lies.
+const E0=20037508.342789244,SHARP=3000; // the longest side of a picture, in pixels
+const PIC=()=>L.Layer.extend({initialize(k){this.k=k;this.s=SVC[k]},getAttribution(){return this.s.attr},
+ getEvents(){const e={moveend:()=>this.ask()};if(G.WXAPP)e.move=L.Util.throttle(()=>{if(this._map&&!this._covers())this.ask()},500);return e}, // in the app a drag past the margin loads on the way
+ onAdd(){this.ask()},onRemove(m){clearTimeout(this.to);this.n=(this.n||0)+1;for(const o of [this.o,this.w])if(o&&m.hasLayer(o))m.removeLayer(o);this.o=this.w=null},
+ _covers(o=this.o){return !!o&&o.z==this._map.getZoom()&&o.getBounds().contains(this._map.getBounds())},
+ // force: also when the picture on screen is still good (a try again)
+ ask(force){const m=this._map,s=this.s;if(!m||!on())return;const now=Date.now(),v=Math.floor(now/s.every);
+  if(!force&&this._covers()&&this.o.v==v)return;if(!force&&this._covers(this.w)&&this.w.v==v)return;
+  if(this.w){m.removeLayer(this.w);this.w=null}clearTimeout(this.to);
+  const z=m.getZoom(),b=m.getPixelBounds(),w=256*2**z,d=m.getSize().multiplyBy(.2),A=[Math.floor(b.min.x-d.x),Math.max(0,Math.floor(b.min.y-d.y))],B=[Math.ceil(b.max.x+d.x),Math.min(w,Math.ceil(b.max.y+d.y))],W=B[0]-A[0],H=B[1]-A[1];if(W<2||H<2)return;
+  const k=Math.min(Math.max(1,G.devicePixelRatio||1),SHARP/Math.max(W,H)),mt=2*E0/w,x=p=>p*mt-E0,y=p=>E0-p*mt,n=this.n=(this.n||0)+1;
+  const u=s.u+'/export?bbox='+[x(A[0]),y(B[1]),x(B[0]),y(A[1])].map(v=>v.toFixed(1)).join(',')+'&bboxSR=3857&imageSR=3857&size='+r0(W*k)+','+r0(H*k)+'&dpi='+r0(96*k)+'&format=png32&transparent=true&layers=show:'+s.show+'&f=image&_='+v; // v makes the address new when the picture is due again
+  const o=this.w=L.imageOverlay(u,[m.unproject(A,z),m.unproject(B,z)],{opacity:0,interactive:false,pane:'tilePane',zIndex:s.z,alt:''});o.z=z;o.v=v;
+  const bad=()=>{if(n!==this.n)return;clearTimeout(this.to);m.removeLayer(o);this.w=null;if(this.o&&now-this.o.t>3*s.every){m.removeLayer(this.o);this.o=null}said(this.k,'err')};
+  o.on('load',()=>{if(n!==this.n)return;clearTimeout(this.to);if(this.o)m.removeLayer(this.o);this.o=o;this.w=null;o.t=Date.now();o.setOpacity(s.op);said(this.k,'ok')}).on('error',bad);
+  this.to=setTimeout(bad,3e4);if(!this.o)said(this.k,'wait');o.addTo(m)}});
+// what became of each picture: the key, the row in the layers sheet and the note on the map say it
+const SAID={};
+function said(k,x){const was=(SAID[k]||{}).st;if(was==x&&x!='ok'||(was=='err'||was=='try')&&x=='wait')return; // a new try after a failure stays a failure until the picture is there
+ SAID[k]={st:x,t:Date.now()};if(OV[k])oKey(k,KEYS[k]());note()}
+const mark2=k=>{const x=SAID[k]||{};return x.st=='err'?`<span><b>The latest picture did not load.</b> An empty map does not mean that there is nothing.</span>`:x.st=='ok'?`<span>Picture from ${esc(tf(x.t))}.</span>`:'<span>Loading…</span>'};
+const SVC={alerts:{u:NOAA+'eventdriven/rest/services/WWA/watch_warn_adv/MapServer',show:'1',q:1,op:.6,z:6,every:3e5,attr:'Alerts: NWS'},
+ spc:{u:NOAA+'vector/rest/services/outlooks/SPC_wx_outlks/MapServer',show:'1',q:1,op:.55,z:6,every:6e5,attr:'Outlook: NOAA Storm Prediction Center'},
+ md:{u:NOAA+'vector/rest/services/outlooks/spc_mesoscale_discussion/MapServer',show:'0',q:0,op:.85,z:8,every:6e5,attr:'Mesoscale discussions: NOAA SPC'},
+ fronts:{u:NOAA+'vector/rest/services/outlooks/natl_fcst_wx_chart/MapServer',show:'1,2',op:1,z:8,every:6e5,attr:'Fronts: NOAA Weather Prediction Center'}};
 const SPCN={TSTM:'General thunderstorms',MRGL:'Marginal risk (1 of 5)',SLGT:'Slight risk (2 of 5)',ENH:'Enhanced risk (3 of 5)',MDT:'Moderate risk (4 of 5)',HIGH:'High risk (5 of 5)'};
 const SPCC=[['TSTM','#c1e9c1'],['MRGL','#66a366'],['SLGT','#ffe066'],['ENH','#ffa366'],['MDT','#e06666'],['HIGH','#ee99ee']];
 const DMN=['Abnormally dry','Moderate drought','Severe drought','Extreme drought','Exceptional drought'],DMC=['#ffff00','#fcd37f','#ffaa00','#e60000','#730000'];
 const sq=(c,t)=>`<span><i class="sq" style="background:${c}"></i>${esc(t)}</span>`,dt=(c,t)=>`<span><i style="background:${c}"></i>${esc(t)}</span>`;
-function img(k){const s=SVC[k];if(!OL[k])OL[k]=new(AGS())(s.u,G.WXLIVE({show:s.show,tileSize:512,zoomOffset:-1,opacity:s.op,zIndex:s.z,maxZoom:18,keepBuffer:0,updateWhenIdle:true,attribution:s.attr},500));
- if(OV[k]&&!map.hasLayer(OL[k]))OL[k].addTo(map);if(!OV[k]&&map.hasLayer(OL[k]))map.removeLayer(OL[k])}
+function img(k){const go=OV[k]&&(k!='fronts'||FRN.state()=='chart');if(!OL[k])OL[k]=new(PIC())(k);
+ if(go&&!map.hasLayer(OL[k]))OL[k].addTo(map);else if(go)OL[k].ask();else if(map.hasLayer(OL[k]))map.removeLayer(OL[k])}
+// fronts are the app's own drawing; NOAA's forecast chart takes their place only when the analysis did not load
+function fronts(force){img('fronts');const g=OD.fr||(OD.fr=L.layerGroup([],{attribution:'Fronts: NOAA Weather Prediction Center'}));
+ if(!OV.fronts){if(map.hasLayer(g))map.removeLayer(g);return}
+ if(!map.hasLayer(g))g.addTo(map);const d=FRN.state()=='ok'?FRN.get():null,k=d?d.t+SET.pres+(map.getZoom()<5):'';if(k!==OD.fk){OD.fk=k;FRN.draw(g)}
+ oKey('fronts',KEYS.fronts());note();if(on())FRN.load(force)}
 const KEYS={
- alerts:()=>'<b>Weather alerts</b> from the National Weather Service: warnings, watches and advisories, shaded in the NWS colors. Tap a shaded area to see which.',
- spc:()=>'<b>Storm outlook</b> for today from the Storm Prediction Center:'+SPCC.map(([k,c])=>sq(c,SPCN[k].replace(/ \(.*/,''))).join('')+'<span>Tap the map for the risk there.</span>',
- md:()=>'<b>Mesoscale discussions</b>: areas the Storm Prediction Center is watching closely for the next few hours. Tap one to read it.',
- fronts:()=>'<b>Fronts</b> and high and low pressure centers for today from the Weather Prediction Center: blue cold fronts, red warm fronts, purple occluded fronts.',
+ alerts:()=>'<span><b>Weather alerts</b> from the National Weather Service: warnings, watches and advisories, shaded in the NWS colors. Tap a shaded area to see which.</span>'+mark2('alerts'),
+ spc:()=>'<b>Storm outlook</b> for today from the Storm Prediction Center:'+SPCC.map(([k,c])=>sq(c,SPCN[k].replace(/ \(.*/,''))).join('')+'<span>Tap the map for the risk there.</span>'+mark2('spc'),
+ md:()=>'<span><b>Mesoscale discussions</b>: areas the Storm Prediction Center is watching closely for the next few hours. Tap one to read it.</span>'+mark2('md'),
+ fronts:()=>FRN.key((SAID.fronts||{}).st=='err'),
  drought:()=>'<b>Drought</b> from the US Drought Monitor this week:'+DMN.map((n,i)=>sq(DMC[i],n)).join('')};
 // the page's lyKeys() writes every layer's key into the details; it is a const in the page script, so it is reached by name
 const lk=()=>{try{lyKeys()}catch(e){}};
 function oKey(k,t){OK[k]=t;lk();status()}
+// the note next to the color key: when the fronts are from, and which pictures did not load. A tap tries those again, or opens the key
+const NOTED={alerts:'Weather alerts',spc:'Storm outlook',md:'Discussions',fronts:'Fronts'};
+const failed=(st='err')=>Object.keys(SVC).filter(k=>OV[k]&&(SAID[k]||{}).st==st&&(k!='fronts'||FRN.state()=='chart'));
+function note(){const b=$('rxnt');if(!b)return;const bad=failed(),again=failed('try'),fr=OV.fronts&&![...bad,...again].includes('fronts')?FRN.note():'',no=bad.length>1?bad.length+' layers did not load':bad.length?NOTED[bad[0]]+' did not load':'';
+ const h=(fr?`<span>${esc(fr)}</span>`:'')+(no?`<span class="bad">${esc(no)}</span><b>Try again</b>`:again.length?'<span>Trying again…</span>':'');b.hidden=!h;if(b.innerHTML!=h)b.innerHTML=h}
+function noteTap(){const bad=failed();if(!bad.length)return expand(true);bad.forEach(k=>{SAID[k].st='try';if(k=='fronts')FRN.load(true);OL[k].ask(true)});note()}
+// while the map stays open: pictures that are old or did not load, and the next map of fronts
+function keep(){if(!map||!on())return;for(const k in SVC)if(OV[k]&&OL[k]&&map.hasLayer(OL[k]))OL[k].ask((SAID[k]||{}).st=='err');if(OV.fronts)fronts()}
 // a set of map shapes kept in one group per layer
 const grp=k=>OL[k]||(OL[k]=L.layerGroup());
 function vec(k){const g=grp(k);if(OV[k]&&!map.hasLayer(g))g.addTo(map);if(!OV[k]&&map.hasLayer(g))map.removeLayer(g);return OV[k]}
@@ -299,7 +334,8 @@ async function afd(){const box=$('rxafd');if(!box)return;
 
 // apply the layers: data loads only for layers that are on, while the map is showing
 function apply(only){if(!map)return;const o=k=>!only||only==k;
- for(const k in SVC)if(o(k)){img(k);if(OV[k])oKey(k,KEYS[k]())}
+ for(const k in SVC)if(o(k)&&k!='fronts'){img(k);if(OV[k])oKey(k,KEYS[k]())}
+ if(o('fronts'))fronts();note();
  if(o('temps')||o('fcst')||o('snow'))grids();
  if(o('hail'))hail();if(o('eq'))quakes();if(o('fire'))fires();if(o('drought'))drought();if(o('avy'))avy();if(o('avi'))avi();if(o('orb'))orbit();if(o('afd'))afd();
  for(const k in OV)if(!OV[k]){delete OK[k];if(OL[k]&&map.hasLayer(OL[k]))map.removeLayer(OL[k])}
@@ -310,6 +346,7 @@ async function tap(ll,lines){
  if(GD){if(OV.temps){const v=gAt(GD.temp,ll);if(v!=null)lines.push(`<b>Temperature</b> ${deg(v)}`)}
   if(cur&&cur.kind=='grid'&&F[fi]){const h=GD.hrs.find(x=>x.t==F[fi].t);if(h){const v=gAt(cur===LOOPS.temp?h.temp:h.pcp,ll);if(v!=null)lines.push(cur===LOOPS.temp?`<b>Temperature</b> at ${esc(tf(h.t))}: ${deg(v)}`:`<b>Rain</b> in the hour to ${esc(tf(h.t))}: ${v<.005?'none':esc(rainU(v))}`)}}
   if(OV.snow){const v=gAt(GD.snow,ll);if(v!=null)lines.push(`<b>Snow tomorrow</b> ${v<.05?'none':SET.rain=='mm'?(v*2.54).toFixed(1)+' cm':v.toFixed(1)+' in'}`)}}
+ if(OV.fronts){const h=FRN.at(map,ll);if(h)lines.push(h)}
  if(OV.avi){const h=TFR.popup(ll,map);if(h)lines.push(h)}
  const pop=L.popup({closeButton:false,maxHeight:300,autoPanPadding:[20,20]}).setLatLng(ll),show=()=>{if(lines.length){pop.setContent(lines.join('<br>'));if(!map.hasLayer(pop))pop.openOn(map)}};
  show();
@@ -446,6 +483,7 @@ function init(){
  $('rxtL').onclick=()=>tab('loops');$('rxtM').onclick=()=>tab('map');
  dl.querySelector('.rxtabs').onkeydown=e=>{if(/Arrow(Left|Right)/.test(e.key)){const m=$('rxLoops').hidden?'loops':'map';tab(m);(m=='map'?$('rxtM'):$('rxtL')).focus()}};
  $('rxLoop').onclick=()=>openSheet('loops');$('rxLay').onclick=()=>openSheet('map');
+ $('rxnt').onclick=noteTap;
  $('rxHome').onclick=()=>home(Math.max(map?map.getZoom():8,7));
  $('play').onclick=()=>play(!playing);
  $('rng').oninput=e=>{play(false);showF(+e.target.value)};
@@ -473,7 +511,7 @@ async function follow(){if(!fOn()||!map||!on())return;
  try{const g=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&lat='+(+l.lat).toFixed(3)+'&lon='+(+l.lon).toFixed(3)).then(r=>r.json()),a=g.address||{};
   const nm=[a.city||a.town||a.village||a.hamlet||a.suburb||a.municipality||a.county,a.state||a.country].filter(Boolean).join(', ');
   if(!nm||n!=fSeq||loc!==l)return;l.name=nm;store('loc',l);showName(nm);$('h1').textContent='Weather for '+nm;summary()}catch(e){}}
-function start(){init();
+function start(){init();FRN.on(()=>{if(map)fronts()});setInterval(keep,6e4);map.on('zoomend',()=>{if(OV.fronts)fronts()});
  map.on('zoomstart',()=>{if(playing)play(false)});
  map.on('dragstart',()=>{fDrag=1;clearTimeout(fT)});
  map.on('moveend',()=>{if(!fDrag)return;fDrag=0;clearTimeout(fT);fT=setTimeout(follow,600)});
@@ -489,5 +527,5 @@ function keys(){return Object.keys(OK).filter(k=>OV[k]&&OK[k]).map(k=>OK[k])}
 // the place under the cross; while another tab is open there is nothing to measure, so shown() does it when the map is back
 function home(z){if(!map)return;if(z==null)z=map.getZoom();const l=L.latLng(loc.lat,loc.lon);
  if(on())put(l,z);else{spot=l;map.setView(l,z,{animate:false})}cross()}
-G.RX={init,keys,home,start,data,shown,redraw,tap,status,expand,setLoop,openSheet,LOOPS,OV};
+G.RX={init,keep,keys,home,start,data,shown,redraw,tap,status,expand,setLoop,openSheet,LOOPS,OV};
 })(typeof window!='undefined'?window:globalThis);

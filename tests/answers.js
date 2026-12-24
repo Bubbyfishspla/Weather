@@ -42,7 +42,10 @@ function grid(g) {
   return { properties: p };
 }
 
-// `w` is what one test asks for: { now: {values}, current: {values that only "now" has}, alerts: [..], down: host => true, obs: an airport reading, air: { cls, ceiling } at the pin, tfr: [..], sun: [rise, set] in hours, limit: the usual forecast service refuses, grid: { hours, back, ahead, made } for the backup forecast, wbgt: the heat level, rain: { hour, ahead, day } for the rain gauge }
+// the Weather Prediction Center's coded map of fronts: w.fronts is { text, nws: false (the first source has none), iem: false (nor has the second) }. front(hours ago, lines) writes one
+const front = (ago, lines) => { const d = new Date(Math.round((Date.now() - ago * HOUR) / HOUR) * HOUR).toISOString(); return `ASUS02 KWBC 240900\nCODSUS\n\nCODED SURFACE FRONTAL POSITIONS\nNWS WEATHER PREDICTION CENTER COLLEGE PARK MD\n555 AM EST THU DEC 24 2026\n\nVALID ${d.slice(5, 7)}${d.slice(8, 10)}${d.slice(11, 13)}Z\n${lines}\n\n$$\n`; };
+
+// `w` is what one test asks for: { fronts: see above,  now: {values}, current: {values that only "now" has}, alerts: [..], down: host => true, obs: an airport reading, air: { cls, ceiling } at the pin, tfr: [..], sun: [rise, set] in hours, limit: the usual forecast service refuses, grid: { hours, back, ahead, made } for the backup forecast, wbgt: the heat level, rain: { hour, ahead, day } for the rain gauge }
 async function answer(route, w) {
   const u = new URL(route.request().url()), h = u.host, head = { 'access-control-allow-origin': '*' };
   const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: head, body: JSON.stringify(o) });
@@ -79,6 +82,12 @@ async function answer(route, w) {
     if (m && m[2]) return json({ '@graph': (w.taf[m[2]] || []).map((_, i) => ({ id: '00000000-0000-4000-8000-000000000' + all.indexOf(m[2]) + String(i).padStart(2, '0'), issuanceTime: new Date(Date.now() - (i + 1) * 18e5).toISOString() })) });
     if (m) return json({ locations: Object.fromEntries([...Array.from({ length: 60 }, (_, i) => 'Z' + (10 + i)), ...all].map(k => [k, null])) });
   }
+  if (w.fronts && h === 'api.weather.gov' && w.fronts.nws !== false) {
+    const id = '00000000-0000-4000-8000-00000000c0d', at = new Date(Date.now() - HOUR).toISOString();
+    if (u.pathname === '/products/types/COD/locations/SUS') return json({ '@graph': [{ id: '../../alerts', issuanceTime: at }, { id: id + '1', wmoCollectiveId: 'ASUS01', issuanceTime: at }, { id: id + '2', wmoCollectiveId: 'ASUS02', issuanceTime: new Date(Date.now() - HOUR - 6e4).toISOString() }] });
+    if (u.pathname === '/products/' + id + '2') return json({ productText: w.fronts.text });
+  }
+  if (w.fronts && h === 'mesonet.agron.iastate.edu' && u.pathname.endsWith('/afos/retrieve.py') && w.fronts.iem !== false) return route.fulfill({ status: 200, contentType: 'text/plain', headers: head, body: '\u0001\n060 \n' + w.fronts.text + '\u0003' });
   if (h === 'services.swpc.noaa.gov') return json([{ time_tag: 'now', Kp: 2.33 }]);
   if (h === 'weather-dx.vercel.app') return json({ v: 1, at: Date.now(), ok: { shapes: true, list: true, unread: 0 }, tfr: [FAR, ...(w.tfr || [])], no: [] });
   if (/\.(png|jpe?g|webp)$|tile|WMS|wms|export/.test(u.pathname)) return route.fulfill({ status: 200, contentType: 'image/png', headers: head, body: PIXEL });
@@ -87,4 +96,4 @@ async function answer(route, w) {
   if (/arcgis\.com$/.test(h)) return json({ type: 'FeatureCollection', features: [] });
   return json({}, 404); // every other service is simply not there, and the app has to cope
 }
-module.exports = { answer };
+module.exports = { answer, front };
