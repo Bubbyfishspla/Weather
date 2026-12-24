@@ -538,6 +538,30 @@ const cross = () => { const x = document.getElementById('rxX').getBoundingClient
 const near = (a, b, msg) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1.5, `${msg}: ${a} and ${b}`);
 const covered = s => s.at[0] + 14 > s.dock.left && s.at[0] - 14 < s.dock.right && s.at[1] + 14 > s.dock.top && s.at[1] - 14 < s.dock.bottom;
 
+// NOAA draws each picture for the area the app names in its address. The picture has to lie on the map over that same area, or the shading shows the wrong part of the world, or nothing
+const pictures = () => { const m = map.getContainer().getBoundingClientRect(), at = (x, y) => L.CRS.EPSG3857.project(map.containerPointToLatLng([x - m.left, y - m.top]));
+  return [...document.querySelectorAll('#map img')].filter(i => /\/export\?/.test(i.src)).map(i => { const r = i.getBoundingClientRect(), a = at(r.left, r.bottom), b = at(r.right, r.top), u = new URL(i.src);
+    return { service: u.pathname, px: r.width, asked: u.searchParams.get('bbox').split(',').map(Number), lies: [a.x, a.y, b.x, b.y], seen: r.left <= m.left + m.width / 2 && r.right >= m.left + m.width / 2 && r.top <= m.top + m.height / 2 && r.bottom >= m.top + m.height / 2 }; }); };
+describe('pictures from NOAA lie where they belong', { concurrency: 2 }, () => {
+  for (const [layer, service] of [['alerts', 'watch_warn_adv'], ['spc', 'SPC_wx_outlks'], ['md', 'spc_mesoscale_discussion'], ['fronts', 'natl_fcst_wx_chart']]) test(layer, async () => {
+    const off = { alerts: false, spc: false, md: false, fronts: false }, a = await app({ tab: 'radar', store: { ov: { ...off, [layer]: true } } }), p = a.page;
+    await p.waitForSelector('#rxsum .rxs1');
+    for (const zoom of [4, 6, 8, 11]) {
+      await p.evaluate(z => map.setView([40, -98], z, { animate: false }), zoom);
+      await p.waitForFunction(() => [...document.querySelectorAll('#map img')].some(i => /\/export\?/.test(i.src))); await p.waitForTimeout(500);
+      const all = await p.evaluate(pictures);
+      assert.ok(all.some(x => x.seen), 'nothing in the middle of the map at zoom ' + zoom);
+      for (const x of all) {
+        assert.ok(x.service.includes(service), x.service);
+        const px = (x.lies[2] - x.lies[0]) / x.px; // meters in one pixel on the screen
+        x.asked.forEach((v, i) => assert.ok(Math.abs(v - x.lies[i]) < 2 * px, `zoom ${zoom}: asked for ${x.asked.map(Math.round)}, lies over ${x.lies.map(Math.round)}`));
+      }
+    }
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
 // Open-Meteo counts each point of the map's wind and temperatures as a request
 describe('the map asks for few points', { concurrency: 2 }, () => {
   for (const [name, width, height] of [['a phone', 390, 844], ['a computer', 1440, 900]]) test('on ' + name + ', a drag asks only for the points that are new, and the way back asks for none', async () => {

@@ -18,7 +18,7 @@ Everything someone new needs to understand this app, find the right file and cha
 
 Name files and functions here, never line numbers. This repository is public: no names, addresses, home places, keys or preview links, here or anywhere else in it. Describe a security weakness to the owner in private, not in this file.
 
-Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49` changed were updated with it.
+Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49` and `wx-v50` changed were updated with them.
 
 ## 1. The app in two minutes
 
@@ -320,6 +320,7 @@ A self-check of `fly()` runs each time the app loads and prints to the console i
 | No inline scripts, no `onclick`, no `eval`, no code from other sites | The same policy refuses them. Inline styles are allowed |
 | Treat every answer from outside as hostile: check its shape, make numbers numbers, put text through `esc()` | It is the only thing between a bad answer and the page |
 | Missing or old data must never read as clear, good or safe. Say what is not known, and look out for values that quietly turn into 0 or a default on the way: `null < 3` and `null + 1` count null as 0 | People decide whether to fly or shelter by this |
+| A square of the map that is not 256 px wide has its own zoom: count with `c.z + this.options.zoomOffset`, as `AGS` in `radar.js` does | From December 15 to 24, 2026 NOAA was asked for the wrong part of the world, so alert areas, the storm outlook, discussions and fronts were missing from the map, with no error. The tests answer with a blank dot, which hid it. "pictures from NOAA lie where they belong" now compares the area asked for with where the picture lies |
 | Tell places apart by `fkey(place)`, never by name | Two places can have the same name, and a name can change after the data came |
 | Convert units only where a value is shown: `deg()`, `spd()`, `spdU()`, `rainU()`. Pressure has no helper: it is in hPa, and `SET.pres` says whether to show it times 0.02953 as inHg | Every limit is in °F, mph and inches |
 | Visibility: `W.current.visibility` and `W.hourly.visibility` are meters after `tidy()` | Open-Meteo sends feet when rain is asked in inches. Read as meters, 2 miles would look like more than 6, and fog would look safe to fly in |
@@ -444,7 +445,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first). `app.test.js` checks every tab at 320 and 390 px, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross and accessibility. `ios/tests/main.swift` checks the widget's rules, on GitHub.
+About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first). `app.test.js` checks every tab at 320 and 390 px, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, where NOAA's pictures lie on the map, and accessibility. `ios/tests/main.swift` checks the widget's rules, on GitHub.
 
 **Pictures with made-up weather**, from the `tests` folder, after `npm ci`. This makes one for each kind of weather, by day and by night. Change the tab, `store`, `width` and `now` as needed; `answers.js` lists the values.
 
@@ -572,6 +573,6 @@ These hold until the owner says otherwise. Don't undo them in passing.
 
 **Known differences, nothing planned:** the Home Screen widget does not have the drawn scenes or the drawn charts. The widgets name only the warnings in `Warnings.severe`, not flash floods, heat or cold, and no lightning.
 
-**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. Nothing is open as of `wx-v49`.
+**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. As of `wx-v50`: newer fronts with their time, and words for NOAA pictures that did not load, are being built.
 
 Most other `claude/…` branches are finished work that is already on `main`, and those named scratch must never be merged. If you are not sure about one, compare it with `main` and ask the owner.
