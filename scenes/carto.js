@@ -19,7 +19,7 @@ const NARROW=[[0,0,0],[262,131,0],[470,226,0],[506,245,0],[624,304.5,0],[1046,50
 function page(s,L){const{W,H,u}=L,px=Math.round(W*u),z=1/u,tab=!L.wide&&px>760,hot=s.temp>99||s.temp<-9;
  // on a phone the boxes hold the longest words there can be: three figures and a sign, "Thunderstorms", a sentence of three lines. A narrower phone has the same letters on fewer units, so they reach farther (e).
  if(!L.wide&&!tab){const e=402/px,q=(1048+(402-px)*1.36)/1048,Y=v=>(px<371?narrow(v,px)*z:v*q)+(inset(66)-66)*z,X=v=>20+v*e,n=(s.p=='night'?300:196)*e;
-  return{Y,arc:[402,Y(1046),317],words:[[20,Y(136),250,Y(226)],[486,Y(136),790,Y(226)],[20,Y(262),hot?470:380,Y(470)],[20,Y(488),X(s.w=='storm'?462:410),Y(552)],[20,Y(570),X(hot?640:564),Y(624)],[24,Y(1096),X(242),Y(1150)],[804-X(242),Y(1096),796,Y(1150)],[Math.max(20,402-n),Y(1148),Math.min(784,402+n),Y(1194)],[20,Y(1238),796,Y(1392)]],
+  return{Y,arc:[402,Y(1046),317],words:[[20,Y(136),250,Y(226)],[486,Y(136),790,Y(226)],[20,Y(262),hot?470:380,Y(470)],[20,Y(488),X(s.w=='storm'?462:410),Y(552)],[20,Y(570),X(hot?720:676),Y(624)],[24,Y(1096),X(242),Y(1150)],[804-X(242),Y(1096),796,Y(1150)],[Math.max(20,402-n),Y(1148),Math.min(784,402+n),Y(1194)],[20,Y(1238),796,Y(1392)]],
   open:{right:[hot?480:400,Y(236),W,Y(560)],band:[0,Y(636),W,Y(1088)]}}}
  const mw=px<1180?980:px<1600?1160:1320,m=(Math.max(0,(px-mw)/2)+16)*z,dy=inset(L.wide?0:36)-(tab?36:0),Y=v=>(v+dy)*z,t=(hot?392:300)*z,g=tab?W-221*z:W/2-60*z;
  return{Y,arc:tab?[g,Y(321),176*z]:null,words:tab?[[0,0,W,Y(92)],[0,Y(100),t+12*z,Y(404)],[W-405*z,Y(338),W,Y(404)],[0,Y(420),W-60*z,Y(486)],[0,Y(500),W,H]]:[[0,0,W,Y(62)],[m-10,Y(110),m+t,Y(366)],[W-m-410*z,Y(100),W-m+10,Y(366)],[m-10,Y(380),m+665*z,Y(448)],[m-16*z,Y(462),W-m+16*z,H]],

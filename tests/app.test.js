@@ -361,6 +361,30 @@ describe('the drawn scenes', { concurrency: 3 }, () => {
     await a.close();
   });
 
+  test('the charts and Isobars say that they are drawn, in letters that can be read, and no other look does', async () => {
+    for (const [look, v, says] of [['chart', 'sectional', 'Drawn, not radar. Not for navigation'], ['chart', 'nightops', 'Drawn, not radar. Not for navigation'], ['sea', 'harbor', 'Drawn. Not for navigation'], ['iso', 'day', 'Drawn, not the real pressure map'], ['plains', 'day', '']]) {
+      const a = await app({ width: 320, store: { set: { look, ['v' + look]: v, motion: 'calm' } }, weather: { now: { weather_code: 95 } } });
+      await a.page.waitForFunction(() => document.documentElement.dataset.drawn);
+      const seen = () => a.page.evaluate(() => { const e = document.getElementById('scnote'); if (!e || !e.offsetHeight) return ''; const r = e.getBoundingClientRect(); return parseFloat(getComputedStyle(e).fontSize) >= 11 && r.left >= 0 && r.right <= 320 && r.bottom <= document.querySelector('nav').getBoundingClientRect().top + 1 ? e.textContent : 'out of sight'; });
+      assert.equal(await seen(), says, look + ' ' + v);
+      await a.page.evaluate(() => { location.hash = 'radar'; }); await a.page.waitForSelector('#radar.on');
+      assert.equal(await seen(), '', 'the real radar has no such label');
+      await a.close();
+    }
+  });
+
+  test('a chart moves down with the words when a warning stands on top', async () => {
+    const a = await app({ store: { set: { look: 'chart', vchart: 'ifr', motion: 'calm' } }, weather: { alerts: [soon('Severe Thunderstorm Warning')] } }), p = a.page;
+    await p.waitForSelector('#dgr .dg'); await p.waitForFunction(() => /\d/.test(document.documentElement.dataset.drawn || '') && SCN.kit.carto.pushed() > 50);
+    const key = () => p.evaluate(() => document.documentElement.dataset.drawn), top = () => p.evaluate(() => SCN.kit.carto.pushed() - document.getElementById('dgr').offsetHeight);
+    await p.waitForFunction(() => JSON.parse(document.documentElement.dataset.drawn)[15] === undefined || JSON.stringify(JSON.parse(document.documentElement.dataset.drawn)).includes(',' + Math.round(SCN.kit.carto.pushed() / 4) + ']'));
+    assert.ok(Math.abs(await top()) <= 12);
+    // a warning that is opened to be read moves nothing behind it
+    const was = await key(); await p.click('#dgr summary'); await p.waitForTimeout(500);
+    assert.equal(await key(), was);
+    await a.close();
+  });
+
   test('lightning close by turns the scene into a storm, and another look puts the scene away', async () => {
     const a = await app({ store: { set: { look: 'plains', motion: 'calm' } } });
     await drawn(a.page);
