@@ -649,6 +649,36 @@ describe('the drone’s good hours', { concurrency: 3 }, () => {
   });
 });
 
+// what the app showed for one flight, kept on the device
+describe('the flight record', { concurrency: 2 }, () => {
+  test('it keeps the rating, the airspace and the ticks with what the person adds, and makes a PDF', async () => {
+    const a = await app({ tab: 'drone', weather: { sun: [0, 24], air: { cls: 'D', ceiling: 100 }, obs: { layers: [['OVC', 3000]], vis: 10 } } }), p = a.page;
+    await p.waitForFunction(() => /FAA approval needed/.test(document.querySelector('#dw .status')?.textContent || ''));
+    await p.evaluate(() => { document.querySelector('.chkd').open = true; }); await p.check('#chk [name=wx]');
+    await p.click('#recNew');
+    await p.fill('.recf [name=job]', '<img src=x onerror=window.bad=1> Roof'); await p.fill('.recf [name=auth]', 'TEST-1'); await p.fill('.recf [name=notes]', 'One\nTwo é');
+    await p.click('.recf .btn');
+    await p.waitForSelector('.recr');
+    const r = await p.evaluate(() => { const x = REC.list()[0], d = REC.pdf(x); return { n: REC.list().length, text: REC.text(x), pdf: d.slice(0, 8), end: d.slice(-5), xref: d.startsWith('xref', +d.match(/startxref\n(\d+)/)[1]), ascii: /^[\x00-\x7f]*$/.test(d), bad: window.bad, imgs: document.querySelectorAll('#sht img').length }; });
+    assert.match(r.text, /Rating: FAA approval needed/); assert.match(r.text, /FAA approval number: TEST-1/); assert.match(r.text, /ceiling 3,000 ft/); assert.match(r.text, /Ticked: 1 of 18/); assert.match(r.text, /Not measured at the site/);
+    assert.deepEqual([r.n, r.pdf, r.end, r.xref, r.ascii, r.bad, r.imgs], [1, '%PDF-1.4', '%%EOF', true, true, undefined, 0]);
+    // it takes two taps to remove one
+    await p.click('#sht [data-k=d]'); assert.equal(await p.evaluate(() => REC.list().length), 1);
+    await p.click('#sht [data-k=d]'); assert.equal(await p.evaluate(() => REC.list().length), 0);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('what was not checked is said in it', async () => {
+    const a = await app({ tab: 'drone', weather: { down: h => /weather\.gov|vercel|arcgis/.test(h) } }), p = a.page;
+    await p.waitForFunction(() => /could not be checked/.test(document.querySelector('#dw .status')?.textContent || ''));
+    await p.click('#recNew'); await p.click('.recf .btn'); await p.waitForSelector('.recr');
+    const t = await p.evaluate(() => REC.text(REC.list()[0]));
+    assert.match(t, /Airspace: .*could not be checked/i); assert.match(t, /The FAA list was not complete/); assert.match(t, /Weather warnings: Could not be checked/); assert.match(t, /Nearest airport: No reading/);
+    await a.close();
+  });
+});
+
 describe('accessibility rules (WCAG A and AA)', { concurrency: 3 }, () => {
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   for (const set of [{ look: 'sky' }, { look: 'topo' }, ...CHARTS.map(([look, v]) => ({ look, ['v' + look]: v })), { look: 'fly', vfly: 'day' }, { look: 'plains', vplains: 'day' }, { look: 'launch', vlaunch: 'dawn' }, { look: 'chair', vchair: 'night' }, { look: 'above', vabove: 'day' }, { look: 'iso', viso: 'day' }]) test(Object.values(set).join(', '), async () => {

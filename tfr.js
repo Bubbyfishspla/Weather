@@ -195,5 +195,5 @@ const seen=()=>{const e=id=>{const x=document.getElementById(id);return x&&x.cla
 setInterval(()=>{if(!seen())return;load();tell()},6e4);
 document.addEventListener('visibilitychange',()=>{if(seen()){load();tell()}});
 addEventListener('online',()=>{if(seen())load(1)});
-G.TFR={load,state,look,html,others,rate,hour,popup,layer,on,key:()=>KEY,_:{clean,when,inside,gap,grade,floor,set:d=>{D=d&&clean(d);failed=!d},cover,events,sea:j=>{S=j&&{at:Date.now(),ev:events(j)}}}};
+G.TFR={load,state,look,html,others,rate,hour,popup,layer,on,key:()=>KEY,at:()=>D?D.at:0,_:{clean,when,inside,gap,grade,floor,set:d=>{D=d&&clean(d);failed=!d},cover,events,sea:j=>{S=j&&{at:Date.now(),ev:events(j)}}}};
 })(window);

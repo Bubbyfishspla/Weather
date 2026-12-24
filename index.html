@@ -86,7 +86,9 @@
    <label><input type="checkbox" name="rth">Return-to-home altitude clears the tallest obstacle</label>
    <label><input type="checkbox" name="light">Anti-collision light is on, for civil twilight or night</label>
    <button class="reset" type="reset">Clear checklist</button>
-  </form></details></section>
+  </form></details>
+  <div class="hh"><h2>Flight record</h2></div>
+  <div class="p recc"><p class="mut">Keeps what the app shows right now: the time, the spot, the weather, the airspace, flight bans and your checklist.</p><button type="button" class="btn" id="recNew" data-do="rec new">Make a flight record</button><div id="recL"></div></div></section>
  <section class="page" id="radar"><h2 class="sr">Weather map</h2><div id="map" role="region" aria-label="Weather map. Pinch or use the zoom buttons to zoom."></div><svg id="rxX" class="rxx" hidden aria-hidden="true" viewBox="0 0 28 28"><g stroke-linecap="round" fill="none"><path d="M14 3v8M14 17v8M3 14h8M17 14h8" stroke="var(--solid,#000)" stroke-width="5" opacity=".55"/><path d="M14 3v8M14 17v8M3 14h8M17 14h8" stroke="var(--onsolid,#fff)" stroke-width="2.2"/></g><circle cx="14" cy="14" r="2.6" fill="var(--onsolid,#fff)" stroke="var(--solid,#000)" stroke-width="1.2"/></svg>
   <div class="rxtop"><button class="rxb" id="rxLay" aria-label="Map layers and loops" title="Layers"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 21.5 8 12 13 2.5 8Z"/><path d="M2.5 12 12 17l9.5-5M2.5 16 12 21l9.5-5"/></svg></button>
    <button class="rxb" id="rxHome" aria-label="Show my place on the map" title="My place"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l7 2.9 2.9 7Z"/></svg></button></div>
@@ -283,6 +285,7 @@
 <script defer src="danger.js"></script>
 <script defer src="spots.js"></script>
 <script defer src="windows.js"></script>
+<script defer src="record.js"></script>
 <script defer src="app.js"></script>
 <script defer src="activities.js"></script>
 <script defer src="start.js"></script></body></html>

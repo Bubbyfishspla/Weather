@@ -100,6 +100,7 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "cal")
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "google")
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "icon")
+        cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "share")
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.navigationDelegate = self
         w.uiDelegate = self
@@ -149,9 +150,30 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
             }
             return
         }
+        if message.name == "share" { return replyHandler(["ok": share(message.body as? [String: Any] ?? [:])], nil) }
         guard message.name == "cal" else { return replyHandler(nil, "not allowed") }
         let days = (message.body as? [String: Any])?["days"] as? Int ?? 180
         Calendars.shared.read(days: days) { replyHandler($0, nil) }
+    }
+
+    /// Hands a PDF that the page made, a flight record, to the phone's own share sheet, where the person saves it or picks who gets it.
+    private func share(_ b: [String: Any]) -> Bool {
+        guard let name = b["name"] as? String, name.range(of: "^[a-z0-9-]{1,80}\\.pdf$", options: .regularExpression) != nil,
+              let s = b["data"] as? String, s.count < 4_000_000, let data = Data(base64Encoded: s), data.starts(with: Data("%PDF-".utf8)) else { return false }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        guard (try? data.write(to: url, options: .atomic)) != nil else { return false }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        sheet.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: url) }
+        if let v = web { // an iPad shows it as a bubble that needs a place to point at
+            sheet.popoverPresentationController?.sourceView = v
+            sheet.popoverPresentationController?.sourceRect = CGRect(x: v.bounds.midX, y: v.bounds.midY, width: 1, height: 1)
+            sheet.popoverPresentationController?.permittedArrowDirections = []
+        }
+        var top = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
+        while let p = top?.presentedViewController { top = p }
+        guard let top else { return false }
+        top.present(sheet, animated: true)
+        return true
     }
 
     // the icons in Settings; scripts/icons.sh makes each one from the web app's own picture
