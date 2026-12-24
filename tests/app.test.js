@@ -1064,7 +1064,7 @@ describe('named spots and the drone pin', { concurrency: 2 }, () => {
   });
 
   test('a spot gets a name, joins the saved places, can be renamed, and a plan can use it', async () => {
-    const a = await app({ tab: 'drone' }), p = a.page; await town(p); await mapUp(p); await rated(p);
+    const a = await app({ tab: 'drone', store: { locs: [{ lat: 40, lon: -98, name: 'Testville, Texas' }] } }), p = a.page; await town(p); await mapUp(p); await rated(p);
     await drop(p, 40.2, -98); await p.click('#pinrow [data-do="savespot pin"]');
     await p.waitForFunction(() => /Near Sampleton, Texas/.test(document.getElementById('spN').textContent));
     await p.fill('#sht input[name=n]', '  <b>Miller</b>   roof '); await p.click('#sht .btn'); await p.waitForFunction(() => W && loc.s);
@@ -1102,6 +1102,97 @@ describe('named spots and the drone pin', { concurrency: 2 }, () => {
     assert.ok(n > 1 && n < 6, n + ' forecasts'); assert.match(await p.textContent('#dls'), new RegExp(n + ' of 6 saved\\. This phone has no room'));
     await p.evaluate(() => openSaved()); assert.equal(await p.locator('#svl .r', { hasText: 'this phone is full' }).count(), 6 - n); assert.match(await p.textContent('#svl'), /no room for/);
     assert.ok(await p.evaluate(() => fcAll()[fkey(loc)])); assert.deepEqual(a.errors, []); await a.close();
+  });
+});
+
+// Saved places, all made up: a town, a named spot, two more towns
+describe('deleting saved places', { concurrency: 3 }, () => {
+  const TOWN = { lat: 40, lon: -98, name: 'Testville, Texas' }, SPOT = { lat: 40.4, lon: -98.3, name: 'North 80', s: 1, near: 'Sampleton, Texas' }, OLD = { lat: 41.2, lon: -97.1, name: 'Oldtown, Texas' }, LAKE = { lat: 39.1, lon: -96.4, name: 'Fairmount Lake, Texas' };
+  const LOCS = [TOWN, SPOT, OLD, LAKE], ready = p => p.waitForFunction(() => typeof W !== 'undefined' && !!W && !SAVED), names = p => p.evaluate(() => savedLocs().map(l => l.name));
+  const start = async o => { const a = await app({ ...o, store: { locs: LOCS, ...o?.store } }); await ready(a.page); return a; };
+  const list = { res: p => p.click('#locBtn'), svl: p => p.evaluate(() => openSaved()) }, rm = async (p, box, name) => { await p.click(`#${box} .del[aria-label="Delete ${name}"]`); await p.click(`#${box} .svq .btn`); };
+  const day = n => new Date(Date.now() - 6 * 36e5 + n * 864e5).toISOString().slice(0, 10);
+  // everything the phone keeps, except the settings
+  const kept = p => p.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
+
+  for (const [box, width, text] of [['res', 390, 'm'], ['svl', 390, 'm'], ['res', 320, 'xl'], ['svl', 320, 'xl']]) test(`every place in ${box === 'res' ? 'the place list' : 'Saved places'} can be deleted by thumb, ${width} px, text ${text}`, async () => {
+    const a = await start({ width, store: { set: { text } } }), p = a.page, axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+    await list[box](p); const B = p.locator(`#${box} .del`); assert.equal(await B.count(), 4, 'also the place on screen');
+    const fits = async () => { for (const e of await p.locator(`#${box} button`).all()) { const r = await e.boundingBox(); assert.ok(r.width >= 44 && r.height >= 44 && r.x >= 0 && r.x + r.width <= width, JSON.stringify(r)); } };
+    await fits(); await B.nth(1).click(); assert.equal((await names(p)).length, 4, 'one tap only asks'); assert.match(await p.textContent(`#${box} .svq`), /Delete North 80\?.*forecast and warnings are deleted too/); await fits();
+    await p.evaluate(axe); assert.deepEqual(await p.evaluate(() => axe.run(document.querySelector('dialog[open]'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }).then(r => r.violations.map(v => v.id))), []);
+    await p.click(`#${box} .svq .lk2`); assert.equal((await names(p)).length, 4); assert.equal(await B.count(), 4);
+    await rm(p, box, 'North 80'); assert.deepEqual(await names(p), ['Testville, Texas', 'Oldtown, Texas', 'Fairmount Lake, Texas']); assert.doesNotMatch(await p.textContent('#' + box), /North 80/);
+    assert.equal(await p.evaluate(() => loc.name), 'Testville, Texas'); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width); assert.deepEqual(a.errors, []); await a.close();
+  });
+
+  test('with a keyboard and a screen reader: the question has the focus, then the next place, and the result is said', async () => {
+    const a = await start(), p = a.page, at = () => p.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.textContent), key = k => p.keyboard.press(k);
+    await p.focus('#locBtn'); await key('Enter'); await key('Tab'); await key('Tab'); assert.equal(await at(), 'Delete Testville, Texas'); await key('Tab'); await key('Tab'); assert.equal(await at(), 'Delete North 80');
+    await key('Enter'); assert.equal(await at(), 'Delete North 80'); assert.match(await p.evaluate(() => document.getElementById(document.activeElement.getAttribute('aria-describedby')).textContent), /^Delete North 80\?/);
+    await key('Tab'); assert.equal(await at(), 'Keep North 80'); await key('Enter'); assert.equal(await at(), 'Delete North 80'); assert.equal((await names(p)).length, 4);
+    await key('Enter'); await key('Enter'); assert.equal((await names(p)).length, 3); assert.equal(await at(), 'Delete Oldtown, Texas');
+    assert.equal(await p.textContent('#dlg .svsay'), 'North 80 is deleted.'); assert.equal(await p.getAttribute('#dlg .svsay', 'role'), 'status'); await a.close();
+  });
+
+  test('the place on screen: the next one opens, and the deleted one is not back after a refresh, a late answer or a restart', async () => {
+    const a = await start(), p = a.page; let go; const held = new Promise(ok => { go = ok; });
+    await p.route(/api\.open-meteo\.com.*latitude=40\.000/, async r => { await held; await r.fallback(); }); await p.evaluate(() => { load(); });
+    await list.svl(p); await p.click('#svl .del >> nth=0'); assert.match(await p.textContent('#svl .svq'), /Delete Testville, Texas\?.*The app then shows North 80\./); await p.click('#svl .svq .btn');
+    assert.equal(await p.evaluate(() => loc.name), 'North 80'); await ready(p); go(); await p.waitForTimeout(400); await p.evaluate(() => load()); await p.evaluate(() => dlAll());
+    assert.deepEqual(await names(p), ['North 80', 'Oldtown, Texas', 'Fairmount Lake, Texas']); assert.doesNotMatch(await kept(p), /Testville|40\.0+,-98\.0+/);
+    await p.reload(); await ready(p); assert.equal(await p.textContent('#locName b'), 'North 80'); assert.equal((await names(p)).length, 3); assert.doesNotMatch(await kept(p), /Testville/); assert.deepEqual(a.errors, []); await a.close();
+  });
+
+  test('the last one left: the app starts over, and the place it shows meanwhile is not saved', async () => {
+    const a = await start({ store: { locs: [TOWN] } }), p = a.page; await list.res(p); await p.click('#res .del'); assert.match(await p.textContent('#res .svq'), /The app shows Los Angeles until you pick a place\./); await p.click('#res .svq .btn');
+    const empty = async () => { await ready(p); assert.deepEqual(await names(p), []); assert.equal(await p.evaluate(() => loc.name), 'Los Angeles, California'); await p.evaluate(() => { dlg.close(); openSaved(); }); assert.equal(await p.locator('#svl button').count(), 0); assert.match(await p.textContent('#svl'), /^No saved places\. The app shows Los Angeles until you pick one\.$/); assert.doesNotMatch(await kept(p), /Testville/); };
+    assert.match(await p.textContent('#res'), /No saved places/); assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Use my location'); await empty(); await p.evaluate(() => load()); await empty(); await p.reload(); await empty();
+    await p.evaluate(l => setLoc(l), OLD); await ready(p); assert.deepEqual(await names(p), ['Oldtown, Texas']); assert.deepEqual(a.errors, []); await a.close();
+    // the same for a phone that has never picked a place, and for one where an older version had put Los Angeles on the list
+    const b = await app({ store: { loc: null } }); await ready(b.page); await b.page.waitForTimeout(500); assert.deepEqual(await names(b.page), []); await b.close();
+    const c = await start({ store: { loc: null, locs: [{ lat: 34.0522, lon: -118.2437, name: 'Los Angeles, California' }] } }); await list.svl(c.page); await rm(c.page, 'svl', 'Los Angeles, California'); assert.deepEqual(await names(c.page), []); assert.equal(await c.page.locator('#svl .del').count(), 0); await c.close();
+  });
+
+  test('everything that was kept for the place goes with it, and nothing of the others', async () => {
+    const t = Date.now(), W0 = { hourly: { time: [] } }, both = v => ({ '41.200,-97.100': v, '39.100,-96.400': v }), near = v => ({ '41.20,-97.10': v, '39.10,-96.40': v });
+    const a = await start({ store: { fc: both({ t, W: W0 }), fcb: both({ t, W: W0 }), al: both({ t, list: [] }), pfc: both({ t, w: W0 }), pt: near({ t, z: 'America/Chicago', u: '', g: '' }), stn: near({ t, s: [] }), norm: { '41.2,-97.1|01-20': { h: 1, l: 1 }, '39.1,-96.4|01-20': { h: 1, l: 1 } }, gauge: { open: 0, p: both({ t }) }, gpk: Object.keys(both(1)), fcx: Object.keys(both(1)), plans: [{ id: 'over', t: 'Old plan', d: day(-3), a: '', b: '', rep: '', k: '', at: OLD }] } }), p = a.page;
+    await p.evaluate(l => store('pinat', { k: '1,1', back: l }), OLD); await list.svl(p); assert.match(await p.textContent('#svl'), /Oldtown/); await rm(p, 'svl', 'Oldtown, Texas');
+    assert.doesNotMatch(await kept(p), /Oldtown|41\.2|97\.1/); const left = await p.evaluate(() => Object.keys(localStorage).filter(k => /39\.10?0?,-96\.40?0?/.test(localStorage[k])));
+    for (const k of ['fc', 'al', 'pfc', 'pt', 'stn', 'norm', 'gauge', 'gpk']) assert.ok(left.includes(k), k + ' of another place is gone'); assert.deepEqual(a.errors, []); await a.close();
+  });
+
+  test('a plan there stays, with its forecast and warnings, and takes the last of the place with it when it is deleted', async () => {
+    const asked = [], plan = { id: 'p1', t: 'Fence work', d: day(0), a: '00:00', b: '23:59', rep: '', k: 'hike', at: SPOT }, hour = n => new Date(Date.now() + n * 36e5).toISOString();
+    const a = await start({ tab: 'acts', store: { plans: [plan] }, weather: { alerts: [{ event: 'Winter Storm Warning', status: 'Actual', onset: hour(-2), ends: hour(30), headline: 'Test', description: 'Test', instruction: '' }] } }), p = a.page; a.context.on('request', r => asked.push(r.url()));
+    await list.svl(p); await p.click('#svl .del >> nth=1'); assert.match(await p.textContent('#svl .svq'), /The plan there stays, with its own forecast\./); await p.click('#svl .svq .btn'); assert.equal((await names(p)).length, 3); await p.evaluate(() => sv.close());
+    await p.evaluate(() => store('al', {})); await p.reload(); await ready(p); await p.waitForFunction(() => /Fence work[^]*North 80[^]*Winter Storm Warning/.test(document.getElementById('acts').textContent)); assert.ok(asked.some(u => /alerts.*40\.400,-98\.300/.test(u)), 'its warnings are looked up'); assert.doesNotMatch(await p.textContent('#acts'), /warnings there were not checked/);
+    await p.evaluate(() => DO.act('del', 'p1')); assert.doesNotMatch(await kept(p), /North 80|40\.40?0?,-98\.30?0?/); assert.deepEqual(a.errors, []); await a.close();
+  });
+
+  test('from the Drone tab, a place from the phone’s location, the pin and its way back, during a download, and with no signal', async () => {
+    const a = await start({ tab: 'drone' }), p = a.page; await p.route(/nominatim/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ address: { town: 'Sampleton', state: 'Texas' } }) }));
+    await p.evaluate(() => { navigator.geolocation.getCurrentPosition = ok => ok({ coords: { latitude: 38.11111, longitude: -98 } }); gps(); }); await p.waitForFunction(() => loc.name === 'Sampleton, Texas'); await ready(p);
+    await list.res(p); await rm(p, 'res', 'Sampleton, Texas'); assert.doesNotMatch(await kept(p), /38\.11/); await p.evaluate(() => dlg.close()); assert.equal(await p.evaluate(() => loc.name), 'Testville, Texas');
+    // the pin moves the app; the place it came from is deleted, so there is no way back to it
+    await p.waitForFunction(() => typeof amap !== 'undefined' && !!amap && !!W); await p.evaluate(() => checkPin(L.latLng(40.5, -98))); await p.waitForSelector('#pinbar button'); await list.svl(p); await rm(p, 'svl', 'Testville, Texas');
+    assert.equal(await p.locator('#pinbar button').count(), 0); assert.doesNotMatch(await kept(p), /Testville/); assert.match(await p.textContent('#svl .sv'), /^Drone pin.*not one of your saved places/); await p.click('#svl .del >> nth=0'); await p.click('#svl .svq .btn'); assert.equal(await p.evaluate(() => loc.name), 'North 80'); await p.evaluate(() => sv.close());
+    // Rename leads to Delete as well
+    await p.waitForFunction(() => /North 80/.test(document.getElementById('pinrow').textContent)); await p.click('#pinrow [data-do="savespot pin"]'); await p.click('#sht [data-do=delspot]'); assert.match(await p.textContent('#svl .svq'), /Delete North 80\?/); await p.click('#svl .svq .btn'); assert.deepEqual(await names(p), ['Oldtown, Texas', 'Fairmount Lake, Texas']); await ready(p);
+    // deleted while the forecasts are being downloaded
+    let go; const held = new Promise(ok => { go = ok; }); await p.route(/api\.open-meteo\.com.*latitude=39\.100/, async r => { await held; await r.fallback(); }); const dl = p.evaluate(() => dlAll()); await p.waitForFunction(() => /2 of 2/.test(document.getElementById('dls').textContent)); await rm(p, 'svl', 'Fairmount Lake, Texas'); go(); await dl;
+    assert.match(await p.textContent('#dls'), /^Saved\./); assert.doesNotMatch(await kept(p), /Fairmount|39\.1/);
+    await a.context.setOffline(true); await p.waitForFunction(() => !navigator.onLine); await rm(p, 'svl', 'Oldtown, Texas'); assert.deepEqual(await names(p), []); await a.context.setOffline(false); await ready(p); assert.deepEqual(await names(p), []); assert.deepEqual(a.errors, []); await a.close();
+  });
+
+  test('the names of places and plans never leave the phone, and coordinates are rounded except for the airspace at the pin', async () => {
+    const A = { lat: 40.1234567, lon: -98.7654321, name: 'Zebrafinch pasture', s: 1, near: 'Sampleton, Texas' }, B = { lat: 41.2345678, lon: -97.3456789, name: 'Quokka ridge', s: 1 }, sent = [];
+    const a = await start({ store: { loc: A, locs: [A, B], act: { sp: [{ id: 'spray', d: [0, 1, 2, 3, 4, 5, 6], t: 'any' }], al: [], heat: 1 }, gauge: { open: 1 }, plans: [{ id: 'p1', t: 'Wombat meeting', d: day(1), a: '10:00', b: '11:00', rep: '', k: '', at: B }] }, weather: { grid: {}, obs: { layers: [['CLR', null]] }, rain: { hour: 0, ahead: 0, day: 0 } } }), p = a.page;
+    a.context.on('request', r => { if (!r.url().startsWith(site.url)) sent.push([r.url(), r.postData() || '', JSON.stringify(r.headers())].map(decodeURIComponent)); }); await p.reload(); await ready(p);
+    for (const t of TABS) { await p.evaluate(t => { location.hash = t; }, t); await p.waitForTimeout(1500); } await p.evaluate(() => dlAll());
+    assert.ok(sent.length > 40 && sent.some(([u]) => /latitude=41\.235&longitude=-97\.346/.test(u)));
+    for (const [u, ...x] of sent) { assert.doesNotMatch(u + x.join(), /zebra|quokka|wombat|sampleton/i, u); if (!/arcgis\.com/.test(new URL(u).host)) assert.doesNotMatch(u, /40\.12345|98\.76543|41\.23456|97\.34567/, u); }
+    assert.deepEqual(await p.evaluate(async () => [document.cookie, location.search, Object.keys(sessionStorage).length, (await caches.keys()).length]), ['', '', 0, 0]); assert.deepEqual(a.errors, []); await a.close();
   });
 });
 

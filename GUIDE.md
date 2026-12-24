@@ -18,7 +18,7 @@ Everything someone new needs to understand this app, find the right file and cha
 
 Name files and functions here, never line numbers. This repository is public: no names, addresses, home places, keys or preview links, here or anywhere else in it. Describe a security weakness to the owner in private, not in this file.
 
-Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49` and `wx-v50` changed were updated with them.
+Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50` and `wx-v52` changed were updated with them.
 
 ## 1. The app in two minutes
 
@@ -35,7 +35,7 @@ Weather warnings and lightning nearby stand on top of every tab, the worst first
 | Drone | `#drone` | A rating for now (Good to fly, Use caution, Not recommended, or FAA approval needed) with reasons, the next good window with its day and the sunset in it, the nearest airport's report and forecast, wind at three heights, Part 107 limits, whether four weather models agree, an airspace map with a pin, flight restrictions (TFRs), a preflight checklist and flight records to save as a PDF. A pin more than a mile away gets its own weather |
 | Radar | `#radar` | A full-screen map with six loops, 20 layers, a color key and a panel with the forecast that pulls up |
 
-The top bar has the place button (search and saved places), use my location, Settings and refresh, and on wider screens a button for saved places. **Settings** holds: Look (and its version, and the field for Plains), Units and clock, Activities, Offline forecasts, Radar (follow the map, wind streaks or arrows), Drone (a size, a DJI model, or your own with its top wind, and Fly after sunset) and App (first tab, text size, motion, the airport card on Today, app icon). Heat rules are switched on in Activities.
+The top bar has the place button (search and saved places, each with Delete), use my location, Settings and refresh, and on wider screens a button for saved places. **Settings** holds: Look (and its version, and the field for Plains), Units and clock, Activities, Offline forecasts, Radar (follow the map, wind streaks or arrows), Drone (a size, a DJI model, or your own with its top wind, and Fly after sunset) and App (first tab, text size, motion, the airport card on Today, app icon). Heat rules are switched on in Activities.
 
 **The looks**
 
@@ -83,6 +83,7 @@ Search for the name with `grep -n`; lines in this code are long.
 | The airport card (METAR, TAF, categories) | `airport.js` |
 | Flight records | `record.js`; in the iPhone app the PDF goes through `share` in `WeatherDXApp.swift` |
 | Named spots, the weather at the pin and the way back | `spots.js` |
+| The two lists of places, and deleting one | `listLocs()` (place search, `#res`), `savedList()` (Saved places, `#svl`), `delBtn()`, `askRow()` in `app.js`. What goes with a place is `fcRemove()` and `fcForget()`; see [5](#5-what-is-saved-on-the-device) |
 | Airspace layers and advice | `AIR`, `APT`, `checkPin()`, `drawAir()`, `initAir()` in `app.js`; what the airspace does to the rating is `airRate()` |
 | Flight restrictions and stadium events | `tfr.js` for the check, map and words; `api/tfr.js` for how the FAA's list is read |
 | The preflight checklist | The form `#chk` in `index.html`; saving is `CHK`, `chkGet`, `chkShow` in `app.js` |
@@ -126,11 +127,11 @@ There are no modules. Most files wrap themselves in a function and put one objec
 | `NG` | `grid.js` | `load(place)`: the National Weather Service's hourly grid, in the app's units; `row()` one value for each hour, `words()` the forecasters' words |
 | `BK` | `backup.js` | `on()` (is the backup on screen), `get()`, `saved()`, and for gaps in any forecast `gone()`, `miss()`, `lost()`, `play()` |
 | `DWIN` | `windows.js` | `next()` the next good window, `say()`, `light()` (day, twilight, night), `plan()` |
-| `SPOTS` | `spots.js` | `list()`, `save()`, `whose()` and `far()` (is this weather the pin's), `card()` |
+| `SPOTS` | `spots.js` | `list()`, `save()`, `keep()` (the only way onto the list of saved places, apart from a town picked for a plan), `forget()`, `whose()` and `far()` (is this weather the pin's), `card()` |
 | `AERO`, `REC` | `airport.js`, `record.js` | The airport card; flight records |
 | `HEAT`, `FIELD`, `DRV` | `heat.js`, `field.js`, `drives.js` | Heat levels; spraying and rain gauge; drive times |
 | `ICS`, `GCAL`, `PLC` | `calendar.js`, `google.js`, `places.js` | Calendar files, Google Calendar, event towns |
-| `ACT` | `activities.js` | `render`, `rate`, `best`, `items`, `summary` |
+| `ACT` | `activities.js` | `render`, `rate`, `best`, `items`, `summary`, `uses(k)` (plans to come at a place), `leave(place)` (it was deleted) |
 | `SCN` | `scenes/kit.js` | `reg(name, scene)`, `show()`, `off()`; drawing tools in `SCN.kit` |
 
 **The shared state in `app.js`**
@@ -143,7 +144,8 @@ There are no modules. Most files wrap themselves in a function and put one objec
 | `AL` | Warnings from the National Weather Service (NWS) for this place, sorted. Only `danger.js` fills it. Before you say "none", ask `DGR.of(loc).st`: an empty list may mean that nobody could check |
 | `LT` | Lightning: `st` is `wait`, `ok`, `err`, `out` (no coverage here) or `na` (browser too old); `k` is the place as `fkey()`, `part` says that some files are missing. Ask `DGR.sky()`, not `LT`, whether it is safe |
 | `OBS`, `AIRS`, `MOD` | The nearest airport's reading, the airspace at the pin, the four weather models |
-| `loc`, `pin`, `map`, `amap` | The place, the drone pin, the Radar map, the airspace map |
+| `loc`, `pin`, `map`, `amap` | The place, the drone pin, the Radar map, the airspace map. `START` is the place shown while nobody has picked one: `loc` in storage is empty then, and no list shows it |
+| `MINE(k)` | Is this place (as `fkey()`) on screen, saved or in a plan to come? Warnings are asked for and kept for no other |
 | `SET` | Settings, checked against `SOK`, defaults in `SDEF` |
 | `SAVED`, `noFx` | Set while a saved forecast is on screen; while there is none at all |
 
@@ -209,7 +211,7 @@ Nearly all of it goes through `store(key, value)` in `app.js`, which is `localSt
 | Key | What |
 | --- | --- |
 | `set` | Settings |
-| `loc`, `locs` | The place on screen (Los Angeles until one is picked), saved places. A named spot is one with `s: 1` |
+| `loc`, `locs` | The place on screen (empty until one is picked, and after the last one was deleted: the app then shows Los Angeles), saved places. A named spot is one with `s: 1` |
 | `pinat`, `gpk` | Where the pin's weather leads back to; which saved places came from the phone's own location |
 | `fc`, `fcb`, `fcx` | Saved forecasts, for 20 places and the one on screen; backup forecasts; places that did not fit on a full phone |
 | `fp`, `fw` | Last time of day and kind of weather, so the next start opens in the right colors |
@@ -217,13 +219,17 @@ Nearly all of it goes through `store(key, value)` in `app.js`, which is `localSt
 | `drone`, `chk`, `recs` | Your own drone; checklist ticks, for 12 hours; flight records, up to 60 |
 | `taf` | Which airports have a forecast, for a week |
 | `drives`, `spray`, `gauge` | Drive times; the person's spraying limits; the rain gauge, for an hour |
-| `pt`, `stn`, `gpsTle`, `stTle`, `ltg` | What the NWS knows of a point, and airports nearby (30 days), satellite orbits (6 hours), recent lightning |
+| `pt`, `stn`, `gpsTle`, `stTle`, `ltg` | What the NWS knows of a point, and airports nearby (30 days), satellite orbits (6 hours), recent lightning (its middle is rounded to half a degree) |
 | `bm`, `lyr`, `ov`, `loop`, `ltOn`, `hm` | Base map, older layers, newer layers, loop, lightning on the map, the hour strip's measure |
 | `act`, `plans`, `cal` | Sports, allergies and heat rules, plans, linked calendars with their events |
 | `plc`, `pfc`, `norm` | Towns found for events, their forecasts (8), usual temperatures |
 | `gcal-go`, and `gcal` in `sessionStorage` | A Google sign-in under way; the website's one hour of access |
 
-The widgets keep their own copy of look, place and forecast in the widget's own storage. They share nothing with the app.
+**When a place is deleted** (`fcRemove()`), everything above that is kept under it goes: `locs`, `loc`, `pinat`, `gpk`, `fc`, `fcb`, `fcx`, `al`, `pt`, `stn`, `gauge`, `pfc`, `norm`. A new thing that is saved for a place has to be added there, and to the test "everything that was kept for the place goes with it". Two things stay. A plan has its own copy of its place, so it goes on with its forecast and warnings, and what it needs goes when the plan is deleted, moved or over (`left()` in `activities.js`). A flight record keeps the spot it was made at. When the place on screen is deleted, the app goes back to where the pin came from, else to the newest saved place, else to `START`.
+
+**Saved places stay on the device.** No request carries the name of a place or a plan. Weather services get the coordinates, because they can't answer without them, rounded to 3 decimals (about 100 meters) or 2; only the FAA's airspace services get the exact pin. The service worker keeps nothing but the app's own files. In the iPhone app, `LocalOnly.swift` leaves the web view's storage out of iCloud and computer backups, so settings, plans and records don't come along to a new phone either.
+
+The widgets keep their own copy of look, place and forecast in the widget's own storage. They share nothing with the app, and show the phone's own location, never a saved place.
 
 ## 6. Where the data comes from
 
@@ -321,6 +327,7 @@ A self-check of `fly()` runs each time the app loads and prints to the console i
 | Treat every answer from outside as hostile: check its shape, make numbers numbers, put text through `esc()` | It is the only thing between a bad answer and the page |
 | Missing or old data must never read as clear, good or safe. Say what is not known, and look out for values that quietly turn into 0 or a default on the way: `null < 3` and `null + 1` count null as 0 | People decide whether to fly or shelter by this |
 | A square of the map that is not 256 px wide has its own zoom: count with `c.z + this.options.zoomOffset`, as `AGS` in `radar.js` does | From December 15 to 24, 2026 NOAA was asked for the wrong part of the world, so alert areas, the storm outlook, discussions and fronts were missing from the map, with no error. The tests answer with a blank dot, which hid it. "pictures from NOAA lie where they belong" now compares the area asked for with where the picture lies |
+| Only picking a place may add it to `locs`. A refresh, a download or a late answer never does | Until `wx-v50` each refresh put the place on screen back on the list, so it could not be deleted, and the list said nothing |
 | Tell places apart by `fkey(place)`, never by name | Two places can have the same name, and a name can change after the data came |
 | Convert units only where a value is shown: `deg()`, `spd()`, `spdU()`, `rainU()`. Pressure has no helper: it is in hPa, and `SET.pres` says whether to show it times 0.02953 as inHg | Every limit is in °F, mph and inches |
 | Visibility: `W.current.visibility` and `W.hourly.visibility` are meters after `tidy()` | Open-Meteo sends feet when rain is asked in inches. Read as meters, 2 miles would look like more than 6, and fog would look safe to fly in |
@@ -445,7 +452,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first). `app.test.js` checks every tab at 320 and 390 px, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, where NOAA's pictures lie on the map, and accessibility. `ios/tests/main.swift` checks the widget's rules, on GitHub.
+About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first). `app.test.js` checks every tab at 320 and 390 px, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, deleting places and what leaves the phone, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, where NOAA's pictures lie on the map, and accessibility. `ios/tests/main.swift` checks the widget's rules and that the app's storage stays out of backups, on GitHub.
 
 **Pictures with made-up weather**, from the `tests` folder, after `npm ci`. This makes one for each kind of weather, by day and by night. Change the tab, `store`, `width` and `now` as needed; `answers.js` lists the values.
 
@@ -529,6 +536,7 @@ Both sites show the new `V`, the TFR answer starts with its version and time, an
 | File | Job |
 | --- | --- |
 | `WeatherDX/WeatherDXApp.swift` | Shows the bundled pages from `wxapp://localhost` (`BundleScheme`), and answers the page (`WebHost`): `geo` location, `cal` calendar, `google` sign-in, `icon`, `share` for a flight record. Only the app's own page may ask (`isOwnPage`). Other links open in Safari |
+| `WeatherDX/LocalOnly.swift` | Leaves the page's storage, with the saved places, out of iCloud and computer backups |
 | `WeatherDX/GoogleSignIn.swift` | Google's sign-in sheet; the lasting sign-in stays in the Keychain |
 | `WeatherDXWidget/Model.swift` | The widgets' own forecast (`Forecast.load`), severe warnings (`Warnings`), words (`word`), what the Lock Screen shows (`Lock`), location, storage (`Store`) |
 | `WeatherDXWidget/Views.swift` | Layout. `Ctx` holds the parts: `hero` (now), `sky` (sun path), `next` (24 hours), `tenDays`. `WidgetBody` puts them together by size, `LockViews` is the Lock Screen |
@@ -542,7 +550,7 @@ Both sites show the new `V`, the TFR answer starts with its version and time, an
 1. The sky's words are `word()` in `Model.swift`. The Lock Screen uses `Lock.words()`, which adds how hard it falls and uses `word()` for the rest. Other texts are in `Views.swift`, in the part they belong to. Lock Screen texts are `range`, `chance` and `spoken` (read aloud) in `Lock`.
 2. Small, medium, large and extra large share those parts, and the Cloud frog look has its own arrangement (`frog` in `WidgetBody`), so check both. Space is tight: keep `minScale`.
 3. Update `tests/main.swift`. It expects exact texts, such as "Overcast" and "3% rain", and fails the build when they differ. It also fails on any word about drones.
-4. Push the branch. With no Mac this is how you compile. Mistakes in `Model.swift` and failed checks stop the step "Check the widget's rules" and stand only in its log (`gh run list`, then `gh run view RUN --log-failed`). Mistakes in the other files also show as notes on the run. For pictures, see part 10.
+4. Push the branch. With no Mac this is how you compile. Mistakes in `Model.swift` and failed checks stop the step "Check the widget's rules and what stays out of backups" and stand only in its log (`gh run list`, then `gh run view RUN --log-failed`). Mistakes in the other files also show as notes on the run. For pictures, see part 10.
 5. `sw.js` needs no new `V` for a change under `ios/` alone.
 
 The widgets' words differ from the site's: "Clear" for "Sunny", "Mostly clear" for "Partly cloudy" (code 1), "Overcast" for "Cloudy". They read Open-Meteo and the NWS themselves, so a change to the site's data does not reach them.
@@ -553,7 +561,7 @@ These hold until the owner says otherwise. Don't undo them in passing.
 
 - Nothing goes live without the owner's yes to that change, with pictures first for anything visible.
 - Danger comes first: warnings on every tab, ratings that obey them, and words for what could not be checked.
-- No accounts, ads or tracking. Sports, plans and calendars stay on the device.
+- No accounts, ads or tracking. Saved places, sports, plans and calendars stay on the device, and every saved place can be deleted.
 - Only free services. US pollen is a season estimate and says so, because real counts need a paid key.
 - Activities took the place of the old Hourly tab.
 - Google Calendar is open to anyone. Google shows a warning that the app is unverified and allows 100 people in all until it reviews the app, which needs a homepage on a domain of our own.
@@ -573,6 +581,6 @@ These hold until the owner says otherwise. Don't undo them in passing.
 
 **Known differences, nothing planned:** the Home Screen widget does not have the drawn scenes or the drawn charts. The widgets name only the warnings in `Warnings.severe`, not flash floods, heat or cold, and no lightning.
 
-**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. As of `wx-v50`: newer fronts with their time, and words for NOAA pictures that did not load, are being built.
+**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. As of `wx-v50`: newer fronts with their time, and words for NOAA pictures that did not load, are being built (#66, `wx-v51`). Deleting saved places is `wx-v52`. If it lands first, #66 needs a higher number than that.
 
 Most other `claude/…` branches are finished work that is already on `main`, and those named scratch must never be merged. If you are not sure about one, compare it with `main` and ask the owner.
