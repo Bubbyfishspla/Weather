@@ -46,11 +46,12 @@ const S={
  board:{n:'Snowboarding',t:[-5,12,45,58],w:[18,30],g:[30,45],r:2,d:1,sn:2,k:'snowboard snowboarding'},
  xc:{n:'Cross-country ski',t:[-5,10,40,50],w:[15,25],g:[25,38],r:2,d:1,sn:2,k:'nordic'},
  horse:{n:'Horse riding',t:[15,35,85,95],w:[16,26],g:[26,36],r:2,wet:4,d:2,ice:1,k:'horse riding trail ride equestrian'},
+ spray:{n:'Spraying',spray:1,t:[34,40,90,96],w:[10,15],g:[15,22],r:2,d:2,k:'spray spraying sprayer herbicide pesticide fungicide insecticide'}, // by its own limits, in field.js
  drone:{n:'Drone flying',fly:1,d:1,k:'drone uas uav mapping'},
  camp:{n:'Camping',t:[20,38,88,98],w:[13,23],g:[23,35],r:2,d:0,k:'camp camping campout'},
  out:{n:'Being outside',t:[15,38,88,100],w:[18,30],g:[30,42],r:2,d:0}};
 const GROUPS=[['On foot',['run','walk','hike','track','climb']],['Wheels',['bike','mtb','skate']],['Courts and fields',['soccer','basket','tennis','pickle','football','baseball','softball','volley','lacrosse','rugby','hockey','cricket','ultimate']],
- ['Golf and discs',['golf','disc']],['Water',['swim','paddle','sail','fish']],['Snow',['board','ski','xc']],['Outdoors',['drone','camp','horse']]];
+ ['Golf and discs',['golf','disc']],['Water',['swim','paddle','sail','fish']],['Snow',['board','ski','xc']],['Outdoors',['drone','camp','horse']],['Fields and yard',['spray']]];
 // one-colour drawings of the gear, on a 24 by 24 grid
 const P={
  run:'<path d="M3 17.6v-1.9c0-2.3.3-4.6.7-7.2 1.4 1.6 3.4 1.6 4.8-.6l5 4.6c1.2 1.1 2.7 1.5 4.3 1.8 2 .4 3.2 1.3 3.2 3.3Z"/><path d="M3 20h18M10.4 9.7 9 11.2M12.6 11.7l-1.4 1.5"/>',
@@ -85,6 +86,7 @@ const P={
  xc:'<path d="M2.500 19.500h16c1.500 0 2.500-.8 3-2M5 16.500h12"/><path d="M8.500 16.500 13 4M15.500 16.500 19 5M11.800 3.700l2.500.8M17.800 4.700l2.400.7"/>',
  horse:'<path d="M7 20.500c-2.500-2.700-3.500-5.700-3.500-9A8.500 8.500 0 0 1 12 3a8.500 8.500 0 0 1 8.500 8.500c0 3.300-1 6.300-3.500 9l-3.300-1.600c1.700-2.200 2.600-4.500 2.600-7A4.300 4.300 0 0 0 12 7.500a4.300 4.300 0 0 0-4.300 4.400c0 2.500.9 4.800 2.600 7Z"/><path d="M6 11h.01M18 11h.01M7.600 6.800h.01M16.400 6.800h.01M7.100 15.500h.01M16.900 15.500h.01"/>',
  drone:'<path d="M9.500 10.500h5v3.500h-5ZM9.500 11 6 7.500M14.500 11 18 7.500M9.500 13.500 6 17M14.500 13.500 18 17"/><ellipse cx="5.500" cy="7" rx="3" ry="1.200"/><ellipse cx="18.500" cy="7" rx="3" ry="1.200"/><ellipse cx="5.500" cy="17.500" rx="3" ry="1.200"/><ellipse cx="18.500" cy="17.500" rx="3" ry="1.200"/>',
+ spray:'<path d="M9 9.500h5.500c1.300 0 2 .9 2 2.200v7.300c0 1-.6 1.500-1.500 1.500H8.500c-.9 0-1.500-.5-1.500-1.500v-7.300c0-1.300.7-2.200 2-2.200ZM9.500 9.500v-3h4v3M9.500 6.500V4h5.500l-1.500 2.500M9.500 4 7.500 6"/><path d="M18.500 3.500h.01M21 2.500h.01M21 5h.01M18.500 6h.01M21 7.500h.01M9.500 14.500h4.500"/>',
  camp:'<path d="M12 4.500 2.500 19.500h19Z"/><path d="M12 11.500 8 19.500h8Z"/><path d="m10.500 2.500 1.500 2 1.500-2"/>',
  out:'<circle cx="12" cy="12" r="4"/><path d="M12 2.500V5M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300 7 7M17 17l1.700 1.700M18.700 5.300 17 7M7 17l-1.700 1.700"/>',
  own:'<path d="m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1.100 5.900L12 16.900l-5.300 2.800 1.100-5.900L3.500 9.700l5.900-.8Z"/>',
@@ -127,8 +129,8 @@ function readAll(){
   ev:x.ev.filter(e=>e&&typeof e.t=='string'&&(e.all?okD(e.s)&&okD(e.e):isFinite(e.s)&&isFinite(e.e))).slice(0,400).map(e=>({id:String(e.id||'').slice(0,240),t:e.t.slice(0,120).trim()||'Busy',loc:String(e.loc||'').slice(0,200),all:e.all?1:0,s:e.s,e:e.e,...(typeof e.adr=='string'&&e.adr?{adr:e.adr.slice(0,200)}:{}),...(e.at&&Math.abs(e.at.lat)<=90&&Math.abs(e.at.lon)<=180?{at:{lat:+e.at.lat,lon:+e.at.lon}}:{})}))}))};
  CAL.off=(Array.isArray(c.off)?c.off:[]).map(x=>String(x).slice(0,200)).slice(-60)}
 const save=k=>store(k,k=='act'?ACT:k=='plans'?PLANS:CAL);
-const spec=id=>id.startsWith('own:')?{...S.out,d:1,n:id.slice(4),k:''}:S[id]||S.out;
-const icon=(id,sz)=>ic(id.startsWith('own:')?'own':id,sz);
+const spec=id=>id.startsWith('own:')?{...(FIELD.says(id.slice(4))?S.spray:{...S.out,d:1}),n:id.slice(4),k:''}:S[id]||S.out; // "Spray herbicide" goes by the spraying limits
+const icon=(id,sz)=>ic(id.startsWith('own:')?FIELD.says(id.slice(4))?'spray':'own':id,sz);
 
 // ---------- time ----------
 const hh=h=>h%1?tf('2000-01-01T'+pad(Math.floor(h)%24)+':'+pad(Math.round(h%1*60))):hf('2000-01-01T'+pad(((h%24)+24)%24)+':00'); // the hours of a drone can end at a minute, with the daylight
@@ -170,6 +172,7 @@ function rate(id,X,k,lit){ // lit: they play in the evening, so a field with lig
  if(f==null)return null;
  danger(id,X,k).forEach(x=>hit(...x));
  if(!sp.fly&&c>=95&&(p>=25||mm>0))hit(2,'Thunderstorms',5);
+ if(sp.spray){FIELD.hour(X,k).forEach(x=>hit(...x));return done()}
  const a=X.aq&&X.aq.h?X.aq.h.us_aqi[X.aq.h.time.indexOf(h.time[k])]:null;
  if(a>150)hit(2,'Unhealthy air');else if(a>100)hit(1,'Air is poor for sensitive people');
  if(sp.fly){const r=X.w===W?flyAt(k,k>=I?skyAt(k):{}):fly({solid:v('cloud_cover_low')>=80,ws,g,w120:v('wind_speed_120m')??ws,vis:(v('visibility')??16093)/1609.34,precip:mm,pop:v('precipitation_probability'),temp:T0,dew:v('dew_point_2m')??T0-20,lowC:v('cloud_cover_low'),day,code:c,...(BK.on(X.w)?BK.air(h,k,{}):{})});
@@ -207,8 +210,8 @@ const WORD=['Good','Fair','Poor'];
 const tell=(r,t)=>!r?'No forecast yet':r.over?'Over for today':r.s==2?r.why||'Poor all day':(r.all&&r.b-r.a>3?({any:'All day',am:'All morning',pm:'All afternoon',eve:'All evening'})[t||'any']:span(r.a,r.b))+(r.s==1&&r.why?'. '+r.why:'');
 
 // ---------- plans and calendar ----------
-const words=Object.keys(S).filter(k=>k!='out').flatMap(k=>S[k].k.split(' ').concat(S[k].n.toLowerCase()).map(w=>[w,k])).filter(([w])=>w.length>2&&!/^(and|field|trail|ride|riding|meet|time|range|country|flag|beach|pool)$/.test(w)).sort((a,b)=>b[0].length-a[0].length);
-const guess=t=>{const s=' '+String(t).toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ';const w=words.find(([w])=>s.includes(' '+w+' ')||s.includes(' '+w+'s '));return w?w[1]:''};
+const words=Object.keys(S).filter(k=>k!='out').flatMap(k=>S[k].k.split(' ').concat(S[k].n.toLowerCase()).map(w=>[w,k])).filter(([w])=>w.length>2&&!/^(and|spray|field|trail|ride|riding|meet|time|range|country|flag|beach|pool)$/.test(w)).sort((a,b)=>b[0].length-a[0].length);
+const guess=t=>{if(FIELD.says(t))return 'spray';const s=' '+String(t).toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ';const w=words.find(([w])=>s.includes(' '+w+' ')||s.includes(' '+w+'s '));return w?w[1]:''};
 const first=l=>/^\s*(https?:|www\.)/i.test(l||'')?'Online':String(l||'').split(',')[0].trim();
 // everything on one day: the person's plans and their calendar, as {src, t, m0, m1, all, loc, at, k}
 function items(d,tz){const o=[];
@@ -223,7 +226,7 @@ function items(d,tz){const o=[];
   const m0=a.d<d?0:a.m,m1=b.d>d?1440:Math.max(m0+15,b.m+1);o.push({src:'cal',id:e.id,t:e.t,m0,m1,all:m1-m0>=1440?1:0,loc:e.loc,k:guess(e.t),cal:c.name,...own(e)})}));
  return o.sort((x,y)=>y.all-x.all||x.m0-y.m0)}
 // forecasts for plans and events at other places: the saved copy if it is fresh, else asked for once and kept, so they also show with no signal
-const PX={},FRESH=6*36e5,PKEEP=8,PF=['temperature_2m','apparent_temperature','precipitation_probability','precipitation','weather_code','is_day','wind_speed_10m','wind_gusts_10m','wind_speed_120m','snow_depth','visibility','dew_point_2m','cloud_cover_low'];
+const PX={},FRESH=6*36e5,PKEEP=8,PF=['temperature_2m','apparent_temperature','precipitation_probability','precipitation','weather_code','is_day','wind_speed_10m','wind_gusts_10m','wind_speed_120m','snow_depth','visibility','dew_point_2m','cloud_cover_low','cloud_cover'];
 // within 8 km it is the same forecast
 const near=(a,b)=>{const y=(a.lat-b.lat)*111,x=(a.lon-b.lon)*111*Math.cos(a.lat*Math.PI/180);return x*x+y*y<64};
 // only the hours and values that a plan is rated by are kept, for the last few places
@@ -313,6 +316,18 @@ function wear(X,d){const i=ix(X,d),h=X.w.hourly,a=d==today()?Math.min(20,Math.ma
  if(U.length)o.push(['sunny','Sunscreen',span(U[0][0],U[U.length-1][0]+1)+', UV '+Math.round(Math.max(...U.map(x=>x[1])))]);else if(BK.on(X.w)&&a<17&&BK.burn(X.l||loc,d))o.push(['sunny','Sunscreen if the sun is out','UV is not in this forecast']);
  return o}
 
+// ---------- the road ----------
+// how it is to drive in the hours qs of day d: {s: how bad, w: words, z: the worst warning, evac}. away: the car stood in the sun or in a lot, so there is no frost to scrape.
+// own: one drive at a time of the person's own, where it matters whether the rain or snow has just begun
+function roads(X,d,qs,{away,own}={}){const i=ix(X,d),h=X.w.hourly,v=(n,q)=>h[n]&&h[n][i+q]!=null?h[n][i+q]:null,sum=(a,b)=>{let s=0;for(let q=a;q<b;q++)s+=v('precipitation',q)??0;return s};
+ let s=0,k=0,w=BK.on(X.w)&&v('visibility',qs[0])==null?'No rain or snow likely':'Dry with a clear view',z=null;const evac=d==today()&&DGR.inside()?.evac,fell=q=>{const c=v('weather_code',q)??0;return c>=51&&((v('precipitation',q)??0)>0||(v('precipitation_probability',q)??0)>=50)},starts=own&&!fell(qs[0]-1);
+ const up=(n,x,o=0)=>{if(n>s||n==s&&o>k){s=n;w=x;k=o}}; // the last number puts a storm ahead of a reason that is only as bad
+ for(const q of qs){const vis=(v('visibility',q)??16093)/1609.34,t=v('temperature_2m',q)??50,c=v('weather_code',q)??0,p=v('precipitation_probability',q)??0,mm=v('precipitation',q)??0;
+  if(c==56||c==57||c==66||c==67)up(2,'Freezing rain',4);if(t<=33&&sum(q-8,q+1)>.01)up(2,'Ice possible',2);if(c>=71&&c<=77||c==85||c==86)BK.on(X.w)&&p<50?up(1,'Snow possible',1):up(2,starts?'Snow starting':'Snow falling',own?3:1);if(c==79)up(2,'Sleet',4);if(BK.on(X.w)){if(t<=33&&BK.lost(h,i+q,8))up(1,'Ice possible',2);if((c==45||c==48)&&v('visibility',q)==null)up(1,'Fog possible',1)}if(vis<.5)up(2,'Dense fog',1);else if(vis<2)up(1,'Fog, '+vis.toFixed(1)+' mi view',1);
+  if(c>=95&&(p>=25||mm>0))up(1,'Thunderstorms',5);if(p>=60&&mm>=.05)up(1,'Heavy rain',3);else if(p>=50)up(1,starts?wetWord(c)+' starting':'Wet roads');if((v('wind_gusts_10m',q)??0)>=45)up(1,'Strong gusts',3);
+  if(!away&&t<=32&&t-(v('dew_point_2m',q)??t-20)<4)up(1,'Frost on the windshield');const y=danger('car',X,i+q)[0];if(y&&(!z||y[0]>z[0]))z=y}
+ if(z&&z[0]<2&&!evac)up(1,z[1],6);return {s,w,z,evac}}
+
 // ---------- everyday jobs ----------
 function daily(X,d){const i=ix(X,d),h=X.w.hourly,v=(n,q)=>h[n]&&h[n][i+q]!=null?h[n][i+q]:null,isT=d==today(),now=isT?Math.floor(nowH()):0,aqAt=q=>{const a=X.aq&&X.aq.h;return a?a.us_aqi[a.time.indexOf(h.time[i+q])]??0:0};
  const run=(a,b,ok)=>{let m=null,o=null;for(let q=Math.max(a,now);q<b;q++){if(ok(q)){if(!o)o={a:q,b:q+1};else o.b=q+1;if(!m||o.b-o.a>m.b-m.a)m={...o}}else o=null}return m};
@@ -320,15 +335,9 @@ function daily(X,d){const i=ix(X,d),h=X.w.hourly,v=(n,q)=>h[n]&&h[n][i+q]!=null?
  // the worst warning, lightning or flight ban of an hour for this kind of job, and of a stretch of hours. at: the hours a job is offered for, so a card can't be green while one of them has a warning
  const dz=(id,q)=>danger(id,X,i+q)[0]||null,dzs=(id,a,b)=>{let m=null;for(let q=Math.max(a,now);q<b;q++){const z=dz(id,q);if(z&&(!m||z[0]>m[0]))m=z}return m},safe=(id,q)=>!((dz(id,q)||[0])[0]>1),ins=isT?DGR.inside():null;
  const add=(k,n,s,a,w,at,id='out',no='Not now')=>{const z=s==0&&at?dzs(id,at.a,Math.max(at.b,isT?now+1:0)):null;if(z){s=z[0];w=z[1];if(s>1)a=no}T1.push({k,n,s,a,w})};
- // the drive: 7 to 9 in the morning, or 4 to 7 pm once the morning is over
- {const drive=['Clear','Take care','Go slow'],home=isT&&now>=10,Q=(home?[16,17,18]:[7,8]).filter(q=>q>=now),qs=Q.length?Q:[now],evac=isT&&DGR.inside()?.evac;let s=0,k=0,w=BK.on(X.w)&&v('visibility',qs[0])==null?'No rain or snow likely':'Dry with a clear view';
-  const up=(n,x,o=0)=>{if(n>s||n==s&&o>k){s=n;w=x;k=o}}; // the last number puts a storm ahead of a reason that is only as bad
-  for(const q of qs){const vis=(v('visibility',q)??16093)/1609.34,t=v('temperature_2m',q)??50,c=v('weather_code',q)??0,p=v('precipitation_probability',q)??0,mm=v('precipitation',q)??0;
-   if(c==56||c==57||c==66||c==67)up(2,'Freezing rain',4);if(t<=33&&sum(q-8,q+1)>.01)up(2,'Ice possible',2);if(c>=71&&c<=77||c==85||c==86)BK.on(X.w)&&p<50?up(1,'Snow possible',1):up(2,'Snow falling',1);if(c==79)up(2,'Sleet',4);if(BK.on(X.w)){if(t<=33&&BK.lost(h,i+q,8))up(1,'Ice possible',2);if((c==45||c==48)&&v('visibility',q)==null)up(1,'Fog possible',1)}if(vis<.5)up(2,'Dense fog',1);else if(vis<2)up(1,'Fog, '+vis.toFixed(1)+' mi view',1);
-   if(c>=95&&(p>=25||mm>0))up(1,'Thunderstorms',5);if(p>=60&&mm>=.05)up(1,'Heavy rain',3);else if(p>=50)up(1,'Wet roads');if((v('wind_gusts_10m',q)??0)>=45)up(1,'Strong gusts',3);
-   if(!home&&t<=32&&t-(v('dew_point_2m',q)??t-20)<4)up(1,'Frost on the windshield')}
-  const z=dzs('car',qs[0],qs[qs.length-1]+1),n=!Q.length?'Driving now':home?'Drive home':'Morning drive';
-  if(evac)add('car',n,1,'Do what officials say','Evacuation');else if(z&&z[0]>1)add('car',n,2,'Avoid driving',z[1]);else{if(z)up(1,z[1],6);add('car',n,s,drive[s],w)}}
+ // the drive: the person's own drive times that fall on this day (drives.js), else 7 to 9 in the morning, or 4 to 7 pm once the morning is over
+ {const own=X.w===W?G.DRV.jobs(d):[];if(own.length)T1.push(...own);else{const home=isT&&now>=10,Q=(home?[16,17,18]:[7,8]).filter(q=>q>=now),qs=Q.length?Q:[now],r=roads(X,d,qs,{away:home}),n=!Q.length?'Driving now':home?'Drive home':'Morning drive';
+  if(r.evac)add('car',n,1,'Do what officials say','Evacuation');else if(r.z&&r.z[0]>1)add('car',n,2,'Avoid driving',r.z[1]);else add('car',n,r.s,['Clear','Take care','Go slow'][r.s],r.w)}}
  {const r=run(6,23,q=>{const t=v('temperature_2m',q),dw=v('dew_point_2m',q);return t>=58&&t<=78&&dw<62&&(v('precipitation_probability',q)??0)<35&&(v('wind_gusts_10m',q)??0)<28&&aqAt(q)<=100&&safe('window',q)}),zw=dzs('window',6,23);
   const t=v('temperature_2m',Math.max(now,14))??60;add('window','Open windows',r&&r.b-r.a>=2?0:2,r&&r.b-r.a>=2?span(r.a,r.b):'Keep them shut',r&&r.b-r.a>=2?'Fresh and dry':zw?zw[1]:aqAt(14)>100?'The air is poor':t<58?'Too cold outside':t>78?'Hotter outside than in':'Damp or windy')}
  {const hot=run(8,21,q=>(v('temperature_2m',q)??0)>=77&&(BK.on(X.w)?q>=10&&q<18:(v('uv_index',q)??0)>=4)),r=best('walk',X,d),ok=q=>{const x=rate('walk',X,i+q);return x&&x[0]<2},find=(a,b)=>{for(let q=a;q<b;q++)if(ok(q))return q;return null};
@@ -352,13 +361,14 @@ function daily(X,d){const i=ix(X,d),h=X.w.hourly,v=(n,q)=>h[n]&&h[n][i+q]!=null?
   const fz=DGR.of(X.l||loc).list.find(a=>/^(Hard Freeze|Freeze|Frost)( Warning| Advisory| Watch)$/.test(a.event)&&Date.parse(a.onset||0)<hourMs(X.w,i)+(dawn?10:33)*36e5&&(a.open||Date.parse(a.ends||a.expires)>hourMs(X.w,i)+(dawn?now:18)*36e5));
   if(fz&&mn[0]>28)add('plant','Garden',1,mn[0]<=32?'Freeze '+tn:'Frost possible',fz.event+', cover plants');
   else if(mn[0]<=36)add('plant','Garden',mn[0]<=28?2:1,mn[0]<=28?'Hard freeze':mn[0]<=32?'Freeze '+tn:'Frost possible',deg(mn[0])+' around '+hh(mn[1])+', cover plants');
-  else add('plant','Garden',0,was<.25&&nxt<.1&&t>=72?'Water today':'Nothing to do',was<.25&&nxt<.1&&t>=72?'Dry for days':nxt>=.1?'Rain will water it':'No frost '+tn,was<.25&&nxt<.1&&t>=72?{a:8,b:20}:null,'line')}
+  else add('plant','Garden',0,was<.25&&nxt<.1&&t>=72?'Water today':'Nothing to do',was<.25&&nxt<.1&&t>=72?i>=72?'Dry for days':'No rain since yesterday':nxt>=.1?'Rain will water it':'No frost '+tn,was<.25&&nxt<.1&&t>=72?{a:8,b:20}:null,'line')}
  return T1}
 
 // ---------- page state ----------
 let sel=null,cur=null,openWk=0,allPlans=0,busy=0;
 const A0=5,A1=23,NH=A1-A0;// the hours on the day board
 const px=h=>(h-A0)/NH*100;
+const has1=k=>{if(!ACT)readAll();return ACT.sp.some(x=>spec(x.id)[k])},sprays=d=>todays(d).some(x=>spec(x.id).spray);
 const todays=d=>ACT.sp.filter(x=>x.d.includes(wd(d)));
 const mark=(s,t)=>`<i class="dot s${s}" ${t?`role="img" aria-label="${t}"`:'aria-hidden="true"'}></i>`;
 const btn=(act,html,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${esc(act)}" ${extra}>${html}</button>`;
@@ -385,7 +395,7 @@ function head(X){const sp=todays(sel),ins=sel==today()?DGR.inside():null,hard=se
  else if(ins){const g=t;t=ins.until?`Stay inside until ${ins.until}`:'Stay inside for now';s=ins.why.join(', ')+'. '+(/^(A rough|Not a day|Your sports|The day)/.test(g)?'':`${ins.until?'After that':'Later'}: ${low1(g)}${hrs?', '+hrs:''}. `)+(/^(Fair|Not|A rough|A fair)/.test(g)?s:'')}
  else if(hrs)s=hrs[0].toUpperCase()+hrs.slice(1)+'. '+s;
  {const f=dayFall(X.w,sel);if(f.snow>=.5)s+=`${s&&!s.endsWith(' ')?' ':''}About ${snowU(f.snow)} of snow${sel==today()?' today':''}. `}
- if(!ins&&!hard)s+=bans(X);
+ if(!ins&&!hard){s+=bans(X);if(sprays(sel)){const a=FIELD.air(X,sel);if(a)s+=(s&&!s.endsWith(' ')?' ':'')+a}}
  const it=items(sel).filter(x=>!x.all&&(sel!=today()||x.m1/60>nowH())),w=it.map(x=>[x,wxFor(x,sel)]).find(([,w])=>w.s==2||w.p>=60);
  if(w)s+=` ${esc(w[0].t)} at ${at2(sel,w[0].m0)}: ${w[1].why||w[1].p+'% chance of '+(w[1].wet||'rain')}.`;
  return `<div class="ah"><div class="hh"><h2>${dname(sel,1)}</h2>${inf('board')}</div><p class="av">${esc(t)}</p>${s?`<p class="as">${s.trim()}</p>`:''}${ins||hard?'':`<ul class="wr" aria-label="What to wear">${wear(X,sel).map(([k,a,b])=>`<li>${ic(k,20)}<span><b>${a}</b> <small>${b}</small></span></li>`).join('')}</ul>`}</div>`}
@@ -405,7 +415,7 @@ function board(X){const i=ix(X,sel),h=X.w.hourly,D=X.w.daily,k=dIx(X,sel),H=Arra
  row('wn',`<small>Wind</small><b data-g="w"></b><small data-g="gu"></small>`,H.map((q,j)=>`<i style="height:${Gn[j]/wm*100}%"><b style="height:${Gn[j]?Math.min(100,Wn[j]/Gn[j]*100):0}%"></b></i>`).join(''));
  const L=ACT.sp.length?todays(sel):[{id:'out',t:'any'}],hot=L.map(x=>x.id).filter(HEAT.on);
  L.forEach(x=>{const R=H.map(q=>rate(x.id,X,i+q,x.t=='eve')),[,ta,tb]=TIMES[x.t],o=best(x.id,X,sel,x.t),runs=[];R.forEach((q,j)=>{const s=q?q[0]:2,m=runs[runs.length-1],inn=H[j]>=ta&&H[j]<tb&&(!isT||H[j]>=Math.floor(nw));if(m&&m.s==s&&m.in==inn)m.b=j+1;else runs.push({s,a:j,b:j+1,in:inn})});
-  row('ln2',btn('act sport '+encodeURIComponent(x.id),icon(x.id,22)+`<span>${esc(spec(x.id).n)}</span>`,'lnb',`data-g="s" data-id="${esc(x.id)}" data-t2="${x.t}" aria-label="${esc(spec(x.id).n)}: ${esc(tell(o,x.t))}. Details"`),
+  row('ln2',btn('act sport '+encodeURIComponent(x.id),icon(x.id,22)+`<span>${esc(spec(x.id).n).replace(/(skate|snow)(board)/i,'$1\u00ad$2')}</span>`,'lnb',`data-g="s" data-id="${esc(x.id)}" data-t2="${x.t}" aria-label="${esc(spec(x.id).n)}: ${esc(tell(o,x.t))}. Details"`),
    `<span class="vt">${o&&!o.over&&o.s<3?mark(o.s,WORD[o.s]):''}${esc(tell(o,x.t))}</span><div class="tk" aria-hidden="true">${runs.map(m=>`<i class="s${m.s}${m.in?'':' dim'}" style="left:${m.a/NH*100}%;width:${(m.b-m.a)/NH*100}%"></i>`).join('')}</div>`);
   if(hot.length&&x.id==hot[hot.length-1]){const z=HEAT.row(X,i+A0,NH,hot);row('htl',z.g,z.p)}});
  const it=items(sel),tm=it.filter(x=>!x.all);
@@ -463,7 +473,7 @@ function air(X){const p=pollen(X,sel,loc),a=X.aq&&X.aq.h,js=a?a.time.map((t,j)=>
   <p class="af">${p.kind=='est'?'Pollen is a season estimate, not a count. ':p.kind=='no'&&X.aq===undefined?'':p.kind=='no'?'No free pollen data for this place. ':p.none?'Pollen reaches 4 days ahead. ':''}${tips.length?'Shower and change after being out, and keep windows shut at midday.':''}</p>
   <div class="pa">${btn('act allergy',ACT.al.length?'Change what you track':'Pick what bothers you','lk2')}</div></div></section>`}
 
-const every=X=>`<section class="ac ev"><h2>Everyday</h2><div class="tiles">${daily(X,sel).map(x=>`<div class="tl"><span class="th">${ic(x.k,20)}${x.n}</span><b>${mark(x.s,WORD[x.s])}${esc(x.a)}</b><small>${esc(x.w)}</small></div>`).join('')}</div></section>`;
+const every=X=>`<section class="ac ev"><div class="hh"><h2>Everyday</h2>${btn('drive edit',G.DRV.list().length?'Edit drive times':'Set your drive times','lk2')}</div><div class="tiles">${daily(X,sel).map(x=>`<div class="tl"><span class="th">${ic(x.k,20)}${x.n}</span><b>${mark(x.s,WORD[x.s])}${esc(x.a)}</b><small>${esc(x.w)}</small></div>`).join('')}</div></section>`;
 
 // the sun, moon and stars: golden hour, how dark and clear the night is, and sunrise and sunset for the week
 const inZone=t=>t&&!isNaN(t)?t.toLocaleTimeString([], {timeZone:W.timezone,hour:'numeric',minute:'2-digit',...(SET.clock=='24'?{hourCycle:'h23'}:{hour12:true})}).toLowerCase():'none';
@@ -486,7 +496,7 @@ function flies(){if(!ACT)readAll();return ACT.sp.some(x=>spec(x.id).fly)||!!W&&[
 function render(){const el=$('acts');if(!el)return;if(!W||!W.hourly)return;if(!ACT)readAll();
  if(flies())TFR.load();const X=here(),ds=W.daily.time;if(!sel||sel<today()||!ds.includes(sel)||!has(X,sel)){sel=today();cur=null;if(nowH()>=22&&has(X,addD(sel,1))&&!DGR.inside()&&!DGR.hard())sel=addD(sel,1)}
  const f=document.activeElement,fk=f&&el.contains(f)?f.dataset.k||f.dataset.do||f.id:'',old=el.querySelector('.ds'),sx=old?old.scrollLeft:null;
- el.innerHTML=strip(X)+head(X)+board(X)+`<div class="acols"><div class="acol">${week(X)}${every(X)}${light(X)}</div><div class="acol">${plans()}${air(X)}</div></div>`;
+ el.innerHTML=strip(X)+head(X)+board(X)+`<div class="acols"><div class="acol">${week(X)}${every(X)}${FIELD.card()}${light(X)}</div><div class="acol">${plans()}${air(X)}</div></div>`;
  if(cur==null)cur=sel==today()?Math.floor(nowH()):(b=>b&&b.a!=null?Math.ceil(b.a):12)(best(ACT.sp.length&&todays(sel)[0]?todays(sel)[0].id:'out',X,sel));
  read(cur);wire();
  const nd=el.querySelector('.ds'),on=nd.querySelector('[aria-pressed=true]');if(sx!=null)nd.scrollLeft=sx;if(on&&(on.offsetLeft<nd.scrollLeft||on.offsetLeft+on.offsetWidth>nd.scrollLeft+nd.clientWidth))nd.scrollLeft=on.offsetLeft-16;
@@ -512,9 +522,9 @@ function sport(id){const X=here(),i=ix(X,sel),x=ACT.sp.find(y=>y.id==id)||{id,t:
  const G2=[];rows.forEach(([q,y])=>{const w=y[1].map(HEAT.brief).slice(0,2).join(', ')||'Nothing in the way',m=G2[G2.length-1];if(m&&m.s==y[0]&&m.w==w)m.b=q+1;else G2.push({a:q,b:q+1,s:y[0],w})});
  // a drone's hours end and start with the daylight, to the minute
  if(sp.fly&&!DWIN.night())G2.map(m=>[DWIN.part(X.w,i+m.a),DWIN.part(X.w,i+m.b-1)]).forEach(([p,e],j)=>{const m=G2[j];if(!p||!e)return;if(p[0]){m.a+=p[0]/60;if(j)G2[j-1].b=m.a}if(e[1]<60){m.b-=1-e[1]/60;if(G2[j+1])G2[j+1].a=m.b}});
- const lim=sp.fly?`Uses the limits for ${esc(droneName())} from Settings, the 3 mile visibility rule, storm warnings and TFRs. ${DWIN.night()?'After dark you need night training and a flashing light.':'Hours after sunset are left out, unless you choose Fly after sunset in Settings, Drone.'} The Drone tab also checks the airspace, and a new TFR can appear at any time.`:`Good when it feels like ${deg(sp.t[1])} to ${deg(sp.t[2])}, with wind under ${spdU(sp.w[0])} and gusts under ${spdU(sp.g[0])}${sp.lo?', and at least '+spdU(sp.lo)+' of wind':''}.${sp.wet?' Allows time for the ground to dry.':''}${sp.sn==2?' Counts natural snow only, so check your resort: most make their own.':''}${id=='swim'?' Water temperature isn\'t included.':''}`;
- sheet(sp.n,`<p class="sv1">${r&&!r.over&&r.s<3?mark(r.s,WORD[r.s]):''}<b>${dname(sel)}: ${esc(tell(r,x.t))}</b></p><div class="list hrl">${G2.map(m=>`<div class="gr">${mark(m.s,WORD[m.s])}<b>${span(m.a,m.b)}</b><span>${esc(m.w)}</span></div>`).join('')||'<p class="pe0">No hours left in the time you picked.</p>'}</div>${HEAT.panel(id,X,rows.map(r=>i+r[0]))}
-  <p class="lead2">${lim} These are common-sense limits, not league rules.</p><div class="pa">${r&&r.s<2?btn(`act planit ${encodeURIComponent(id)}`,ic('plus',18)+'Plan it for '+span(r.a,Math.min(r.b,r.a+2)),'bt2'):''}${btn('act sports','Edit sports','lk2')}</div>`,'sp:'+id)}
+ const lim=sp.fly?`Uses the limits for ${esc(droneName())} from Settings, the 3 mile visibility rule, storm warnings and TFRs. ${DWIN.night()?'After dark you need night training and a flashing light.':'Hours after sunset are left out, unless you choose Fly after sunset in Settings, Drone.'} The Drone tab also checks the airspace, and a new TFR can appear at any time.`:`Good when it feels like ${deg(sp.t[1])} to ${deg(sp.t[2])}, with wind under ${spdU(sp.w[0])} and gusts under ${spdU(sp.g[0])}${sp.lo?', and at least '+spdU(sp.lo)+' of wind':''}.${sp.wet?' Allows time for the ground to dry.':''}${sp.sn==2?' Counts natural snow only, so check your resort: most make their own.':''}${id=='swim'?' Water temperature isn\'t included.':''}`,more=sp.spray?FIELD.text(X):HEAT.panel(id,X,rows.map(r=>i+r[0]));
+ sheet(sp.n,`<p class="sv1">${r&&!r.over&&r.s<3?mark(r.s,WORD[r.s]):''}<b>${dname(sel)}: ${esc(tell(r,x.t))}</b></p><div class="list hrl">${G2.map(m=>`<div class="gr">${mark(m.s,WORD[m.s])}<b>${span(m.a,m.b)}</b><span>${esc(m.w)}</span></div>`).join('')||'<p class="pe0">No hours left in the time you picked.</p>'}</div>${more}
+  ${sp.spray?'':`<p class="lead2">${lim} These are common-sense limits, not league rules.</p>`}<div class="pa">${r&&r.s<2?btn(`act planit ${encodeURIComponent(id)}`,ic('plus',18)+'Plan it for '+span(r.a,Math.min(r.b,r.a+2)),'bt2'):''}${btn('act sports','Edit sports','lk2')}</div>`,'sp:'+id)}
 
 function editPlan(p,isNew){const ps=[loc,...fcPlaces().filter(l=>fkey(l)!=fkey(loc))],atk=p.at?fkey(p.at):fkey(loc);if(p.at&&!ps.some(l=>fkey(l)==atk))ps.push(p.at);const mine=ACT.sp.map(x=>x.id),rest=Object.keys(S).filter(k=>k!='out'&&!mine.includes(k)),o=(k)=>`<option value="${esc(k)}" ${p.k==k?'selected':''}>${esc(spec(k).n)}</option>`;
  sheet(isNew?'Add a plan':'Edit plan',`<form class="pf" data-form="plan" data-id="${esc(isNew?'':p.id)}"><label>What<input name="t" required maxlength="80" value="${esc(p.t)}" placeholder="For example, soccer game" autocomplete="off"></label>
@@ -590,5 +600,5 @@ function start(){readAll();if(CAL.list.some(c=>c.src=='ios'))ios();
  if(r&&r.ok){if(!r.quiet||!GC())calendar('Reading your Google Calendar…');gsync(!r.quiet||!GC())}else if(r)calendar(gsay(r.why));else if(GC()&&!GC().out&&G.GCAL.on()&&G.GCAL.live())gsync();
  // the app can stay open for days, so a linked calendar is read again when it comes back on screen
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const old=k=>CAL.list.some(x=>x.src==k&&!x.out&&Date.now()-x.at>6e5);if(old('ios'))ios();if(old('google')&&G.GCAL.on()&&G.GCAL.live())gsync()})}
-G.ACT={render,flies,daily,wxFor,start,rate,best,guess,items,pollen,seasons,readAll,summary:()=>{if(!ACT)readAll();return {sports:ACT.sp.map(x=>spec(x.id).n),al:ACT.al.map(k=>ALS[k]),cal:CAL.list.length}},S,P,GROUPS,ic};
+G.ACT={render,flies,roads,has:k=>has1(k),again:()=>{render();const k=$('sht').dataset.k||'';if($('sht').open&&k.startsWith('sp:'))sport(k.slice(3))},daily,wxFor,start,rate,best,guess,items,pollen,seasons,readAll,summary:()=>{if(!ACT)readAll();return {sports:ACT.sp.map(x=>spec(x.id).n),al:ACT.al.map(k=>ALS[k]),cal:CAL.list.length}},S,P,GROUPS,ic};
 })(typeof window!='undefined'?window:globalThis);

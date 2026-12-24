@@ -57,6 +57,8 @@ npm test
 | `windows.js` | The drone's good hours: which day they are on, where sunset ends them, and what the rules ask for after dark |
 | `record.js` | The flight record: what the app showed for one flight, kept on the device, as a PDF or as text |
 | `airport.js` | The nearest airport's report (METAR) and forecast (TAF) for pilots: reads the codes, sorts them into the FAA's flight categories and draws the card on Drone and Today |
+| `field.js` | Spraying by its own limits, the warning of an inversion, and the rain gauge for each named spot |
+| `drives.js` | Two drive times of the person's own, with a line for each on Today |
 | `heat.js` | Heat rules for sports: the forecast heat level (WBGT) of each hour with Georgia high schools' practice time, gear and breaks. Off until turned on |
 | `activities.js`, `calendar.js`, `google.js`, `places.js` | Sports, plans, calendars and place search |
 | `radar.js`, `layers.js`, `lightning.js`, `tfr.js` | Map layers, storms, lightning and flight restrictions |

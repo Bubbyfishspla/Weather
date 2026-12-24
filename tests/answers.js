@@ -42,7 +42,7 @@ function grid(g) {
   return { properties: p };
 }
 
-// `w` is what one test asks for: { now: {values}, alerts: [..], down: host => true, obs: an airport reading, air: { cls, ceiling } at the pin, tfr: [..], sun: [rise, set] in hours, limit: the usual forecast service refuses, grid: { hours, back, ahead, made } for the backup forecast, wbgt: the heat level }
+// `w` is what one test asks for: { now: {values}, alerts: [..], down: host => true, obs: an airport reading, air: { cls, ceiling } at the pin, tfr: [..], sun: [rise, set] in hours, limit: the usual forecast service refuses, grid: { hours, back, ahead, made } for the backup forecast, wbgt: the heat level, rain: { hour, ahead, day } for the rain gauge }
 async function answer(route, w) {
   const u = new URL(route.request().url()), h = u.host, head = { 'access-control-allow-origin': '*' };
   const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: head, body: JSON.stringify(o) });
@@ -52,6 +52,12 @@ async function answer(route, w) {
     const n = (u.searchParams.get('latitude') || '').split(',').length, o = forecast(u.searchParams, w);
     if (u.searchParams.get('minutely_15')) { const t = Math.floor(Date.now() / 9e5) * 900; o.minutely_15 = { time: Array.from({ length: 8 }, (_, i) => t + i * 900), precipitation: Array(8).fill((w.now?.precipitation || 0) / 4) }; }
     return json(n > 1 ? Array.from({ length: n }, () => o) : o);
+  }
+  // the rain that fell: w.rain is { hour: inches in each hour that is over, ahead: inches in each hour to come, day: inches on each day before today }
+  if (h === 'mesonet.agron.iastate.edu' && u.pathname.startsWith('/iemre/') && w.rain) {
+    const [, , kind, a, b] = u.pathname.split('/'), r = w.rain, t0 = Date.parse(a + 'T06:00Z'), days = Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1, stamp = t => new Date(t).toISOString().slice(0, 16) + 'Z';
+    if (kind === 'hourly') return json({ data: Array.from({ length: 24 }, (_, i) => ({ valid_utc: stamp(t0 + i * HOUR), hourly_precip_in: t0 + i * HOUR <= Date.now() ? r.hour : r.ahead })) });
+    return json({ data: Array.from({ length: days }, (_, i) => ({ date: stamp(Date.parse(a) + i * 864e5).slice(0, 10), daily_precip_in: r.day })) });
   }
   if (h === 'air-quality-api.open-meteo.com') {
     const o = forecast(u.searchParams, { now: { us_aqi: 42, pm2_5: 8, ozone: 60, dust: 2 } });

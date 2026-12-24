@@ -666,6 +666,92 @@ describe('heat rules', { concurrency: 3 }, () => {
   });
 });
 
+describe('fields and drives', { concurrency: 3 }, () => {
+  const all = [0, 1, 2, 3, 4, 5, 6], spray = { act: { sp: [{ id: 'spray', d: all, t: 'any' }, { id: 'own:Spray herbicide', d: all, t: 'any' }], al: [] } };
+  // the day after tomorrow with weather of its own: `base` for every hour, `at` for the hours named; the sun is up from 7 to 18
+  const rate = (p, base, at = {}, id = 'spray', hour = 12) => p.evaluate(([base, at, id, hour]) => {
+    const h = W.hourly, i = h.time.indexOf(W.daily.time[T + 1] + 'T00:00');
+    for (let q = i; q < h.time.length; q++) Object.entries({ wind_speed_10m: 6, wind_gusts_10m: 9, cloud_cover: 60, precipitation_probability: 5, precipitation: 0, weather_code: 1, ...base }).forEach(([n, v]) => { h[n][q] = v; });
+    for (const q in at) Object.entries(at[q]).forEach(([n, v]) => { h[n][i + +q] = v; });
+    const [s, why] = ACT.rate(id, { w: W, aq: null, l: loc }, i + hour); return s + ' ' + why.map(x => x[1]).join(', ').replace(/\u00a0/g, ' ');
+  }, [base, at, id, hour]);
+
+  test('spraying goes by wind, the time of day, rain to come and still air, also under a name of its own', async () => {
+    const a = await app({ tab: 'acts', store: spray }), p = a.page;
+    await p.waitForSelector(shown.acts, { state: 'attached' });
+    for (const id of ['spray', 'own:Spray herbicide']) assert.equal(await rate(p, {}, {}, id), '0 ', id);
+    assert.equal(await rate(p, { wind_speed_10m: 2 }), '2 Too still, wind 2 mph');
+    assert.equal(await rate(p, { wind_speed_10m: 13 }), '2 Too much wind, 13 mph');
+    assert.equal(await rate(p, { wind_gusts_10m: 18 }), '1 Gusts 18 mph');
+    assert.equal(await rate(p, {}, {}, 'spray', 7), '2 Too early, wait until 8:00 am');
+    assert.equal(await rate(p, {}, {}, 'spray', 8), '0 ');
+    assert.equal(await rate(p, {}, {}, 'spray', 15), '0 ');
+    assert.equal(await rate(p, {}, {}, 'spray', 16), '2 Too late, stop at 4:00 pm');
+    assert.match(await rate(p, {}, { 45: { precipitation_probability: 60, weather_code: 61 } }), /^2 Rain due \w+ 9pm, 60%$/);
+    assert.equal(await rate(p, {}, { 61: { precipitation_probability: 60, weather_code: 61 } }), '0 ', 'rain after 49 hours');
+    assert.equal(await rate(p, { cloud_cover: 10 }, {}, 'spray', 9), '2 Inversion likely');
+    assert.equal(await rate(p, { cloud_cover: 10 }, {}, 'spray', 10), '0 ', '3 hours after sunrise');
+    assert.equal(await rate(p, { cloud_cover: 10, wind_speed_10m: 8 }, {}, 'spray', 9), '0 ', 'the wind mixes the air');
+    assert.equal(await rate(p, { cloud_cover: null }, {}, 'spray', 9), '1 Inversion not known');
+    assert.equal(await rate(p, { wind_speed_10m: null }), '1 Wind is not in this forecast');
+    assert.deepEqual(await p.evaluate(() => ['Spray herbicide', 'Spraying the north 80', 'pesticide', 'Spray paint the shed', 'Spray tan', 'Soccer'].map(t => ACT.guess(t))), ['spray', 'spray', 'spray', '', '', 'soccer']);
+    // the limits are the person's own to change
+    await p.evaluate(() => DO.act('sport', 'spray'));
+    assert.match(await p.textContent('#sht'), /Follow your label/);
+    await p.click('#sht summary');
+    await p.selectOption('#sht [data-spl=hi]', '15');
+    assert.equal(await rate(p, { wind_speed_10m: 13 }), '0 ');
+    assert.ok(await p.isVisible('#sht [data-spl=hi]'), 'the sheet stays open');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
+  test('the rain gauge adds up what fell, and never what is still to come', async () => {
+    const a = await app({ tab: 'acts', width: 320, store: { ...spray, locs: [{ lat: 31.2, lon: -97.4, name: 'North 80', s: 1, near: 'Testville, Texas' }] }, weather: { rain: { hour: .01, ahead: 9, day: .5 } } }), p = a.page;
+    await p.waitForFunction(() => document.querySelectorAll('.fgt td').length === 6);
+    const [d, m] = await p.evaluate(() => [new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }), new Date().getTime()]);
+    const now = Math.min(24, Math.floor((m - Date.parse(d + 'T06:00Z')) / 36e5) + 1), day = now * .01, past = +d.slice(8) - 1;
+    const cells = () => p.$$eval('.fgt tbody tr:last-child td', e => e.map(x => +x.textContent));
+    assert.deepEqual(await cells(), [.24, 3 + day, past * .5 + day].map(v => +v.toFixed(2)));
+    assert.match(await p.textContent('.fgt'), /North 80/);
+    await p.fill('[data-fgs]', new Date(Date.parse(d) - 1 * 864e5).toISOString().slice(0, 10));
+    await p.waitForFunction(v => +document.querySelector('.fgt tbody tr:last-child td:last-child').textContent === v, +(.5 + day).toFixed(2));
+    assert.deepEqual(await p.evaluate(pastEdge), []);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+    // a service that is down is said so, with no number
+    const b = await app({ tab: 'acts', store: spray, weather: { down: h => h.startsWith('mesonet') } });
+    await b.page.waitForFunction(() => /Did not load/.test(document.querySelector('.fgt')?.textContent || ''));
+    assert.doesNotMatch(await b.page.textContent('.fgt tbody'), /\d/);
+    await b.close();
+  });
+
+  test('two drive times: a line for each on Today, snow and warnings in it, and the next day once it is over', async () => {
+    const drives = [{ n: 'To work', t: '07:40', d: 'all' }, { n: 'Pickup', t: '15:15', d: 'all' }], a = await app({ width: 320, store: { drives } }), p = a.page;
+    await p.waitForSelector('#drv');
+    const line = (time, at = {}, base = {}) => p.evaluate(async ([time, at, base]) => {
+      const h = W.hourly, d = W.daily.time[T], i = h.time.indexOf(d + 'T00:00'), o = Date.now;
+      for (let q = i; q < i + 48; q++) Object.entries({ temperature_2m: 26, dew_point_2m: 5, precipitation: 0, precipitation_probability: 5, weather_code: 3, visibility: 60000, wind_gusts_10m: 9, ...base, ...(at[q - i] || {}) }).forEach(([n, v]) => { h[n][q] = v; });
+      const now = Date.parse(d + 'T' + time + 'Z') - W.utc_offset_seconds * 1e3; Date.now = () => now; renderToday(); Date.now = o;
+      return [...document.querySelectorAll('#drv button')].map(b => b.querySelector('.dot').className.slice(4) + ' ' + b.textContent.replace(/\u00a0/g, ' '));
+    }, [time, at, base]);
+    const snow = { precipitation: .05, precipitation_probability: 80, weather_code: 73 };
+    assert.deepEqual(await line('06:00', { 15: snow, 16: snow }), ['s0 To work 7:40 am26°, dry with a clear view.', 's2 Pickup 3:15 pm26°, snow starting, go slow.']);
+    assert.match((await line('06:00', { 13: snow, 14: snow, 15: snow }))[1], /snow falling, go slow/);
+    assert.match((await line('06:00', { 7: { weather_code: 66, precipitation_probability: 60, precipitation: .02 } }))[0], /freezing rain, go slow/);
+    assert.match((await line('09:00'))[0], /To work 7:40 am tomorrow/);
+    // the form
+    await p.click('#drv button'); await p.fill('#sht [name=n1]', 'School run'); await p.fill('#sht [name=t1]', '14:50'); await p.click('#sht .btn');
+    assert.match(await p.textContent('#drv'), /School run 2:50/);
+    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('drives')).length), 2);
+    await p.evaluate(() => { location.hash = 'acts'; }); await p.waitForSelector('#acts.on');
+    assert.match(await p.textContent('.ev'), /Edit drive times/);
+    assert.deepEqual(await p.evaluate(pastEdge), []);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
 // the usual forecast service refuses, and the National Weather Service's grid takes its place
 describe('the backup forecast', { concurrency: 2 }, () => {
   const line = /^Backup forecast from the National Weather Service, because the usual one did not answer\.$/;
