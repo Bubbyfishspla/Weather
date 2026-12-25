@@ -4,3 +4,5 @@ out/
 build.log
 # made by scripts/icons.sh
 WeatherDX/Assets.xcassets/Icon-*.appiconset/
+pictures/out/
+pictures/preview.png

@@ -60,6 +60,9 @@ targets:
     platform: iOS
     sources:
       - path: WeatherDXWidget
+        excludes: [Pictures]
+      - path: WeatherDXWidget/Pictures # made by ios/pictures from the app's own backgrounds
+        type: folder
     info:
       path: WeatherDXWidget/Info.plist
       properties:

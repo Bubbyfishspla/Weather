@@ -1,0 +1,2511 @@
+{
+"looks": {
+"above-dawn-clear": {
+"acc": "#a0304f",
+"bg": "#e0c6b6",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#4f3a5c",
+"sun": "#b8520f",
+"tx": "#2c1b3c"
+},
+"above-dawn-cloudy": {
+"acc": "#a0304f",
+"bg": "#e9c9bd",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#4f3a5c",
+"sun": "#b8520f",
+"tx": "#2c1b3c"
+},
+"above-dawn-fog": {
+"acc": "#a0304f",
+"bg": "#e4c9c1",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#4f3a5c",
+"sun": "#b8520f",
+"tx": "#2c1b3c"
+},
+"above-dawn-partly": {
+"acc": "#a0304f",
+"bg": "#e9c9bd",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#4f3a5c",
+"sun": "#b8520f",
+"tx": "#2c1b3c"
+},
+"above-dawn-rain": {
+"acc": "#a0304f",
+"bg": "#d4c1bd",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#4f3a5c",
+"sun": "#b8520f",
+"tx": "#2c1b3c"
+},
+"above-dawn-snow": {
+"acc": "#a0304f",
+"bg": "#e2d3d6",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#4f3a5c",
+"sun": "#b8520f",
+"tx": "#2c1b3c"
+},
+"above-dawn-storm": {
+"acc": "#a0304f",
+"bg": "#d3b5b1",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#4f3a5c",
+"sun": "#b8520f",
+"tx": "#2c1b3c"
+},
+"above-day-clear": {
+"acc": "#a8361f",
+"bg": "#c1dcdd",
+"card": "#f2fafadb",
+"lo": "#23619c",
+"mut": "#2b4752",
+"sun": "#b86f00",
+"tx": "#0f2b3c"
+},
+"above-day-cloudy": {
+"acc": "#a83a2c",
+"bg": "#c6dfef",
+"card": "#f6fafedb",
+"lo": "#23619c",
+"mut": "#30485e",
+"sun": "#b87300",
+"tx": "#112a40"
+},
+"above-day-fog": {
+"acc": "#a83a2c",
+"bg": "#c7dfe8",
+"card": "#f6fafedb",
+"lo": "#23619c",
+"mut": "#30485e",
+"sun": "#b87300",
+"tx": "#112a40"
+},
+"above-day-partly": {
+"acc": "#a8361f",
+"bg": "#c2dce1",
+"card": "#f2fafadb",
+"lo": "#23619c",
+"mut": "#2b4752",
+"sun": "#b86f00",
+"tx": "#0f2b3c"
+},
+"above-day-rain": {
+"acc": "#a83a2c",
+"bg": "#bed1dc",
+"card": "#f6fafedb",
+"lo": "#23619c",
+"mut": "#30485e",
+"sun": "#b87300",
+"tx": "#112a40"
+},
+"above-day-snow": {
+"acc": "#a83a2c",
+"bg": "#d6e6f2",
+"card": "#f6fafedb",
+"lo": "#23619c",
+"mut": "#30485e",
+"sun": "#b87300",
+"tx": "#112a40"
+},
+"above-day-storm": {
+"acc": "#a83a2c",
+"bg": "#b4c8d6",
+"card": "#f6fafedb",
+"lo": "#23619c",
+"mut": "#30485e",
+"sun": "#b87300",
+"tx": "#112a40"
+},
+"above-night-clear": {
+"acc": "#ffc58a",
+"bg": "#394172",
+"card": "#181f4cdb",
+"lo": "#9cc8ff",
+"mut": "#cdd2f0",
+"sun": "#ffe2a1",
+"tx": "#f4f4ff"
+},
+"above-night-cloudy": {
+"acc": "#ffc58a",
+"bg": "#3f487a",
+"card": "#181f4cdb",
+"lo": "#9cc8ff",
+"mut": "#cdd2f0",
+"sun": "#ffe2a1",
+"tx": "#f4f4ff"
+},
+"above-night-fog": {
+"acc": "#ffc58a",
+"bg": "#3f487a",
+"card": "#181f4cdb",
+"lo": "#9cc8ff",
+"mut": "#cdd2f0",
+"sun": "#ffe2a1",
+"tx": "#f4f4ff"
+},
+"above-night-partly": {
+"acc": "#ffc58a",
+"bg": "#40487b",
+"card": "#181f4cdb",
+"lo": "#9cc8ff",
+"mut": "#cdd2f0",
+"sun": "#ffe2a1",
+"tx": "#f4f4ff"
+},
+"above-night-rain": {
+"acc": "#ffc58a",
+"bg": "#3b4472",
+"card": "#181f4cdb",
+"lo": "#9cc8ff",
+"mut": "#cdd2f0",
+"sun": "#ffe2a1",
+"tx": "#f4f4ff"
+},
+"above-night-snow": {
+"acc": "#ffc58a",
+"bg": "#414b7d",
+"card": "#181f4cdb",
+"lo": "#9cc8ff",
+"mut": "#cdd2f0",
+"sun": "#ffe2a1",
+"tx": "#f4f4ff"
+},
+"above-night-storm": {
+"acc": "#ffc58a",
+"bg": "#3e4773",
+"card": "#181f4cdb",
+"lo": "#9cc8ff",
+"mut": "#cdd2f0",
+"sun": "#ffe2a1",
+"tx": "#f4f4ff"
+},
+"chair-dawn-clear": {
+"acc": "#a52f55",
+"bg": "#cbbdc6",
+"card": "#fff0f0db",
+"lo": "#23619c",
+"mut": "#483c62",
+"sun": "#b8520f",
+"tx": "#261c42"
+},
+"chair-dawn-cloudy": {
+"acc": "#99304a",
+"bg": "#bcb5bf",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"chair-dawn-fog": {
+"acc": "#99304a",
+"bg": "#d3cbce",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"chair-dawn-partly": {
+"acc": "#a52f55",
+"bg": "#d2bfc3",
+"card": "#fff0f0db",
+"lo": "#23619c",
+"mut": "#483c62",
+"sun": "#b8520f",
+"tx": "#261c42"
+},
+"chair-dawn-rain": {
+"acc": "#99304a",
+"bg": "#a6a4b2",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"chair-dawn-snow": {
+"acc": "#99304a",
+"bg": "#c6c4d0",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"chair-dawn-storm": {
+"acc": "#ffe27a",
+"bg": "#383e47",
+"card": "#142025db",
+"lo": "#9cc8ff",
+"mut": "#d6dfd4",
+"sun": "#ffe27a",
+"tx": "#f4f8ef"
+},
+"chair-day-clear": {
+"acc": "#b5322b",
+"bg": "#a3cae3",
+"card": "#f4faffdb",
+"lo": "#23619c",
+"mut": "#2d4760",
+"sun": "#c47d00",
+"tx": "#0f2a42"
+},
+"chair-day-cloudy": {
+"acc": "#a93029",
+"bg": "#b8c3cd",
+"card": "#f4f8fcdb",
+"lo": "#23619c",
+"mut": "#33485b",
+"sun": "#a86700",
+"tx": "#15283a"
+},
+"chair-day-fog": {
+"acc": "#a93029",
+"bg": "#ced6da",
+"card": "#f4f8fcdb",
+"lo": "#23619c",
+"mut": "#33485b",
+"sun": "#a86700",
+"tx": "#15283a"
+},
+"chair-day-partly": {
+"acc": "#b5322b",
+"bg": "#b7d3e4",
+"card": "#f4faffdb",
+"lo": "#23619c",
+"mut": "#2d4760",
+"sun": "#c47d00",
+"tx": "#0f2a42"
+},
+"chair-day-rain": {
+"acc": "#a93029",
+"bg": "#a4b2bd",
+"card": "#f4f8fcdb",
+"lo": "#23619c",
+"mut": "#33485b",
+"sun": "#a86700",
+"tx": "#15283a"
+},
+"chair-day-snow": {
+"acc": "#a93029",
+"bg": "#c2ccd7",
+"card": "#f4f8fcdb",
+"lo": "#23619c",
+"mut": "#33485b",
+"sun": "#a86700",
+"tx": "#15283a"
+},
+"chair-day-storm": {
+"acc": "#ffe27a",
+"bg": "#36444b",
+"card": "#142025db",
+"lo": "#9cc8ff",
+"mut": "#d6dfd4",
+"sun": "#ffe27a",
+"tx": "#f4f8ef"
+},
+"chair-night-clear": {
+"acc": "#ffc978",
+"bg": "#2d3867",
+"card": "#18224edb",
+"lo": "#9cc8ff",
+"mut": "#cad2f0",
+"sun": "#ffe2a1",
+"tx": "#f3f5ff"
+},
+"chair-night-cloudy": {
+"acc": "#ffc978",
+"bg": "#2a3456",
+"card": "#18224edb",
+"lo": "#9cc8ff",
+"mut": "#cad2f0",
+"sun": "#ffe2a1",
+"tx": "#f3f5ff"
+},
+"chair-night-fog": {
+"acc": "#ffc978",
+"bg": "#394362",
+"card": "#18224edb",
+"lo": "#9cc8ff",
+"mut": "#cad2f0",
+"sun": "#ffe2a1",
+"tx": "#f3f5ff"
+},
+"chair-night-partly": {
+"acc": "#ffc978",
+"bg": "#323d6e",
+"card": "#18224edb",
+"lo": "#9cc8ff",
+"mut": "#cad2f0",
+"sun": "#ffe2a1",
+"tx": "#f3f5ff"
+},
+"chair-night-rain": {
+"acc": "#ffc978",
+"bg": "#262f4e",
+"card": "#18224edb",
+"lo": "#9cc8ff",
+"mut": "#cad2f0",
+"sun": "#ffe2a1",
+"tx": "#f3f5ff"
+},
+"chair-night-snow": {
+"acc": "#ffc978",
+"bg": "#303a60",
+"card": "#18224edb",
+"lo": "#9cc8ff",
+"mut": "#cad2f0",
+"sun": "#ffe2a1",
+"tx": "#f3f5ff"
+},
+"chair-night-storm": {
+"acc": "#ffc978",
+"bg": "#272f43",
+"card": "#18224edb",
+"lo": "#9cc8ff",
+"mut": "#cad2f0",
+"sun": "#ffe2a1",
+"tx": "#f3f5ff"
+},
+"chart-ifr-dawn-clear": {
+"acc": "#00745e",
+"bg": "#c9c3ca",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-dawn-cloudy": {
+"acc": "#00745e",
+"bg": "#c5ccd9",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-dawn-fog": {
+"acc": "#00745e",
+"bg": "#c5c5d2",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-dawn-partly": {
+"acc": "#00745e",
+"bg": "#c8c3cb",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-dawn-rain": {
+"acc": "#00745e",
+"bg": "#c0c7d4",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-dawn-snow": {
+"acc": "#00745e",
+"bg": "#c0c8d6",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-dawn-storm": {
+"acc": "#00745e",
+"bg": "#c3c9d5",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-day-clear": {
+"acc": "#00745e",
+"bg": "#f0f5f0",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-day-cloudy": {
+"acc": "#00745e",
+"bg": "#e8edec",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-day-fog": {
+"acc": "#00745e",
+"bg": "#ecefed",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-day-partly": {
+"acc": "#00745e",
+"bg": "#eef3ef",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-day-rain": {
+"acc": "#00745e",
+"bg": "#e4ebea",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-day-snow": {
+"acc": "#00745e",
+"bg": "#e4ecec",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-day-storm": {
+"acc": "#00745e",
+"bg": "#e8edeb",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-night-clear": {
+"acc": "#00745e",
+"bg": "#8797b2",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-night-cloudy": {
+"acc": "#00745e",
+"bg": "#9dadc2",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-night-fog": {
+"acc": "#00745e",
+"bg": "#8795b2",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-night-partly": {
+"acc": "#00745e",
+"bg": "#8999b4",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-night-rain": {
+"acc": "#00745e",
+"bg": "#90a1ba",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-night-snow": {
+"acc": "#00745e",
+"bg": "#8fa2bb",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-ifr-night-storm": {
+"acc": "#00745e",
+"bg": "#92a3ba",
+"card": "#fffffff0",
+"lo": "#0a63a8",
+"mut": "#3d5566",
+"sun": "#d99000",
+"tx": "#0f2a3d"
+},
+"chart-nightops-dawn-clear": {
+"acc": "#ff4fb0",
+"bg": "#2d2d38",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-dawn-cloudy": {
+"acc": "#ff4fb0",
+"bg": "#3d4252",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-dawn-fog": {
+"acc": "#ff4fb0",
+"bg": "#45424c",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-dawn-partly": {
+"acc": "#ff4fb0",
+"bg": "#2c2e39",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-dawn-rain": {
+"acc": "#ff4fb0",
+"bg": "#2d3747",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-dawn-snow": {
+"acc": "#ff4fb0",
+"bg": "#424956",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-dawn-storm": {
+"acc": "#ff4fb0",
+"bg": "#272e3e",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-day-clear": {
+"acc": "#ff4fb0",
+"bg": "#273342",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-day-cloudy": {
+"acc": "#ff4fb0",
+"bg": "#414c5a",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-day-fog": {
+"acc": "#ff4fb0",
+"bg": "#3f4b57",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-day-partly": {
+"acc": "#ff4fb0",
+"bg": "#293644",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-day-rain": {
+"acc": "#ff4fb0",
+"bg": "#2c3b4c",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-day-snow": {
+"acc": "#ff4fb0",
+"bg": "#404c5b",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-day-storm": {
+"acc": "#ff4fb0",
+"bg": "#263242",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-night-clear": {
+"acc": "#ff4fb0",
+"bg": "#181d26",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-night-cloudy": {
+"acc": "#ff4fb0",
+"bg": "#262f3f",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-night-fog": {
+"acc": "#ff4fb0",
+"bg": "#283039",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-night-partly": {
+"acc": "#ff4fb0",
+"bg": "#171d27",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-night-rain": {
+"acc": "#ff4fb0",
+"bg": "#1b2737",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-night-snow": {
+"acc": "#ff4fb0",
+"bg": "#27303d",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-nightops-night-storm": {
+"acc": "#ff4fb0",
+"bg": "#192333",
+"card": "#121b2ef0",
+"lo": "#48c6ff",
+"mut": "#92adc4",
+"sun": "#ffc94a",
+"tx": "#dff6ff"
+},
+"chart-sectional-dark-dawn-clear": {
+"acc": "#e65aab",
+"bg": "#41403c",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-dawn-cloudy": {
+"acc": "#e65aab",
+"bg": "#3d464e",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-dawn-fog": {
+"acc": "#e65aab",
+"bg": "#4c5059",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-dawn-partly": {
+"acc": "#e65aab",
+"bg": "#40413f",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-dawn-rain": {
+"acc": "#e65aab",
+"bg": "#3c4853",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-dawn-snow": {
+"acc": "#e65aab",
+"bg": "#47515d",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-dawn-storm": {
+"acc": "#e65aab",
+"bg": "#3b454f",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-day-clear": {
+"acc": "#e65aab",
+"bg": "#304540",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-day-cloudy": {
+"acc": "#e65aab",
+"bg": "#374b53",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-day-fog": {
+"acc": "#e65aab",
+"bg": "#43535c",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-day-partly": {
+"acc": "#e65aab",
+"bg": "#304442",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-day-rain": {
+"acc": "#e65aab",
+"bg": "#374d56",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-day-snow": {
+"acc": "#e65aab",
+"bg": "#435662",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-day-storm": {
+"acc": "#e65aab",
+"bg": "#354952",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-night-clear": {
+"acc": "#e65aab",
+"bg": "#243337",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-night-cloudy": {
+"acc": "#e65aab",
+"bg": "#2f3f4b",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-night-fog": {
+"acc": "#e65aab",
+"bg": "#3a4755",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-night-partly": {
+"acc": "#e65aab",
+"bg": "#253439",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-night-rain": {
+"acc": "#e65aab",
+"bg": "#304150",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-night-snow": {
+"acc": "#e65aab",
+"bg": "#3c4c5b",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-dark-night-storm": {
+"acc": "#e65aab",
+"bg": "#2e3e4c",
+"card": "#14232bf0",
+"lo": "#6aa9ff",
+"mut": "#a5b4c7",
+"sun": "#f2b51f",
+"tx": "#e7eef7"
+},
+"chart-sectional-light-dawn-clear": {
+"acc": "#99146a",
+"bg": "#d9bba0",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-dawn-cloudy": {
+"acc": "#99146a",
+"bg": "#d8c9bd",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-dawn-fog": {
+"acc": "#99146a",
+"bg": "#e4d0c0",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-dawn-partly": {
+"acc": "#99146a",
+"bg": "#d9bea6",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-dawn-rain": {
+"acc": "#99146a",
+"bg": "#c2b9b1",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-dawn-snow": {
+"acc": "#99146a",
+"bg": "#dfd8d7",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-dawn-storm": {
+"acc": "#99146a",
+"bg": "#b9b0ac",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-day-clear": {
+"acc": "#99146a",
+"bg": "#d4c5a3",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-day-cloudy": {
+"acc": "#99146a",
+"bg": "#d5d4c8",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-day-fog": {
+"acc": "#99146a",
+"bg": "#e0dacb",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-day-partly": {
+"acc": "#99146a",
+"bg": "#d5c9ab",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-day-rain": {
+"acc": "#99146a",
+"bg": "#bfc1b9",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-day-snow": {
+"acc": "#99146a",
+"bg": "#dfe4e6",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-day-storm": {
+"acc": "#99146a",
+"bg": "#b4b6b3",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-night-clear": {
+"acc": "#99146a",
+"bg": "#a5a29b",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-night-cloudy": {
+"acc": "#99146a",
+"bg": "#a9afb5",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-night-fog": {
+"acc": "#99146a",
+"bg": "#c3bebb",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-night-partly": {
+"acc": "#99146a",
+"bg": "#a7a5a0",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-night-rain": {
+"acc": "#99146a",
+"bg": "#9da5ac",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-night-snow": {
+"acc": "#99146a",
+"bg": "#bbc3d0",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-sectional-light-night-storm": {
+"acc": "#99146a",
+"bg": "#99a1aa",
+"card": "#fbfbf3f0",
+"lo": "#17539f",
+"mut": "#3e4b5e",
+"sun": "#de9800",
+"tx": "#15233b"
+},
+"chart-tac-dawn-clear": {
+"acc": "#b0127a",
+"bg": "#cbc8ad",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-dawn-cloudy": {
+"acc": "#b0127a",
+"bg": "#c3c6bd",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-dawn-fog": {
+"acc": "#b0127a",
+"bg": "#ddd6c0",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-dawn-partly": {
+"acc": "#b0127a",
+"bg": "#ccc9b0",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-dawn-rain": {
+"acc": "#b0127a",
+"bg": "#a7b3b3",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-dawn-snow": {
+"acc": "#b0127a",
+"bg": "#c7cdcf",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-dawn-storm": {
+"acc": "#b0127a",
+"bg": "#abb1ac",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-day-clear": {
+"acc": "#b0127a",
+"bg": "#c6ccaf",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-day-cloudy": {
+"acc": "#b0127a",
+"bg": "#c2cac4",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-day-fog": {
+"acc": "#b0127a",
+"bg": "#dbdbc5",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-day-partly": {
+"acc": "#b0127a",
+"bg": "#c7ceb3",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-day-rain": {
+"acc": "#b0127a",
+"bg": "#a5b6b6",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-day-snow": {
+"acc": "#b0127a",
+"bg": "#c6d2d6",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-day-storm": {
+"acc": "#b0127a",
+"bg": "#a9b3af",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-night-clear": {
+"acc": "#b0127a",
+"bg": "#929791",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-night-cloudy": {
+"acc": "#b0127a",
+"bg": "#9aa1a7",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-night-fog": {
+"acc": "#b0127a",
+"bg": "#a6a8a4",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-night-partly": {
+"acc": "#b0127a",
+"bg": "#939894",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-night-rain": {
+"acc": "#b0127a",
+"bg": "#8b98a0",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-night-snow": {
+"acc": "#b0127a",
+"bg": "#9aa3af",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"chart-tac-night-storm": {
+"acc": "#b0127a",
+"bg": "#90989d",
+"card": "#fbf7ecf0",
+"lo": "#1677b5",
+"mut": "#4d5566",
+"sun": "#d08a00",
+"tx": "#1b2232"
+},
+"iso-dawn-clear": {
+"acc": "#a02650",
+"bg": "#f1cdb2",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#553a5e",
+"sun": "#b8520f",
+"tx": "#31173c"
+},
+"iso-dawn-cloudy": {
+"acc": "#a02650",
+"bg": "#bda8c2",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#553a5e",
+"sun": "#b8520f",
+"tx": "#31173c"
+},
+"iso-dawn-fog": {
+"acc": "#a02650",
+"bg": "#e9d9d6",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#553a5e",
+"sun": "#b8520f",
+"tx": "#31173c"
+},
+"iso-dawn-partly": {
+"acc": "#a02650",
+"bg": "#eecdb4",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#553a5e",
+"sun": "#b8520f",
+"tx": "#31173c"
+},
+"iso-dawn-rain": {
+"acc": "#a02650",
+"bg": "#b4a1bd",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#553a5e",
+"sun": "#b8520f",
+"tx": "#31173c"
+},
+"iso-dawn-snow": {
+"acc": "#a02650",
+"bg": "#baa9c4",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#553a5e",
+"sun": "#b8520f",
+"tx": "#31173c"
+},
+"iso-dawn-storm": {
+"acc": "#a02650",
+"bg": "#af9eb7",
+"card": "#fff0e8db",
+"lo": "#23619c",
+"mut": "#553a5e",
+"sun": "#b8520f",
+"tx": "#31173c"
+},
+"iso-day-clear": {
+"acc": "#c02f2a",
+"bg": "#dfe8db",
+"card": "#f4fafcdb",
+"lo": "#23619c",
+"mut": "#2e4d64",
+"sun": "#c47d00",
+"tx": "#10304a"
+},
+"iso-day-cloudy": {
+"acc": "#c02f2a",
+"bg": "#aac4d9",
+"card": "#f4fafcdb",
+"lo": "#23619c",
+"mut": "#2e4d64",
+"sun": "#c47d00",
+"tx": "#10304a"
+},
+"iso-day-fog": {
+"acc": "#c02f2a",
+"bg": "#e1ebee",
+"card": "#f4fafcdb",
+"lo": "#23619c",
+"mut": "#2e4d64",
+"sun": "#c47d00",
+"tx": "#10304a"
+},
+"iso-day-partly": {
+"acc": "#c02f2a",
+"bg": "#dee7dc",
+"card": "#f4fafcdb",
+"lo": "#23619c",
+"mut": "#2e4d64",
+"sun": "#c47d00",
+"tx": "#10304a"
+},
+"iso-day-rain": {
+"acc": "#c02f2a",
+"bg": "#a1bbd0",
+"card": "#f4fafcdb",
+"lo": "#23619c",
+"mut": "#2e4d64",
+"sun": "#c47d00",
+"tx": "#10304a"
+},
+"iso-day-snow": {
+"acc": "#c02f2a",
+"bg": "#a9c2d6",
+"card": "#f4fafcdb",
+"lo": "#23619c",
+"mut": "#2e4d64",
+"sun": "#c47d00",
+"tx": "#10304a"
+},
+"iso-day-storm": {
+"acc": "#c02f2a",
+"bg": "#9fb6c9",
+"card": "#f4fafcdb",
+"lo": "#23619c",
+"mut": "#2e4d64",
+"sun": "#c47d00",
+"tx": "#10304a"
+},
+"iso-night-clear": {
+"acc": "#ff9ba4",
+"bg": "#364d7a",
+"card": "#141d4adb",
+"lo": "#9cc8ff",
+"mut": "#c8d2f2",
+"sun": "#ffe2a1",
+"tx": "#f1f4ff"
+},
+"iso-night-cloudy": {
+"acc": "#ff9ba4",
+"bg": "#222847",
+"card": "#141d4adb",
+"lo": "#9cc8ff",
+"mut": "#c8d2f2",
+"sun": "#ffe2a1",
+"tx": "#f1f4ff"
+},
+"iso-night-fog": {
+"acc": "#ff9ba4",
+"bg": "#425175",
+"card": "#141d4adb",
+"lo": "#9cc8ff",
+"mut": "#c8d2f2",
+"sun": "#ffe2a1",
+"tx": "#f1f4ff"
+},
+"iso-night-partly": {
+"acc": "#ff9ba4",
+"bg": "#334976",
+"card": "#141d4adb",
+"lo": "#9cc8ff",
+"mut": "#c8d2f2",
+"sun": "#ffe2a1",
+"tx": "#f1f4ff"
+},
+"iso-night-rain": {
+"acc": "#ff9ba4",
+"bg": "#202641",
+"card": "#141d4adb",
+"lo": "#9cc8ff",
+"mut": "#c8d2f2",
+"sun": "#ffe2a1",
+"tx": "#f1f4ff"
+},
+"iso-night-snow": {
+"acc": "#ff9ba4",
+"bg": "#242945",
+"card": "#141d4adb",
+"lo": "#9cc8ff",
+"mut": "#c8d2f2",
+"sun": "#ffe2a1",
+"tx": "#f1f4ff"
+},
+"iso-night-storm": {
+"acc": "#ff9ba4",
+"bg": "#22263f",
+"card": "#141d4adb",
+"lo": "#9cc8ff",
+"mut": "#c8d2f2",
+"sun": "#ffe2a1",
+"tx": "#f1f4ff"
+},
+"launch-dawn-clear": {
+"acc": "#a8352f",
+"bg": "#dbc1b6",
+"card": "#fff1e6db",
+"lo": "#23619c",
+"mut": "#4e3c58",
+"sun": "#c4570e",
+"tx": "#2a1d38"
+},
+"launch-dawn-cloudy": {
+"acc": "#99304a",
+"bg": "#c5b5b9",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"launch-dawn-fog": {
+"acc": "#99304a",
+"bg": "#dfd1d0",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"launch-dawn-partly": {
+"acc": "#a8352f",
+"bg": "#e3c3b2",
+"card": "#fff1e6db",
+"lo": "#23619c",
+"mut": "#4e3c58",
+"sun": "#c4570e",
+"tx": "#2a1d38"
+},
+"launch-dawn-rain": {
+"acc": "#99304a",
+"bg": "#aba2ac",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"launch-dawn-snow": {
+"acc": "#99304a",
+"bg": "#cdc4ce",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"launch-dawn-storm": {
+"acc": "#ffe27a",
+"bg": "#3e3d44",
+"card": "#142025db",
+"lo": "#9cc8ff",
+"mut": "#d6dfd4",
+"sun": "#ffe27a",
+"tx": "#f4f8ef"
+},
+"launch-day-clear": {
+"acc": "#b83420",
+"bg": "#aed3e4",
+"card": "#f0f9fedb",
+"lo": "#23619c",
+"mut": "#2f4a60",
+"sun": "#c47d00",
+"tx": "#112c44"
+},
+"launch-day-cloudy": {
+"acc": "#9c332a",
+"bg": "#bfc9cf",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"launch-day-fog": {
+"acc": "#9c332a",
+"bg": "#dbe0e1",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"launch-day-partly": {
+"acc": "#b83420",
+"bg": "#c0dbe6",
+"card": "#f0f9fedb",
+"lo": "#23619c",
+"mut": "#2f4a60",
+"sun": "#c47d00",
+"tx": "#112c44"
+},
+"launch-day-rain": {
+"acc": "#9c332a",
+"bg": "#a9b6bf",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"launch-day-snow": {
+"acc": "#9c332a",
+"bg": "#c8d1da",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"launch-day-storm": {
+"acc": "#ffe27a",
+"bg": "#384445",
+"card": "#142025db",
+"lo": "#9cc8ff",
+"mut": "#d6dfd4",
+"sun": "#ffe27a",
+"tx": "#f4f8ef"
+},
+"launch-night-clear": {
+"acc": "#ff9d82",
+"bg": "#343c68",
+"card": "#181e48db",
+"lo": "#9cc8ff",
+"mut": "#cfcdec",
+"sun": "#ffe2a1",
+"tx": "#f5f3ff"
+},
+"launch-night-cloudy": {
+"acc": "#ff9d82",
+"bg": "#2e3553",
+"card": "#181e48db",
+"lo": "#9cc8ff",
+"mut": "#cfcdec",
+"sun": "#ffe2a1",
+"tx": "#f5f3ff"
+},
+"launch-night-fog": {
+"acc": "#ff9d82",
+"bg": "#444b66",
+"card": "#181e48db",
+"lo": "#9cc8ff",
+"mut": "#cfcdec",
+"sun": "#ffe2a1",
+"tx": "#f5f3ff"
+},
+"launch-night-partly": {
+"acc": "#ff9d82",
+"bg": "#38406e",
+"card": "#181e48db",
+"lo": "#9cc8ff",
+"mut": "#cfcdec",
+"sun": "#ffe2a1",
+"tx": "#f5f3ff"
+},
+"launch-night-rain": {
+"acc": "#ff9d82",
+"bg": "#2b324c",
+"card": "#181e48db",
+"lo": "#9cc8ff",
+"mut": "#cfcdec",
+"sun": "#ffe2a1",
+"tx": "#f5f3ff"
+},
+"launch-night-snow": {
+"acc": "#ff9d82",
+"bg": "#353d5f",
+"card": "#181e48db",
+"lo": "#9cc8ff",
+"mut": "#cfcdec",
+"sun": "#ffe2a1",
+"tx": "#f5f3ff"
+},
+"launch-night-storm": {
+"acc": "#ff9d82",
+"bg": "#292f3d",
+"card": "#181e48db",
+"lo": "#9cc8ff",
+"mut": "#cfcdec",
+"sun": "#ffe2a1",
+"tx": "#f5f3ff"
+},
+"plains-corn-dawn-clear": {
+"acc": "#9c3247",
+"bg": "#cbb89b",
+"card": "#fff2e6db",
+"lo": "#23619c",
+"mut": "#4c3853",
+"sun": "#b8520f",
+"tx": "#2d1c33"
+},
+"plains-corn-dawn-cloudy": {
+"acc": "#99304a",
+"bg": "#b9ad9f",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-corn-dawn-fog": {
+"acc": "#99304a",
+"bg": "#d7cbc1",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-corn-dawn-partly": {
+"acc": "#9c3247",
+"bg": "#ceb89a",
+"card": "#fff2e6db",
+"lo": "#23619c",
+"mut": "#4c3853",
+"sun": "#b8520f",
+"tx": "#2d1c33"
+},
+"plains-corn-dawn-rain": {
+"acc": "#99304a",
+"bg": "#a5a19b",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-corn-dawn-snow": {
+"acc": "#99304a",
+"bg": "#cfc6c7",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-corn-dawn-storm": {
+"acc": "#ffe27a",
+"bg": "#42463f",
+"card": "#142025db",
+"lo": "#9cc8ff",
+"mut": "#d6dfd4",
+"sun": "#ffe27a",
+"tx": "#f4f8ef"
+},
+"plains-corn-day-clear": {
+"acc": "#a8352a",
+"bg": "#a6c4af",
+"card": "#f2f9fddb",
+"lo": "#23619c",
+"mut": "#2f485e",
+"sun": "#c47d00",
+"tx": "#112c44"
+},
+"plains-corn-day-cloudy": {
+"acc": "#9c332a",
+"bg": "#b3bdae",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-corn-day-fog": {
+"acc": "#9c332a",
+"bg": "#d2d8d0",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-corn-day-partly": {
+"acc": "#a8352a",
+"bg": "#b0c9b0",
+"card": "#f2f9fddb",
+"lo": "#23619c",
+"mut": "#2f485e",
+"sun": "#c47d00",
+"tx": "#112c44"
+},
+"plains-corn-day-rain": {
+"acc": "#9c332a",
+"bg": "#a2aea5",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-corn-day-snow": {
+"acc": "#9c332a",
+"bg": "#ced3d9",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-corn-day-storm": {
+"acc": "#ffe27a",
+"bg": "#3e493f",
+"card": "#142025db",
+"lo": "#9cc8ff",
+"mut": "#d6dfd4",
+"sun": "#ffe27a",
+"tx": "#f4f8ef"
+},
+"plains-corn-night-clear": {
+"acc": "#ffd27a",
+"bg": "#333d5e",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-corn-night-cloudy": {
+"acc": "#ffd27a",
+"bg": "#2e3852",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-corn-night-fog": {
+"acc": "#ffd27a",
+"bg": "#3f4962",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-corn-night-partly": {
+"acc": "#ffd27a",
+"bg": "#343f61",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-corn-night-rain": {
+"acc": "#ffd27a",
+"bg": "#2d374e",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-corn-night-snow": {
+"acc": "#ffd27a",
+"bg": "#3a4369",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-corn-night-storm": {
+"acc": "#ffd27a",
+"bg": "#2c3341",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-grass-dawn-clear": {
+"acc": "#9c3247",
+"bg": "#cfbb9a",
+"card": "#fff2e6db",
+"lo": "#23619c",
+"mut": "#4c3853",
+"sun": "#b8520f",
+"tx": "#2d1c33"
+},
+"plains-grass-dawn-cloudy": {
+"acc": "#99304a",
+"bg": "#bbafa1",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-grass-dawn-fog": {
+"acc": "#99304a",
+"bg": "#d8ccc2",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-grass-dawn-partly": {
+"acc": "#9c3247",
+"bg": "#d2bc99",
+"card": "#fff2e6db",
+"lo": "#23619c",
+"mut": "#4c3853",
+"sun": "#b8520f",
+"tx": "#2d1c33"
+},
+"plains-grass-dawn-rain": {
+"acc": "#99304a",
+"bg": "#a4a099",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-grass-dawn-snow": {
+"acc": "#99304a",
+"bg": "#cfc6c8",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-grass-dawn-storm": {
+"acc": "#ffe27a",
+"bg": "#42473f",
+"card": "#142025db",
+"lo": "#9cc8ff",
+"mut": "#d6dfd4",
+"sun": "#ffe27a",
+"tx": "#f4f8ef"
+},
+"plains-grass-day-clear": {
+"acc": "#a8352a",
+"bg": "#a8c8b2",
+"card": "#f2f9fddb",
+"lo": "#23619c",
+"mut": "#2f485e",
+"sun": "#c47d00",
+"tx": "#112c44"
+},
+"plains-grass-day-cloudy": {
+"acc": "#9c332a",
+"bg": "#b5c0b0",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-grass-day-fog": {
+"acc": "#9c332a",
+"bg": "#d3dad1",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-grass-day-partly": {
+"acc": "#a8352a",
+"bg": "#b2ccb3",
+"card": "#f2f9fddb",
+"lo": "#23619c",
+"mut": "#2f485e",
+"sun": "#c47d00",
+"tx": "#112c44"
+},
+"plains-grass-day-rain": {
+"acc": "#9c332a",
+"bg": "#a2aea4",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-grass-day-snow": {
+"acc": "#9c332a",
+"bg": "#cdd2d9",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-grass-day-storm": {
+"acc": "#ffe27a",
+"bg": "#3f4a40",
+"card": "#142025db",
+"lo": "#9cc8ff",
+"mut": "#d6dfd4",
+"sun": "#ffe27a",
+"tx": "#f4f8ef"
+},
+"plains-grass-night-clear": {
+"acc": "#ffd27a",
+"bg": "#343f61",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-grass-night-cloudy": {
+"acc": "#ffd27a",
+"bg": "#2f3a54",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-grass-night-fog": {
+"acc": "#ffd27a",
+"bg": "#3f4963",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-grass-night-partly": {
+"acc": "#ffd27a",
+"bg": "#354063",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-grass-night-rain": {
+"acc": "#ffd27a",
+"bg": "#2d3850",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-grass-night-snow": {
+"acc": "#ffd27a",
+"bg": "#394268",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-grass-night-storm": {
+"acc": "#ffd27a",
+"bg": "#2c3442",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-sunflower-dawn-clear": {
+"acc": "#9c3247",
+"bg": "#d3b999",
+"card": "#fff2e6db",
+"lo": "#23619c",
+"mut": "#4c3853",
+"sun": "#b8520f",
+"tx": "#2d1c33"
+},
+"plains-sunflower-dawn-cloudy": {
+"acc": "#99304a",
+"bg": "#c0af9e",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-sunflower-dawn-fog": {
+"acc": "#99304a",
+"bg": "#dbccc0",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-sunflower-dawn-partly": {
+"acc": "#9c3247",
+"bg": "#d6ba98",
+"card": "#fff2e6db",
+"lo": "#23619c",
+"mut": "#4c3853",
+"sun": "#b8520f",
+"tx": "#2d1c33"
+},
+"plains-sunflower-dawn-rain": {
+"acc": "#99304a",
+"bg": "#aaa29a",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-sunflower-dawn-snow": {
+"acc": "#99304a",
+"bg": "#cec5c6",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-sunflower-dawn-storm": {
+"acc": "#ffe27a",
+"bg": "#43463e",
+"card": "#142025db",
+"lo": "#9cc8ff",
+"mut": "#d6dfd4",
+"sun": "#ffe27a",
+"tx": "#f4f8ef"
+},
+"plains-sunflower-day-clear": {
+"acc": "#a8352a",
+"bg": "#b1c6aa",
+"card": "#f2f9fddb",
+"lo": "#23619c",
+"mut": "#2f485e",
+"sun": "#c47d00",
+"tx": "#112c44"
+},
+"plains-sunflower-day-cloudy": {
+"acc": "#9c332a",
+"bg": "#babfac",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-sunflower-day-fog": {
+"acc": "#9c332a",
+"bg": "#d5d9cf",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-sunflower-day-partly": {
+"acc": "#a8352a",
+"bg": "#bbcaab",
+"card": "#f2f9fddb",
+"lo": "#23619c",
+"mut": "#2f485e",
+"sun": "#c47d00",
+"tx": "#112c44"
+},
+"plains-sunflower-day-rain": {
+"acc": "#9c332a",
+"bg": "#a8b0a4",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-sunflower-day-snow": {
+"acc": "#9c332a",
+"bg": "#cdd1d7",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-sunflower-day-storm": {
+"acc": "#ffe27a",
+"bg": "#40493e",
+"card": "#142025db",
+"lo": "#9cc8ff",
+"mut": "#d6dfd4",
+"sun": "#ffe27a",
+"tx": "#f4f8ef"
+},
+"plains-sunflower-night-clear": {
+"acc": "#ffd27a",
+"bg": "#383f5d",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-sunflower-night-cloudy": {
+"acc": "#ffd27a",
+"bg": "#333a51",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-sunflower-night-fog": {
+"acc": "#ffd27a",
+"bg": "#414a61",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-sunflower-night-partly": {
+"acc": "#ffd27a",
+"bg": "#39405f",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-sunflower-night-rain": {
+"acc": "#ffd27a",
+"bg": "#31384d",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-sunflower-night-snow": {
+"acc": "#ffd27a",
+"bg": "#3a4368",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-sunflower-night-storm": {
+"acc": "#ffd27a",
+"bg": "#313742",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-wheat-dawn-clear": {
+"acc": "#9c3247",
+"bg": "#d7b8a3",
+"card": "#fff2e6db",
+"lo": "#23619c",
+"mut": "#4c3853",
+"sun": "#b8520f",
+"tx": "#2d1c33"
+},
+"plains-wheat-dawn-cloudy": {
+"acc": "#99304a",
+"bg": "#c5b0a2",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-wheat-dawn-fog": {
+"acc": "#99304a",
+"bg": "#ddccc2",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-wheat-dawn-partly": {
+"acc": "#9c3247",
+"bg": "#dab9a2",
+"card": "#fff2e6db",
+"lo": "#23619c",
+"mut": "#4c3853",
+"sun": "#b8520f",
+"tx": "#2d1c33"
+},
+"plains-wheat-dawn-rain": {
+"acc": "#99304a",
+"bg": "#afa39a",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-wheat-dawn-snow": {
+"acc": "#99304a",
+"bg": "#cfc6c8",
+"card": "#faf1f0db",
+"lo": "#23619c",
+"mut": "#463c56",
+"sun": "#a04a10",
+"tx": "#26203a"
+},
+"plains-wheat-dawn-storm": {
+"acc": "#ffe27a",
+"bg": "#45453f",
+"card": "#142025db",
+"lo": "#9cc8ff",
+"mut": "#d6dfd4",
+"sun": "#ffe27a",
+"tx": "#f4f8ef"
+},
+"plains-wheat-day-clear": {
+"acc": "#a8352a",
+"bg": "#bac8b4",
+"card": "#f2f9fddb",
+"lo": "#23619c",
+"mut": "#2f485e",
+"sun": "#c47d00",
+"tx": "#112c44"
+},
+"plains-wheat-day-cloudy": {
+"acc": "#9c332a",
+"bg": "#c0bfaf",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-wheat-day-fog": {
+"acc": "#9c332a",
+"bg": "#d8d9d1",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-wheat-day-partly": {
+"acc": "#a8352a",
+"bg": "#c4ccb5",
+"card": "#f2f9fddb",
+"lo": "#23619c",
+"mut": "#2f485e",
+"sun": "#c47d00",
+"tx": "#112c44"
+},
+"plains-wheat-day-rain": {
+"acc": "#9c332a",
+"bg": "#aaada4",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-wheat-day-snow": {
+"acc": "#9c332a",
+"bg": "#cdd3d9",
+"card": "#f3f6f8db",
+"lo": "#23619c",
+"mut": "#31465a",
+"sun": "#9a5f00",
+"tx": "#15283a"
+},
+"plains-wheat-day-storm": {
+"acc": "#ffe27a",
+"bg": "#42483f",
+"card": "#142025db",
+"lo": "#9cc8ff",
+"mut": "#d6dfd4",
+"sun": "#ffe27a",
+"tx": "#f4f8ef"
+},
+"plains-wheat-night-clear": {
+"acc": "#ffd27a",
+"bg": "#2e355f",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-wheat-night-cloudy": {
+"acc": "#ffd27a",
+"bg": "#293153",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-wheat-night-fog": {
+"acc": "#ffd27a",
+"bg": "#3c4462",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-wheat-night-partly": {
+"acc": "#ffd27a",
+"bg": "#2f3762",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-wheat-night-rain": {
+"acc": "#ffd27a",
+"bg": "#272f4f",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-wheat-night-snow": {
+"acc": "#ffd27a",
+"bg": "#3a4368",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+},
+"plains-wheat-night-storm": {
+"acc": "#ffd27a",
+"bg": "#2a3044",
+"card": "#181f4adb",
+"lo": "#9cc8ff",
+"mut": "#ccd1ee",
+"sun": "#ffe2a1",
+"tx": "#f3f4ff"
+}
+},
+"sets": {
+"above": {
+"by": "pw",
+"layout": "scene"
+},
+"chair": {
+"by": "pw",
+"layout": "scene"
+},
+"chart-ifr": {
+"by": "pw",
+"layout": "scene"
+},
+"chart-nightops": {
+"by": "pw",
+"layout": "scene"
+},
+"chart-sectional": {
+"by": "dpw",
+"layout": "scene"
+},
+"chart-tac": {
+"by": "pw",
+"layout": "scene"
+},
+"iso": {
+"by": "pw",
+"layout": "scene"
+},
+"launch": {
+"by": "pw",
+"layout": "scene"
+},
+"plains-corn": {
+"by": "pw",
+"layout": "scene"
+},
+"plains-grass": {
+"by": "pw",
+"layout": "scene"
+},
+"plains-sunflower": {
+"by": "pw",
+"layout": "scene"
+},
+"plains-wheat": {
+"by": "pw",
+"layout": "scene"
+}
+}
+}
