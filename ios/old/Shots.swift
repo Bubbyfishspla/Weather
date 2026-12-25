@@ -39,8 +39,8 @@ struct Tile: View {
     let tiny: [(String, WidgetFamily, Double, Double)] = [("S", .systemSmall, 141, 141), ("M", .systemMedium, 292, 141), ("L", .systemLarge, 292, 311), ("X", .systemExtraLarge, 634, 305)]
     let sky: [(String, Phase, Double)] = [("partly", .day, 72), ("clear", .night, 61), ("clear", .dawn, 58), ("rain", .day, 55), ("snow", .day, 28), ("storm", .night, 66), ("fog", .dawn, 49)]
     var n = 0
-    for (w, p, t) in sky { for (f, fam, W, H) in big { save("was_\(p.rawValue)_\(w)_\(f).jpg", Tile(fam: fam, W: W, H: H, wx: made(t, CODE[w]!, p), p: p)); n += 1 } }
-    for (w, p) in [("partly", Phase.day), ("storm", .night)] { for (f, fam, W, H) in tiny + [("P", .systemSmall, 158, 158), ("Q", .systemMedium, 338, 158), ("R", .systemLarge, 338, 354)] { save("was_tiny-\(p.rawValue)_\(w)_\(f).jpg", Tile(fam: fam, W: W, H: H, wx: made(p == .day ? 104 : -12, CODE[w]!, p), p: p, place: "Upper Testville")) } }
+    for (w, p, t) in sky { for (f, fam, W, H) in big { save("was_\(p)_\(w)_\(f).jpg", Tile(fam: fam, W: W, H: H, wx: made(t, CODE[w]!, p), p: p)); n += 1 } }
+    for (w, p) in [("partly", Phase.day), ("storm", .night)] { for (f, fam, W, H) in tiny + [("P", .systemSmall, 158, 158), ("Q", .systemMedium, 338, 158), ("R", .systemLarge, 338, 354)] { save("was_tiny-\(p)_\(w)_\(f).jpg", Tile(fam: fam, W: W, H: H, wx: made(p == .day ? 104 : -12, CODE[w]!, p), p: p, place: "Upper Testville")) } }
     try? "\(n)".write(to: doc.appendingPathComponent("done.txt"), atomically: true, encoding: .utf8)
 }
 
