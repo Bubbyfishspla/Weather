@@ -1,0 +1,31 @@
+build/was/Shots.swift:42:70: error: value of type 'Phase' has no member 'rawValue'
+40 |     let sky: [(String, Phase, Double)] = [("partly", .day, 72), ("clear", .night, 61), ("clear", .dawn, 58), ("rain", .day, 55), ("snow", .day, 28), ("storm", .night, 66), ("fog", .dawn, 49)]
+41 |     var n = 0
+42 |     for (w, p, t) in sky { for (f, fam, W, H) in big { save("was_\(p.rawValue)_\(w)_\(f).jpg", Tile(fam: fam, W: W, H: H, wx: made(t, CODE[w]!, p), p: p)); n += 1 } }
+   |                                                                      `- error: value of type 'Phase' has no member 'rawValue'
+43 |     for (w, p) in [("partly", Phase.day), ("storm", .night)] { for (f, fam, W, H) in tiny + [("P", .systemSmall, 158, 158), ("Q", .systemMedium, 338, 158), ("R", .systemLarge, 338, 354)] { save("was_tiny-\(p.rawValue)_\(w)_\(f).jpg", Tile(fam: fam, W: W, H: H, wx: made(p == .day ? 104 : -12, CODE[w]!, p), p: p, place: "Upper Testville")) } }
+44 |     try? "\(n)".write(to: doc.appendingPathComponent("done.txt"), atomically: true, encoding: .utf8)
+
+build/was/Model.swift:131:6: note: did you mean to specify a raw type on the enum declaration?
+129 | 
+130 | // What the widget reads at a moment: the hour that has begun (or the live reading if under an hour old), today, and where the sun is.
+131 | enum Phase { case dawn, day, night }
+    |      `- note: did you mean to specify a raw type on the enum declaration?
+132 | struct Reading {
+133 |     let w: WX; let s: Int; let cur: Hour; let today: Day; let up: Bool; let phase: Phase; let from: MS; let to: MS; let p: Double; let stale: Bool
+
+build/was/Shots.swift:43:209: error: value of type 'Phase' has no member 'rawValue'
+41 |     var n = 0
+42 |     for (w, p, t) in sky { for (f, fam, W, H) in big { save("was_\(p.rawValue)_\(w)_\(f).jpg", Tile(fam: fam, W: W, H: H, wx: made(t, CODE[w]!, p), p: p)); n += 1 } }
+43 |     for (w, p) in [("partly", Phase.day), ("storm", .night)] { for (f, fam, W, H) in tiny + [("P", .systemSmall, 158, 158), ("Q", .systemMedium, 338, 158), ("R", .systemLarge, 338, 354)] { save("was_tiny-\(p.rawValue)_\(w)_\(f).jpg", Tile(fam: fam, W: W, H: H, wx: made(p == .day ? 104 : -12, CODE[w]!, p), p: p, place: "Upper Testville")) } }
+   |                                                                                                                                                                                                                 `- error: value of type 'Phase' has no member 'rawValue'
+44 |     try? "\(n)".write(to: doc.appendingPathComponent("done.txt"), atomically: true, encoding: .utf8)
+45 | }
+
+build/was/Model.swift:131:6: note: did you mean to specify a raw type on the enum declaration?
+129 | 
+130 | // What the widget reads at a moment: the hour that has begun (or the live reading if under an hour old), today, and where the sun is.
+131 | enum Phase { case dawn, day, night }
+    |      `- note: did you mean to specify a raw type on the enum declaration?
+132 | struct Reading {
+133 |     let w: WX; let s: Int; let cur: Hour; let today: Day; let up: Bool; let phase: Phase; let from: MS; let to: MS; let p: Double; let stale: Bool
