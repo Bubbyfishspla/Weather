@@ -1,6 +1,6 @@
 // The four papers of the Flight chart. Each is drawn by the app's own scenes/chart-*.js on a pretend wide screen, of which the widget is a window: the big rose, the airport or the aircraft then stands where the widget has room for it.
 module.exports = {
-  look: 'chart', scene: true, layout: 'scene',
+  quality: 46, look: 'chart', scene: true, layout: 'scene',
   sets: {
     'chart-sectional': { v: 'sectional', by: 'dpw' },
     'chart-ifr': { v: 'ifr', by: 'pw' },

@@ -100,23 +100,16 @@ struct Ctx {
                 } else {
                     soft("H " + deg(R.today.hi) + "  L " + deg(R.today.lo), 15 * k, mono: true).padding(.top, 2 * k)
                 }
+                if fam != .systemSmall {
+                    Spacer(minLength: 3)
+                    chip(sunWord(R), 13 * k, radius: 6).padding(.leading, -4)
+                }
             } else {
                 soft(loadError ? "No forecast yet" : "Finding you", 15 * k)
             }
         }
         .shadow(color: Color(hex: L.bg).opacity(0.7), radius: 3)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    // The buttons and the next sunset or sunrise, out of the picture's way.
-    var corner: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { if let R { chip(sunWord(R), 13, radius: 6).fixedSize() }; buttons }
-            VStack(alignment: .trailing, spacing: 6) {
-                buttons
-                if let R { HStack(spacing: 3) { icon(R.up ? "sunset" : "sunrise", 11, label: R.up ? "Sunset" : "Sunrise"); soft(clock(R.to), 12, mono: true) }.padding(.horizontal, 5).padding(.vertical, 2).background(Color(hex: L.card), in: RoundedRectangle(cornerRadius: 6)).fixedSize() }
-            }
-        }
     }
     func sunWord(_ R: Reading) -> String { (R.up ? "Sunset " : "Sunrise ") + clock(R.to) }
 
@@ -146,7 +139,7 @@ struct Ctx {
         .frame(maxHeight: .infinity, alignment: .leading)
     }
     func staleText(_ size: Double) -> some View {
-        Text(Date(ms: R?.w.at ?? now), style: .relative).font(.system(size: size)).foregroundColor(Color(hex: L.tx)).lineLimit(1).fixedSize()
+        Text("\(Text(Date(ms: R?.w.at ?? now), style: .relative)) ago").font(.system(size: size)).foregroundColor(Color(hex: L.tx)).lineLimit(1).fixedSize()
     }
 
     // The sun's path with its two times, and the look and refresh buttons above it.
@@ -188,7 +181,8 @@ struct Ctx {
         got[0].temp = R.cur.temp
         got[0].code = R.cur.code
         let pts = got
-        let n = pts.count, cw = iw / Double(n), ch = h - 24 - 90
+        let titled = h >= 150 // the smallest phones have no room for the heading, and the hours speak for themselves
+        let n = pts.count, cw = iw / Double(n), ch = h - 24 - (titled ? 90 : 64)
         let lo = pts.map(\.temp).min() ?? 0, hi = pts.map(\.temp).max() ?? 0
         let ys: [Double] = pts.map { p in 20 + (1 - (p.temp - lo) / (hi - lo == 0 ? 1 : hi - lo)) * (ch - 28) }
         let poly: [Cmd] = pts.indices.map { j in
@@ -196,7 +190,7 @@ struct Ctx {
             return j == 0 ? Cmd.M(x, ys[j]) : Cmd.L(x, ys[j])
         }
         return AnyView(VStack(alignment: .leading, spacing: 8) {
-            line("Next 24 hours", 15, .semibold).frame(height: 18)
+            if titled { line("Next 24 hours", 15, .semibold).frame(height: 18) }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 0) {
                     ForEach(pts.indices, id: \.self) { j in mut(j > 0 ? hr(pts[j].at) : "Now", 13).frame(width: cw, height: 16) }
@@ -284,11 +278,14 @@ struct WidgetBody: View {
     var body: some View {
         switch c.fam {
         case .systemSmall: small
-        case .systemMedium: Page { top(c.room, c.H - 40) }
+        case .systemMedium:
+            let edge = c.L.layout == .scene ? 16 * c.k : 20
+            top(c.room, c.H - 2 * edge).padding(.horizontal, 20).padding(.vertical, edge)
         case .systemLarge:
+            let above = (140 * c.k).rounded()
             Page {
-                top(c.room, 140)
-                if c.R != nil { c.next(c.room, c.H - 40 - 152) } else { Spacer(minLength: 0) }
+                top(c.room, above)
+                if c.R != nil { c.next(c.room, c.H - 40 - 12 - above) } else { Spacer(minLength: 0) }
             }
         default: extra
         }
@@ -297,7 +294,7 @@ struct WidgetBody: View {
     // Everything above the cards.
     @ViewBuilder func top(_ w: Double, _ h: Double) -> some View {
         switch c.L.layout {
-        case .scene: HStack(alignment: .top, spacing: 8) { c.words; c.corner.layoutPriority(1) }.frame(width: w, height: h)
+        case .scene: HStack(alignment: .top, spacing: 8) { c.words; c.buttons }.frame(width: w, height: h)
         case .arc: c.top(w, h, c.fam != .systemMedium)
         case .frog: frog(w, h)
         }
@@ -346,17 +343,17 @@ struct WidgetBody: View {
     func frog(_ w: Double, _ h: Double) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 10) {
-                c.bigTemp(28)
+                c.bigTemp(28 * c.k)
                 VStack(alignment: .leading, spacing: 0) { place; hlView(c.R) }.frame(maxWidth: .infinity, alignment: .leading)
                 c.buttons
             }
             Spacer(minLength: 0)
             HStack(spacing: 6) {
                 if let R = c.R {
-                    c.icon(skyIcon(R.cur.code, R.cur.day), 17, label: "Sky")
-                    c.line(word(R.cur.code), 15, minScale: 0.8)
+                    c.icon(skyIcon(R.cur.code, R.cur.day), 17 * c.k, label: "Sky")
+                    c.line(word(R.cur.code), 15 * c.k, minScale: 0.8)
                     Spacer(minLength: 0)
-                    c.soft(c.sunWord(R), 15, mono: true)
+                    c.soft(c.sunWord(R), 15 * c.k, mono: true)
                 }
             }
             .frame(height: 18)
@@ -366,14 +363,14 @@ struct WidgetBody: View {
 
     func hlView(_ R: Reading?) -> AnyView {
         if let R {
-            if R.stale { return AnyView(c.staleText(13)) }
-            return AnyView(c.soft("H " + c.deg(R.today.hi) + "  L " + c.deg(R.today.lo), 13, mono: true))
+            if R.stale { return AnyView(c.staleText(13 * c.k)) }
+            return AnyView(c.soft("H " + c.deg(R.today.hi) + "  L " + c.deg(R.today.lo), 13 * c.k, mono: true))
         }
-        return AnyView(c.soft(c.loadError ? "No forecast yet" : "Finding you", 13))
+        return AnyView(c.soft(c.loadError ? "No forecast yet" : "Finding you", 13 * c.k))
     }
 }
 
-// The picture behind the words. On an iPad's widest widget it fills the left half, and its mirror image runs on under the cards.
+// The picture behind the words. On an iPad's widest widget it fills the left half, and its blurred mirror image runs on under the cards.
 struct Backdrop: View {
     let L: Look
     let fam: WidgetFamily
@@ -385,7 +382,7 @@ struct Backdrop: View {
                 Color(hex: L.bg)
                 if fam == .systemExtraLarge {
                     picture(half, H)
-                    picture(half, H).scaleEffect(x: -1, y: 1).offset(x: half)
+                    picture(half, H).scaleEffect(x: -1, y: 1).blur(radius: 14, opaque: true).offset(x: half) // soft, so nothing in it shows twice
                 } else {
                     picture(W, H)
                 }

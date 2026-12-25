@@ -25,6 +25,23 @@ test('every scene is saved for offline use, and every picture it names exists', 
   }
 });
 
+test('every look and version of the widget has its pictures and colours', () => {
+  const swift = read('ios/WeatherDXWidget/Looks.swift'), dir = path.join(ROOT, 'ios/WeatherDXWidget/Pictures'), { sets, looks } = JSON.parse(fs.readFileSync(path.join(dir, 'looks.json'), 'utf8'));
+  const list = s => [...s.matchAll(/"([^"]+)"/g)].map(m => m[1]), names = list(swift.match(/let NAMES = \[([^\]]*)\]/)[1]), keys = list(swift.match(/let KEYS = \[([^\]]*)\]/)[1]);
+  const versions = Object.fromEntries([...swift.match(/let VERSIONS[^=]*= \[([\s\S]*?)\]\]/)[0].matchAll(/"(\w+)": \[([^\]]*)\]?/g)].map(m => [m[1], list(m[2])]));
+  assert.equal(names.length, keys.length);
+  const by = { p: ['dawn', 'day', 'night'], w: ['clear', 'partly', 'cloudy', 'fog', 'rain', 'snow', 'storm'], d: ['light', 'dark'] }, files = new Set(fs.readdirSync(dir)), want = new Set(['looks.json']);
+  for (const k of keys) for (const v of versions[k] || ['']) {
+    const set = v ? k + '-' + v : k;
+    assert.ok(sets[set], set + ' has no pictures: see ios/pictures/make.js');
+    for (const n of [...sets[set].by].reduce((l, c) => l.flatMap(x => by[c].map(y => x + '-' + y)), [set])) {
+      assert.ok(looks[n], n + ' has no colours');
+      for (const f of [n + '-small.avif', n + '-wide.avif']) { assert.ok(files.has(f), f + ' is missing'); want.add(f); }
+    }
+  }
+  assert.deepEqual([...files].filter(f => !want.has(f)), [], 'pictures that no look uses');
+});
+
 test('the page runs only its own code', () => {
   const csp = read('index.html').match(/Content-Security-Policy" content="([^"]+)"/)[1];
   assert.match(csp, /default-src 'none'/);

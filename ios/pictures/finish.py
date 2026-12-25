@@ -89,7 +89,7 @@ def one(a):
         res = img + (paper - img) * mask * k
     name = job['name'] + '-' + shape
     f = os.path.join(out, name + '.avif')
-    Image.fromarray(np.clip(res, 0, 255).round().astype('uint8')).save(f, quality=58 if shape == 'wide' else 62, speed=4)
+    Image.fromarray(np.clip(res, 0, 255).round().astype('uint8')).save(f, quality=job['quality'] if shape == 'wide' else 60, speed=4, subsampling='4:4:4' if job['name'].startswith('night-') else '4:2:0')
     h = [int(x) for x in np.asarray(res[: res.shape[0] // 2]).reshape(-1, 3).mean(0)]
     return name, job['name'], round(before, 1), round(k, 2), round(worst(res, words, tx), 1), os.path.getsize(f), h
 
