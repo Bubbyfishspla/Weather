@@ -400,9 +400,11 @@ describe('the drawn scenes', { concurrency: 3 }, () => {
   });
 
   // a chart takes its hour from the sun alone, so for night and sunrise the made-up forecast gets another clock
+  // the made-up sun moves out of the way when the test runs close to its usual sunrise or sunset
+  const hourNow = (Date.now() / 36e5 + 18) % 24, sun = Math.min(Math.abs(hourNow - 7), Math.abs(hourNow - 18)) < 1 ? [5, 20] : [7, 18];
   for (const [look, v] of CHARTS) test(look + ', ' + v + ' draws every kind of weather with no errors', async () => {
     for (const [code, kind] of kinds) {
-      const a = await app({ weather: { now: { weather_code: code, is_day: 1 } }, store: { set: { look, ['v' + look]: v, motion: 'calm' } } });
+      const a = await app({ weather: { now: { weather_code: code, is_day: 1 }, sun }, store: { set: { look, ['v' + look]: v, motion: 'calm' } } });
       const failed = []; a.page.on('console', m => { if (/^scene/.test(m.text())) failed.push(m.text()); });
       await drawn(a.page);
       assert.deepEqual(await a.page.evaluate(() => [document.documentElement.dataset.wx, document.documentElement.dataset.v, document.documentElement.dataset.p]), [kind, v, 'day']);

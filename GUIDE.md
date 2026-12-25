@@ -6,6 +6,7 @@ Everything someone new needs to understand this app, find the right file and cha
 
 | You changed | Check these parts |
 | --- | --- |
+| A look's drawing or its colors | Make the widget's pictures again, see [12](#12-the-iphone-app-and-its-widgets) |
 | A tab, a setting, a look, or words people see | [1](#1-the-app-in-two-minutes), [2](#2-where-to-make-a-change); for widgets [12](#12-the-iphone-app-and-its-widgets) |
 | A file added, removed, renamed or split, or a function named here | [2](#2-where-to-make-a-change), [3](#3-how-the-code-fits-together), [4](#4-every-file-and-its-job) |
 | Something saved on the device | [5](#5-what-is-saved-on-the-device) |
@@ -203,7 +204,7 @@ Warnings and lightning don't wait for the forecast: `load()` starts them, and a 
 | `lib/` | Leaflet 1.9.4, SunCalc 1.9.0, satellite.js 4.1.4 and their licenses. Unchanged copies: don't edit |
 | `about.html`, `privacy.html`, `terms.html`, `sources.html` | Text pages. They must stay true when the app changes |
 | `desktop.html`, `mobile.html` | Old addresses that send people to the app |
-| `vercel.json`, `.vercelignore` | Security headers on Vercel (GitHub Pages can't set any); keeps `tests/` off the site |
+| `vercel.json`, `.vercelignore` | Security headers on Vercel (GitHub Pages can't set any); keeps `tests/` and `ios/` off the site |
 | `.github/workflows/tests.yml`, `ios.yml` | Tests on every push; the iPhone build on every push that changes more than .md files, and the release from `main` |
 | `ios/` | The iPhone app and widgets |
 | `tests/` | The tests. The only place with packages |
@@ -233,7 +234,7 @@ Nearly all of it goes through `store(key, value)` in `app.js`, which is `localSt
 
 **Saved places stay on the device.** No request carries the name of a place or a plan. Weather services get the coordinates, because they can't answer without them, rounded to 3 decimals (about 100 meters) or 2; only the FAA's airspace services get the exact pin. The service worker keeps nothing but the app's own files. In the iPhone app, `LocalOnly.swift` leaves the web view's storage out of iCloud and computer backups, so settings, plans and records don't come along to a new phone either.
 
-The widgets keep their own copy of look, place and forecast in the widget's own storage. They share nothing with the app, and show the phone's own location, never a saved place.
+The widgets keep the look their button is on, the place and the forecast in the widget's own storage; a theme picked with a long press is kept by the phone. They share nothing with the app, so they can't follow the look chosen there, and show the phone's own location, never a saved place.
 
 ## 6. Where the data comes from
 
@@ -390,7 +391,7 @@ A drawn scene that follows the weather, like Plains. For a scene called `reef`:
 
 Limits that keep phones smooth: about 45 KB of code, pictures under 260 KB in all, under 900 elements, at most 14 moving layers. A picture is gray for light and clear for shape, and `k.tint()` colors it.
 
-Words must stay readable over it: 4.5 to 1 contrast, 3 to 1 for the big temperature. The accessibility test can't judge words over a drawing, so look, or measure the picture. Keep the drawing quiet where Today's words lie. In the iPhone app (804 by 1,748 units) that is about y 280 to 610 (temperature, sky, feels like), 730 to 1140 (the arc and its labels) and 1250 to 1340 (the sentence). On the website they sit about 120 units higher, and the tabs cover the last 140. Look at 320 and 390 px, sideways and on a computer. The Home Screen widget has its own looks and won't change.
+Words must stay readable over it: 4.5 to 1 contrast, 3 to 1 for the big temperature. The accessibility test can't judge words over a drawing, so look, or measure the picture. Keep the drawing quiet where Today's words lie. In the iPhone app (804 by 1,748 units) that is about y 280 to 610 (temperature, sky, feels like), 730 to 1140 (the arc and its labels) and 1250 to 1340 (the sentence). On the website they sit about 120 units higher, and the tabs cover the last 140. Look at 320 and 390 px, sideways and on a computer. The Home Screen widget shows saved pictures of the looks, so a new or changed one also needs its widget pictures, see [12](#12-the-iphone-app-and-its-widgets).
 
 For a new **version of a chart**, add `scenes/chart-name.js` or `sea-name.js`, its colors in `app.css` under `[data-look=chart][data-v=name]`, and its name in `boot.js`, `SOK`, `index.html`, `sw.js` and `CHARTS` in the tests.
 
@@ -465,7 +466,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first). `app.test.js` checks every tab at 320 and 390 px, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, deleting places and what leaves the phone, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, where NOAA's pictures lie on the map and what is said when one fails, the fronts, and accessibility. `ios/tests/main.swift` checks the widget's rules and that the app's storage stays out of backups, on GitHub.
+About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first, and that every look has its widget pictures). `app.test.js` checks every tab at 320 and 390 px, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, deleting places and what leaves the phone, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, where NOAA's pictures lie on the map and what is said when one fails, the fronts, and accessibility. `ios/tests/main.swift` checks the widget's rules and that the app's storage stays out of backups, on GitHub.
 
 **Pictures with made-up weather**, from the `tests` folder, after `npm ci`. This makes one for each kind of weather, by day and by night. Change the tab, `store`, `width` and `now` as needed; `answers.js` lists the values.
 
@@ -503,7 +504,7 @@ Good to know:
 
 **Look at every visible change** at 320 and 390 px, in a light look, a dark look and Night vision, with Motion set to Reduced, before you ask for a yes.
 
-**Pictures of the real iPhone app or widgets** need a Mac, so they come from a temporary workflow in GitHub Actions on a branch named `claude/…-scratch`, which starts an iPhone simulator. `claude/lock-widget-scratch` draws the widgets and `claude/contour-scratch` the app; copy their `.github/workflows/shots.yml` while those branches exist. It takes about 25 minutes. Never merge a scratch branch.
+**Pictures of the real iPhone app or widgets** need a Mac, so they come from a temporary workflow in GitHub Actions on a branch named `claude/…-scratch`, which starts an iPhone simulator. `claude/theme-widgets-scratch` draws every Home Screen widget, each to its own picture (`ios/shots/Shots.swift`), `claude/lock-widget-scratch` the Lock Screen and `claude/contour-scratch` the app; copy their `.github/workflows/shots.yml` while those branches exist. It takes about 25 minutes. Never merge a scratch branch.
 
 ## 11. Publish, check and go back
 
@@ -552,16 +553,38 @@ Both sites show the new `V`, the TFR answer starts with its version and time, an
 | `WeatherDX/LocalOnly.swift` | Leaves the page's storage, with the saved places, out of iCloud and computer backups |
 | `WeatherDX/GoogleSignIn.swift` | Google's sign-in sheet; the lasting sign-in stays in the Keychain |
 | `WeatherDXWidget/Model.swift` | The widgets' own forecast (`Forecast.load`), severe warnings (`Warnings`), words (`word`), what the Lock Screen shows (`Lock`), location, storage (`Store`) |
-| `WeatherDXWidget/Views.swift` | Layout. `Ctx` holds the parts: `hero` (now), `sky` (sun path), `next` (24 hours), `tenDays`. `WidgetBody` puts them together by size, `LockViews` is the Lock Screen |
-| `WeatherDXWidget/Looks.swift`, `Shapes.swift`, `Art.swift` | Seven looks (`NAMES`, `lookOf`) and their drawings |
-| `WeatherDXWidget/WeatherDXWidget.swift` | Sizes, timeline (new forecast about every 30 minutes, an entry each hour), the look and refresh buttons |
+| `WeatherDXWidget/Views.swift` | Layout. `Ctx` holds the parts: `hero` (now), `sky` (sun path), `next` (24 hours), `tenDays`. `WidgetBody` puts them together by size and by the look's layout, `Backdrop` is the picture behind them, `LockViews` is the Lock Screen |
+| `WeatherDXWidget/Looks.swift` | The twelve looks (`NAMES`, `KEYS`, `VERSIONS`), what a widget is set to (`Choice`), and which picture and colors that gives now (`Pics`, `lookOf`) |
+| `WeatherDXWidget/Pictures/` | The backgrounds, made by `ios/pictures/`, and `looks.json` with their colors. Never edit these by hand |
+| `WeatherDXWidget/Shapes.swift` | The sun's path and the line of temperatures |
+| `WeatherDXWidget/WeatherDXWidget.swift` | The widgets in the gallery, the settings behind a long press, timeline (new forecast about every 30 minutes, an entry each hour), the look and refresh buttons |
 | `tests/main.swift` | Checks of `Model.swift`, run before each build |
 | `scripts/icons.sh`, `scripts/source.py` | App icons from `icons/`; the SideStore file |
+| `pictures/` | Makes the widgets' backgrounds from the app's own: `make.js`, `finish.py`, `preview.js` and a file for each look in `themes/` |
+
+**The widgets and their themes**
+
+The gallery has six widgets. **Weather DX** shows any look: after a long press, Edit Widget picks the theme and its version, or leaves it to the button on the widget, which is how it starts and how widgets from before that choice go on. **Plains** (with its field), **Launch day**, **First chair**, **Above the clouds** and **Isobars** have one of their own. The Lock Screen widgets belong to Weather DX and have no theme.
+
+A widget can't run the app's drawing code. So `ios/pictures/make.js` opens the app in Chrome with made-up weather, draws each look in every weather and time of day it knows, and saves a small and a wide picture of each. `finish.py` measures the words' contrast on every picture, lays a soft veil behind them where they would read at less than 4.5 to 1, and saves the look's colors from the app's own style sheets. What the app draws from a forecast's numbers (temperatures, wind, pressure) is left out, because a saved picture can't keep up with them.
+
+**When a look changes in the app**, or is added:
+
+1. `cd tests && npm ci --ignore-scripts`, and `python3 -m pip install pillow numpy`.
+2. `cd ../ios/pictures && node make.js plains` for one look, or without a name for all twelve (about 10 minutes). The top of `make.js` explains the theme files, `--only` for a few pictures while you work, and `node preview.js plains-wheat-day` for a look at them with words on top.
+3. Look at the table it prints: no "words too faint", and no strong veil. Then look at the pictures.
+4. For a new look: a file in `themes/`, its name at the end of `NAMES` and `KEYS` in `Looks.swift` (the look button remembers a place in that list), its versions in `VERSIONS`, a case in `ThemeSetting`, and a new top number in `Store.look`. `files.test.js` fails when a look, a version or a picture is missing.
+
+Some theme files change the scene's own code while it loads, to move things to where a widget has room. They stop with an error when that code no longer fits.
+
+Three layouts, set in the theme file: `scene` (all words at the top left, the rest is picture), `arc` (words on the left, the sun's path on the right) and `frog` (words above and below the frog). Words get smaller with the widget (`k` in `Ctx`), so they stay where the picture is quiet. An iPad's widest widget shows the picture in its left half and the cards on the right. On a tinted Home Screen iOS takes the picture away.
+
+Never change a widget's `kind`, or widgets that people have placed go blank.
 
 **To change words or a value on a widget**
 
 1. The sky's words are `word()` in `Model.swift`. The Lock Screen uses `Lock.words()`, which adds how hard it falls and uses `word()` for the rest. Other texts are in `Views.swift`, in the part they belong to. Lock Screen texts are `range`, `chance` and `spoken` (read aloud) in `Lock`.
-2. Small, medium, large and extra large share those parts, and the Cloud frog look has its own arrangement (`frog` in `WidgetBody`), so check both. Space is tight: keep `minScale`.
+2. Small, medium, large and extra large share those parts, but the words above the cards differ by layout (`words`, `hero` and `frog`), so check all three. Space is tight: keep `minScale`.
 3. Update `tests/main.swift`. It expects exact texts, such as "Overcast" and "3% rain", and fails the build when they differ. It also fails on any word about drones.
 4. Push the branch. With no Mac this is how you compile. Mistakes in `Model.swift` and failed checks stop the step "Check the widget's rules and what stays out of backups" and stand only in its log (`gh run list`, then `gh run view RUN --log-failed`). Mistakes in the other files also show as notes on the run. For pictures, see part 10.
 5. `sw.js` needs no new `V` for a change under `ios/` alone.
@@ -578,6 +601,7 @@ These hold until the owner says otherwise. Don't undo them in passing.
 - Only free services. US pollen is a season estimate and says so, because real counts need a paid key.
 - Activities took the place of the old Hourly tab.
 - Google Calendar is open to anyone. Google shows a warning that the app is unverified and allows 100 people in all until it reviews the app, which needs a homepage on a domain of our own.
+- Every theme in the app has a widget that looks like it.
 - The Lock Screen widgets show the weather now and never mention drones. Only a severe warning may take the sky's place.
 - Backgrounds run to the very top of the screen on every tab, behind the clock.
 - The Topo background is drawn upright with smooth lines on phones.
@@ -592,8 +616,8 @@ These hold until the owner says otherwise. Don't undo them in passing.
 
 **Not tried on a real device:** the calendar permission, Google sign-in inside the iPhone app, the Home and Lock Screen widgets, warnings on top of the tabs, TFRs, the charts and scenes, the Radar cross, the fronts, and sharing a flight record on an iPhone; anything on an Android phone. They were checked in Chrome, WebKit or the iPhone simulator. Say so when you report on them.
 
-**Known differences, nothing planned:** the Home Screen widget does not have the drawn scenes or the drawn charts. The widgets name only the warnings in `Warnings.severe`, not flash floods, heat or cold, and no lightning.
+**Known differences, nothing planned:** the widgets' pictures stand still, their moon is always full, and sunset uses the sunrise picture. The widgets name only the warnings in `Warnings.severe`, not flash floods, heat or cold, and no lightning.
 
-**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. Nothing is open as of `wx-v53`, which holds #66 (fronts) and #67 (deleting saved places).
+**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. No pull request is waiting. One known bug: `.sn` in `app.css`, the rule for the scroll button, also hides the snow on Flyway's mountains in the app; not fixed yet.
 
 Most other `claude/…` branches are finished work that is already on `main`, and those named scratch must never be merged. If you are not sure about one, compare it with `main` and ask the owner.

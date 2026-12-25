@@ -19,8 +19,9 @@ struct Warn: Codable { var name: String; var from: MS; var to: MS }
 // and keeps working when the app is sideloaded without an App Group.
 enum Store {
     static let d = UserDefaults.standard
-    static var look: Int? {
-        get { d.object(forKey: "look") as? Int }
+    /// The look the button on the widget is on, by its place in NAMES (Looks.swift). Flyway until someone presses it.
+    static var look: Int {
+        get { (d.object(forKey: "look") as? Int).flatMap { (0..<12).contains($0) ? $0 : nil } ?? 5 }
         set { d.set(newValue, forKey: "look") }
     }
     static var force: Bool {
@@ -128,7 +129,7 @@ enum Forecast {
 }
 
 // What the widget reads at a moment: the hour that has begun (or the live reading if under an hour old), today, and where the sun is.
-enum Phase { case dawn, day, night }
+enum Phase: String { case dawn, day, night }
 struct Reading {
     let w: WX; let s: Int; let cur: Hour; let today: Day; let up: Bool; let phase: Phase; let from: MS; let to: MS; let p: Double; let stale: Bool
 }
