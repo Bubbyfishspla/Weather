@@ -92,7 +92,7 @@ enum SeaSetting: String, AppEnum {
 enum TopoSetting: String, AppEnum {
     case quad, desert, alpine, forest
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Map colors"
-    static var caseDisplayRepresentations: [TopoSetting: DisplayRepresentation] = [.quad: "Quad", .desert: "Canyon", .alpine: "Alpine", .forest: "Forest"]
+    static var caseDisplayRepresentations: [TopoSetting: DisplayRepresentation] = [.quad: "Quad sheet", .desert: "Canyon", .alpine: "Alpine", .forest: "Forest"]
 }
 enum NightSetting: String, AppEnum {
     case red, amber, green, dim
