@@ -294,7 +294,11 @@ struct WidgetBody: View {
         case .systemSmall: small
         case .systemMedium:
             let edge = c.L.layout == .scene ? 16 * c.k : 20
-            top(c.room, c.H - 2 * edge).padding(.horizontal, 20).padding(.vertical, edge)
+            if c.L.old != nil, c.k == 1 {
+                top(c.room, 122).frame(width: c.W, height: c.H) // its old place, to the point
+            } else {
+                top(c.room, c.H - 2 * edge).padding(.horizontal, 20).padding(.vertical, edge)
+            }
         case .systemLarge:
             let above = (140 * c.k).rounded()
             Page {
