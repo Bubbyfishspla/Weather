@@ -25,6 +25,18 @@ test('every scene is saved for offline use, and every picture it names exists', 
   }
 });
 
+test('every loop on Radar has its picture, saved for offline use and made only of its own shapes', () => {
+  const { SHELL } = shell(read('sw.js')), js = read('radar.js'), loops = [...js.slice(js.indexOf('const LOOPS={'), js.indexOf('const LK=')).matchAll(/^ (\w+):\{name:/gm)].map(m => m[1]);
+  assert.equal(loops.length, 7);
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, 'loops')).sort(), loops.map(k => k + '.svg').sort());
+  for (const k of loops) {
+    const f = 'loops/' + k + '.svg', s = read(f);
+    assert.ok(SHELL.includes(f), f + ' is not listed in sw.js');
+    assert.match(s, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 320 80" width="320" height="80">/, f + ': the size and the middle square that the bar on the map shows depend on this');
+    assert.doesNotMatch(s, /<(script|style|image|text|foreignObject|filter|animate)|href="[^#]|url\([^#]/, f);
+  }
+});
+
 test('every look and version of the widget has its pictures and colours', () => {
   const swift = read('ios/WeatherDXWidget/Looks.swift'), dir = path.join(ROOT, 'ios/WeatherDXWidget/Pictures'), { sets, looks } = JSON.parse(fs.readFileSync(path.join(dir, 'looks.json'), 'utf8'));
   const list = s => [...s.matchAll(/"([^"]+)"/g)].map(m => m[1]), names = list(swift.match(/let NAMES = \[([^\]]*)\]/)[1]), keys = list(swift.match(/let KEYS = \[([^\]]*)\]/)[1]);

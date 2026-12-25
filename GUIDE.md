@@ -19,7 +19,7 @@ Everything someone new needs to understand this app, find the right file and cha
 
 Name files and functions here, never line numbers. This repository is public: no names, addresses, home places, keys or preview links, here or anywhere else in it. Describe a security weakness to the owner in private, not in this file.
 
-Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50`, `wx-v53`, `wx-v54` and `wx-v57` changed were updated with them.
+Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50`, `wx-v53`, `wx-v54` and `wx-v58` changed were updated with them.
 
 ## 1. The app in two minutes
 
@@ -91,7 +91,8 @@ Search for the name with `grep -n`; lines in this code are long.
 | A sport or its limits | `S`, `GROUPS`, `P` (icons) in `activities.js` |
 | Everyday jobs, clothes, pollen | `daily()`, `wear()`, `pollen()` and `seasons()` in `activities.js` |
 | Plans and calendars | `items()`, `wxFor()`, `ctx()`, `plans()`, `calendar()` in `activities.js`; files are read by `calendar.js`, Google by `google.js`, event towns by `places.js` |
-| A radar loop | `LOOPS` in `radar.js` |
+| A radar loop | `LOOPS` in `radar.js`, and its picture `loops/KEY.svg`: see [the pictures of the loops](#the-pictures-of-the-loops-and-layers) |
+| The icon of a map layer | `IC` in `radar.js`, same place in the recipes |
 | A radar layer | [Recipe](#a-new-layer-on-radar). Clouds, wind, air quality and hurricanes are older and live in `app.js` (`LY`, `clouds()`, `gridLoad()`, `trop()`) with drawing in `layers.js` |
 | Fronts, highs and lows | `fronts.js`: `read()` for the text, `Signs` for the drawing, `note()`, `key()` and `at()` for the words. `fronts()` in `radar.js` puts them on the map |
 | The note beside the color key | `note()`, `failed()` and `noteTap()` in `radar.js` |
@@ -199,6 +200,7 @@ Warnings and lightning don't wait for the forecast: `load()` starts them, and a 
 | `scenes/kit.js` | What all scenes share: weather and sun (`state()`), screen size (`layout()`), sky, clouds, rain, snow, fog, lightning, movement, tinted pictures, and the label that says a picture is drawn (`NOTE`) |
 | `scenes/carto.js` | What the eight charts share: land, contour lines, lettering, wind barbs, weather signs, thunderclouds (`thunder()`), and moving down under warnings (`pushed()`) |
 | `scenes/*.js`, `scenes/*.webp` | One file per scene or chart. Pictures are gray and get their colors in the browser |
+| `loops/*.svg` | One drawn picture for each loop on Radar, for its card in Layers and for the bar on the map |
 | `bg/`, `icons/`, `contour-*.svg`, `stars.svg`, root icons | Photos, app icons and patterns |
 | `manifest.webmanifest`, `README.md`, `CLAUDE.md`, `AGENTS.md` | How the app looks when installed; the front page for people; pointers to this guide |
 | `lib/` | Leaflet 1.9.4, SunCalc 1.9.0, satellite.js 4.1.4 and their licenses. Unchanged copies: don't edit |
@@ -405,12 +407,27 @@ For a new **version of a chart**, add `scenes/chart-name.js` or `sea-name.js`, i
 For a layer called `tide`, all in `radar.js` unless said:
 
 1. `ODEF`: `tide:false`. This makes it saved and switchable.
-2. `ROWS`: its key, name and short description, in one of the three groups. `IC`: its icon.
+2. `ROWS`: its key, name and short description, in one of the three groups. `IC`: its icon, see [below](#the-pictures-of-the-loops-and-layers).
 3. The loader. Copy `fires()` for the area on screen, or `quakes()` for one list for the whole world. From `fires()` keep four things: the smallest zoom, the check that the answer has `features` (a map server can send an error that looks like an answer), the counter that drops late answers (`OD.fseq`; give yours its own name), and a word when the list was cut at its maximum. Start with `if(!vec('tide'))return;`, draw into `grp('tide')`, put every text through `esc()`, and end with `oKey('tide', …)`, which is the line in the map key. Say so when it did not load.
 4. `apply()`: `if(o('tide'))tide();`. If it depends on the area, also `if(OV.tide)tide();` in the last `moveend` handler in `start()`.
 5. For a picture layer from NOAA's map server instead, an entry in `SVC` (`every` is how long a picture stays good), one in `KEYS` that ends with `mark2()`, and its name in `NOTED` are enough in place of steps 3 and 4. To read it on a tap, give it `q` and add it to `tap()`, which asks for each such layer by name.
 6. The address in the policy in `index.html` (`connect-src` for data, `img-src` for pictures), a row in `sources.html`, `privacy.html` if it learns the place (with the dates at the top of both), the list of sources at the top of `radar.js`, a new `V`, and parts 1 (the count) and 6 here.
 7. Test it with `store: { ov: { tide: true } }` and `tab: 'radar'`; its words are in `#lkx`. Give it an answer in `tests/answers.js`, above the general rules at the end. Without one, most addresses get a 404, but anything on `arcgis.com` gets an empty list, and a path with `tile`, `wms` or `export` a one-dot picture. Check four things: points, none in view, did not load, and hostile text. For that, let the test choose the answer with a new field of its own on `w`, as `alerts` and `obs` do. `a.errors` must be empty: "did not load" also shows when step 6 was forgotten.
+
+### The pictures of the loops and layers
+
+They have to say what a choice shows before its name is read, in any weather and with no signal. So they are drawings, never live map pictures: those looked alike on a quiet day.
+
+**Loops** (`loops/KEY.svg`, one for each key in `LOOPS`, drawn by `thumb()`):
+
+- 320 by 80, loaded as a picture, with only its own shapes in it. The file test checks this.
+- The bar on the map shows only the middle square (x 120 to 200) at 44 px, so the whole idea stands there, clear of the corners. Left and right the ground goes on, because cards are wider.
+- Each has its own ground, so they differ at a glance. Loops that look ahead have the same white clock at the lower right of that square; radar now has none.
+- Night vision takes every color away. Shape and lightness must be enough, and no large area may be near white.
+- Rain is made up and may not look like a real map of a place. No rings of green, yellow and red: that read as a storm.
+- A new loop also needs its key in the list of pictures in `sw.js`.
+
+**Layers** (`IC`): one color, `currentColor`, in a box of 24, shown at 24 px on a light, a dark and a filled ground. No two may share a shape; a solid shape reads better than thin lines.
 
 ### A change to the drone rating
 
@@ -471,7 +488,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first, and that every look has its widget pictures). `app.test.js` checks every tab at 320 and 390 px, that nothing lies over the tabs, the forecaster notes, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, deleting places and what leaves the phone, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, where NOAA's pictures lie on the map and what is said when one fails, the fronts, and accessibility. `ios/tests/main.swift` checks the widget's rules and that the app's storage stays out of backups, on GitHub.
+About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first, and that every look has its widget pictures). `app.test.js` checks every tab at 320 and 390 px, that nothing lies over the tabs, the forecaster notes, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, deleting places and what leaves the phone, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, the loops' pictures, where NOAA's pictures lie on the map and what is said when one fails, the fronts, and accessibility. `ios/tests/main.swift` checks the widget's rules and that the app's storage stays out of backups, on GitHub.
 
 **Pictures with made-up weather**, from the `tests` folder, after `npm ci`. This makes one for each kind of weather, by day and by night. Change the tab, `store`, `width` and `now` as needed; `answers.js` lists the values.
 
@@ -629,6 +646,7 @@ These hold until the owner says otherwise. Don't undo them in passing.
 - Plains lets you pick its field: wheat, grass, corn or sunflowers. On its widget the tractor stands in the middle, close to the words.
 - The widgets' background can be picked in the app's Settings, for all of them at once.
 - The Radar cross stays in one spot.
+- The pictures in Radar's Layers list say what each choice is, so they are drawn and not live.
 - The sun arc on Today stays as large as it is.
 - Heat rules and the airport card on Today are off until someone turns them on.
 - No notifications while the app is closed. They were offered and skipped.
@@ -637,7 +655,7 @@ These hold until the owner says otherwise. Don't undo them in passing.
 
 ## 14. Not tried yet, and open work
 
-**Not tried on a real device:** the calendar permission, Google sign-in inside the iPhone app, the background that Settings gives the widgets (above all whether SideStore's signing leaves the shared folder in place), the Lock Screen widgets, warnings on top of the tabs, TFRs, the charts and scenes, the Radar cross, the fronts, and sharing a flight record on an iPhone; anything on an Android phone. They were checked in Chrome, WebKit or the iPhone simulator. Say so when you report on them. The medium Plains widget has been seen working on an iPhone; the other Home Screen widgets only in the simulator.
+**Not tried on a real device:** the calendar permission, Google sign-in inside the iPhone app, the background that Settings gives the widgets (above all whether SideStore's signing leaves the shared folder in place), the Lock Screen widgets, warnings on top of the tabs, TFRs, the charts and scenes, the Radar cross, the loops' pictures, the fronts, and sharing a flight record on an iPhone; anything on an Android phone. They were checked in Chrome, WebKit or the iPhone simulator. Say so when you report on them. The medium Plains widget has been seen working on an iPhone; the other Home Screen widgets only in the simulator.
 
 **Known differences, nothing planned:** the widgets' pictures stand still, their moon is always full, and sunset uses the sunrise picture. The widgets name only the warnings in `Warnings.severe`, not flash floods, heat or cold, and no lightning.
 

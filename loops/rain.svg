@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" width="320" height="80">
+<defs>
+<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d7390"/><stop offset=".7" stop-color="#35536f"/></linearGradient>
+<path id="c" d="M140 43a11.5 11.5 0 0 1-1-23 9 9 0 0 1 9.5-4.5 17 17 0 0 1 31.5 3.5 12 12 0 0 1 1 24z"/>
+<path id="d" d="M0-9.5C2.5-4.5 5-1.5 5 2.5a5 5 0 0 1-10 0C-5-1.5-2.5-4.5 0-9.5z"/>
+<clipPath id="k"><use href="#c"/></clipPath>
+</defs>
+<rect width="320" height="80" fill="url(#s)"/>
+<g fill="#3a5b77">
+<use href="#c" transform="translate(-73 -2)"/>
+<use href="#c" transform="translate(-143 6)"/>
+<use href="#c" transform="translate(72 4)"/>
+<use href="#c" transform="translate(142 -5)"/>
+</g>
+<path d="M12 54l-6 15M28 54l-6 15M72 47l-6 15M88 47l-6 15M104 47l-6 15M222 53l-6 15M238 53l-6 15M254 53l-6 15M290 46l-6 15M306 46l-6 15" stroke="#7fa6c0" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+<use href="#c" fill="#b9c9d6"/>
+<g clip-path="url(#k)"><use href="#c" fill="#e6edf2" transform="translate(-3 -6)"/></g>
+<g fill="#7fd0ff">
+<use href="#d" transform="translate(133 56.5) rotate(24) scale(1.1)"/>
+<use href="#d" transform="translate(144.5 67) rotate(24) scale(1.1)"/>
+<use href="#d" transform="translate(158.3 56.5) rotate(24) scale(1.1)"/>
+</g>
+<g transform="translate(183 61)"><circle r="14.5" fill="#10182b"/><circle r="12" fill="#fff"/><path d="M0-6.5V0L4.6 3" fill="none" stroke="#10182b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

@@ -67,6 +67,7 @@ To change something, start with [GUIDE.md](GUIDE.md). In short:
 | `art.js` | The drawn scenes of the Flyway and Frog valley looks |
 | `scenes.css`, `scenes/` | The Plains, Launch day, First chair, Above the clouds and Isobars looks. `kit.js` holds what they share (sky, sun, clouds, rain, snow, fog, lightning), each look has a file of its own, and the pictures are gray and get their colors from the hour and the weather |
 | `scenes/carto.js`, `scenes/chart-*.js`, `scenes/sea-*.js` | The Flight chart and Nautical chart looks, one file for each version, drawn by code when they open. `carto.js` holds what they share (land and sea floor, contour lines, chart lettering, wind barbs, weather signs). Every place, frequency and depth is made up; only the weather, the wind, the sun and the moon are real |
+| `loops/` | The drawn picture of each loop in Radar's Layers list |
 | `sw.js` | The offline copy and updates |
 | `api/tfr.js` | A small server function that reads the FAA's flight restriction list |
 | `lib/` | Leaflet, SunCalc and satellite.js, kept with the app |
