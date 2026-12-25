@@ -1,0 +1,49 @@
+// Scratch only, never merged: draws the Home Screen widgets' own views in Apple's iPhone simulator with made-up weather, one picture each.
+import SwiftUI
+import WidgetKit
+
+let HR: MS = 3_600_000, NOON: MS = 1_800_000_000_000 + 10 * 3_600_000 // noon in Chicago
+// midday, sunrise or late evening; an old forecast needs the real clock, which counts its age
+func at(_ p: Phase, real: Bool = false) -> MS { real ? Date().ms : NOON + (p == .day ? 0.4 : p == .dawn ? -4.9 : 10.2) * HR }
+let CODE: [String: Int] = ["clear": 0, "partly": 2, "cloudy": 3, "fog": 45, "rain": 63, "snow": 73, "storm": 95]
+func made(_ temp: Double, _ code: Int, _ p: Phase, age: Double = 0) -> WX {
+    let now = at(p, real: age > 0), day0 = now - (p == .day ? 5.4 : p == .dawn ? 0.1 : 15.2) * HR // sunrise at 7
+    let t = now - age * HR
+    let hours = (0..<31).map { j -> Hour in let at = t + Double(j) * HR, h = (at - day0) / HR; return Hour(at: at, temp: temp + 9 * sin(Double(j) / 24 * 6.28), code: j == 0 ? code : [code, 3, 2, 61, 2, 0, 1][j / 4 % 7], day: h.truncatingRemainder(dividingBy: 24) >= 0 && h.truncatingRemainder(dividingBy: 24) < 12, pop: [5, 20, 45, 70, 30, 10, 0, 0][j / 4 % 8]) }
+    let days = (0..<10).map { d -> Day in let r = day0 + Double(d) * 24 * HR; return Day(at: r - 7 * HR, hi: temp + 8 - Double(d % 4) * 2, lo: temp - 15 + Double(d % 3) * 3, code: [code, 2, 61, 3, 0, 1, 80, 2, 0, 3][d], pop: [20, 0, 80, 30, 0, 0, 60, 10, 0, 20][d], rise: r, set: r + 12 * HR) }
+    return WX(at: t, zone: "America/Chicago", temp: temp, feel: temp, code: code, hours: hours, days: days, warns: nil)
+}
+
+struct Tile: View {
+    let fam: WidgetFamily, W: Double, H: Double, wx: WX?
+    var p = Phase.day, place = "Testville"
+    var body: some View {
+        let T0 = at(p), R = read(wx, now: T0), L = lookOf(FLYWAY, R, dark: false)
+        ZStack {
+            LinearGradient(colors: L.bg.map { Color(hex: $0) }, startPoint: .top, endPoint: .bottom)
+            WidgetBody(c: Ctx(W: W, H: H, fam: fam, L: L, R: R, look: FLYWAY, place: place, loadError: false, now: T0, isC: false, is12: true, zone: TimeZone(identifier: "America/Chicago")!))
+        }
+        .foregroundColor(Color(hex: L.tx)).tint(Color(hex: L.acc)).frame(width: W, height: H).containerShape(RoundedRectangle(cornerRadius: 22, style: .continuous)).environment(\.colorScheme, .light)
+    }
+}
+
+@MainActor func save(_ name: String, _ v: some View) {
+    let r = ImageRenderer(content: v); r.scale = 2.5; r.isOpaque = true
+    let f = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(name)
+    if let i = r.uiImage, let d = i.jpegData(compressionQuality: 0.85) { try? d.write(to: f) }
+}
+
+@MainActor func all() async {
+    let doc = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    let big: [(String, WidgetFamily, Double, Double)] = [("S", .systemSmall, 170, 170), ("M", .systemMedium, 364, 170), ("L", .systemLarge, 364, 382), ("X", .systemExtraLarge, 715, 342)]
+    let tiny: [(String, WidgetFamily, Double, Double)] = [("S", .systemSmall, 141, 141), ("M", .systemMedium, 292, 141), ("L", .systemLarge, 292, 311), ("X", .systemExtraLarge, 634, 305)]
+    let sky: [(String, Phase, Double)] = [("partly", .day, 72), ("clear", .night, 61), ("clear", .dawn, 58), ("rain", .day, 55), ("snow", .day, 28), ("storm", .night, 66), ("fog", .dawn, 49)]
+    var n = 0
+    for (w, p, t) in sky { for (f, fam, W, H) in big { save("was_\(p.rawValue)_\(w)_\(f).jpg", Tile(fam: fam, W: W, H: H, wx: made(t, CODE[w]!, p), p: p)); n += 1 } }
+    for (w, p) in [("partly", Phase.day), ("storm", .night)] { for (f, fam, W, H) in tiny + [("P", .systemSmall, 158, 158), ("Q", .systemMedium, 338, 158), ("R", .systemLarge, 338, 354)] { save("was_tiny-\(p.rawValue)_\(w)_\(f).jpg", Tile(fam: fam, W: W, H: H, wx: made(p == .day ? 104 : -12, CODE[w]!, p), p: p, place: "Upper Testville")) } }
+    try? "\(n)".write(to: doc.appendingPathComponent("done.txt"), atomically: true, encoding: .utf8)
+}
+
+@main struct Shots: App {
+    var body: some Scene { WindowGroup { Text("Drawing").task { await all() } } }
+}
