@@ -893,7 +893,7 @@ function applySet(redraw){const h=document.documentElement;h.classList.toggle('c
  if(W){renderAll()}
  ltgDraw();if(map&&window.WXL){tropPanel();lyKeys()}if(map)RX.redraw();if(typeof windL!='undefined'&&windL&&windL._map)windL._reset();slide(1)}
 function openSettings(){STG.querySelectorAll('input[type=radio]').forEach(i=>i.checked=SET[i.name]==i.value);
- if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}ASK='';savedList();setDlim();setSum();$('icDd').open=false;icText();STG.showModal();STG.scrollTop=0}
+ if(!dlBusy){net();dlText(document.documentElement.classList.contains('offline'))}ASK='';savedList();setDlim();setSum();$('icDd').open=false;icText();wgAsk({});STG.showModal();STG.scrollTop=0}
 function icShow(){const i=STG.querySelector('input[name=icon]:checked');if(!i)return;const l=i.closest('label');$('icCur').src=l.querySelector('img').getAttribute('src');$('icName').textContent=l.textContent.trim()}
 function icText(){icShow(); // an iPhone keeps the icon it had when the app was added; the Home Screen app also keeps its own settings apart from Safari
  const app=!WXAPP&&document.documentElement.classList.contains('ios-app');$('icFs').disabled=app;
@@ -902,8 +902,18 @@ function icText(){icShow(); // an iPhone keeps the icon it had when the app was 
 // the iPhone app can change its own icon; the phone shows its own message when it does
 function appIcon(k){if(!WXAPP)return;const h=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.icon;
  (h?h.postMessage({name:k}):Promise.reject()).then(r=>{if(!r||!r.ok)throw 0}).catch(()=>{$('icNote').textContent='The icon did not change. Try again, or restart the app first.'})}
-function resetSet(){if(SET.icon!=SDEF.icon)appIcon(SDEF.icon);SET={...SDEF};store('set',SET);openSettings();applySet(1)}
-STG.addEventListener('change',e=>{const i=e.target;
+// Settings in the iPhone app: one background for every Home Screen widget, or each widget's own. The app keeps it where the widgets can read it (ios/Shared/WidgetPick.swift), not in SET.
+const WG={look:'own',version:'',sun:''},WGV={sky:'vsky',chart:'vchart',topo:'vtopo',sea:'vsea',night:'vnight',plains:'field',fly:[['app','Like the app'],['original','Original']],frogd:[['drawn','Drawn'],['photo','Realistic']]};
+function wgAsk(m){const h=WXAPP&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.widget;$('wgG').hidden=!h;if(!h)return;
+ h.postMessage(m).then(r=>{Object.assign(WG,{look:r.look,version:r.version,sun:r.sun});wgShow(r.ok)}).catch(()=>wgShow(false))}
+function wgShow(ok){const own=WG.look=='own',opt=l=>l.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join(''),names=n=>[...STG.querySelectorAll(`input[name="${n}"]`)].map(i=>[i.value,i.closest('label').querySelector('b').textContent]),v=WGV[WG.look],vs=v?typeof v=='string'?names(v):v:[],L=names('look');
+ $('wgL').innerHTML=opt([['own','Picked on each widget'],...L]);$('wgL').value=WG.look;$('wgV').innerHTML=opt(vs);$('wgV').value=vs.some(x=>x[0]==WG.version)?WG.version:(vs[0]||[''])[0];$('wgS').value=WG.sun;
+ $('wgVl').hidden=!vs.length;$('wgSl').hidden=own||!(SCENES.includes(WG.look)||/^(fly|frogd)$/.test(WG.look));for(const i of ['wgL','wgV','wgS'])$(i).disabled=!ok;
+ $('s-wg').textContent=own?'Picked on each widget':L.find(x=>x[0]==WG.look)?.[1]||'';
+ $('wgN').textContent=!ok?'The app can\'t reach its widgets the way it was installed. To pick a background, press and hold a widget and tap Edit Widget.':own?'Each widget shows the theme you picked on it: press and hold it and tap Edit Widget. The palette button on a widget changes it too.':'Every Weather DX widget on your Home Screen shows this one now, also those with a theme of their own. To pick on the widgets again, choose Picked on each widget.'}
+function wgPick(n,x){if(n=='wgl')Object.assign(WG,{look:x,version:'',sun:''});else WG[n=='wgv'?'version':'sun']=x;wgAsk(WG.look=='own'?{look:'own'}:{look:WG.look,...(WG.version&&{version:WG.version}),...(WG.sun&&{sun:WG.sun})})}
+function resetSet(){if(WG.look!='own')wgPick('wgl','own');if(SET.icon!=SDEF.icon)appIcon(SDEF.icon);SET={...SDEF};store('set',SET);openSettings();applySet(1)}
+STG.addEventListener('change',e=>{const i=e.target;if(/^wg[lvs]$/.test(i.name)){wgPick(i.name,i.value);return}
  if(i.name=='dn'||i.name=='dw'){const o=ownDrone();if(i.name=='dn')o.n=i.value.trim().slice(0,30);else{const v=parseFloat(i.value)/WU[SET.wind][0];o.w=v>=5&&v<=60?Math.round(v*10)/10:o.w;i.value=spd(o.w)}store('drone',o);applySet(1);setSum();return}
  if(i.type!='radio'&&i.name!='drone'||!SOK[i.name]||!SOK[i.name].includes(i.value))return;SET[i.name]=i.value;store('set',SET);applySet(1);setSum();if(i.name=='icon'){icText();$('icDd').open=false;appIcon(i.value)}});
 $('bSet').onclick=openSettings;

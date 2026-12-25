@@ -13,6 +13,7 @@
 //   build   for drawn scenes, optional: a function (draw, k, s, L) in place of the scene's own build in scenes/ (as text too). Return draw(k, s, L), after changing the weather s or the screen L (L.hz is the horizon), or only some of its layers
 //   layout  how the widget lays its words over it: scene (all words top left, the rest is picture), arc (words on the left, the sun's path on the right) or frog (words along the top and below the frog)
 //   quality optional: how finely wide pictures are saved, 0 to 100 (56). Lower it for busy ones, so the app stays small to download
+//   words   optional: where words stand, in place of WORDS in finish.py, for a picture with something close to them: { wide: [[left, top, right, bottom], ...] } as parts of the width and height. soft: how softly the veil ends there, as a part of the width (.055)
 //   veil    optional: false for none. Otherwise finish.py lays a soft one behind the words, only as strong as it has to be
 // small is a square. wide is 364 x 382: the medium widget shows its top 170 points, the large one all of it, so what matters belongs in the right half between 56 and 170 points down (in the small one: the bottom third), clear of the words. The two round buttons sit in the top right corner.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), { spawnSync } = require('node:child_process');
@@ -51,7 +52,7 @@ async function draw(browser, url, t, key, s, only, tmp) {
       }, [st, WX[st.w || 'clear'], !!t.scene]);
       const png = path.join(tmp, name + '.' + shape + '.png');
       await a.page.screenshot({ path: png, clip: { x, y, width: w, height: w * size[1] / size[0] } });
-      jobs.push({ name, shape, png, colours, size: size.map(q => q * SCALE), layout: t.layout || 'scene', veil: t.veil !== false, quality: t.quality || 56 });
+      jobs.push({ name, shape, png, colours, size: size.map(q => q * SCALE), layout: t.layout || 'scene', veil: t.veil !== false, words: t.words, soft: t.soft, quality: t.quality || 56 });
     }
     if (a.errors.length) throw new Error(key + ' ' + shape + ': ' + a.errors.join(' | '));
     await a.close();

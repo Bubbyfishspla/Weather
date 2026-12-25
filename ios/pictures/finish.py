@@ -59,9 +59,9 @@ def contrast(img, box, tx):
     return float(np.percentile(r, 1))
 
 
-def cover(w, h, boxes):
+def cover(w, h, boxes, soft=SOFT):
     """Whole behind the words, fading out softly around them."""
-    r, pad = w * SOFT, int(w * 0.3)
+    r, pad = w * soft, int(w * 0.3)
     m = np.zeros((h + 2 * pad, w + 2 * pad), 'uint8')
     for x0, y0, x1, y1 in boxes:
         e = 1.3 * r
@@ -77,12 +77,12 @@ def one(a):
     if im.size != tuple(job['size']):
         im = im.resize(job['size'], Image.LANCZOS)
     img, c, shape = np.asarray(im, float), job['colours'], job['shape']
-    tx, words = rgb(c['tx']), WORDS[job['layout']][shape]
+    tx, words = rgb(c['tx']), (job.get('words') or {}).get(shape) or WORDS[job['layout']][shape]
     before = worst(img, words, tx)
     paper = np.array(rgb(c['base'])[:3], float)
     light = lum(np.array(tx[:3])) < 0.2
     paper = paper + (np.array([255, 255, 255] if light else [0, 0, 0]) - paper) * (0.35 if light else 0.45)  # a little lighter, or darker, than the look's own ground
-    mask = cover(img.shape[1], img.shape[0], words)
+    mask = cover(img.shape[1], img.shape[0], words, job.get('soft') or SOFT)
     k, res = 0.0, img
     while job['veil'] and k < 0.94 and worst(res, words, tx) < NEED:
         k += 0.03

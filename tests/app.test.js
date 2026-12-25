@@ -813,6 +813,32 @@ describe('the airport card', { concurrency: 3 }, () => {
   });
 });
 
+// Stands in for the iPhone app: WXAPP is on, and a pretend phone keeps the background picked for the widgets.
+const phone = () => { Object.defineProperty(window, 'WXAPP', { get: () => true, set() {} }); window.ASKED = []; window.KEPT = { look: 'own' }; window.webkit = { messageHandlers: { widget: { postMessage: m => { ASKED.push(m); if (m.look) KEPT = m; return Promise.resolve({ ok: !window.APART, look: KEPT.look, version: KEPT.version || '', sun: KEPT.sun || '' }); } } } }; };
+test('Settings in the iPhone app picks the background of the widgets, with every theme and version they have', async () => {
+  const a = await app(), web = a.page; await web.waitForSelector(shown.today);
+  await web.click('#bSet'); assert.equal(await web.isVisible('#wgG'), false, 'the website has no widgets'); await a.close();
+  const c = await browser.newContext(); await c.addInitScript(phone);
+  const b = await open({ newContext: async () => c }, site.url, {}), p = b.page; await p.waitForSelector(shown.today, { state: 'attached' });
+  const say = () => p.textContent('#wgN'), kept = () => p.evaluate(() => KEPT), pick = async (id, v) => { await p.selectOption(id, v); await p.waitForTimeout(60); };
+  await p.click('#bSet'); await p.click('#wgG summary');
+  assert.match(await say(), /Edit Widget/); assert.equal(await p.isVisible('#wgV'), false); assert.equal(await p.isVisible('#wgS'), false);
+  // the same looks and versions as Looks.swift, so a pick always means something to the widgets
+  const swift = fs.readFileSync(__dirname + '/../ios/WeatherDXWidget/Looks.swift', 'utf8'), list = s => [...s.matchAll(/"([^"]+)"/g)].map(m => m[1]), keys = list(swift.match(/let KEYS = \[([^\]]*)\]/)[1]);
+  const versions = Object.fromEntries([...swift.match(/let VERSIONS[^=]*= \[([\s\S]*?)\]\]/)[0].matchAll(/"(\w+)": \[([^\]]*)\]?/g)].map(m => [m[1], list(m[2])])); versions.fly = ['app', 'original'];
+  const values = id => p.$$eval(id + ' option', l => l.map(o => o.value));
+  assert.deepEqual((await values('#wgL')).sort(), ['own', ...keys].sort());
+  for (const k of keys) { await pick('#wgL', k); assert.deepEqual(await kept(), { look: k }); assert.deepEqual(await values('#wgV'), versions[k] || [], k); assert.equal(await p.isVisible('#wgV'), !!versions[k], k); assert.equal(await p.isVisible('#wgS'), !['sky', 'chart', 'topo', 'sea', 'night'].includes(k), k); }
+  await pick('#wgL', 'plains'); await pick('#wgV', 'corn'); await pick('#wgS', 'night');
+  assert.deepEqual(await kept(), { look: 'plains', version: 'corn', sun: 'night' }); assert.match(await say(), /Every Weather DX widget/); assert.equal(await p.textContent('#s-wg'), 'Plains');
+  await p.evaluate(() => { STG.close(); openSettings(); }); await p.waitForTimeout(60);
+  assert.deepEqual(await p.evaluate(() => [$('wgL').value, $('wgV').value, $('wgS').value]), ['plains', 'corn', 'night'], 'what the phone has kept shows again');
+  await pick('#wgL', 'own'); assert.deepEqual(await kept(), { look: 'own' });
+  await p.evaluate(() => { window.APART = true; STG.close(); openSettings(); }); await p.waitForTimeout(60);
+  assert.match(await say(), /can't reach its widgets/); assert.equal(await p.isDisabled('#wgL'), true);
+  assert.deepEqual(b.errors, []); await b.close();
+});
+
 test('units follow Settings', async () => {
   const a = await app({ tab: 'drone', store: { set: { temp: 'C', wind: 'kmh' } } });
   assert.match(await a.page.textContent('#dw'), /8 km\/h/); // 5 mph

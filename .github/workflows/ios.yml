@@ -40,7 +40,7 @@ jobs:
         working-directory: ios
         run: |
           mkdir -p build
-          swiftc WeatherDXWidget/Model.swift WeatherDX/LocalOnly.swift tests/main.swift -o build/check
+          swiftc WeatherDXWidget/Model.swift WeatherDX/LocalOnly.swift Shared/WidgetPick.swift tests/main.swift -o build/check
           build/check
       - name: Build
         working-directory: ios
@@ -73,6 +73,11 @@ jobs:
             test -f "WeatherDX/Assets.xcassets/Icon-$k.appiconset/180.png"
             test "$(/usr/libexec/PlistBuddy -c "Print CFBundleIcons:CFBundleAlternateIcons:Icon-$k:CFBundleIconName" "$APP/Info.plist")" = "Icon-$k"
             xcrun assetutil --info "$APP/Assets.car" | grep -q "\"Icon-$k\""
+          done
+          # A signature without a certificate, only to carry the shared folder's name: SideStore reads it there and gives the app and its widgets that folder when it signs them for the person.
+          for f in "$APP/PlugIns/WeatherDXWidget.appex" "$APP"; do
+            codesign --force --sign - --entitlements Shared/AppGroup.entitlements --generate-entitlement-der "$f"
+            codesign --display --entitlements - --xml "$f" 2>/dev/null | grep -q group.com.weatherdx.app
           done
           mkdir -p out/Payload
           cp -R "$APP" out/Payload/

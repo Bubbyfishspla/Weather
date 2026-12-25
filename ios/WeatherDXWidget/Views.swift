@@ -104,6 +104,7 @@ struct Ctx {
                     icon(skyIcon(R.cur.code, R.cur.day), 15 * k, label: "Sky")
                     line(word(R.cur.code), 15 * k, minScale: 0.75)
                 }
+                .frame(maxWidth: fam == .systemSmall ? nil : 118 * k, alignment: .leading) // the longest words end before the tractor on Plains
                 if R.stale {
                     staleText(13 * k).padding(.horizontal, 6).padding(.vertical, 2).background(Color(hex: L.card), in: RoundedRectangle(cornerRadius: 6)).padding(.top, 2)
                 } else {
