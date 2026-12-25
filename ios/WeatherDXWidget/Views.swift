@@ -60,9 +60,8 @@ struct Ctx {
         t(s, size, weight, color: color, mono: mono).lineLimit(1).minimumScaleFactor(minScale)
     }
     func soft(_ s: String, _ size: Double, minScale: Double = 1, mono: Bool = false) -> some View { line(s, size, color: L.tx, minScale: minScale, mono: mono) }
-    func mut(_ s: String, _ size: Double) -> some View { line(s, size, color: L.mut) }
-    func chip(_ s: String, _ size: Double, radius: Double) -> some View {
-        soft(s, size, mono: true).padding(.horizontal, 4).padding(.vertical, 1).background(Color(hex: L.card), in: RoundedRectangle(cornerRadius: radius))
+    func chip(_ s: String, _ size: Double, radius: Double, minScale: Double = 1) -> some View {
+        soft(s, size, minScale: minScale, mono: true).padding(.horizontal, 4).padding(.vertical, 1).background(Color(hex: L.card), in: RoundedRectangle(cornerRadius: radius))
     }
     func icon(_ name: String, _ size: Double, color: String? = nil, label: String) -> some View {
         Image(systemName: name).font(.system(size: size)).foregroundColor(Color(hex: color ?? L.tx)).accessibilityLabel(label)
@@ -155,7 +154,7 @@ struct Ctx {
                 }
                 .frame(width: w)
                 if withNote {
-                    chip(R.up ? left(R.to - now) + " of daylight left" : "Sunrise at " + clock(R.to), 13, radius: 5)
+                    chip(R.up ? left(R.to - now) + " of daylight left" : "Sunrise at " + clock(R.to), 13, radius: 5, minScale: 0.7)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             } else {
@@ -193,7 +192,7 @@ struct Ctx {
             if titled { line("Next 24 hours", 15, .semibold).frame(height: 18) }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 0) {
-                    ForEach(pts.indices, id: \.self) { j in mut(j > 0 ? hr(pts[j].at) : "Now", 13).frame(width: cw, height: 16) }
+                    ForEach(pts.indices, id: \.self) { j in line(j > 0 ? hr(pts[j].at) : "Now", 13, color: L.mut, minScale: 0.7).frame(width: cw - 2, height: 16).frame(width: cw) }
                 }
                 HStack(spacing: 0) {
                     ForEach(pts.indices, id: \.self) { j in icon(skyIcon(pts[j].code, pts[j].day), 17, label: word(pts[j].code)).frame(width: cw, height: 20) }
@@ -222,7 +221,7 @@ struct Ctx {
         }
         .padding(12)
         .frame(width: w, height: h, alignment: .topLeading)
-        .background(Color(hex: L.card), in: ContainerRelativeShape()))
+        .background(Color(hex: L.card), in: RoundedRectangle(cornerRadius: 12, style: .continuous)))
     }
 
     // Next 10 days: the sky, the chance of rain, and each day's low to high on one shared scale.
@@ -257,7 +256,7 @@ struct Ctx {
         }
         .padding(.top, pad).padding(.bottom, 12).padding(.horizontal, 12)
         .frame(width: lw, height: lh, alignment: .topLeading)
-        .background(Color(hex: L.card), in: ContainerRelativeShape()))
+        .background(Color(hex: L.card), in: RoundedRectangle(cornerRadius: 12, style: .continuous)))
     }
 }
 
