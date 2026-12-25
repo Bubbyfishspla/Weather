@@ -618,6 +618,6 @@ These hold until the owner says otherwise. Don't undo them in passing.
 
 **Known differences, nothing planned:** the widgets' pictures stand still, their moon is always full, and sunset uses the sunrise picture. The widgets name only the warnings in `Warnings.severe`, not flash floods, heat or cold, and no lightning.
 
-**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. Open: widgets for every theme (branch `claude/theme-widgets`), waiting for the owner's yes. `.sn` in `app.css`, the rule for the scroll button, also hides the snow on Flyway's mountains in the app; not fixed yet.
+**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. No pull request is waiting. One known bug: `.sn` in `app.css`, the rule for the scroll button, also hides the snow on Flyway's mountains in the app; not fixed yet.
 
 Most other `claude/…` branches are finished work that is already on `main`, and those named scratch must never be merged. If you are not sure about one, compare it with `main` and ask the owner.
