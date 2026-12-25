@@ -157,7 +157,7 @@ describe('danger first', { concurrency: 3 }, () => {
   });
 
   test('a warning for later counts for the hours it covers, and an advisory for heat takes yard work off the list', async () => {
-    const a = await app({ tab: 'acts', store: sports, weather: { alerts: [soon('Severe Thunderstorm Warning', -10, 45), soon('Heat Advisory', -10, 900)] } });
+    const a = await app({ tab: 'acts', store: sports, weather: { alerts: [soon('Severe Thunderstorm Warning', -10, 45), soon('Heat Advisory', -10, 1440)] } }); // a whole day, so that no hour of today is left at any time the tests run
     await a.page.waitForFunction(() => /^Stay inside until/.test(document.querySelector('#acts .av')?.textContent || ''));
     assert.match(await a.page.textContent('#acts'), /Yard work\s*Skip it/);
     await a.close();
