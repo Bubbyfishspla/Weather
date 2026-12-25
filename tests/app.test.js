@@ -119,6 +119,36 @@ describe('danger first', { concurrency: 3 }, () => {
     await a.close();
   });
 
+  // real texts as the National Weather Service sent them in 2026, some cut short: its own lines end after 58 to 69 letters
+  const TEXTS = [
+    ['Special Weather Statement', 'At 419 PM PDT, Doppler radar was tracking a strong thunderstorm over\nWashoe City, or 7 miles northeast of Incline Village, moving\nnorthwest at 30 mph.\n\nHAZARD...Wind gusts up to 40 mph and accumulating hail up to a half\ninch in diameter.\n\nSOURCE...Radar indicated.\n\nLocations impacted include...\nReno, Incline Village, Verdi, Boca Reservoir, Galena, Washoe City,\nCaughlin Ranch, Floriston and Hirschdale.',
+      ['At 419 PM PDT, Doppler radar was tracking a strong thunderstorm over Washoe City, or 7 miles northeast of Incline Village, moving northwest at 30 mph.', '', 'HAZARD...Wind gusts up to 40 mph and accumulating hail up to a half inch in diameter.', '', 'SOURCE...Radar indicated.', '', 'Locations impacted include...', 'Reno, Incline Village, Verdi, Boca Reservoir, Galena, Washoe City, Caughlin Ranch, Floriston and Hirschdale.']],
+    ['Special Weather Statement', '...A LINE OF STRONG THUNDERSTORMS WILL IMPACT BRYAN...EASTERN COAL\nAND ATOKA COUNTIES UNTIL 945 PM CST...\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\n         unsecured objects.\n\nLocations impacted include...\n  Durant, Atoka, Coalgate, Colbert, Caddo, Bokchito, Achille,\n  Stringtown and Blue.',
+      ['...A LINE OF STRONG THUNDERSTORMS WILL IMPACT BRYAN...EASTERN COAL AND ATOKA COUNTIES UNTIL 945 PM CST...', '', 'IMPACT...Gusty winds could knock down tree limbs and blow around unsecured objects.', '', 'Locations impacted include...', 'Durant, Atoka, Coalgate, Colbert, Caddo, Bokchito, Achille, Stringtown and Blue.']],
+    ['Special Weather Statement', 'Locations impacted include...\nOxnard...\nEastern Ventura...\nHighway 33 between Wheeler Springs and Rose Valley Road...\nHighway 33 from Lockwood Valley Road to the Santa Barbara County\nline...\nLake Casitas...\nand Interstate 5 over the Grapevine.',
+      ['Locations impacted include...', 'Oxnard...', 'Eastern Ventura...', 'Highway 33 between Wheeler Springs and Rose Valley Road...', 'Highway 33 from Lockwood Valley Road to the Santa Barbara County line...', 'Lake Casitas...', 'and Interstate 5 over the Grapevine.']],
+    ['Flood Warning', '* WHAT...Minor flooding is occurring and minor flooding is forecast.\n\n* IMPACTS...At 100.4 feet, The piers on the Wildlife Road bridge\nover Singleton Creek become submerged.\n\n\n* ADDITIONAL DETAILS...\n- At 7:00 AM EST Wednesday the stage was 101.0 feet.\n- Forecast...The river is expected to remain steady above flood\nstage at 101.0 feet.\n- Flood stage is 100.0 feet.\n- http://www.weather.gov/safety/flood',
+      ['* WHAT...Minor flooding is occurring and minor flooding is forecast.', '', '* IMPACTS...At 100.4 feet, The piers on the Wildlife Road bridge over Singleton Creek become submerged.', '', '* ADDITIONAL DETAILS...', '- At 7:00 AM EST Wednesday the stage was 101.0 feet.', '- Forecast...The river is expected to remain steady above flood stage at 101.0 feet.', '- Flood stage is 100.0 feet.', '- http://www.weather.gov/safety/flood']],
+    ['Air Quality Alert', 'To protect your health, if you smell or see smoke:\n\n* Remain indoors with windows and doors closed\n* If you must be outdoors, keep the time brief and wear a well-\nfitting N-95 mask\n* Do not use whole house fans or swamp coolers that bring in\noutside air if you have other methods to stay cool',
+      ['To protect your health, if you smell or see smoke:', '', '* Remain indoors with windows and doors closed', '* If you must be outdoors, keep the time brief and wear a well-fitting N-95 mask', '* Do not use whole house fans or swamp coolers that bring in outside air if you have other methods to stay cool']],
+    ['Severe Thunderstorm Warning', '* Severe Thunderstorm Warning for...\nSoutheastern Bacon County in southeastern Georgia...\nNorthwestern Wayne County in southeastern Georgia...\n\n* At 148 PM EST, severe thunderstorms were located along a line\nextending from 7 miles southwest of Glennville to 6 miles northeast\nof Bristol to near Blackshear, moving northeast at 60 mph.',
+      ['* Severe Thunderstorm Warning for...', 'Southeastern Bacon County in southeastern Georgia...', 'Northwestern Wayne County in southeastern Georgia...', '', '* At 148 PM EST, severe thunderstorms were located along a line extending from 7 miles southwest of Glennville to 6 miles northeast of Bristol to near Blackshear, moving northeast at 60 mph.']],
+    ['Tornado Watch', 'IN NORTHEAST NORTH CAROLINA\n\nBERTIE                CAMDEN                CHOWAN\nCURRITUCK             GATES                 HERTFORD\n\nTHIS INCLUDES THE CITIES OF AHOSKIE, ANTE, BACONS CASTLE, BARHAM,\nBAVON, BOOTH FORK AND YORKTOWN.',
+      ['IN NORTHEAST NORTH CAROLINA', '', 'BERTIE CAMDEN CHOWAN', 'CURRITUCK GATES HERTFORD', '', 'THIS INCLUDES THE CITIES OF AHOSKIE, ANTE, BACONS CASTLE, BARHAM, BAVON, BOOTH FORK AND YORKTOWN.']],
+    ['Gale Warning', '.TODAY...S wind 35 kt. Seas 36 ft. Rain showers.\n.TONIGHT...SW wind 30 kt. Seas 30 ft. Heavy freezing spray near\nthe ice edge.\n.THU...SW wind 35 kt. Seas 27 ft.',
+      ['.TODAY...S wind 35 kt. Seas 36 ft. Rain showers.', '.TONIGHT...SW wind 30 kt. Seas 30 ft. Heavy freezing spray near the ice edge.', '.THU...SW wind 35 kt. Seas 27 ft.']],
+  ];
+  test('a warning’s text fills the width, and its paragraphs, lists and names stay on lines of their own', async () => {
+    const a = await app({ weather: { alerts: TEXTS.map(([event, description], i) => ({ ...soon(event), headline: 'Test ' + i, description, instruction: 'Monitor the weather situation closely and be alert for threatening\nweather conditions.' })) } });
+    await a.page.waitForSelector('#dgr .dg');
+    const got = await a.page.evaluate(() => { document.querySelectorAll('#dgr details').forEach(d => { d.style.display = 'block'; d.open = true; }); return [...document.querySelectorAll('#dgr .dgb p')].map(p => p.innerText); });
+    for (const [i, [event, , lines]] of TEXTS.entries()) assert.deepEqual(got.find(t => t.startsWith('Test ' + i + '\n'))?.split('\n'), ['Test ' + i, '', ...lines, '', 'Monitor the weather situation closely and be alert for threatening weather conditions.'], event);
+    await a.page.evaluate(() => { location.hash = 'radar'; }); // the same rows in the Radar tab's panel
+    assert.match(await a.page.evaluate(() => DGR.rowsHTML()), /strong thunderstorm over Washoe City/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
   test('without a forecast the warnings, lightning, Radar and the place search are still there', async () => {
     const a = await app({ weather: { down: h => h === 'api.open-meteo.com', alerts: [soon('Severe Thunderstorm Warning')] } });
     await a.page.waitForSelector('#today [role=alert]');
