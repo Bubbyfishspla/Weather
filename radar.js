@@ -24,8 +24,6 @@ const ago=t=>{const m=(Date.now()-t)/6e4;return m<60?r0(Math.max(1,m))+' min ago
 const lerp=(st,v)=>{if(v<=st[0][0])return st[0][1];for(let i=1;i<st.length;i++)if(v<=st[i][0]){const [a,ca]=st[i-1],[b,cb]=st[i],f=(v-a)/(b-a);return ca.map((x,k)=>x+(cb[k]-x)*f)}return st[st.length-1][1]};
 const rgb=c=>`rgb(${c.slice(0,3).map(r0).join(',')})`;
 const grad=st=>`linear-gradient(90deg,${st.map((s,i)=>rgb(s[1])+' '+r0(i/(st.length-1)*100)+'%').join(',')})`;
-const zxy=(z,lat,lon)=>{const n=2**z,x=Math.floor((lon+180)/360*n),la=lat*Math.PI/180,y=Math.floor((1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*n);return [z,Math.max(0,Math.min(n-1,x)),Math.max(0,Math.min(n-1,y))]};
-const fill=(u,z,x,y)=>u.replace('{z}',z).replace('{x}',x).replace('{y}',y);
 
 // ---------- colour scales ----------
 // radar: The Weather Channel colours that LibreWXR uses for colour scheme 4 (RainViewer colour table), by dBZ
@@ -71,26 +69,26 @@ const minus=m=>m?m+' min before latest':'Latest';
 const LOOPS={
  radar:{name:'Radar',desc:'Rain and snow, worldwide',kind:'tile',mz:10,op:.8,attr:'Radar: LibreWXR',
   load:async()=>{const j=await wxMaps(),h=j.host||LWX,p=j.radar.past||[],n=j.radar.nowcast||[];return [...p,...n].map(f=>({t:f.time*1e3,fc:f.time*1e3>Date.now(),u:h+f.path+'/256/{z}/{x}/{y}/4/1_1.png'}))},
-  start:F=>nowFrame(F),scale:{st:TWC,lab:['Light','Moderate','Heavy']},thumb:()=>maps&&maps.radar&&maps.radar.past&&maps.radar.past.length?(maps.host||LWX)+maps.radar.past[maps.radar.past.length-1].path+'/256/{z}/{x}/{y}/4/1_1.png':''},
+  start:F=>nowFrame(F),scale:{st:TWC,lab:['Light','Moderate','Heavy']}},
  nws:{name:'NWS radar mosaic',desc:'Sharper, last hour, US',kind:'tile',mz:12,op:.75,area:'US',attr:'Radar: NWS via Iowa Environmental Mesonet',
   load:async()=>{const n=Math.floor(Date.now()/3e5)*3e5;return [55,50,45,40,35,30,25,20,15,10,5,0].map(m=>({t:n-m*6e4,rel:minus(m),u:IEM+'nexrad-n0q-900913'+(m?'-m'+String(m).padStart(2,'0')+'m':'')+'/{z}/{x}/{y}.png'}))},
-  start:F=>F.length-1,scale:{st:NWS,lab:['5 dBZ','35','75 dBZ']},thumb:()=>IEM+'nexrad-n0q-900913/{z}/{x}/{y}.png'},
+  start:F=>F.length-1,scale:{st:NWS,lab:['5 dBZ','35','75 dBZ']}},
  hrrr:{name:'Radar forecast',desc:'Next 18 hours, US',kind:'tile',mz:10,op:.75,area:'US',attr:'Forecast: NOAA HRRR via Iowa Environmental Mesonet',
   load:async()=>{let i0;try{i0=Date.parse((await json('https://mesonet.agron.iastate.edu/data/gis/images/4326/hrrr/refd_1080.json',{cache:'no-store'})).model_init_utc)}catch(e){}
    if(!i0||isNaN(i0))i0=Math.floor((Date.now()-2*36e5)/36e5)*36e5; // the newest full run is usually about two hours old
    const ds=new Date(i0),stamp=ds.toISOString().replace(/[-:T]/g,'').slice(0,12),F=[];
    for(let m=0;m<=1080;m+=60){const t=i0+m*6e4;if(t<Date.now()-36e5)continue;F.push({t,fc:1,u:IEM+'hrrr::REFD-F'+String(m).padStart(4,'0')+'-'+stamp+'/{z}/{x}/{y}.png'})}
    return F},
-  start:()=>0,scale:{st:NWS,lab:['5 dBZ','35','75 dBZ']},sw:'radial-gradient(circle at 60% 55%,#fd0000 0 12%,#fdf802 13% 26%,#008e00 27% 40%,transparent 41%)'},
+  start:()=>0,scale:{st:NWS,lab:['5 dBZ','35','75 dBZ']}},
  sat:{name:'Satellite',desc:'Clouds, last few hours',kind:'tile',mz:7,op:.8,z:5,attr:'Clouds: NOAA GMGSI via LibreWXR',
   load:async()=>{const j=await wxMaps(),h=j.host||LWX;return ((j.satellite&&j.satellite.infrared)||[]).map(f=>({t:f.time*1e3,u:h+f.path+'/256/{z}/{x}/{y}/0/0_0.png'}))},
-  start:F=>F.length-1,scale:{css:GREY,lab:['Thin or low','Thick or high']},thumb:()=>{const s=maps&&maps.satellite&&maps.satellite.infrared;return s&&s.length?(maps.host||LWX)+s[s.length-1].path+'/256/{z}/{x}/{y}/0/0_0.png':''}},
+  start:F=>F.length-1,scale:{css:GREY,lab:['Thin or low','Thick or high']}},
  temp:{name:'Temperature',desc:'Next 12 hours',kind:'grid',op:.55,z:5,
   load:async()=>{const g=await gLoad();if(!g)throw 0;return g.hrs.map((h,i)=>({t:h.t,fc:i>0,img:()=>h.ti||(h.ti=paint(g.g,h.temp,TMP,255)),g:g.g}))},
-  start:()=>0,scale:{st:TMP,deg:1},sw:'linear-gradient(135deg,#5aa0f0,#f0d040,#eb5a30)'},
+  start:()=>0,scale:{st:TMP,deg:1}},
  rain:{name:'Rain forecast',desc:'Next 12 hours',kind:'grid',op:.85,
   load:async()=>{const g=await gLoad();if(!g)throw 0;return g.hrs.map((h,i)=>({t:h.t,fc:i>0,img:()=>h.pi||(h.pi=paint(g.g,h.pcp,PCP,0)),g:g.g}))},
-  start:()=>0,scale:{st:PCP.slice(1),lab:['Light','Heavy']},sw:'linear-gradient(135deg,#3ca03c,#fae628,#e62828)'},
+  start:()=>0,scale:{st:PCP.slice(1),lab:['Light','Heavy']}},
  none:{name:'No loop',desc:'Only the layers you pick',kind:'none'}};
 const LK=Object.keys(LOOPS);
 
@@ -130,9 +128,9 @@ async function setLoop(k,keepPlay){if(!LOOPS[k])k='radar';const me=++lseq,was=pl
 // the loop button, the color key and the thumbnail
 function scaleHTML(s){if(!s)return '';const css=s.css||grad(s.st),lab=s.deg?[s.st[0][0],32,70,s.st[s.st.length-1][0]].map(v=>deg(v)):s.lab;
  return `<i class="rxc" style="background:${css}"></i><span>${lab.map(x=>`<b>${esc(x)}</b>`).join('')}</span>`}
-function thumb(k){const o=LOOPS[k],[z,x,y]=zxy(5,loc.lat,loc.lon),base=`<img alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${z}/${y}/${x}">`,u=o.thumb&&o.thumb();
- return `<span class="rxth rxc" aria-hidden="true">${base}${u?`<img alt="" src="${esc(fill(u,z,x,y))}">`:o.sw?`<i style="background:${o.sw}"></i>`:''}</span>`}
-function bar(){if(!cur)return;$('rxName').textContent=cur.name;$('rxThumb').innerHTML=thumb(LK.find(k=>LOOPS[k]===cur));
+// Each loop has one drawn picture in loops/, the same everywhere and in any weather, so that it says what the loop shows also when the sky is quiet or there is no signal.
+const thumb=k=>`<span class="rxth rxc" aria-hidden="true"><img alt="" loading="lazy" src="loops/${k}.svg"></span>`;
+function bar(){if(!cur)return;$('rxName').textContent=cur.name;const k=LK.find(k=>LOOPS[k]===cur),t=$('rxThumb');if(t.dataset.k!=k){t.dataset.k=k;t.innerHTML=thumb(k)}
  const lg=$('rxlg');lg.innerHTML=scaleHTML(cur.scale);lg.hidden=!cur.scale;lg.setAttribute('aria-label',cur.scale?cur.name+' color key: '+(cur.scale.deg?'cold to hot':cur.scale.lab.join(' to ')):'');
  $('rxLoop').setAttribute('aria-label','Loop: '+cur.name+'. Change loop');
  d.querySelectorAll('#rxLoops [data-k]').forEach(b=>b.setAttribute('aria-checked',LOOPS[b.dataset.k]===cur))}
@@ -359,26 +357,26 @@ async function tap(ll,lines){
 
 // ---------- the layer and loop sheet ----------
 const IC={
- fcst:'<path d="M8 8.5a4 4 0 1 1 7.6 1.8" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M7 20a3.6 3.6 0 0 1-.4-7.2 5 5 0 0 1 9.6-.8A4 4 0 0 1 16.5 20Z"/>',
+ fcst:'<path d="M8.5 2v1.6M2.9 4.4 4 5.5M1.4 10H3M14.1 4.4 13 5.5M5.6 12A3.6 3.6 0 1 1 11.8 8.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path fill="currentColor" d="M9.2 21.5a4.1 4.1 0 0 1-.5-8.2 5.6 5.6 0 0 1 10.7-.6 4.45 4.45 0 0 1-.6 8.8Z"/>',
  temps:'<path d="M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r="2" fill="currentColor"/>',
  alerts:'<path d="M12 3 22 20H2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/>',
- spc:'<path fill="currentColor" d="M3 6c4-3 7 2 11 0s6-1 7 1v11c-2-2-4-2-7 0s-7-3-11 0Z" opacity=".35"/><path d="M6 13c2-2 4 1 6 0s3-1 5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
- md:'<rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
- afd:'<path d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10h6M8 14h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
- fronts:'<path d="M2 15c4-6 8-6 10-3s6 3 10-3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M5 10.5 6.5 6l3 3.6ZM14.5 12.5l4-1.6-1 4.4Z"/>',
- snow:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ spc:'<path fill="currentColor" d="M6.9 13.5a4.1 4.1 0 0 1-.5-8.2A5.8 5.8 0 0 1 17.3 4.6a4.5 4.5 0 0 1-.2 8.9ZM13.2 14.8 8.6 19.4H11.6L10.2 23.4 15.6 18.2H12.5L14.6 14.8Z"/>',
+ md:'<path d="M5 3.5H19A2 2 0 0 1 21 5.5V15.5A2 2 0 0 1 19 17.5H12.5L8 21.5V17.5H5A2 2 0 0 1 3 15.5V5.5A2 2 0 0 1 5 3.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path fill="currentColor" d="M13.2 5.5 8.4 11.3H11.3L10.2 15.6 15.4 9.6H12.4L14.3 5.5Z"/>',
+ afd:'<path d="M12 20.5H6A2 2 0 0 1 4 18.5V5A2 2 0 0 1 6 3H15A2 2 0 0 1 17 5V9M8 7.8H13M8 12H11.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path fill="currentColor" d="M13 21.8 13.7 18.2 19.4 12.5 22.3 15.4 16.6 21.1Z"/>',
+ fronts:'<path fill="currentColor" d="M1.5 8.7H22.5V11H1.5ZM2 9 5 2.6 8 9ZM9 9 12 2.6 15 9ZM16 9 19 2.6 22 9ZM1.5 19.2H22.5V21.5H1.5ZM2 19.5A3 4 0 0 1 8 19.5ZM9 19.5A3 4 0 0 1 15 19.5ZM16 19.5A3 4 0 0 1 22 19.5Z"/>',
+ snow:'<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12V2M9.3 3.6 12 6.3 14.7 3.6"/><path d="M12 12V2M9.3 3.6 12 6.3 14.7 3.6" transform="rotate(60 12 12)"/><path d="M12 12V2M9.3 3.6 12 6.3 14.7 3.6" transform="rotate(120 12 12)"/><path d="M12 12V2M9.3 3.6 12 6.3 14.7 3.6" transform="rotate(180 12 12)"/><path d="M12 12V2M9.3 3.6 12 6.3 14.7 3.6" transform="rotate(240 12 12)"/><path d="M12 12V2M9.3 3.6 12 6.3 14.7 3.6" transform="rotate(300 12 12)"/></g>',
  hail:'<path fill="currentColor" d="M7 12a3.4 3.4 0 0 1-.4-6.8 4.8 4.8 0 0 1 9.2-.8A3.8 3.8 0 0 1 16.4 12Z"/><circle cx="8" cy="16" r="1.8" fill="currentColor"/><circle cx="13" cy="19" r="1.8" fill="currentColor"/><circle cx="17" cy="15.5" r="1.8" fill="currentColor"/>',
  avi:'<path fill="currentColor" d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2.5 2v1.5L12 20.5l3.5 1V20L13 18v-5Z"/>',
- orb:'<circle cx="12" cy="12" r="3" fill="currentColor"/><ellipse cx="12" cy="12" rx="10" ry="4.5" fill="none" stroke="currentColor" stroke-width="1.8" transform="rotate(-30 12 12)"/>',
- eq:'<path d="M2 12h4l2-6 3 12 3-9 2 5 2-2h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
+ orb:'<g fill="currentColor" transform="translate(12 9.5) rotate(-35) scale(.95)"><path d="M-11.5-4H-5V4H-11.5ZM5-4H11.5V4H5ZM-5.5-1H5.5V1H-5.5Z"/><rect x="-3" y="-4.6" width="6" height="9.2" rx="1.8"/></g><path d="M7.5 22C11.5 19.4 17 18.8 22 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ eq:'<path fill="currentColor" d="M10.6 3 1.8 10.8H4.4V19.5H9.4L11 16 8.2 13.2 11.4 9.8 9.6 6.6ZM13.2 3.1 22.2 10.8H19.6V19.5H11.6L13.4 15.7 10.6 13 13.8 9.9 12 6.7Z"/><path d="M2 22H22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
  fire:'<path fill="currentColor" d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9Z"/>',
- drought:'<circle cx="12" cy="8" r="3.5" fill="currentColor"/><path d="M3 17h18M5 21l3-4 2 3 3-3 2 2 3-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
- avy:'<path fill="currentColor" d="M2 20 9.5 7l3.5 6 2-3 7 10Z" opacity=".5"/><path d="M9.5 7 13 13" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/><circle cx="19" cy="18.5" r="1.1" fill="currentColor"/>',
+ drought:'<circle cx="12" cy="6.6" r="2.7" fill="currentColor"/><path d="M12 1.2V2M6.6 6.6H7.2M16.8 6.6H17.4M8.1 2.7 8.6 3.2M15.9 2.7 15.4 3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path fill="currentColor" d="M1.5 12.5H6.8L8.4 16 5.4 22.5H1.5ZM8.8 12.5H15.6L13.5 16.3 10 15.4ZM17.6 12.5H22.5V22.5H17L15.2 17.2ZM9.8 17.2 13.6 18.1 15 22.5H7.4Z"/>',
+ avy:'<path fill="currentColor" d="M1.5 4.5C4 13 11 19.5 22.5 20.2V22H1.5Z"/><circle cx="8.6" cy="5" r="2" fill="currentColor"/><circle cx="13" cy="10.4" r="2.9" fill="currentColor"/><circle cx="19" cy="13.8" r="2" fill="currentColor"/><circle cx="15.4" cy="4.6" r="1.3" fill="currentColor"/>',
  ltb:'<path fill="currentColor" d="M13.5 2 5 13.5h5.6L9.2 22 19 9.6h-5.8L15.6 2Z"/>',
  cloud:'<path fill="currentColor" d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 9.1 4.5 4.5 0 0 1 17 18Z"/>',
  wind:'<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/>',
- aq:'<g fill="currentColor"><circle cx="6" cy="7" r="2.2"/><circle cx="14" cy="6" r="3"/><circle cx="9.5" cy="14" r="3.2"/><circle cx="18" cy="13" r="2.4"/><circle cx="15" cy="19.5" r="2"/></g>',
- trop:'<g transform="translate(12 12)" fill="currentColor"><circle r="4.6"/><path d="M-.6-4.4C-.2-9.4 4.6-12 10-11.2 5.6-9.6 3.6-7.4 3.6-3.4Z"/><path d="M.6 4.4C.2 9.4-4.6 12-10 11.2-5.6 9.6-3.6 7.4-3.6 3.4Z"/></g>'};
+ aq:'<path d="M12 2.5V10M12 9 9.6 11.6M12 9 14.4 11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path fill="currentColor" d="M8.6 7.2C5.4 8.4 2.2 14 2.2 18.6 2.2 21.4 4.6 21.8 7.2 20.9 9.6 20.1 10.4 19 10.4 16.6V14.2L7.8 13 10 10.6V8.4C10 7.4 9.4 6.9 8.6 7.2ZM15.4 7.2C18.6 8.4 21.8 14 21.8 18.6 21.8 21.4 19.4 21.8 16.8 20.9 14.4 20.1 13.6 19 13.6 16.6V14.2L16.2 13 14 10.6V8.4C14 7.4 14.6 6.9 15.4 7.2Z"/>',
+ trop:'<path fill="currentColor" fill-rule="evenodd" d="M12 5.8A6.2 6.2 0 1 1 12 18.2 6.2 6.2 0 0 1 12 5.8ZM12 9.7A2.3 2.3 0 1 0 12 14.3 2.3 2.3 0 0 0 12 9.7Z"/><path fill="currentColor" d="M5.8 12C5.6 5.4 11 1.4 19 1.6 16 3 14.4 4.4 13.6 6.4ZM18.2 12C18.4 18.6 13 22.6 5 22.4 8 21 9.6 19.6 10.4 17.6Z"/>'};
 const FIRE='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ff7a1a" stroke="#3a1300" stroke-width="1.2" d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9Z"/><path fill="#ffd34d" d="M12 13c1 2 3 3 3 5a3 3 0 0 1-6 0c0-1.5 1.5-2.5 3-5Z"/></svg>';
 const SATI='<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#fff" stroke="#10151c" stroke-width="1"><rect x="9" y="9" width="6" height="6" rx="1"/><rect x="1.5" y="10" width="6" height="4"/><rect x="16.5" y="10" width="6" height="4"/></g></svg>';
 // old: lightning, clouds, wind, air quality and hurricanes keep their place in the page code; the rest are this file's
@@ -395,12 +393,12 @@ function ltOnGet(){try{return ltOn}catch(e){return false}}
 function rowStatus(k){let t='';try{t=k=='ltb'?$('lk').textContent:isOld(k)?lyKey[k]||'':OK[k]||''}catch(e){}return String(t).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()}
 function sheetHTML(){
  return `<div class="rxtabs" role="tablist"><button role="tab" id="rxtL" aria-controls="rxLoops">Loops</button><button role="tab" id="rxtM" aria-controls="rxMap">Map layers</button></div>
- <div id="rxLoops" role="tabpanel" aria-labelledby="rxtL"><div class="rxcards" role="radiogroup" aria-label="Loop">${LK.map(k=>`<button class="rxcard" role="radio" data-k="${k}"><span class="rxcth"></span><b>${esc(LOOPS[k].name)}</b><small>${esc(LOOPS[k].desc)}</small></button>`).join('')}</div></div>
+ <div id="rxLoops" role="tabpanel" aria-labelledby="rxtL"><div class="rxcards" role="radiogroup" aria-label="Loop">${LK.map(k=>`<button class="rxcard" role="radio" data-k="${k}">${thumb(k)}<b>${esc(LOOPS[k].name)}</b><small>${esc(LOOPS[k].desc)}</small></button>`).join('')}</div></div>
  <div id="rxMap" role="tabpanel" aria-labelledby="rxtM">${ROWS.map(([h,rs])=>`<h3>${h}</h3><div class="rxrows">${rs.map(([k,n,ds])=>`<button class="rxrow" role="switch" ${k=='ltb'?'id="ltb"':isOld(k)?`data-l="${k}"`:`data-o="${k}"`} data-r="${k}"><span class="rxic"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg></span><span class="rxrt"><b>${n}</b><small>${ds}</small><small class="rxst" data-st="${k}"></small></span><span class="rxsw" aria-hidden="true"></span></button>`).join('')}</div>`).join('')}
   <h3>Map style</h3><div class="bm" role="radiogroup" aria-label="Map color"><button role="radio" data-b="streets">Streets</button><button role="radio" data-b="light">Light</button><button role="radio" data-b="dark">Dark</button><button role="radio" data-b="sat">Satellite</button></div></div>`}
 function status(){d.querySelectorAll('#rxd [data-r]').forEach(b=>{const k=b.dataset.r,o=isOn(k);b.setAttribute('aria-checked',o);const s=b.querySelector('.rxst');s.textContent=o?rowStatus(k):''})}
 function tab(m){const L1=m!='map';$('rxtL').setAttribute('aria-selected',L1);$('rxtM').setAttribute('aria-selected',!L1);$('rxLoops').hidden=!L1;$('rxMap').hidden=L1;$('rxtL').tabIndex=L1?0:-1;$('rxtM').tabIndex=L1?-1:0}
-function openSheet(m){const dl=$('rxd');tab(m);d.querySelectorAll('#rxLoops [data-k]').forEach(b=>{b.querySelector('.rxcth').innerHTML=thumb(b.dataset.k);b.setAttribute('aria-checked',LOOPS[b.dataset.k]===cur)});status();if(!dl.open)dl.showModal()}
+function openSheet(m){const dl=$('rxd');tab(m);d.querySelectorAll('#rxLoops [data-k]').forEach(b=>b.setAttribute('aria-checked',LOOPS[b.dataset.k]===cur));status();if(!dl.open)dl.showModal()}
 
 // ---------- the forecast sheet under the map ----------
 const RING_R=30; // the color runs along the ring in short arcs from the low, bottom left, to the high, bottom right

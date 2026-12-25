@@ -64,7 +64,7 @@ jobs:
           test -d "$APP/PlugIns/WeatherDXWidget.appex"
           test -f "$APP/PlugIns/WeatherDXWidget.appex/Pictures/looks.json"
           test "$(find "$APP/PlugIns/WeatherDXWidget.appex/Pictures" -name '*.avif' | wc -l)" -eq "$(find WeatherDXWidget/Pictures -name '*.avif' | wc -l)"
-          for f in index.html boot.js app.js activities.js calendar.js google.js places.js tfr.js radar.js fronts.js grid.js danger.js backup.js spots.js windows.js record.js airport.js heat.js field.js drives.js app.css lib/leaflet.js; do test -f "$APP/www/$f"; done
+          for f in index.html boot.js app.js activities.js calendar.js google.js places.js tfr.js radar.js fronts.js grid.js danger.js backup.js spots.js windows.js record.js airport.js heat.js field.js drives.js app.css lib/leaflet.js loops/radar.svg; do test -f "$APP/www/$f"; done
           test ! -e "$APP/www/ios" && test ! -e "$APP/www/api" && test ! -e "$APP/www/.git" && test ! -e "$APP/www/.github"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")" = "$VERSION"
           /usr/libexec/PlistBuddy -c 'Print NSCalendarsFullAccessUsageDescription' "$APP/Info.plist"

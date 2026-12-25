@@ -567,6 +567,25 @@ describe('pictures from NOAA lie where they belong', { concurrency: 2 }, () => {
 // the map of fronts: read from the Center's text, drawn by the app, and never passed off as newer than it is
 const { front } = require('./answers');
 const ONLY = o => ({ ov: { alerts: false, afd: false, ...o }, lyr: { trop: false } }), SOUTH = 'HIGHS 1033 4301010\nLOWS 1007 4500950\nCOLD 4300980 4150980 4000980 3850980 3700980\nSTNRY 4300960 4150960 4000960 3850960\n3700960\nWARM WK 4500950 4500900\nOCFNT 4500950 4600960\nTROF 3900930 3700930';
+describe('the pictures of the loops on Radar', { concurrency: 3 }, () => {
+  for (const [name, o] of [['390 px', {}], ['320 px, Night vision', { width: 320, store: { set: { look: 'night' } } }], ['no map service answers', { weather: { down: () => true } }]]) test(`each loop shows its own drawing, and none is asked for from outside: ${name}`, async () => {
+    const a = await app({ tab: 'radar', ...o }), p = a.page, asked = [];
+    await p.waitForFunction(() => document.querySelector('#rxThumb img'));
+    await p.waitForTimeout(1200);
+    p.on('request', r => { if (!r.url().startsWith(site.url)) asked.push(r.url()); });
+    await p.click('#rxLoop');
+    for (const k of await p.$$eval('#rxLoops [data-k]', l => l.map(b => b.dataset.k))) await p.locator(`#rxLoops [data-k=${k}]`).scrollIntoViewIfNeeded();
+    await p.waitForFunction(() => [...document.querySelectorAll('#rxLoops img')].every(i => i.complete && i.naturalWidth === 320));
+    const src = await p.$$eval('#rxLoops img', l => l.map(i => i.getAttribute('src')));
+    assert.equal(src.length, 7); assert.equal(new Set(src).size, 7);
+    assert.deepEqual(asked.filter(u => /tile|radar|nexrad|sat/i.test(u)), [], 'opening the list needs no map picture, so it says nothing about the place');
+    await p.click('#rxLoops [data-k=none]');
+    assert.equal(await p.getAttribute('#rxThumb img', 'src'), 'loops/none.svg', 'the bar on the map shows the loop that was picked');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
 describe('fronts on the radar map', { concurrency: 3 }, () => {
   test('the text is read in its long and its short form, over the turn of the year, and nothing else counts', () => {
     require('../fronts.js'); const { read, chartFor } = globalThis.FRN, now = Date.parse('2027-01-01T01:00Z');
