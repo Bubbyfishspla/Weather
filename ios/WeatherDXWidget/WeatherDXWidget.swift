@@ -99,6 +99,12 @@ enum NightSetting: String, AppEnum {
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Night vision color"
     static var caseDisplayRepresentations: [NightSetting: DisplayRepresentation] = [.red: "Red", .amber: "Amber", .green: "Green", .dim: "Dim red"]
 }
+/// Flyway as the app draws it now, or the widget's first one.
+enum FlywaySetting: String, AppEnum {
+    case app, original
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Flyway"
+    static var caseDisplayRepresentations: [FlywaySetting: DisplayRepresentation] = [.app: "Like the app", .original: "Original"]
+}
 enum FrogSetting: String, AppEnum {
     case drawn, photo
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Frog"
@@ -123,6 +129,7 @@ struct ThemeIntent: LookSettings {
     @Parameter(title: "Colors", default: .quad) var topo: TopoSetting
     @Parameter(title: "Version", default: .harbor) var sea: SeaSetting
     @Parameter(title: "Color", default: .red) var night: NightSetting
+    @Parameter(title: "Version", default: .app) var fly: FlywaySetting
     @Parameter(title: "Frog", default: .drawn) var frog: FrogSetting
     @Parameter(title: "Field", default: .wheat) var field: FieldSetting
     @Parameter(title: "Time of day", default: .auto) var sun: SunSetting
@@ -139,6 +146,7 @@ struct ThemeIntent: LookSettings {
                         Case(.topo) { Summary { \.$theme; \.$topo } }
                         Case(.sea) { Summary { \.$theme; \.$sea } }
                         Case(.night) { Summary { \.$theme; \.$night } }
+                        Case(.fly) { Summary { \.$theme; \.$fly; \.$sun } }
                         Case(.frogd) { Summary { \.$theme; \.$frog; \.$sun } }
                         Case(.plains) { Summary { \.$theme; \.$field; \.$sun } }
                         DefaultCase { Summary { \.$theme; \.$sun } }
@@ -157,6 +165,7 @@ struct ThemeIntent: LookSettings {
         case .topo: version = topo.rawValue
         case .sea: version = sea.rawValue
         case .night: version = night.rawValue
+        case .fly: version = fly.rawValue
         case .frogd: version = frog.rawValue
         case .plains: version = field.rawValue
         default: version = nil

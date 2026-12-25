@@ -555,6 +555,7 @@ Both sites show the new `V`, the TFR answer starts with its version and time, an
 | `WeatherDXWidget/Model.swift` | The widgets' own forecast (`Forecast.load`), severe warnings (`Warnings`), words (`word`), what the Lock Screen shows (`Lock`), location, storage (`Store`) |
 | `WeatherDXWidget/Views.swift` | Layout. `Ctx` holds the parts: `hero` (now), `sky` (sun path), `next` (24 hours), `tenDays`. `WidgetBody` puts them together by size and by the look's layout, `Backdrop` is the picture behind them, `LockViews` is the Lock Screen |
 | `WeatherDXWidget/Looks.swift` | The twelve looks (`NAMES`, `KEYS`, `VERSIONS`), what a widget is set to (`Choice`), and which picture and colors that gives now (`Pics`, `lookOf`) |
+| `WeatherDXWidget/Original.swift` | Flyway's version "Original": the colors and hills of the widget from before the pictures, drawn in Swift |
 | `WeatherDXWidget/Pictures/` | The backgrounds, made by `ios/pictures/`, and `looks.json` with their colors. Never edit these by hand |
 | `WeatherDXWidget/Shapes.swift` | The sun's path and the line of temperatures |
 | `WeatherDXWidget/WeatherDXWidget.swift` | The widgets in the gallery, the settings behind a long press, timeline (new forecast about every 30 minutes, an entry each hour), the look and refresh buttons |
@@ -579,6 +580,8 @@ Some theme files change the scene's own code while it loads, to move things to w
 
 Three layouts, set in the theme file: `scene` (all words at the top left, the rest is picture), `arc` (words on the left, the sun's path on the right) and `frog` (words above and below the frog). Words get smaller with the widget (`k` in `Ctx`), so they stay where the picture is quiet. An iPad's widest widget shows the picture in its left half and the cards on the right. On a tinted Home Screen iOS takes the picture away.
 
+Flyway has a second version, **Original**, only in the widget: the hills as they were before the pictures. It has no pictures and follows the sun, not the weather. `Look.old` is set for it, and `Views.swift` asks for that where it differs: buttons without a circle, the line about daylight without a box, square cards, words that keep their size. So it is not in `VERSIONS`, which lists the versions that have pictures.
+
 Never change a widget's `kind`, or widgets that people have placed go blank.
 
 **To change words or a value on a widget**
@@ -601,7 +604,7 @@ These hold until the owner says otherwise. Don't undo them in passing.
 - Only free services. US pollen is a season estimate and says so, because real counts need a paid key.
 - Activities took the place of the old Hourly tab.
 - Google Calendar is open to anyone. Google shows a warning that the app is unverified and allows 100 people in all until it reviews the app, which needs a homepage on a domain of our own.
-- Every theme in the app has a widget that looks like it.
+- Every theme in the app has a widget that looks like it. Flyway's first widget stays as the version "Original".
 - The Lock Screen widgets show the weather now and never mention drones. Only a severe warning may take the sky's place.
 - Backgrounds run to the very top of the screen on every tab, behind the clock.
 - The Topo background is drawn upright with smooth lines on phones.
