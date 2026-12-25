@@ -49,6 +49,22 @@ describe('the tabs stay above everything on the page', { concurrency: 2 }, () =>
   });
 });
 
+// Chrome shows no gap between two squares of a map, an iPhone does. So this looks at where they lie, not at a picture
+test('the squares of the airspace map lie over each other’s edges on a phone', async () => {
+  const a = await app({ tab: 'drone', scale: 3 });
+  for (const chart of [false, true]) for (const zoom of [11, 17]) {
+    await a.page.waitForSelector('#amap .leaflet-tile', { state: 'attached' });
+    await a.page.evaluate(([z, c]) => { amap.setZoom(z, { animate: false }); document.querySelectorAll('#amap .leaflet-control-layers-base input')[+c].click(); }, [zoom, chart]);
+    const get = () => a.page.evaluate(c => [...document.querySelectorAll('#amap img.leaflet-tile')].filter(t => (c ? /VFR_Sectional/ : /Light_Gray_Base/).test(t.src)).map(t => { const r = t.getBoundingClientRect(); return [r.width, r.height, getComputedStyle(t).mixBlendMode]; }), chart);
+    let t = []; for (let i = 0; i < 40 && !t.length; i++) { await a.page.waitForTimeout(100); t = await get(); }
+    assert.ok(t.length);
+    // they stand 256 points apart, or that times 2, 4 and so on when the map is closer than its pictures go
+    for (const [w, h, blend] of t) { assert.ok(w >= 257 && w % 257 === 0 && h === w, `${w} by ${h}`); assert.equal(blend, 'normal'); }
+  }
+  assert.deepEqual(a.errors, []);
+  await a.close();
+});
+
 describe('the drone rating', { concurrency: 3 }, () => {
   const cases = [
     ['a calm, clear day', {}, 'Good to fly', /within limits/i],
@@ -696,8 +712,18 @@ describe('the forecaster notes on Radar', { concurrency: 2 }, () => {
     const gaps = await p.evaluate(() => ['.rxnote', '.rxmorenote p'].map(s => { const [a, b] = [...document.querySelectorAll('#rxafd ' + s)].map(e => e.getBoundingClientRect()); return b.top - a.bottom; }));
     assert.ok(gaps.every(g => g >= 8), String(gaps));
   }));
-  test('a long first part is still cut at 900 letters, and says so', () => notes('x\n\n.SYNOPSIS...\n' + 'Quiet weather goes on.\n\n'.repeat(80) + '&&\n', async p => {
-    const l = (await lines(p)).flat(), n = l.join('\n\n').length; assert.ok(n > 880 && n < 930, String(n)); assert.ok(l.at(-1).endsWith('…')); assert.ok(l.length > 30);
+  test('a long first part is cut at 900 letters, says so, and stands whole in the full discussion', () => notes('x\n\n.SYNOPSIS...\n' + 'Quiet weather goes on.\n\n'.repeat(80) + '&&\n', async p => {
+    const n = await p.locator('#rxafd .rxnote').allInnerTexts(), size = n.join('\n\n').length; assert.ok(size > 880 && size < 930, String(size)); assert.ok(n.at(-1).endsWith('…')); assert.ok(n.length > 30);
+    assert.equal(await p.locator('#rxafd .rxmorenote p').count(), 80);
+  }));
+  // the ways offices title a part, all seen in real texts of December 2026
+  test('no part is left out, however the office words its title', () => notes(['000\nAFDTST\n\nArea Forecast Discussion',
+    '.UPDATE...\nNo changes.\n', '.KEY MESSAGES...Central and eastern plains...\n\n- Strong winds decrease this evening over the hills and the plains.\n', '.DISCUSSION /Through Thursday/...\nWinds decrease.\n', '.SHORT TERM /THROUGH SATURDAY NIGHT/...The low that was\nin the west moves on.\n',
+    '.LONG TERM (MON-THU)...24/139 PM.\n\nMild.\n', '.AVIATION /00Z TAFS THROUGH\n06Z SATURDAY/...\nVFR.\nKTST...No wind issues\nexpected.\n', '.MARINE...\nNone.\n', '.PRELIMINARY POINT TEMPS/POPS...\nTestville          62  56  75\nNorth Testville    61  53  75\n',
+    '.TST WATCHES/WARNINGS/ADVISORIES...\nNE...None.\nKS...Wind Advisory until\n     6 PM.\n'].join('\n&&\n\n') + '\n$$\n\nDISCUSSION...Tester\n', async p => {
+    assert.deepEqual((await lines(p)).map(l => l.join('\n')), ['Key messages. Central and eastern plains...', '- Strong winds decrease this evening over the hills and the plains.',
+      'Update. No changes.', 'Discussion (Through Thursday). Winds decrease.', 'Short term (through Saturday night). The low that was in the west moves on.', 'Long term (Mon-Thu). 24/139 PM.', 'Mild.',
+      'Aviation (00Z TAFs through 06Z Saturday). VFR.\nKTST...No wind issues expected.', 'Preliminary point temps/pops. Testville 62 56 75\nNorth Testville 61 53 75', 'Watches, warnings and advisories. NE...None.\nKS...Wind Advisory until 6 PM.']);
   }));
 });
 

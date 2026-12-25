@@ -660,10 +660,13 @@ function initAir(){
  if(amap){amap.invalidateSize();return}
  amap=L.map('amap',{fadeAnimation:false,markerZoomAnimation:false}).setView(pin||[loc.lat,loc.lon],11);WXPRUNE(amap);
  // plain grey base so the airspace colours carry the map; place names are a second tile layer drawn above it
- const esri=n=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_'+n+'/MapServer/tile/{z}/{y}/{x}',WXLIVE({maxNativeZoom:16,maxZoom:18,attribution:'Base map: Esri'},250,1));
+ // The map can start between two pixels, because the words above it have any height. On an iPhone its squares then end up two of the screen's pixels apart, and the dark card shows through as thin lines.
+ // So on a sharp screen each square is one point (three of those pixels) larger and lies over the edge of the next. Leaflet's blending would make that edge lighter, so it is switched off here.
+ const snug=l=>devicePixelRatio<2?l:l.on('tileloadstart',({tile:t})=>{for(const k of['width','height'])t.style[k]=parseFloat(t.style[k])+1+'px';t.style.mixBlendMode='normal'});
+ const esri=n=>snug(L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_'+n+'/MapServer/tile/{z}/{y}/{x}',WXLIVE({maxNativeZoom:16,maxZoom:18,attribution:'Base map: Esri'},250,1)));
  const light=L.layerGroup([esri('Base'),esri('Reference')]).addTo(amap);
  // The FAA publishes the sectional for zoom 8 to 12.
- const sect=L.tileLayer('https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Sectional/MapServer/tile/{z}/{y}/{x}',WXLIVE({minZoom:6,minNativeZoom:8,maxNativeZoom:12,maxZoom:18,keepBuffer:1,attribution:'Sectional chart: FAA'},250,1));
+ const sect=snug(L.tileLayer('https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Sectional/MapServer/tile/{z}/{y}/{x}',WXLIVE({minZoom:6,minNativeZoom:8,maxNativeZoom:12,maxZoom:18,keepBuffer:1,attribution:'Sectional chart: FAA'},250,1)));
  const tfr=TFR.layer(WXLIVE).addTo(amap);
  APT.layer=L.geoJSON(null,{pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:f.properties.TYPE_CODE=='AD'?6:4,color:'#fff',weight:1.5,fillColor:'#c2185b',fillOpacity:1}),
   onEachFeature:(f,l)=>l.bindPopup(`<b>${esc(f.properties.NAME)}</b> (${esc(f.properties.IDENT)})<br>${f.properties.TYPE_CODE=='HP'?'Heliport':f.properties.TYPE_CODE=='AD'?'Airport':'Landing site'}, elevation ${r0(f.properties.ELEVATION)} ft`)}).addTo(amap);

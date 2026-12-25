@@ -324,15 +324,22 @@ async function afd(){const box=$('rxafd');if(!box)return;
   catch(e){OD.afd={key,t:Date.now(),err:1}}}
  const a=OD.afd;
  if(a.err){box.hidden=false;box.innerHTML='<h3>Forecaster notes</h3><p class="mut">Forecaster notes come from the US National Weather Service, so they are only for US places'+(navigator.onLine?'.':', and they need a connection.')+'</p>';return}
- // the discussion is split into sections that start with a line like ".SHORT TERM..." and end with "&&"; the first one with words is the summary
- const secs=a.txt.split(/\n(?=\.[A-Z][A-Z /-]+\.\.\.)/).slice(1).map(s=>s.split('&&')[0].trim()).filter(s=>s.length>60);
- const name=s=>s.match(/^\.([^.]+)\.\.\./)[1].replace(/\s+/g,' ').trim();
- // the office breaks its lines after about 66 letters: those are joined again. An empty line starts a new paragraph, and each item of a list starts a line of its own
- const item=l=>/^[-*•] /.test(l),body=s=>s.replace(/^\.[^\n]*?\.\.\./,'').split(/\n\s*\n/).map(p=>p.split('\n').map(l=>l.trim()).filter(Boolean).reduce((o,l)=>o+(o?item(l)?'\n':' ':'')+l,'')).filter(Boolean).join('\n\n');
- const paras=(s,t,c='')=>t.split('\n\n').map((p,i)=>`<p${c}>${i?'':`<b>${esc(name(s).toLowerCase().replace(/^\w/,c=>c.toUpperCase()))}.</b>${item(p)?'\n':' '}`}${esc(p)}</p>`).join('');
- const first=secs[0];
- box.hidden=false;box.innerHTML=`<h3>Forecaster notes</h3>`+(first?`${paras(first,body(first).slice(0,900).trim()+(body(first).length>900?'…':''),' class="rxnote"')}
-  ${secs.length>1?`<details class="rxmorenote"><summary>Read the full discussion</summary>${secs.slice(1).map(s=>paras(s,body(s))).join('')}</details>`:''}`:'<p class="mut">The forecast office has no discussion out right now.</p>')+
+ // Each part starts with a title at the start of a line, from a dot to three dots, and offices word them in many ways: ".DISCUSSION...", ".SHORT TERM /Tonight through Friday/...", ".LONG TERM (MON-THU)...". "&&" ends a part and "$$" the text; under that stand only the forecasters' names.
+ const T=/^\.([A-Z](?:(?!\.\.\.)[^\n])*?(?:[\/(][^\n\/)]*\n[^\n\/)]*[\/)])?)\.{3,}/;
+ // lines are joined again (the office breaks them after about 66 letters). An empty line starts a new paragraph. An item of a list, a row of a table and a label such as "KORD..." start a line of their own
+ const item=l=>/^[-*•] /.test(l),own=(l,o)=>item(l)||/\S {3,}\S/.test(l)||/^[A-Z][A-Z0-9 \/]{1,24}\.\.\.\S/.test(l)||/[.!]$/.test(o)&&/^\d{1,2}[.)] /.test(l);
+ const body=t=>t.replace(/\n&&[^\S\n]*(?=\n|$)/g,'\n').split(/\n\s*\n/).map(p=>p.split('\n').map(l=>l.trim()).filter(Boolean).reduce((o,l)=>o+(o?own(l,o)?'\n':' ':'')+l,'')).filter(Boolean).join('\n\n');
+ // titles come in capitals: "AVIATION /00Z TAFS THROUGH 06Z SATURDAY/" reads "Aviation (00Z TAFs through 06Z Saturday)"
+ const DAY=/^(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?$|^(january|february|march|april|may|june|july|august|september|october|november|december|christmas|new|year.?s)$/i,cap=w=>w[0].toUpperCase()+w.slice(1).toLowerCase();
+ const say=(t,k)=>/[a-z]/.test(t)?t:t.replace(/[A-Z0-9'’]+/g,(w,at)=>/\d|^([AP]M|[ACEMPH]K?[SD]T|UTC|VFR|IFR)$/.test(w)?w:/^TAFS?$/.test(w)?w.replace('S','s'):DAY.test(w)||k&&!at?cap(w):w.toLowerCase());
+ const name=t=>{t=t.replace(/\s+/g,' ').trim();if(/^[A-Z]{3} WATCHES\/WARNINGS/.test(t))return 'Watches, warnings and advisories';const m=/^(.*?) ?(?: \/|\()(.+?)[\/)]?$/.exec(t);return m&&m[1]?say(m[1],1)+' ('+say(m[2])+')':say(t,1)};
+ const secs=('\n'+a.txt.replace(/\r/g,'')).split(/\n(?=\.[A-Z])/).slice(1).reduce((o,s)=>{const m=T.exec(s),t=s.split(/\n\$\$/)[0];if(m)o.push({n:name(m[1]),t:t.slice(m[0].length)});else if(o.length)o[o.length-1].t+='\n'+t;return o},[]) // a line that only looks like a title stays in its part
+  .map(s=>({n:s.n,t:body(s.t)})).filter(s=>s.t.replace(/([A-Z]+\.\.\.)?\s*none\.?/gi,'').trim());
+ const paras=(s,t,c='')=>t.split('\n\n').map((p,i)=>`<p${c}>${i?'':`<b>${esc(s.n)}.</b>${item(p)?'\n':' '}`}${esc(p)}</p>`).join('');
+ // the first part with more than a few words is the summary. When it is long, the full discussion starts with all of it
+ const first=secs.find(s=>s.t.length>60)||secs[0],long=first&&first.t.length>900,rest=secs.filter(s=>s!==first||long);
+ box.hidden=false;box.innerHTML=`<h3>Forecaster notes</h3>`+(first?`${paras(first,long?first.t.slice(0,900).trim()+'…':first.t,' class="rxnote"')}
+  ${rest.length?`<details class="rxmorenote"><summary>Read the full discussion</summary>${rest.map(s=>paras(s,s.t)).join('')}</details>`:''}`:'<p class="mut">The forecast office has no discussion out right now.</p>')+
   `<p class="tsrc">Area Forecast Discussion from the National Weather Service office ${esc(a.cwa)}${a.at?', issued '+esc(tf(a.at))+(new Date(a.at).toDateString()!=new Date().toDateString()?' '+esc(new Date(a.at).toLocaleDateString([], {weekday:'short'})):''):''}. Written by forecasters for other forecasters, so it uses weather shorthand.</p>`}
 
 // apply the layers: data loads only for layers that are on, while the map is showing
