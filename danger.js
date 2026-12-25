@@ -100,7 +100,16 @@ function gaps(){const s=sky(),loud=risk(),o=[],net=navigator.onLine,st=known(),l
  if(b)o.push({c:loud?3:9,k:'gapl',ic:ASK,t:s.st=='na'?'Lightning can’t be checked in this browser':'Lightning could not be checked',l:loud?'Storms are possible, so watch the sky. When you hear thunder, go inside.':s.st=='na'?'Update it to turn this on.':net?'Trying again every minute.':'You are offline.',b:`<p>${s.st=='na'?'Lightning needs a newer version of iOS or Chrome.':'The satellite data did not load.'+then(s.t)}</p>`});
  if(late)o.push({c:9,k:'gapc',t:'Checking weather warnings…',l:A.t?`The last check was ${when(A.t)}.`:''});
  return o}
-function rows(){const o=sorted(A.list).map((a,i)=>({c:level(a),k:'w'+(a.v||a.event+a.onset),ic:TRI,t:a.event,l:on(a)&&DOIT[a.event]?`${DOIT[a.event]} In effect ${span(a)}.`:span(a)[0].toUpperCase()+span(a).slice(1)+'.',b:`<p>${esc([a.headline,a.description,a.instruction].filter(Boolean).join('\n\n'))}</p>`})),b=bolt();
+// The weather service sends its text in lines of up to 69 letters. Kept as they are, a phone breaks each of them a second time in the middle of a sentence.
+// flow() joins those lines again, for the screen only. A line break stays where somebody meant it: at an empty line, a list item, a label such as HAZARD, a table, after "include..." or a colon, and where the next word would easily have fitted (names one under another).
+const WIDE=69,EASY=55,ITEM=/^([*•]|[-–] |\.[A-Z][A-Z \/]*\.\.\.|(HAZARD|SOURCE|IMPACTS?)\.\.\.)/,LABEL=/^[A-Z][\w \/-]{2,28}\.\.\.\S/,TABLE=/\S {3,}\S|^[-=_*]{4,}$/;
+function meant(a,b){const n=a.length+1+b.split(' ')[0].length,led=/(\.\.\.|:)$/.test(a);
+ if(ITEM.test(b)||TABLE.test(a)||TABLE.test(b)||led&&n<=WIDE)return true; // a: the line before, b: the line after
+ if(/[.!]$/.test(a)&&!led&&(LABEL.test(b)||/^\d{1,2}[.)] /.test(b)))return true;
+ return n<=EASY&&!/,$/.test(a)&&!/^[a-z]/.test(b)}
+const flow=t=>t.replace(/\r\n?/g,'\n').split(/\n\s*\n/).map(p=>{const L=p.split('\n').map(l=>l.trim()).filter(Boolean);
+ return L.reduce((o,l,i)=>o+(!i?'':meant(L[i-1],l)?'\n':/[a-z]-$/.test(L[i-1])&&/^(?!(and|or|to)\b)[a-z]/.test(l)?'':' ')+l,'')}).filter(Boolean).join('\n\n'); // "well-" and "fitting" are one word again
+function rows(){const o=sorted(A.list).map((a,i)=>({c:level(a),k:'w'+(a.v||a.event+a.onset),ic:TRI,t:a.event,l:on(a)&&DOIT[a.event]?`${DOIT[a.event]} In effect ${span(a)}.`:span(a)[0].toUpperCase()+span(a).slice(1)+'.',b:`<p>${esc([a.headline,a.description,a.instruction].map(flow).filter(Boolean).join('\n\n'))}</p>`})),b=bolt();
  return [...o,...(b?[b]:[]),...gaps()].sort((x,y)=>x.c-y.c)} // sort keeps the order of equals
 const LOOK=c=>c<3?'d3':c<5?'d2':c<9?'d1':'d0',FOLD=4;
 const rowHTML=(r,x='')=>`<details class="dg ${LOOK(r.c)}${x}" data-k="${esc(r.k)}"><summary>${r.ic}<span class="dgt"><b>${esc(r.t)}</b><span>${esc(r.l)}</span></span>${CHEV}</summary><div class="dgb">${r.b}</div></details>`;
@@ -162,5 +171,5 @@ function hard(){const a=AL.find(a=>on(a)&&means(a.event,'out')==2);return a?{eve
 // the same rows for the Radar tab's open panel, which covers the block
 const rowsHTML=()=>rows().map(r=>r.c<9?rowHTML(r):`<p class="mut">${esc(r.t)}${/[.…]$/.test(r.t)?'':'.'} ${esc(r.l)}</p>`).join('');
 
-G.DGR={more:()=>{all=all?0:1;draw()},risk,load,tick,draw,put,seen,sky,of,hour,inside,lost,kept,forget,keep,ask,clock,live:()=>known()=='ok',hard,there,rowsHTML,out:()=>known()=='out',checked:()=>A.st=='ok'?A.t:0,_:{clean,sorted,level,means,span,rows}};
+G.DGR={more:()=>{all=all?0:1;draw()},risk,load,tick,draw,put,seen,sky,of,hour,inside,lost,kept,forget,keep,ask,clock,live:()=>known()=='ok',hard,there,rowsHTML,out:()=>known()=='out',checked:()=>A.st=='ok'?A.t:0,_:{clean,sorted,level,means,span,rows,flow}};
 })(window);

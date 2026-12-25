@@ -19,7 +19,7 @@ Everything someone new needs to understand this app, find the right file and cha
 
 Name files and functions here, never line numbers. This repository is public: no names, addresses, home places, keys or preview links, here or anywhere else in it. Describe a security weakness to the owner in private, not in this file.
 
-Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50`, `wx-v53` and `wx-v54` changed were updated with them.
+Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50`, `wx-v53`, `wx-v54` and `wx-v55` changed were updated with them.
 
 ## 1. The app in two minutes
 
@@ -70,7 +70,7 @@ Search for the name with `grep -n`; lines in this code are long.
 | --- | --- |
 | Words or tiles on Today, or a new part there | `renderToday()` in `app.js` (`tile()` makes one tile). The wide layout has named areas under `.tcols` in `app.css`, so a new section needs one. For a line chart copy the drawing in `DO.models` (class `mch`); the hour strip is `hourStrip()` and `HM`, the table of all hours `hoursSheet()`, the arc `arc()`, `moon()` |
 | Weather words and icons | `WC()` and `ART`, `wi()` in `app.js`. The widgets have their own words, see [12](#12-the-iphone-app-and-its-widgets) |
-| Warnings and lightning on top of the tabs: order, words, advice | `danger.js`: `RANK`, `level()`, `DOIT`, `rows()`, `bolt()`, `gaps()`; see [7](#7-the-ratings) |
+| Warnings and lightning on top of the tabs: order, words, advice | `danger.js`: `RANK`, `level()`, `DOIT`, `rows()`, `bolt()`, `gaps()`; see [7](#7-the-ratings). Where the full text of a warning breaks its lines is `flow()` |
 | What a warning means for a sport, a plan or an everyday job | `means()` in `danger.js` |
 | The sentence on Today, tonight's low, inches of rain and snow | `wetText()`, `nightLow()`, `fallen()` in `app.js` |
 | Drive times | `drives.js`; how the roads look is `roads()` in `activities.js` |
@@ -338,6 +338,7 @@ A self-check of `fly()` runs each time the app loads and prints to the console i
 | A new outside address goes in the policy in `index.html` | The browser refuses anything not on the list. The app then says "did not load", as if the service were down; only the console, and `a.errors` in the tests, name the policy |
 | No inline scripts, no `onclick`, no `eval`, no code from other sites | The same policy refuses them. Inline styles are allowed |
 | Treat every answer from outside as hostile: check its shape, make numbers numbers, put text through `esc()` | It is the only thing between a bad answer and the page |
+| A warning's text goes through `flow()` in `danger.js` before it is shown. Don't show it as it came, and don't join every line either. Change `meant()` only with real texts of several kinds: the test "a warning's text fills the width" has eight | The weather service breaks its lines after 58 to 69 letters. Up to and including `wx-v54` those breaks stayed, so on a phone nearly every sentence broke twice. Lists, tables of counties, names one under another and labels such as HAZARD need theirs |
 | Missing or old data must never read as clear, good or safe. Say what is not known, and look out for values that quietly turn into 0 or a default on the way: `null < 3` and `null + 1` count null as 0 | People decide whether to fly or shelter by this |
 | A picture from NOAA lies exactly where its `bbox` says. Work both out from the same pixels, as `PIC` in `radar.js` does | From December 15 to 24, 2026 the app asked NOAA for the wrong part of the world, so alert areas, the storm outlook, discussions and fronts were missing from the map, with no error. The tests answer with a blank dot, which hid it. "pictures from NOAA lie where they belong" now compares the area asked for with where the picture lies |
 | A map layer that did not load says so on the map, in the note beside the color key (`note()` in `radar.js`), not only in the key | An empty map looks like a clear one |
@@ -636,6 +637,6 @@ These hold until the owner says otherwise. Don't undo them in passing.
 
 **Known differences, nothing planned:** the widgets' pictures stand still, their moon is always full, and sunset uses the sunrise picture. The widgets name only the warnings in `Warnings.severe`, not flash floods, heat or cold, and no lightning.
 
-**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. No pull request is waiting. One known bug: `.sn` in `app.css`, the rule for the scroll button, also hides the snow on Flyway's mountains in the app; not fixed yet.
+**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. No pull request is waiting. Two known bugs, not fixed yet: `.sn` in `app.css`, the rule for the scroll button, also hides the snow on Flyway's mountains in the app; and Forecaster notes on Radar (`afd()` in `radar.js`) lose the empty lines between paragraphs, so each section is one block.
 
 Most other `claude/…` branches are finished work that is already on `main`, and those named scratch must never be merged. If you are not sure about one, compare it with `main` and ask the owner.
