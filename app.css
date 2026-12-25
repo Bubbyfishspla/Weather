@@ -614,6 +614,7 @@ html[data-look=sky] #stg .vg[data-for=sky],html[data-look=chart] #stg .vg[data-f
 #stg .ic:has(:checked){background:var(--solid);color:var(--onsolid)}
 #stg .icons:disabled{display:none} /* in the Home Screen app a pick can't reach Safari, so only the steps show */
 #stg .icnote{margin:8px 2px 0;font-size:calc(14px*var(--grow));color:var(--mut)}
+#wgG[hidden],#wgG label[hidden]{display:none}
 #stg .dl{margin-top:10px}#stg .dl button{background:var(--solid);color:var(--onsolid);border:0;border-radius:22px}
 #stg .row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 #stg .row2 button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--mut);font-weight:600}

@@ -53,7 +53,7 @@ source = {
             "minOSVersion": "17.0",
         }],
         "appPermissions": {
-            "entitlements": [],
+            "entitlements": ["com.apple.security.application-groups"],  # SideStore refuses an app that asks for more than its source lists
             "privacy": {"NSLocationWhenInUseUsageDescription": where, "NSCalendarsFullAccessUsageDescription": calendar},
         },
     }],

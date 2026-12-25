@@ -20,6 +20,7 @@ targets:
     platform: iOS
     sources:
       - path: WeatherDX
+      - path: Shared/WidgetPick.swift
     dependencies:
       - target: WeatherDXWidget
     postCompileScripts:
@@ -52,6 +53,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.weatherdx.app
+        CODE_SIGN_ENTITLEMENTS: Shared/AppGroup.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: Icon-sky Icon-golden Icon-aurora Icon-storm Icon-chart Icon-topo Icon-sea Icon-night
     scheme: {}
@@ -61,6 +63,7 @@ targets:
     sources:
       - path: WeatherDXWidget
         excludes: [Pictures]
+      - path: Shared/WidgetPick.swift
       - path: WeatherDXWidget/Pictures # made by ios/pictures from the app's own backgrounds
         type: folder
     info:
@@ -76,4 +79,5 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.weatherdx.app.widget
+        CODE_SIGN_ENTITLEMENTS: Shared/AppGroup.entitlements
         SKIP_INSTALL: YES

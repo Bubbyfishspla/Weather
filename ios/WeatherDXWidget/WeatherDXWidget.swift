@@ -19,14 +19,15 @@ protocol LookSettings: WidgetConfigurationIntent {
 struct Provider<Settings: LookSettings>: AppIntentTimelineProvider {
     var look: Int? = nil
 
-    func entry(_ date: Date, _ s: Settings, loadError: Bool = false) -> Entry {
-        Entry(date: date, wx: Store.wx, place: Store.place, choice: s.choice(look), loadError: loadError)
+    func entry(_ date: Date, _ s: Settings, loadError: Bool = false, preview: Bool = false) -> Entry {
+        // a background picked in the app's Settings counts for every widget; the gallery shows each as what it is
+        Entry(date: date, wx: Store.wx, place: Store.place, choice: (preview ? nil : Choice(WidgetPick.read())) ?? s.choice(look), loadError: loadError)
     }
 
     func placeholder(in context: Context) -> Entry { Entry(date: Date(), wx: Store.wx, place: Store.place, choice: look.map { Choice(look: $0) } ?? Choice(look: Store.look, button: true), loadError: false) }
 
     func snapshot(for s: Settings, in context: Context) async -> Entry {
-        if context.isPreview || Store.wx != nil { return entry(Date(), s) }
+        if context.isPreview || Store.wx != nil { return entry(Date(), s, preview: context.isPreview) }
         let ok = await Loader.update(now: Date().ms)
         return entry(Date(), s, loadError: !ok)
     }
@@ -99,6 +100,12 @@ enum NightSetting: String, AppEnum {
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Night vision color"
     static var caseDisplayRepresentations: [NightSetting: DisplayRepresentation] = [.red: "Red", .amber: "Amber", .green: "Green", .dim: "Dim red"]
 }
+/// Flyway as the app draws it now, or the widget's first one.
+enum FlywaySetting: String, AppEnum {
+    case app, original
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Flyway"
+    static var caseDisplayRepresentations: [FlywaySetting: DisplayRepresentation] = [.app: "Like the app", .original: "Original"]
+}
 enum FrogSetting: String, AppEnum {
     case drawn, photo
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Frog"
@@ -116,13 +123,14 @@ enum ThemeSetting: String, AppEnum {
 /// The Weather DX widget: every theme, one at a time. A widget from before this choice existed keeps the look its button was set to.
 struct ThemeIntent: LookSettings {
     static var title: LocalizedStringResource = "Theme"
-    static var description = IntentDescription("Pick a theme, or change it with the button on the widget.")
+    static var description = IntentDescription("Pick a theme, or change it with the button on the widget. A background picked in the app's Settings comes first.")
     @Parameter(title: "Theme", default: .button) var theme: ThemeSetting
     @Parameter(title: "Colors", default: .live) var sky: SkySetting
     @Parameter(title: "Version", default: .sectional) var chart: FlightSetting
     @Parameter(title: "Colors", default: .quad) var topo: TopoSetting
     @Parameter(title: "Version", default: .harbor) var sea: SeaSetting
     @Parameter(title: "Color", default: .red) var night: NightSetting
+    @Parameter(title: "Version", default: .app) var fly: FlywaySetting
     @Parameter(title: "Frog", default: .drawn) var frog: FrogSetting
     @Parameter(title: "Field", default: .wheat) var field: FieldSetting
     @Parameter(title: "Time of day", default: .auto) var sun: SunSetting
@@ -139,6 +147,7 @@ struct ThemeIntent: LookSettings {
                         Case(.topo) { Summary { \.$theme; \.$topo } }
                         Case(.sea) { Summary { \.$theme; \.$sea } }
                         Case(.night) { Summary { \.$theme; \.$night } }
+                        Case(.fly) { Summary { \.$theme; \.$fly; \.$sun } }
                         Case(.frogd) { Summary { \.$theme; \.$frog; \.$sun } }
                         Case(.plains) { Summary { \.$theme; \.$field; \.$sun } }
                         DefaultCase { Summary { \.$theme; \.$sun } }
@@ -157,6 +166,7 @@ struct ThemeIntent: LookSettings {
         case .topo: version = topo.rawValue
         case .sea: version = sea.rawValue
         case .night: version = night.rawValue
+        case .fly: version = fly.rawValue
         case .frogd: version = frog.rawValue
         case .plains: version = field.rawValue
         default: version = nil
@@ -166,14 +176,14 @@ struct ThemeIntent: LookSettings {
 }
 struct PlainsIntent: LookSettings {
     static var title: LocalizedStringResource = "Plains"
-    static var description = IntentDescription("Pick what grows in the field.")
+    static var description = IntentDescription("Pick what grows in the field. A background picked in the app's Settings comes first.")
     @Parameter(title: "Field", default: .wheat) var field: FieldSetting
     @Parameter(title: "Time of day", default: .auto) var sun: SunSetting
     func choice(_ look: Int?) -> Choice { Choice(look: look ?? FLYWAY, version: field.rawValue, sun: sun.phase) }
 }
 struct SunIntent: LookSettings {
     static var title: LocalizedStringResource = "Time of day"
-    static var description = IntentDescription("Follow the sun, or keep one time of day.")
+    static var description = IntentDescription("Follow the sun, or keep one time of day. A background picked in the app's Settings comes first.")
     @Parameter(title: "Time of day", default: .auto) var sun: SunSetting
     func choice(_ look: Int?) -> Choice { Choice(look: look ?? FLYWAY, sun: sun.phase) }
 }
@@ -184,7 +194,7 @@ struct WeatherDXWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "WeatherDX", intent: ThemeIntent.self, provider: Provider<ThemeIntent>()) { EntryView(entry: $0) }
             .configurationDisplayName("Weather DX")
-            .description("How warm it is here, and where the sun is, in any of the app's themes.")
+            .description("How warm it is here, in any of the app's themes. A background picked in the app's Settings comes first.")
             .supportedFamilies(HOME + [.accessoryCircular, .accessoryRectangular, .accessoryInline])
             .contentMarginsDisabled()
     }

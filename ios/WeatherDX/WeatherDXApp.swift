@@ -105,6 +105,7 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "google")
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "icon")
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "share")
+        cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "widget")
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.navigationDelegate = self
         w.uiDelegate = self
@@ -154,10 +155,22 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
             }
             return
         }
+        if message.name == "widget" { return replyHandler(widget(message.body as? [String: Any] ?? [:]), nil) }
         if message.name == "share" { return replyHandler(["ok": share(message.body as? [String: Any] ?? [:])], nil) }
         guard message.name == "cal" else { return replyHandler(nil, "not allowed") }
         let days = (message.body as? [String: Any])?["days"] as? Int ?? 180
         Calendars.shared.read(days: days) { replyHandler($0, nil) }
+    }
+
+    /// The background Settings gives the widgets. An empty message only asks; look "own" leaves it to each widget. ok is false when the app and its widgets share no folder.
+    private func widget(_ b: [String: Any]) -> [String: Any] {
+        var ok = WidgetPick.folder != nil
+        if let look = b["look"] as? String {
+            ok = look.count < 20 && WidgetPick.keep(look == "own" ? nil : WidgetPick(look: look, version: b["version"] as? String, sun: b["sun"] as? String))
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        let p = WidgetPick.read()
+        return ["ok": ok, "look": p?.look ?? "own", "version": p?.version ?? "", "sun": p?.sun ?? ""]
     }
 
     /// Hands a PDF that the page made, a flight record, to the phone's own share sheet, where the person saves it or picks who gets it.

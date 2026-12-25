@@ -17,11 +17,21 @@ struct Choice: Equatable {
     /// True when the look came from the look button, which then stays on the widget.
     var button = false
 
+    /// The Flyway from before the widgets had pictures (Original.swift).
+    var original: Bool { look == FLYWAY && version == "original" }
+
     /// The set of pictures this is, such as "plains-corn" or "launch".
     var set: String {
         let k = KEYS[look]
         guard let v = VERSIONS[k] else { return k }
         return k + "-" + (version.flatMap { v.contains($0) ? $0 : nil } ?? v[0])
+    }
+}
+extension Choice {
+    /// What was picked in the app's Settings; nil when nothing was, or when it is a look this widget doesn't know.
+    init?(_ p: WidgetPick?) {
+        guard let p, let i = KEYS.firstIndex(of: p.look) else { return nil }
+        self.init(look: i, version: p.version, sun: p.sun.flatMap { Phase(rawValue: $0) })
     }
 }
 
@@ -89,10 +99,15 @@ struct Look {
     var tx, mut, acc, sun, lo, card, bg: String
     var layout: Layout
     var picture: String
+    /// The original Flyway's colours and hills. Such a look has no picture.
+    var old: SunPal? = nil
+    /// The chance of rain.
+    var rain: String { old?.rain ?? lo }
 }
 
 /// The colours, picture and layout of a choice. plain: the phone paints widgets in one colour (a tinted Home Screen), so there is no picture and nothing solid behind the words.
 func lookOf(_ c: Choice, _ R: Reading?, dark: Bool, plain: Bool = false) -> Look {
+    if c.original { return original(c.sun ?? R?.phase ?? .day, plain: plain) }
     let n = Pics.name(c, R, dark: dark), t = Pics.all.looks[n] ?? Tint(tx: "#ffffff", mut: "#e6ecf2", acc: "#ffc861", sun: "#ffc861", lo: "#9cc8ff", card: "#1d3f6edb", bg: "#1c5aa3")
     let lay = Look.Layout(rawValue: Pics.all.sets[c.set]?.layout ?? "") ?? .scene
     return Look(tx: t.tx, mut: t.mut, acc: t.acc, sun: t.sun, lo: t.lo, card: plain ? "#ffffff24" : t.card, bg: t.bg, layout: lay, picture: n)

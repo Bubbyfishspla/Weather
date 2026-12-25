@@ -19,7 +19,7 @@ Everything someone new needs to understand this app, find the right file and cha
 
 Name files and functions here, never line numbers. This repository is public: no names, addresses, home places, keys or preview links, here or anywhere else in it. Describe a security weakness to the owner in private, not in this file.
 
-Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50` and `wx-v53` changed were updated with them.
+Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50`, `wx-v53` and `wx-v54` changed were updated with them.
 
 ## 1. The app in two minutes
 
@@ -36,7 +36,7 @@ Weather warnings and lightning nearby stand on top of every tab, the worst first
 | Drone | `#drone` | A rating for now (Good to fly, Use caution, Not recommended, or FAA approval needed) with reasons, the next good window with its day and the sunset in it, the nearest airport's report and forecast, wind at three heights, Part 107 limits, whether four weather models agree, an airspace map with a pin, flight restrictions (TFRs), a preflight checklist and flight records to save as a PDF. A pin more than a mile away gets its own weather |
 | Radar | `#radar` | A full-screen map with six loops, 20 layers, a color key, a note with the time of the fronts and what did not load, and a panel with the forecast that pulls up |
 
-The top bar has the place button (search and saved places, each with Delete), use my location, Settings and refresh, and on wider screens a button for saved places. **Settings** holds: Look (and its version, and the field for Plains), Units and clock, Activities, Offline forecasts, Radar (follow the map, wind streaks or arrows), Drone (a size, a DJI model, or your own with its top wind, and Fly after sunset) and App (first tab, text size, motion, the airport card on Today, app icon). Heat rules are switched on in Activities.
+The top bar has the place button (search and saved places, each with Delete), use my location, Settings and refresh, and on wider screens a button for saved places. **Settings** holds: Look (and its version, and the field for Plains), Widgets (their background, only in the iPhone app), Units and clock, Activities, Offline forecasts, Radar (follow the map, wind streaks or arrows), Drone (a size, a DJI model, or your own with its top wind, and Fly after sunset) and App (first tab, text size, motion, the airport card on Today, app icon). Heat rules are switched on in Activities.
 
 **The looks**
 
@@ -60,7 +60,7 @@ The charts and the scenes in the last row follow the real weather, wind and sun.
 | From | Vercel and GitHub Pages | The same sites | A SideStore release, built from `ios/` |
 | How the code knows | Neither class | Class `ios-app` on `<html>` (iPhones only) | Class `wxapp`, and `window.WXAPP` is true |
 | Updates by | `sw.js`, when its `V` changes | The same | A new release in SideStore. `sw.js` is not used |
-| Extra | | | Home and Lock Screen widgets, the phone's calendar, Google sign-in that lasts, icon change, map tiles that load while the map moves |
+| Extra | | | Home and Lock Screen widgets, a background for them all in Settings, the phone's calendar, Google sign-in that lasts, icon change, map tiles that load while the map moves |
 
 ## 2. Where to make a change
 
@@ -234,7 +234,7 @@ Nearly all of it goes through `store(key, value)` in `app.js`, which is `localSt
 
 **Saved places stay on the device.** No request carries the name of a place or a plan. Weather services get the coordinates, because they can't answer without them, rounded to 3 decimals (about 100 meters) or 2; only the FAA's airspace services get the exact pin. The service worker keeps nothing but the app's own files. In the iPhone app, `LocalOnly.swift` leaves the web view's storage out of iCloud and computer backups, so settings, plans and records don't come along to a new phone either.
 
-The widgets keep the look their button is on, the place and the forecast in the widget's own storage; a theme picked with a long press is kept by the phone. They share nothing with the app, so they can't follow the look chosen there, and show the phone's own location, never a saved place.
+The widgets keep the look their button is on, the place and the forecast in the widget's own storage; a theme picked with a long press is kept by the phone. From the app they take one thing, the background picked for them in its Settings, in `widget.json` in a folder the two share. They don't follow the app's own look by themselves, and show the phone's own location, never a saved place.
 
 ## 6. Where the data comes from
 
@@ -549,12 +549,15 @@ Both sites show the new `V`, the TFR answer starts with its version and time, an
 
 | File | Job |
 | --- | --- |
-| `WeatherDX/WeatherDXApp.swift` | Shows the bundled pages from `wxapp://localhost` (`BundleScheme`), and answers the page (`WebHost`): `geo` location, `cal` calendar, `google` sign-in, `icon`, `share` for a flight record. Only the app's own page may ask (`isOwnPage`). Other links open in Safari |
+| `WeatherDX/WeatherDXApp.swift` | Shows the bundled pages from `wxapp://localhost` (`BundleScheme`), and answers the page (`WebHost`): `geo` location, `cal` calendar, `google` sign-in, `icon`, `share` for a flight record, `widget` for the widgets' background. Only the app's own page may ask (`isOwnPage`). Other links open in Safari |
 | `WeatherDX/LocalOnly.swift` | Leaves the page's storage, with the saved places, out of iCloud and computer backups |
 | `WeatherDX/GoogleSignIn.swift` | Google's sign-in sheet; the lasting sign-in stays in the Keychain |
+| `Shared/WidgetPick.swift` | The background that the app's Settings give the widgets: what is kept, and where the folder is that both can open. In the app and in the widgets |
+| `Shared/AppGroup.entitlements` | Asks for that folder |
 | `WeatherDXWidget/Model.swift` | The widgets' own forecast (`Forecast.load`), severe warnings (`Warnings`), words (`word`), what the Lock Screen shows (`Lock`), location, storage (`Store`) |
 | `WeatherDXWidget/Views.swift` | Layout. `Ctx` holds the parts: `hero` (now), `sky` (sun path), `next` (24 hours), `tenDays`. `WidgetBody` puts them together by size and by the look's layout, `Backdrop` is the picture behind them, `LockViews` is the Lock Screen |
 | `WeatherDXWidget/Looks.swift` | The twelve looks (`NAMES`, `KEYS`, `VERSIONS`), what a widget is set to (`Choice`), and which picture and colors that gives now (`Pics`, `lookOf`) |
+| `WeatherDXWidget/Original.swift` | Flyway's version "Original": the colors and hills of the widget from before the pictures, drawn in Swift |
 | `WeatherDXWidget/Pictures/` | The backgrounds, made by `ios/pictures/`, and `looks.json` with their colors. Never edit these by hand |
 | `WeatherDXWidget/Shapes.swift` | The sun's path and the line of temperatures |
 | `WeatherDXWidget/WeatherDXWidget.swift` | The widgets in the gallery, the settings behind a long press, timeline (new forecast about every 30 minutes, an entry each hour), the look and refresh buttons |
@@ -577,7 +580,20 @@ A widget can't run the app's drawing code. So `ios/pictures/make.js` opens the a
 
 Some theme files change the scene's own code while it loads, to move things to where a widget has room. They stop with an error when that code no longer fits.
 
-Three layouts, set in the theme file: `scene` (all words at the top left, the rest is picture), `arc` (words on the left, the sun's path on the right) and `frog` (words above and below the frog). Words get smaller with the widget (`k` in `Ctx`), so they stay where the picture is quiet. An iPad's widest widget shows the picture in its left half and the cards on the right. On a tinted Home Screen iOS takes the picture away.
+Three layouts, set in the theme file: `scene` (all words at the top left, the rest is picture), `arc` (words on the left, the sun's path on the right) and `frog` (words above and below the frog). Words get smaller with the widget (`k` in `Ctx`), so they stay where the picture is quiet. On Plains the tractor stands right beside them, so its theme file says where the words end (`words`), and the line with the sky's words never gets wider than that. An iPad's widest widget shows the picture in its left half and the cards on the right. On a tinted Home Screen iOS takes the picture away.
+
+Flyway has a second version, **Original**, only in the widget: the hills as they were before the pictures. It has no pictures and follows the sun, not the weather. `Look.old` is set for it, and `Views.swift` asks for that where it differs: buttons without a circle, the line about daylight without a box, square cards, words that keep their size. So it is not in `VERSIONS`, which lists the versions that have pictures.
+
+**The background picked in the app's Settings**
+
+Settings, Widgets is only in the iPhone app (`wgAsk`, `wgShow` and `wgPick` in `app.js`). Who decides what a widget shows:
+
+1. A background picked there counts for every Home Screen widget, also those with a theme of their own, and hides the look button. The texts under Edit Widget say so.
+2. With "Picked on each widget", which is how it starts, the long press decides, or the look button on a Weather DX widget that is left on it.
+
+An app and its widgets can only share a folder that Apple gives them, an App Group. SideStore reads the wish for one from the app's signature, makes the group under the person's own Apple ID and adds their team's name to it. So `ios.yml` signs the build without a certificate, only to carry the wish, `WidgetPick.names` looks the new name up in the profile that SideStore adds, and `scripts/source.py` lists the permission, because SideStore and AltStore refuse an app that asks for more than its source says. Other ways to install may leave the group out. Then the settings are gray and say to use Edit Widget, and the widgets work as before.
+
+A new look or version needs its place in `WGV` in `app.js` when its radios aren't named like the others. `app.test.js` compares the choices with `Looks.swift`.
 
 Never change a widget's `kind`, or widgets that people have placed go blank.
 
@@ -601,11 +617,13 @@ These hold until the owner says otherwise. Don't undo them in passing.
 - Only free services. US pollen is a season estimate and says so, because real counts need a paid key.
 - Activities took the place of the old Hourly tab.
 - Google Calendar is open to anyone. Google shows a warning that the app is unverified and allows 100 people in all until it reviews the app, which needs a homepage on a domain of our own.
-- Every theme in the app has a widget that looks like it.
+- Every theme in the app has a widget that looks like it. Flyway's first widget stays as the version "Original".
 - The Lock Screen widgets show the weather now and never mention drones. Only a severe warning may take the sky's place.
 - Backgrounds run to the very top of the screen on every tab, behind the clock.
 - The Topo background is drawn upright with smooth lines on phones.
-- Plains lets you pick its field: wheat, grass, corn or sunflowers. The Radar cross stays in one spot.
+- Plains lets you pick its field: wheat, grass, corn or sunflowers. On its widget the tractor stands in the middle, close to the words.
+- The widgets' background can be picked in the app's Settings, for all of them at once.
+- The Radar cross stays in one spot.
 - The sun arc on Today stays as large as it is.
 - Heat rules and the airport card on Today are off until someone turns them on.
 - No notifications while the app is closed. They were offered and skipped.
@@ -614,7 +632,7 @@ These hold until the owner says otherwise. Don't undo them in passing.
 
 ## 14. Not tried yet, and open work
 
-**Not tried on a real device:** the calendar permission, Google sign-in inside the iPhone app, the Home and Lock Screen widgets, warnings on top of the tabs, TFRs, the charts and scenes, the Radar cross, the fronts, and sharing a flight record on an iPhone; anything on an Android phone. They were checked in Chrome, WebKit or the iPhone simulator. Say so when you report on them.
+**Not tried on a real device:** the calendar permission, Google sign-in inside the iPhone app, the background that Settings gives the widgets (above all whether SideStore's signing leaves the shared folder in place), the Lock Screen widgets, warnings on top of the tabs, TFRs, the charts and scenes, the Radar cross, the fronts, and sharing a flight record on an iPhone; anything on an Android phone. They were checked in Chrome, WebKit or the iPhone simulator. Say so when you report on them. The medium Plains widget has been seen working on an iPhone; the other Home Screen widgets only in the simulator.
 
 **Known differences, nothing planned:** the widgets' pictures stand still, their moon is always full, and sunset uses the sunrise picture. The widgets name only the warnings in `Warnings.severe`, not flash floods, heat or cold, and no lightning.
 

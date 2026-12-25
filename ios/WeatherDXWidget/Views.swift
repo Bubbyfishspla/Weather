@@ -28,7 +28,13 @@ struct Ctx {
 
     var room: Double { W - 40 }
     /// Words that stand on a picture shrink with it on a small phone, so they stay on the part of it that is kept quiet for them.
-    var k: Double { min(1, fam == .systemSmall ? H / 165 : fam == .systemExtraLarge ? 1 : W / 350) }
+    /// The original Flyway never did that, so there it is only for the phones that are too small for it.
+    var k: Double {
+        let k = min(1, fam == .systemSmall ? H / 165 : fam == .systemExtraLarge ? 1 : W / 350)
+        return L.old != nil && k > 0.93 ? 1 : k
+    }
+    /// The forecast cards' corners.
+    var corners: AnyShape { L.old != nil ? AnyShape(ContainerRelativeShape()) : AnyShape(RoundedRectangle(cornerRadius: 12, style: .continuous)) }
 
     func deg(_ v: Double?) -> String {
         guard let v else { return "–" }
@@ -80,8 +86,12 @@ struct Ctx {
             Button(intent: RefreshIntent()) { round("arrow.clockwise", "Refresh") }.buttonStyle(.plain)
         }
     }
-    func round(_ name: String, _ label: String) -> some View {
-        icon(name, 15, label: label).frame(width: 32, height: 32).background(Color(hex: L.card), in: Circle())
+    @ViewBuilder func round(_ name: String, _ label: String) -> some View {
+        if L.old != nil {
+            icon(name, 17, label: label).frame(width: 32, height: 32).contentShape(Rectangle())
+        } else {
+            icon(name, 15, label: label).frame(width: 32, height: 32).background(Color(hex: L.card), in: Circle())
+        }
     }
 
     // On a drawn scene: all the words together at the top left, as on the app's Today page, so the rest of the widget is picture.
@@ -94,6 +104,7 @@ struct Ctx {
                     icon(skyIcon(R.cur.code, R.cur.day), 15 * k, label: "Sky")
                     line(word(R.cur.code), 15 * k, minScale: 0.75)
                 }
+                .frame(maxWidth: fam == .systemSmall ? nil : 118 * k, alignment: .leading) // the longest words end before the tractor on Plains
                 if R.stale {
                     staleText(13 * k).padding(.horizontal, 6).padding(.vertical, 2).background(Color(hex: L.card), in: RoundedRectangle(cornerRadius: 6)).padding(.top, 2)
                 } else {
@@ -154,8 +165,12 @@ struct Ctx {
                 }
                 .frame(width: w)
                 if withNote {
-                    chip(R.up ? left(R.to - now) + " of daylight left" : "Sunrise at " + clock(R.to), 13, radius: 5, minScale: 0.7)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    let note = R.up ? left(R.to - now) + " of daylight left" : "Sunrise at " + clock(R.to)
+                    if L.old != nil {
+                        soft(note, 13, minScale: 0.85).frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        chip(note, 13, radius: 5, minScale: 0.7).frame(maxWidth: .infinity, alignment: .trailing)
+                    }
                 }
             } else {
                 Spacer(minLength: 0)
@@ -214,14 +229,14 @@ struct Ctx {
                 .frame(width: iw, height: ch)
                 HStack(spacing: 0) {
                     ForEach(pts.indices, id: \.self) { j in
-                        line("\(pts[j].pop)%", 13, .semibold, color: L.lo, mono: true).opacity(pts[j].pop < 20 ? 0 : 1).frame(width: cw, height: 16)
+                        line("\(pts[j].pop)%", 13, .semibold, color: L.rain, mono: true).opacity(pts[j].pop < 20 ? 0 : 1).frame(width: cw, height: 16)
                     }
                 }
             }
         }
         .padding(12)
         .frame(width: w, height: h, alignment: .topLeading)
-        .background(Color(hex: L.card), in: RoundedRectangle(cornerRadius: 12, style: .continuous)))
+        .background(Color(hex: L.card), in: corners))
     }
 
     // Next 10 days: the sky, the chance of rain, and each day's low to high on one shared scale.
@@ -239,7 +254,7 @@ struct Ctx {
                 HStack(spacing: 6) {
                     line(name(d, j), 15, .semibold).frame(width: 60, alignment: .leading)
                     icon(skyIcon(d.code), 17, label: word(d.code)).frame(width: 24)
-                    line("\(d.pop)%", 15, color: L.lo, mono: true).opacity(d.pop < 20 ? 0 : 1).frame(width: 36, alignment: .leading)
+                    line("\(d.pop)%", 15, color: L.rain, mono: true).opacity(d.pop < 20 ? 0 : 1).frame(width: 36, alignment: .leading)
                     line(deg(d.lo), 15, color: L.mut, mono: true).frame(width: 36, alignment: .trailing)
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color(hex: alpha(L.tx, "26"))).frame(width: max(0, bw), height: 6)
@@ -256,7 +271,7 @@ struct Ctx {
         }
         .padding(.top, pad).padding(.bottom, 12).padding(.horizontal, 12)
         .frame(width: lw, height: lh, alignment: .topLeading)
-        .background(Color(hex: L.card), in: RoundedRectangle(cornerRadius: 12, style: .continuous)))
+        .background(Color(hex: L.card), in: corners))
     }
 }
 
@@ -279,7 +294,11 @@ struct WidgetBody: View {
         case .systemSmall: small
         case .systemMedium:
             let edge = c.L.layout == .scene ? 16 * c.k : 20
-            top(c.room, c.H - 2 * edge).padding(.horizontal, 20).padding(.vertical, edge)
+            if c.L.old != nil, c.k == 1 {
+                top(c.room, 122).frame(width: c.W, height: c.H) // its old place, to the point
+            } else {
+                top(c.room, c.H - 2 * edge).padding(.horizontal, 20).padding(.vertical, edge)
+            }
         case .systemLarge:
             let above = (140 * c.k).rounded()
             Page {
@@ -379,7 +398,10 @@ struct Backdrop: View {
             let W = g.size.width, H = g.size.height, half = (W / 2).rounded()
             ZStack(alignment: .topLeading) {
                 Color(hex: L.bg)
-                if fam == .systemExtraLarge {
+                if let old = L.old {
+                    LinearGradient(colors: old.bg.map { Color(hex: $0) }, startPoint: .top, endPoint: .bottom)
+                    if W > 0, H > 0 { hills(W, (H / 2).rounded(), old.land).offset(y: H - (H / 2).rounded()) }
+                } else if fam == .systemExtraLarge {
                     picture(half, H)
                     picture(half, H).scaleEffect(x: -1, y: 1).blur(radius: 14, opaque: true).offset(x: half) // soft, so nothing in it shows twice
                 } else {

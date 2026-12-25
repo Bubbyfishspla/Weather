@@ -1820,7 +1820,7 @@
 },
 "plains-corn-dawn-clear": {
 "acc": "#9c3247",
-"bg": "#cbb89b",
+"bg": "#cab89b",
 "card": "#fff2e6db",
 "lo": "#23619c",
 "mut": "#4c3853",
@@ -1847,7 +1847,7 @@
 },
 "plains-corn-dawn-partly": {
 "acc": "#9c3247",
-"bg": "#ceb89a",
+"bg": "#cdb89b",
 "card": "#fff2e6db",
 "lo": "#23619c",
 "mut": "#4c3853",
@@ -1865,7 +1865,7 @@
 },
 "plains-corn-dawn-snow": {
 "acc": "#99304a",
-"bg": "#cfc6c7",
+"bg": "#d0c6c8",
 "card": "#faf1f0db",
 "lo": "#23619c",
 "mut": "#463c56",
@@ -1892,7 +1892,7 @@
 },
 "plains-corn-day-cloudy": {
 "acc": "#9c332a",
-"bg": "#b3bdae",
+"bg": "#b3bdaf",
 "card": "#f3f6f8db",
 "lo": "#23619c",
 "mut": "#31465a",
@@ -1901,7 +1901,7 @@
 },
 "plains-corn-day-fog": {
 "acc": "#9c332a",
-"bg": "#d2d8d0",
+"bg": "#d2d9d0",
 "card": "#f3f6f8db",
 "lo": "#23619c",
 "mut": "#31465a",
@@ -1919,7 +1919,7 @@
 },
 "plains-corn-day-rain": {
 "acc": "#9c332a",
-"bg": "#a2aea5",
+"bg": "#a2aea4",
 "card": "#f3f6f8db",
 "lo": "#23619c",
 "mut": "#31465a",
@@ -1937,7 +1937,7 @@
 },
 "plains-corn-day-storm": {
 "acc": "#ffe27a",
-"bg": "#3e493f",
+"bg": "#3f4a3f",
 "card": "#142025db",
 "lo": "#9cc8ff",
 "mut": "#d6dfd4",
@@ -1946,7 +1946,7 @@
 },
 "plains-corn-night-clear": {
 "acc": "#ffd27a",
-"bg": "#333d5e",
+"bg": "#343e5f",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -1955,7 +1955,7 @@
 },
 "plains-corn-night-cloudy": {
 "acc": "#ffd27a",
-"bg": "#2e3852",
+"bg": "#2f3952",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -1973,7 +1973,7 @@
 },
 "plains-corn-night-partly": {
 "acc": "#ffd27a",
-"bg": "#343f61",
+"bg": "#353f61",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -1982,7 +1982,7 @@
 },
 "plains-corn-night-rain": {
 "acc": "#ffd27a",
-"bg": "#2d374e",
+"bg": "#2e374f",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -1991,7 +1991,7 @@
 },
 "plains-corn-night-snow": {
 "acc": "#ffd27a",
-"bg": "#3a4369",
+"bg": "#3a4469",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2000,7 +2000,7 @@
 },
 "plains-corn-night-storm": {
 "acc": "#ffd27a",
-"bg": "#2c3341",
+"bg": "#2d3442",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2009,7 +2009,7 @@
 },
 "plains-grass-dawn-clear": {
 "acc": "#9c3247",
-"bg": "#cfbb9a",
+"bg": "#cebb9a",
 "card": "#fff2e6db",
 "lo": "#23619c",
 "mut": "#4c3853",
@@ -2036,7 +2036,7 @@
 },
 "plains-grass-dawn-partly": {
 "acc": "#9c3247",
-"bg": "#d2bc99",
+"bg": "#d1bb99",
 "card": "#fff2e6db",
 "lo": "#23619c",
 "mut": "#4c3853",
@@ -2045,7 +2045,7 @@
 },
 "plains-grass-dawn-rain": {
 "acc": "#99304a",
-"bg": "#a4a099",
+"bg": "#a6a29b",
 "card": "#faf1f0db",
 "lo": "#23619c",
 "mut": "#463c56",
@@ -2063,7 +2063,7 @@
 },
 "plains-grass-dawn-storm": {
 "acc": "#ffe27a",
-"bg": "#42473f",
+"bg": "#434740",
 "card": "#142025db",
 "lo": "#9cc8ff",
 "mut": "#d6dfd4",
@@ -2081,7 +2081,7 @@
 },
 "plains-grass-day-cloudy": {
 "acc": "#9c332a",
-"bg": "#b5c0b0",
+"bg": "#b5c0b1",
 "card": "#f3f6f8db",
 "lo": "#23619c",
 "mut": "#31465a",
@@ -2108,7 +2108,7 @@
 },
 "plains-grass-day-rain": {
 "acc": "#9c332a",
-"bg": "#a2aea4",
+"bg": "#a3afa5",
 "card": "#f3f6f8db",
 "lo": "#23619c",
 "mut": "#31465a",
@@ -2126,7 +2126,7 @@
 },
 "plains-grass-day-storm": {
 "acc": "#ffe27a",
-"bg": "#3f4a40",
+"bg": "#404a40",
 "card": "#142025db",
 "lo": "#9cc8ff",
 "mut": "#d6dfd4",
@@ -2135,7 +2135,7 @@
 },
 "plains-grass-night-clear": {
 "acc": "#ffd27a",
-"bg": "#343f61",
+"bg": "#354061",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2144,7 +2144,7 @@
 },
 "plains-grass-night-cloudy": {
 "acc": "#ffd27a",
-"bg": "#2f3a54",
+"bg": "#303b54",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2153,7 +2153,7 @@
 },
 "plains-grass-night-fog": {
 "acc": "#ffd27a",
-"bg": "#3f4963",
+"bg": "#3f4a63",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2162,7 +2162,7 @@
 },
 "plains-grass-night-partly": {
 "acc": "#ffd27a",
-"bg": "#354063",
+"bg": "#364163",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2171,7 +2171,7 @@
 },
 "plains-grass-night-rain": {
 "acc": "#ffd27a",
-"bg": "#2d3850",
+"bg": "#2e3950",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2180,7 +2180,7 @@
 },
 "plains-grass-night-snow": {
 "acc": "#ffd27a",
-"bg": "#394268",
+"bg": "#3a4368",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2189,7 +2189,7 @@
 },
 "plains-grass-night-storm": {
 "acc": "#ffd27a",
-"bg": "#2c3442",
+"bg": "#2c3542",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2198,7 +2198,7 @@
 },
 "plains-sunflower-dawn-clear": {
 "acc": "#9c3247",
-"bg": "#d3b999",
+"bg": "#d2b999",
 "card": "#fff2e6db",
 "lo": "#23619c",
 "mut": "#4c3853",
@@ -2225,7 +2225,7 @@
 },
 "plains-sunflower-dawn-partly": {
 "acc": "#9c3247",
-"bg": "#d6ba98",
+"bg": "#d5ba98",
 "card": "#fff2e6db",
 "lo": "#23619c",
 "mut": "#4c3853",
@@ -2234,7 +2234,7 @@
 },
 "plains-sunflower-dawn-rain": {
 "acc": "#99304a",
-"bg": "#aaa29a",
+"bg": "#aaa39a",
 "card": "#faf1f0db",
 "lo": "#23619c",
 "mut": "#463c56",
@@ -2252,7 +2252,7 @@
 },
 "plains-sunflower-dawn-storm": {
 "acc": "#ffe27a",
-"bg": "#43463e",
+"bg": "#44463e",
 "card": "#142025db",
 "lo": "#9cc8ff",
 "mut": "#d6dfd4",
@@ -2297,7 +2297,7 @@
 },
 "plains-sunflower-day-rain": {
 "acc": "#9c332a",
-"bg": "#a8b0a4",
+"bg": "#a8b0a3",
 "card": "#f3f6f8db",
 "lo": "#23619c",
 "mut": "#31465a",
@@ -2306,7 +2306,7 @@
 },
 "plains-sunflower-day-snow": {
 "acc": "#9c332a",
-"bg": "#cdd1d7",
+"bg": "#cdd2d7",
 "card": "#f3f6f8db",
 "lo": "#23619c",
 "mut": "#31465a",
@@ -2315,7 +2315,7 @@
 },
 "plains-sunflower-day-storm": {
 "acc": "#ffe27a",
-"bg": "#40493e",
+"bg": "#41493e",
 "card": "#142025db",
 "lo": "#9cc8ff",
 "mut": "#d6dfd4",
@@ -2324,7 +2324,7 @@
 },
 "plains-sunflower-night-clear": {
 "acc": "#ffd27a",
-"bg": "#383f5d",
+"bg": "#38405d",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2333,7 +2333,7 @@
 },
 "plains-sunflower-night-cloudy": {
 "acc": "#ffd27a",
-"bg": "#333a51",
+"bg": "#333b51",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2342,7 +2342,7 @@
 },
 "plains-sunflower-night-fog": {
 "acc": "#ffd27a",
-"bg": "#414a61",
+"bg": "#424a62",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2351,7 +2351,7 @@
 },
 "plains-sunflower-night-partly": {
 "acc": "#ffd27a",
-"bg": "#39405f",
+"bg": "#3a4160",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2360,7 +2360,7 @@
 },
 "plains-sunflower-night-rain": {
 "acc": "#ffd27a",
-"bg": "#31384d",
+"bg": "#32394d",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2369,7 +2369,7 @@
 },
 "plains-sunflower-night-snow": {
 "acc": "#ffd27a",
-"bg": "#3a4368",
+"bg": "#3b4469",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2378,7 +2378,7 @@
 },
 "plains-sunflower-night-storm": {
 "acc": "#ffd27a",
-"bg": "#313742",
+"bg": "#323742",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2387,7 +2387,7 @@
 },
 "plains-wheat-dawn-clear": {
 "acc": "#9c3247",
-"bg": "#d7b8a3",
+"bg": "#d6b9a4",
 "card": "#fff2e6db",
 "lo": "#23619c",
 "mut": "#4c3853",
@@ -2414,7 +2414,7 @@
 },
 "plains-wheat-dawn-partly": {
 "acc": "#9c3247",
-"bg": "#dab9a2",
+"bg": "#d9b9a4",
 "card": "#fff2e6db",
 "lo": "#23619c",
 "mut": "#4c3853",
@@ -2423,7 +2423,7 @@
 },
 "plains-wheat-dawn-rain": {
 "acc": "#99304a",
-"bg": "#afa39a",
+"bg": "#afa39b",
 "card": "#faf1f0db",
 "lo": "#23619c",
 "mut": "#463c56",
@@ -2441,7 +2441,7 @@
 },
 "plains-wheat-dawn-storm": {
 "acc": "#ffe27a",
-"bg": "#45453f",
+"bg": "#46453f",
 "card": "#142025db",
 "lo": "#9cc8ff",
 "mut": "#d6dfd4",
@@ -2477,7 +2477,7 @@
 },
 "plains-wheat-day-partly": {
 "acc": "#a8352a",
-"bg": "#c4ccb5",
+"bg": "#c4cdb5",
 "card": "#f2f9fddb",
 "lo": "#23619c",
 "mut": "#2f485e",
@@ -2495,7 +2495,7 @@
 },
 "plains-wheat-day-snow": {
 "acc": "#9c332a",
-"bg": "#cdd3d9",
+"bg": "#ced3d9",
 "card": "#f3f6f8db",
 "lo": "#23619c",
 "mut": "#31465a",
@@ -2504,7 +2504,7 @@
 },
 "plains-wheat-day-storm": {
 "acc": "#ffe27a",
-"bg": "#42483f",
+"bg": "#42493f",
 "card": "#142025db",
 "lo": "#9cc8ff",
 "mut": "#d6dfd4",
@@ -2513,7 +2513,7 @@
 },
 "plains-wheat-night-clear": {
 "acc": "#ffd27a",
-"bg": "#2e355f",
+"bg": "#2f3660",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2522,7 +2522,7 @@
 },
 "plains-wheat-night-cloudy": {
 "acc": "#ffd27a",
-"bg": "#293153",
+"bg": "#2a3153",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2531,7 +2531,7 @@
 },
 "plains-wheat-night-fog": {
 "acc": "#ffd27a",
-"bg": "#3c4462",
+"bg": "#3c4463",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2540,7 +2540,7 @@
 },
 "plains-wheat-night-partly": {
 "acc": "#ffd27a",
-"bg": "#2f3762",
+"bg": "#303862",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2549,7 +2549,7 @@
 },
 "plains-wheat-night-rain": {
 "acc": "#ffd27a",
-"bg": "#272f4f",
+"bg": "#282f4f",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2558,7 +2558,7 @@
 },
 "plains-wheat-night-snow": {
 "acc": "#ffd27a",
-"bg": "#3a4368",
+"bg": "#3a4369",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
@@ -2567,7 +2567,7 @@
 },
 "plains-wheat-night-storm": {
 "acc": "#ffd27a",
-"bg": "#2a3044",
+"bg": "#2b3145",
 "card": "#181f4adb",
 "lo": "#9cc8ff",
 "mut": "#ccd1ee",
