@@ -27,6 +27,28 @@ describe('every tab', { concurrency: 2 }, () => {
   });
 });
 
+// what lies over the tab bar anywhere on the page: every spot of the bar is looked at while the page scrolls from top to bottom
+const overTabs = async () => { const n = document.querySelector('nav'), out = new Set(), end = document.documentElement.scrollHeight;
+  for (let y = 0; y < end; y += 60) { scrollTo(0, y); await new Promise(r => requestAnimationFrame(r)); const b = n.getBoundingClientRect();
+    for (const v of [.25, .5, .75]) for (let h = .06; h < .95; h += .08) { const e = document.elementFromPoint(b.left + b.width * h, b.top + b.height * v); if (!n.contains(e)) out.add(e.closest('[id]')?.id + ' ' + (e.getAttribute('class') || e.tagName)); } }
+  return [...out]; };
+describe('the tabs stay above everything on the page', { concurrency: 2 }, () => {
+  for (const [tab, width, iphone] of [['today', 390, true], ['acts', 390, true], ['drone', 390, true], ['radar', 390, true], ['drone', 320, false], ['drone', 1024, false]]) test(`${tab} at ${width} px${iphone ? ' in the iPhone app' : ''}`, async () => {
+    const hour = 36e5, iso = h => new Date(Date.now() + h * hour).toISOString(), a = await app({ tab, width, iphone, weather: { alerts: [{ event: 'Tornado Warning', headline: 'Test', description: 'Test', onset: iso(-1), ends: iso(2), expires: iso(2) }] } });
+    await a.page.waitForSelector(shown[tab], { state: 'attached' });
+    if (tab === 'drone') await a.page.waitForSelector('#amap .leaflet-control-attribution', { state: 'attached' });
+    await a.page.waitForTimeout(400);
+    assert.deepEqual(await a.page.evaluate(overTabs), []);
+    if (tab === 'drone') { // the map's own buttons still work
+      await a.page.evaluate(() => document.getElementById('amap').scrollIntoView({ block: 'center' }));
+      const zoom = await a.page.evaluate(() => amap.getZoom());
+      await a.page.click('#amap .leaflet-control-zoom-in'); await a.page.waitForFunction(z => amap.getZoom() > z, zoom);
+    }
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
 describe('the drone rating', { concurrency: 3 }, () => {
   const cases = [
     ['a calm, clear day', {}, 'Good to fly', /within limits/i],
@@ -510,6 +532,18 @@ const farthest = async ([one, two, n]) => {
   }
   return most;
 };
+test('Flyway: every part of its land shows, the snow on the mountains too', async () => {
+  for (const v of ['dawn', 'day', 'night']) {
+    const a = await app({ store: { set: { look: 'fly', vfly: v, motion: 'calm' } } });
+    await a.page.waitForSelector('#fly svg.ld', { state: 'attached' });
+    const parts = await a.page.evaluate(() => [...document.querySelectorAll('#fly svg.ld path')].map(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [e.getAttribute('class'), c.display !== 'none' && c.opacity === '1' && r.width > 0 && r.height > 0, c.fill]; }));
+    assert.deepEqual(parts.filter(p => !p[1]).map(p => p[0]), [], v + ': hidden');
+    assert.notEqual(parts.find(p => p[0] === 'sn')[2], parts.find(p => p[0] === 'm1')[2], v + ': snow in the color of the rock');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  }
+});
+
 // the installed iPhone app draws under the clock: the background has to reach the top of the screen with no edge, also when the page is scrolled
 describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
   for (const [look, v] of [['topo', 'forest'], ['sky', 'golden'], ['frogd', 'day'], ['plains', 'day'], ['launch', 'dawn'], ['chair', 'day'], ['above', 'day'], ['iso', 'day'], ...CHARTS]) test(look + ', ' + v, async () => {
@@ -646,6 +680,27 @@ describe('pictures from NOAA that fail or grow old', { concurrency: 2 }, () => {
 });
 
 // Open-Meteo counts each point of the map's wind and temperatures as a request
+// laid out as the offices send it: lines of up to 66 letters, empty lines between paragraphs, lists with and without them
+const AFD = `000\nFXUS63 KTST 242354\nAFDTST\n\nArea Forecast Discussion\nNational Weather Service Testville\n554 PM CST Thu Dec 24 2026\n\n.KEY MESSAGES...\n\n- Dry and very warm conditions are expected for most on\n  Friday.\n- There are low chances for light rain Saturday morning and\n  again Sunday night.\n\n- Strong winds decrease <b id="bad">this</b> evening.\n\n&&\n\n.DISCUSSION...\nIssued at 1258 PM CST Thu Dec 24 2026\n\nSkies remain clear this afternoon, and northwest winds continue\nin the wake of the storm system that passed yesterday.\n\nA shortwave will move into the area early Saturday morning,\nbringing a spotty and light rain mix to the area.\n   \nConfidence is high in above-normal temperatures.\n\n&&\n\n.LONG TERM...\n${'Dry and mild weather goes on through the first week of the year\nwith light winds and some high clouds.\n\n'.repeat(2)}&&\n\n$$`;
+describe('the forecaster notes on Radar', { concurrency: 2 }, () => {
+  const notes = async (afd, f) => { const a = await app({ tab: 'radar', weather: { afd } }); await a.page.waitForSelector('#rxsum .rxs1'); await a.page.click('.rxgrip'); await a.page.waitForSelector('#rxafd .tsrc'); await f(a.page); assert.deepEqual(a.errors, []); await a.close(); };
+  const lines = p => p.evaluate(() => { const d = document.querySelector('.rxmorenote'); if (d) d.open = true; return [...document.querySelectorAll('#rxafd .rxnote, #rxafd .rxmorenote p')].map(e => e.innerText.split('\n')); });
+  test('an empty line starts a new paragraph, a list has a line for each item, and the office’s line ends are gone', () => notes(AFD, async p => {
+    const mild = 'Dry and mild weather goes on through the first week of the year with light winds and some high clouds.';
+    assert.deepEqual(await lines(p), [
+      ['Key messages.', '- Dry and very warm conditions are expected for most on Friday.', '- There are low chances for light rain Saturday morning and again Sunday night.'], ['- Strong winds decrease <b id="bad">this</b> evening.'],
+      ['Discussion. Issued at 1258 PM CST Thu Dec 24 2026'], ['Skies remain clear this afternoon, and northwest winds continue in the wake of the storm system that passed yesterday.'], ['A shortwave will move into the area early Saturday morning, bringing a spotty and light rain mix to the area.'], ['Confidence is high in above-normal temperatures.'],
+      ['Long term. ' + mild], [mild]]);
+    assert.equal(await p.locator('#bad').count(), 0);
+    // there is room between two paragraphs, in the summary and in the full text
+    const gaps = await p.evaluate(() => ['.rxnote', '.rxmorenote p'].map(s => { const [a, b] = [...document.querySelectorAll('#rxafd ' + s)].map(e => e.getBoundingClientRect()); return b.top - a.bottom; }));
+    assert.ok(gaps.every(g => g >= 8), String(gaps));
+  }));
+  test('a long first part is still cut at 900 letters, and says so', () => notes('x\n\n.SYNOPSIS...\n' + 'Quiet weather goes on.\n\n'.repeat(80) + '&&\n', async p => {
+    const l = (await lines(p)).flat(), n = l.join('\n\n').length; assert.ok(n > 880 && n < 930, String(n)); assert.ok(l.at(-1).endsWith('…')); assert.ok(l.length > 30);
+  }));
+});
+
 describe('the map asks for few points', { concurrency: 2 }, () => {
   for (const [name, width, height] of [['a phone', 390, 844], ['a computer', 1440, 900]]) test('on ' + name + ', a drag asks only for the points that are new, and the way back asks for none', async () => {
     const a = await app({ tab: 'radar', width, height, store: { lyr: { wind: true, cloud: false, aq: false, trop: false }, ov: { temps: true } } }), p = a.page;

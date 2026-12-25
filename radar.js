@@ -326,10 +326,13 @@ async function afd(){const box=$('rxafd');if(!box)return;
  if(a.err){box.hidden=false;box.innerHTML='<h3>Forecaster notes</h3><p class="mut">Forecaster notes come from the US National Weather Service, so they are only for US places'+(navigator.onLine?'.':', and they need a connection.')+'</p>';return}
  // the discussion is split into sections that start with a line like ".SHORT TERM..." and end with "&&"; the first one with words is the summary
  const secs=a.txt.split(/\n(?=\.[A-Z][A-Z /-]+\.\.\.)/).slice(1).map(s=>s.split('&&')[0].trim()).filter(s=>s.length>60);
- const name=s=>s.match(/^\.([^.]+)\.\.\./)[1].replace(/\s+/g,' ').trim(),body=s=>s.replace(/^\.[^\n]*?\.\.\./,'').replace(/\n(?!\n)/g,' ').replace(/\n\s*\n/g,'\n\n').trim();
+ const name=s=>s.match(/^\.([^.]+)\.\.\./)[1].replace(/\s+/g,' ').trim();
+ // the office breaks its lines after about 66 letters: those are joined again. An empty line starts a new paragraph, and each item of a list starts a line of its own
+ const item=l=>/^[-*•] /.test(l),body=s=>s.replace(/^\.[^\n]*?\.\.\./,'').split(/\n\s*\n/).map(p=>p.split('\n').map(l=>l.trim()).filter(Boolean).reduce((o,l)=>o+(o?item(l)?'\n':' ':'')+l,'')).filter(Boolean).join('\n\n');
+ const paras=(s,t,c='')=>t.split('\n\n').map((p,i)=>`<p${c}>${i?'':`<b>${esc(name(s).toLowerCase().replace(/^\w/,c=>c.toUpperCase()))}.</b>${item(p)?'\n':' '}`}${esc(p)}</p>`).join('');
  const first=secs[0];
- box.hidden=false;box.innerHTML=`<h3>Forecaster notes</h3>`+(first?`<p class="rxnote"><b>${esc(name(first).toLowerCase().replace(/^\w/,c=>c.toUpperCase()))}.</b> ${esc(body(first).slice(0,900))}${body(first).length>900?'…':''}</p>
-  ${secs.length>1?`<details class="rxmorenote"><summary>Read the full discussion</summary>${secs.slice(1).map(s=>`<p><b>${esc(name(s).toLowerCase().replace(/^\w/,c=>c.toUpperCase()))}.</b> ${esc(body(s))}</p>`).join('')}</details>`:''}`:'<p class="mut">The forecast office has no discussion out right now.</p>')+
+ box.hidden=false;box.innerHTML=`<h3>Forecaster notes</h3>`+(first?`${paras(first,body(first).slice(0,900).trim()+(body(first).length>900?'…':''),' class="rxnote"')}
+  ${secs.length>1?`<details class="rxmorenote"><summary>Read the full discussion</summary>${secs.slice(1).map(s=>paras(s,body(s))).join('')}</details>`:''}`:'<p class="mut">The forecast office has no discussion out right now.</p>')+
   `<p class="tsrc">Area Forecast Discussion from the National Weather Service office ${esc(a.cwa)}${a.at?', issued '+esc(tf(a.at))+(new Date(a.at).toDateString()!=new Date().toDateString()?' '+esc(new Date(a.at).toLocaleDateString([], {weekday:'short'})):''):''}. Written by forecasters for other forecasters, so it uses weather shorthand.</p>`}
 
 // apply the layers: data loads only for layers that are on, while the map is showing

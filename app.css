@@ -156,7 +156,7 @@ i.s0{background:var(--ok)}i.s1{background:var(--warn)}i.s2{background:var(--bad)
 .chk input:checked{background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%231a1a1a' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat;border-color:var(--acc)}
 .chk label:has(:checked){color:var(--mut)}
 .reset{border:1px solid var(--ln);border-radius:22px;min-height:44px;padding:0 16px;font-weight:600;margin:12px 0 0}.reset:hover{background:var(--track)}
-.leaflet-container{color:#15191c;background:var(--card)} /* dark while tiles load, not a grey flash */
+.leaflet-container{color:#15191c;background:var(--card);isolation:isolate} /* dark while tiles load, not a grey flash. Leaflet stacks its own layers at 200 to 1000: isolate keeps those numbers inside the map, or it would lie over the tabs */
 /* Airspace: map beside the list of what covers the pin; stacked on phones. */
 .air2{display:grid;grid-template-columns:1.6fr 1fr;grid-template-areas:"map air" "tools air";gap:12px;align-items:start}
 #amap{grid-area:map;height:480px;border-radius:var(--r);overflow:hidden}
@@ -304,7 +304,7 @@ html.rxopen .rxgrip{position:sticky;top:0;z-index:2}
 .rx2b i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--lo)}
 .rx2b small{position:absolute;bottom:-17px;left:0;font-size:calc(11px*var(--grow));white-space:nowrap}
 .rxafd{margin-top:14px;padding:2px 14px 12px}.rxafd h3{margin-top:12px!important}
-.rxnote{font-size:calc(15px*var(--grow));line-height:1.45;margin:0}
+.rxnote{font-size:calc(15px*var(--grow));line-height:1.45;margin:0}.rxnote+.rxnote{margin-top:10px}:is(.rxnote,.rxmorenote p){white-space:pre-line}
 .rxmorenote summary{display:flex;align-items:center;min-height:44px;font-weight:600}.rxmorenote p{font-size:calc(14px*var(--grow));line-height:1.45}
 #rxmore .lk{margin:4px 2px}#rxmore .trop{margin-top:4px}
 /* map labels and markers from radar.js */
@@ -650,8 +650,8 @@ html[data-look=night] :is(.mt,.aqb){background:linear-gradient(90deg,var(--track
 .hmet button:hover,.hdays button:hover{background:var(--track)}
 .hmet [aria-pressed=true],.hdays [aria-pressed=true]{background:var(--solid);color:var(--onsolid)}
 .hsw{position:relative}
-.sn{display:none}
-@media(hover:hover) and (pointer:fine){.sn{position:absolute;top:50%;display:grid;place-items:center;width:36px;height:36px;margin-top:-18px;border-radius:50%;background:var(--solid);color:var(--onsolid);opacity:0;transition:opacity .15s}.sn.l{left:-12px}.sn.r{right:-12px}.hsw:hover .sn,.sn:focus-visible{opacity:1}}
+.hsn{display:none}
+@media(hover:hover) and (pointer:fine){.hsn{position:absolute;top:50%;display:grid;place-items:center;width:36px;height:36px;margin-top:-18px;border-radius:50%;background:var(--solid);color:var(--onsolid);opacity:0;transition:opacity .15s}.hsn.l{left:-12px}.hsn.r{right:-12px}.hsw:hover .hsn,.hsn:focus-visible{opacity:1}}
 .hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
 @media(min-width:1000px){
  .tcols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"h d" "r d";grid-template-rows:auto 1fr;gap:0 28px}

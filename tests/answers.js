@@ -67,13 +67,18 @@ async function answer(route, w) {
     return json({ ...o, current: { ...o.current, us_aqi: 42 } });
   }
   if (h === 'api.weather.gov' && u.pathname.startsWith('/alerts')) return json({ features: (w.alerts || []).map(properties => ({ properties })) });
-  if (h === 'api.weather.gov' && u.pathname.startsWith('/points/')) return w.abroad ? json({}, 404) : json({ properties: { timeZone: w.grid ? 'Etc/GMT+6' : 'America/Chicago', observationStations: 'https://api.weather.gov/gridpoints/TST/5,5/stations', ...(w.grid || w.wbgt !== undefined ? { forecastGridData: 'https://api.weather.gov/gridpoints/TST/5,5' } : {}) } });
+  if (h === 'api.weather.gov' && u.pathname.startsWith('/points/')) return w.abroad ? json({}, 404) : json({ properties: { timeZone: w.grid ? 'Etc/GMT+6' : 'America/Chicago', observationStations: 'https://api.weather.gov/gridpoints/TST/5,5/stations', ...(w.afd ? { cwa: 'TST' } : {}), ...(w.grid || w.wbgt !== undefined ? { forecastGridData: 'https://api.weather.gov/gridpoints/TST/5,5' } : {}) } });
   if (h === 'api.weather.gov' && w.grid && u.pathname.endsWith('/gridpoints/TST/5,5')) return json(grid(w.grid));
   if (h === 'api.weather.gov' && w.wbgt !== undefined && u.pathname === '/gridpoints/TST/5,5') return json(heatGrid(w));
   if (h === 'api.weather.gov' && w.obs) {
     if (u.pathname.endsWith('/stations')) return json({ features: [{ geometry: { coordinates: [-98.05, 40.02] }, properties: { stationIdentifier: 'KTST', name: 'Test Field' } }] });
     if (u.pathname.endsWith('/observations/latest')) return json(reading(w.obs.quick || w.obs));
     if (u.pathname.endsWith('/observations')) return json({ features: [...(w.obs.quick ? [w.obs.quick] : []), w.obs].map(reading) });
+  }
+  // the forecasters' notes of the local office: afd is the text as the office sent it
+  if (h === 'api.weather.gov' && w.afd) {
+    if (u.pathname === '/products/types/AFD/locations/TST') return json({ '@graph': [{ id: '00000000-0000-4000-8000-00000000afd0', issuanceTime: new Date(Date.now() - HOUR).toISOString() }] });
+    if (u.pathname === '/products/00000000-0000-4000-8000-00000000afd0') return json({ productText: w.afd, issuanceTime: new Date(Date.now() - HOUR).toISOString() });
   }
   // airport forecasts, the newest first: taf: { TST: [text, ...] }, each written 30 minutes before the one after it
   if (h === 'api.weather.gov' && w.taf) {

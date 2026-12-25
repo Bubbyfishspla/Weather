@@ -19,7 +19,7 @@ Everything someone new needs to understand this app, find the right file and cha
 
 Name files and functions here, never line numbers. This repository is public: no names, addresses, home places, keys or preview links, here or anywhere else in it. Describe a security weakness to the owner in private, not in this file.
 
-Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50`, `wx-v53` and `wx-v54` changed were updated with them.
+Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50`, `wx-v53`, `wx-v54` and `wx-v57` changed were updated with them.
 
 ## 1. The app in two minutes
 
@@ -97,7 +97,7 @@ Search for the name with `grep -n`; lines in this code are long.
 | The note beside the color key | `note()`, `failed()` and `noteTap()` in `radar.js` |
 | Base maps | `setBase()` in `app.js`; the buttons are in `sheetHTML()` in `radar.js` |
 | Lightning | `lightning.js` finds the strikes, `lightning()` in `app.js` asks each minute, `sky()` in `danger.js` says what they mean, `drawStrikes()` puts them on the map |
-| The Radar panel | `summary()`, `details()`, `next2()`, `afd()` in `radar.js` |
+| The Radar panel | `summary()`, `details()`, `next2()`, `afd()` in `radar.js`. In `afd()`, `body()` finds the paragraphs and lists in the forecasters' text, and `paras()` writes them |
 | A setting | [Recipe](#a-new-setting) |
 | A look, or a new one | The table in [1](#1-the-app-in-two-minutes), then the [recipe](#a-new-background-look) |
 | Colors, spacing, type | `app.css` (sections have comment titles); each look's colors are variables under `html[data-look=…][data-v=…]`. The drawn scenes use `scenes.css` with `data-tone` |
@@ -340,6 +340,8 @@ A self-check of `fly()` runs each time the app loads and prints to the console i
 | Treat every answer from outside as hostile: check its shape, make numbers numbers, put text through `esc()` | It is the only thing between a bad answer and the page |
 | Missing or old data must never read as clear, good or safe. Say what is not known, and look out for values that quietly turn into 0 or a default on the way: `null < 3` and `null + 1` count null as 0 | People decide whether to fly or shelter by this |
 | A picture from NOAA lies exactly where its `bbox` says. Work both out from the same pixels, as `PIC` in `radar.js` does | From December 15 to 24, 2026 the app asked NOAA for the wrong part of the world, so alert areas, the storm outlook, discussions and fronts were missing from the map, with no error. The tests answer with a blank dot, which hid it. "pictures from NOAA lie where they belong" now compares the area asked for with where the picture lies |
+| Leaflet stacks a map's layers and buttons with numbers up to 1000, the tabs have 21. `isolation:isolate` on `.leaflet-container` in `app.css` keeps the map's numbers inside the map. Keep it, and give nothing else on a page a number above the tabs | Up to and including `wx-v54` the airspace map lay over the tabs. "the tabs stay above everything on the page" looks at every spot of the bar while each tab scrolls |
+| A class name counts in the whole app, the drawings of Flyway and Frog valley included. Before you add a short one, look for it with `grep` in `art.js` too | `.sn` was both the scroll button and Flyway's snow, so hiding the button on phones hid the snow |
 | A map layer that did not load says so on the map, in the note beside the color key (`note()` in `radar.js`), not only in the key | An empty map looks like a clear one |
 | Only picking a place may add it to `locs`. A refresh, a download or a late answer never does | Until `wx-v50` each refresh put the place on screen back on the list, so it could not be deleted, and the list said nothing |
 | Tell places apart by `fkey(place)`, never by name | Two places can have the same name, and a name can change after the data came |
@@ -466,7 +468,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first, and that every look has its widget pictures). `app.test.js` checks every tab at 320 and 390 px, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, deleting places and what leaves the phone, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, where NOAA's pictures lie on the map and what is said when one fails, the fronts, and accessibility. `ios/tests/main.swift` checks the widget's rules and that the app's storage stays out of backups, on GitHub.
+About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first, and that every look has its widget pictures). `app.test.js` checks every tab at 320 and 390 px, that nothing lies over the tabs, the forecaster notes, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, deleting places and what leaves the phone, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, where NOAA's pictures lie on the map and what is said when one fails, the fronts, and accessibility. `ios/tests/main.swift` checks the widget's rules and that the app's storage stays out of backups, on GitHub.
 
 **Pictures with made-up weather**, from the `tests` folder, after `npm ci`. This makes one for each kind of weather, by day and by night. Change the tab, `store`, `width` and `now` as needed; `answers.js` lists the values.
 
@@ -499,7 +501,7 @@ Good to know:
 - A value of null in `now` is one that the service left out.
 - `visibility` in `now` is in feet, as Open-Meteo sends it: 52,800 is 10 miles.
 - The clock is your computer's, so the sun on its arc and "The sun has set" follow the real time.
-- `iphone: true` shows it as added to a Home Screen, `down: host => true` inside `weather` makes services fail. Inside `weather` go also `alerts`, `current` (values that only "now" has), `limit: true` (the usual forecast service refuses), `grid` (the National Weather Service's hourly grid), `taf`, `rain` (the rain gauge), `fronts` (the map of fronts), `wbgt` (heat level), `obs` (an airport reading), `air` (airspace at the pin), `tfr` and `abroad`; `answers.js` explains each. `offlineCopy: true` allows `sw.js`, but the page only starts it on https, so register it as the test "no signal" does.
+- `iphone: true` shows it as added to a Home Screen, `down: host => true` inside `weather` makes services fail. Inside `weather` go also `alerts`, `current` (values that only "now" has), `limit: true` (the usual forecast service refuses), `afd` (the forecaster notes on Radar), `grid` (the National Weather Service's hourly grid), `taf`, `rain` (the rain gauge), `fronts` (the map of fronts), `wbgt` (heat level), `obs` (an airport reading), `air` (airspace at the pin), `tfr` and `abroad`; `answers.js` explains each. `offlineCopy: true` allows `sw.js`, but the page only starts it on https, so register it as the test "no signal" does.
 - Maps come out as one plain color, because the tiles are made up.
 
 **Look at every visible change** at 320 and 390 px, in a light look, a dark look and Night vision, with Motion set to Reduced, before you ask for a yes.
@@ -636,6 +638,6 @@ These hold until the owner says otherwise. Don't undo them in passing.
 
 **Known differences, nothing planned:** the widgets' pictures stand still, their moon is always full, and sunset uses the sunrise picture. The widgets name only the warnings in `Warnings.severe`, not flash floods, heat or cold, and no lightning.
 
-**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. No pull request is waiting. One known bug: `.sn` in `app.css`, the rule for the scroll button, also hides the snow on Flyway's mountains in the app; not fixed yet.
+**Open work.** The list on GitHub is the truth; write down here what opens, lands or is dropped. No pull request is waiting. One known bug, not fixed yet: `afd()` in `radar.js` finds a new part of the forecaster notes only by a title in capitals with nothing else in it. A part with a title such as ".DISCUSSION /Through Thursday/..." is left out, together with everything up to the next plain title.
 
 Most other `claude/…` branches are finished work that is already on `main`, and those named scratch must never be merged. If you are not sure about one, compare it with `main` and ask the owner.
