@@ -1,0 +1,12 @@
+const pw=require('playwright-core'),S=require('../tests/server'),fs=require('fs');const E=process.argv[2]||'webkit';
+(async()=>{const s=await S.serve(),b=await pw[E].launch(E=='chromium'&&process.env.CHROME?{executablePath:process.env.CHROME,args:['--no-sandbox','--headless=new']}:{});console.log(E,b.version());const nc=b.newContext.bind(b);b.newContext=x=>{x={...x,deviceScaleFactor:2};if(E=='firefox')delete x.isMobile;return nc(x)};
+const a=await S.open(b,s.url,{tab:'today',width:402,height:874,store:{set:{look:'launch',vlaunch:'auto'}}}),p=a.page;
+await p.waitForSelector('#today .arc');await p.evaluate(fs.readFileSync(__dirname+'/arcs.js','utf8'));await p.evaluate(c=>{const s=new CSSStyleSheet();s.replaceSync(c);document.adoptedStyleSheets=[s];document.documentElement.classList.add('hold')},fs.readFileSync(__dirname+'/hold.css','utf8'));
+fs.mkdirSync('out',{recursive:true});const shot=async n=>{await p.waitForTimeout(1500);await p.screenshot({path:`out/${E}-${n}.png`})};
+await p.evaluate(()=>ARCS.sheet());await shot('sheet');for(const k of['set','moon','late'])for(const f of['OLD','NEW']){await p.evaluate(([f,k])=>ARCS.today(ARCS[f],k),[f,k]);await shot(k+'-'+f)}
+// at its own speed: the body's middle and the trail's tip, frame by frame, as the page itself works them out
+await p.evaluate(()=>document.documentElement.classList.remove('hold'));
+for(const k of['set','moon','late'])for(const f of['OLD','NEW']){const r=await p.evaluate(async([f,k])=>{ARCS.today(ARCS[f],k);const g=document.querySelector('#today .arc'),t=g.querySelector('.trail'),L=parseFloat(t.style.getPropertyValue('--L')),c=[...g.querySelectorAll('circle')].pop();const bad=[];let worst=0,low=0,n=0;const t0=performance.now();
+ while(performance.now()-t0<1300){await new Promise(requestAnimationFrame);const off=parseFloat(getComputedStyle(t).strokeDashoffset)||0,q=t.getPointAtLength(L-off),m=g.getScreenCTM(),tip=new DOMPoint(q.x,q.y).matrixTransform(m),b=c.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2,line=new DOMPoint(0,106).matrixTransform(m).y;{const z=Math.hypot(x-tip.x,y-tip.y);if(z>3)bad.push(n+':'+z.toFixed(0)+'@'+(L-off).toFixed(0));worst=Math.max(worst,z)}low=Math.max(low,y-line);n++}
+ return `frames ${n}, furthest from the tip ${worst.toFixed(1)} px, lowest under the line ${low.toFixed(1)} px; frames off ${bad.length}: ${bad.slice(0,6)}`},[f,k]);console.log(k,f,r)}
+console.log('errors',a.errors);await b.close();s.close()})()
