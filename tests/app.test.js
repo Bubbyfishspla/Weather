@@ -27,6 +27,44 @@ describe('every tab', { concurrency: 2 }, () => {
   });
 });
 
+// what lies over the tab bar anywhere on the page: every spot of the bar is looked at while the page scrolls from top to bottom
+const overTabs = async () => { const n = document.querySelector('nav'), out = new Set(), end = document.documentElement.scrollHeight;
+  for (let y = 0; y < end; y += 60) { scrollTo(0, y); await new Promise(r => requestAnimationFrame(r)); const b = n.getBoundingClientRect();
+    for (const v of [.25, .5, .75]) for (let h = .06; h < .95; h += .08) { const e = document.elementFromPoint(b.left + b.width * h, b.top + b.height * v); if (!n.contains(e)) out.add(e.closest('[id]')?.id + ' ' + (e.getAttribute('class') || e.tagName)); } }
+  return [...out]; };
+describe('the tabs stay above everything on the page', { concurrency: 2 }, () => {
+  for (const [tab, width, iphone] of [['today', 390, true], ['acts', 390, true], ['drone', 390, true], ['radar', 390, true], ['drone', 320, false], ['drone', 1024, false]]) test(`${tab} at ${width} px${iphone ? ' in the iPhone app' : ''}`, async () => {
+    const hour = 36e5, iso = h => new Date(Date.now() + h * hour).toISOString(), a = await app({ tab, width, iphone, weather: { alerts: [{ event: 'Tornado Warning', headline: 'Test', description: 'Test', onset: iso(-1), ends: iso(2), expires: iso(2) }] } });
+    await a.page.waitForSelector(shown[tab], { state: 'attached' });
+    if (tab === 'drone') await a.page.waitForSelector('#amap .leaflet-control-attribution', { state: 'attached' });
+    await a.page.waitForTimeout(400);
+    assert.deepEqual(await a.page.evaluate(overTabs), []);
+    if (tab === 'drone') { // the map's own buttons still work
+      await a.page.evaluate(() => document.getElementById('amap').scrollIntoView({ block: 'center' }));
+      const zoom = await a.page.evaluate(() => amap.getZoom());
+      await a.page.click('#amap .leaflet-control-zoom-in'); await a.page.waitForFunction(z => amap.getZoom() > z, zoom);
+    }
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
+// Chrome shows no gap between two squares of a map, an iPhone does. So this looks at where they lie, not at a picture
+test('the squares of the airspace map lie over each other’s edges on a phone', async () => {
+  const a = await app({ tab: 'drone', scale: 3 });
+  for (const chart of [false, true]) for (const zoom of [11, 17]) {
+    await a.page.waitForSelector('#amap .leaflet-tile', { state: 'attached' });
+    await a.page.evaluate(([z, c]) => { amap.setZoom(z, { animate: false }); document.querySelectorAll('#amap .leaflet-control-layers-base input')[+c].click(); }, [zoom, chart]);
+    const get = () => a.page.evaluate(c => [...document.querySelectorAll('#amap img.leaflet-tile')].filter(t => (c ? /VFR_Sectional/ : /Light_Gray_Base/).test(t.src)).map(t => { const r = t.getBoundingClientRect(); return [r.width, r.height, getComputedStyle(t).mixBlendMode]; }), chart);
+    let t = []; for (let i = 0; i < 40 && !t.length; i++) { await a.page.waitForTimeout(100); t = await get(); }
+    assert.ok(t.length);
+    // they stand 256 points apart, or that times 2, 4 and so on when the map is closer than its pictures go
+    for (const [w, h, blend] of t) { assert.ok(w >= 257 && w % 257 === 0 && h === w, `${w} by ${h}`); assert.equal(blend, 'normal'); }
+  }
+  assert.deepEqual(a.errors, []);
+  await a.close();
+});
+
 describe('the drone rating', { concurrency: 3 }, () => {
   const cases = [
     ['a calm, clear day', {}, 'Good to fly', /within limits/i],
@@ -81,6 +119,36 @@ describe('danger first', { concurrency: 3 }, () => {
     await a.close();
   });
 
+  // real texts as the National Weather Service sent them in 2026, some cut short: its own lines end after 58 to 69 letters
+  const TEXTS = [
+    ['Special Weather Statement', 'At 419 PM PDT, Doppler radar was tracking a strong thunderstorm over\nWashoe City, or 7 miles northeast of Incline Village, moving\nnorthwest at 30 mph.\n\nHAZARD...Wind gusts up to 40 mph and accumulating hail up to a half\ninch in diameter.\n\nSOURCE...Radar indicated.\n\nLocations impacted include...\nReno, Incline Village, Verdi, Boca Reservoir, Galena, Washoe City,\nCaughlin Ranch, Floriston and Hirschdale.',
+      ['At 419 PM PDT, Doppler radar was tracking a strong thunderstorm over Washoe City, or 7 miles northeast of Incline Village, moving northwest at 30 mph.', '', 'HAZARD...Wind gusts up to 40 mph and accumulating hail up to a half inch in diameter.', '', 'SOURCE...Radar indicated.', '', 'Locations impacted include...', 'Reno, Incline Village, Verdi, Boca Reservoir, Galena, Washoe City, Caughlin Ranch, Floriston and Hirschdale.']],
+    ['Special Weather Statement', '...A LINE OF STRONG THUNDERSTORMS WILL IMPACT BRYAN...EASTERN COAL\nAND ATOKA COUNTIES UNTIL 945 PM CST...\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\n         unsecured objects.\n\nLocations impacted include...\n  Durant, Atoka, Coalgate, Colbert, Caddo, Bokchito, Achille,\n  Stringtown and Blue.',
+      ['...A LINE OF STRONG THUNDERSTORMS WILL IMPACT BRYAN...EASTERN COAL AND ATOKA COUNTIES UNTIL 945 PM CST...', '', 'IMPACT...Gusty winds could knock down tree limbs and blow around unsecured objects.', '', 'Locations impacted include...', 'Durant, Atoka, Coalgate, Colbert, Caddo, Bokchito, Achille, Stringtown and Blue.']],
+    ['Special Weather Statement', 'Locations impacted include...\nOxnard...\nEastern Ventura...\nHighway 33 between Wheeler Springs and Rose Valley Road...\nHighway 33 from Lockwood Valley Road to the Santa Barbara County\nline...\nLake Casitas...\nand Interstate 5 over the Grapevine.',
+      ['Locations impacted include...', 'Oxnard...', 'Eastern Ventura...', 'Highway 33 between Wheeler Springs and Rose Valley Road...', 'Highway 33 from Lockwood Valley Road to the Santa Barbara County line...', 'Lake Casitas...', 'and Interstate 5 over the Grapevine.']],
+    ['Flood Warning', '* WHAT...Minor flooding is occurring and minor flooding is forecast.\n\n* IMPACTS...At 100.4 feet, The piers on the Wildlife Road bridge\nover Singleton Creek become submerged.\n\n\n* ADDITIONAL DETAILS...\n- At 7:00 AM EST Wednesday the stage was 101.0 feet.\n- Forecast...The river is expected to remain steady above flood\nstage at 101.0 feet.\n- Flood stage is 100.0 feet.\n- http://www.weather.gov/safety/flood',
+      ['* WHAT...Minor flooding is occurring and minor flooding is forecast.', '', '* IMPACTS...At 100.4 feet, The piers on the Wildlife Road bridge over Singleton Creek become submerged.', '', '* ADDITIONAL DETAILS...', '- At 7:00 AM EST Wednesday the stage was 101.0 feet.', '- Forecast...The river is expected to remain steady above flood stage at 101.0 feet.', '- Flood stage is 100.0 feet.', '- http://www.weather.gov/safety/flood']],
+    ['Air Quality Alert', 'To protect your health, if you smell or see smoke:\n\n* Remain indoors with windows and doors closed\n* If you must be outdoors, keep the time brief and wear a well-\nfitting N-95 mask\n* Do not use whole house fans or swamp coolers that bring in\noutside air if you have other methods to stay cool',
+      ['To protect your health, if you smell or see smoke:', '', '* Remain indoors with windows and doors closed', '* If you must be outdoors, keep the time brief and wear a well-fitting N-95 mask', '* Do not use whole house fans or swamp coolers that bring in outside air if you have other methods to stay cool']],
+    ['Severe Thunderstorm Warning', '* Severe Thunderstorm Warning for...\nSoutheastern Bacon County in southeastern Georgia...\nNorthwestern Wayne County in southeastern Georgia...\n\n* At 148 PM EST, severe thunderstorms were located along a line\nextending from 7 miles southwest of Glennville to 6 miles northeast\nof Bristol to near Blackshear, moving northeast at 60 mph.',
+      ['* Severe Thunderstorm Warning for...', 'Southeastern Bacon County in southeastern Georgia...', 'Northwestern Wayne County in southeastern Georgia...', '', '* At 148 PM EST, severe thunderstorms were located along a line extending from 7 miles southwest of Glennville to 6 miles northeast of Bristol to near Blackshear, moving northeast at 60 mph.']],
+    ['Tornado Watch', 'IN NORTHEAST NORTH CAROLINA\n\nBERTIE                CAMDEN                CHOWAN\nCURRITUCK             GATES                 HERTFORD\n\nTHIS INCLUDES THE CITIES OF AHOSKIE, ANTE, BACONS CASTLE, BARHAM,\nBAVON, BOOTH FORK AND YORKTOWN.',
+      ['IN NORTHEAST NORTH CAROLINA', '', 'BERTIE CAMDEN CHOWAN', 'CURRITUCK GATES HERTFORD', '', 'THIS INCLUDES THE CITIES OF AHOSKIE, ANTE, BACONS CASTLE, BARHAM, BAVON, BOOTH FORK AND YORKTOWN.']],
+    ['Gale Warning', '.TODAY...S wind 35 kt. Seas 36 ft. Rain showers.\n.TONIGHT...SW wind 30 kt. Seas 30 ft. Heavy freezing spray near\nthe ice edge.\n.THU...SW wind 35 kt. Seas 27 ft.',
+      ['.TODAY...S wind 35 kt. Seas 36 ft. Rain showers.', '.TONIGHT...SW wind 30 kt. Seas 30 ft. Heavy freezing spray near the ice edge.', '.THU...SW wind 35 kt. Seas 27 ft.']],
+  ];
+  test('a warning’s text fills the width, and its paragraphs, lists and names stay on lines of their own', async () => {
+    const a = await app({ weather: { alerts: TEXTS.map(([event, description], i) => ({ ...soon(event), headline: 'Test ' + i, description, instruction: 'Monitor the weather situation closely and be alert for threatening\nweather conditions.' })) } });
+    await a.page.waitForSelector('#dgr .dg');
+    const got = await a.page.evaluate(() => { document.querySelectorAll('#dgr details').forEach(d => { d.style.display = 'block'; d.open = true; }); return [...document.querySelectorAll('#dgr .dgb p')].map(p => p.innerText); });
+    for (const [i, [event, , lines]] of TEXTS.entries()) assert.deepEqual(got.find(t => t.startsWith('Test ' + i + '\n'))?.split('\n'), ['Test ' + i, '', ...lines, '', 'Monitor the weather situation closely and be alert for threatening weather conditions.'], event);
+    await a.page.evaluate(() => { location.hash = 'radar'; }); // the same rows in the Radar tab's panel
+    assert.match(await a.page.evaluate(() => DGR.rowsHTML()), /strong thunderstorm over Washoe City/);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+
   test('without a forecast the warnings, lightning, Radar and the place search are still there', async () => {
     const a = await app({ weather: { down: h => h === 'api.open-meteo.com', alerts: [soon('Severe Thunderstorm Warning')] } });
     await a.page.waitForSelector('#today [role=alert]');
@@ -119,7 +187,7 @@ describe('danger first', { concurrency: 3 }, () => {
   });
 
   test('a warning for later counts for the hours it covers, and an advisory for heat takes yard work off the list', async () => {
-    const a = await app({ tab: 'acts', store: sports, weather: { alerts: [soon('Severe Thunderstorm Warning', -10, 45), soon('Heat Advisory', -10, 900)] } });
+    const a = await app({ tab: 'acts', store: sports, weather: { alerts: [soon('Severe Thunderstorm Warning', -10, 45), soon('Heat Advisory', -10, 1440)] } }); // a whole day, so that no hour of today is left at any time the tests run
     await a.page.waitForFunction(() => /^Stay inside until/.test(document.querySelector('#acts .av')?.textContent || ''));
     assert.match(await a.page.textContent('#acts'), /Yard work\s*Skip it/);
     await a.close();
@@ -510,6 +578,18 @@ const farthest = async ([one, two, n]) => {
   }
   return most;
 };
+test('Flyway: every part of its land shows, the snow on the mountains too', async () => {
+  for (const v of ['dawn', 'day', 'night']) {
+    const a = await app({ store: { set: { look: 'fly', vfly: v, motion: 'calm' } } });
+    await a.page.waitForSelector('#fly svg.ld', { state: 'attached' });
+    const parts = await a.page.evaluate(() => [...document.querySelectorAll('#fly svg.ld path')].map(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [e.getAttribute('class'), c.display !== 'none' && c.opacity === '1' && r.width > 0 && r.height > 0, c.fill]; }));
+    assert.deepEqual(parts.filter(p => !p[1]).map(p => p[0]), [], v + ': hidden');
+    assert.notEqual(parts.find(p => p[0] === 'sn')[2], parts.find(p => p[0] === 'm1')[2], v + ': snow in the color of the rock');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  }
+});
+
 // the installed iPhone app draws under the clock: the background has to reach the top of the screen with no edge, also when the page is scrolled
 describe('the top of the screen in the iPhone app', { concurrency: 2 }, () => {
   for (const [look, v] of [['topo', 'forest'], ['sky', 'golden'], ['frogd', 'day'], ['plains', 'day'], ['launch', 'dawn'], ['chair', 'day'], ['above', 'day'], ['iso', 'day'], ...CHARTS]) test(look + ', ' + v, async () => {
@@ -567,6 +647,25 @@ describe('pictures from NOAA lie where they belong', { concurrency: 2 }, () => {
 // the map of fronts: read from the Center's text, drawn by the app, and never passed off as newer than it is
 const { front } = require('./answers');
 const ONLY = o => ({ ov: { alerts: false, afd: false, ...o }, lyr: { trop: false } }), SOUTH = 'HIGHS 1033 4301010\nLOWS 1007 4500950\nCOLD 4300980 4150980 4000980 3850980 3700980\nSTNRY 4300960 4150960 4000960 3850960\n3700960\nWARM WK 4500950 4500900\nOCFNT 4500950 4600960\nTROF 3900930 3700930';
+describe('the pictures of the loops on Radar', { concurrency: 3 }, () => {
+  for (const [name, o] of [['390 px', {}], ['320 px, Night vision', { width: 320, store: { set: { look: 'night' } } }], ['no map service answers', { weather: { down: () => true } }]]) test(`each loop shows its own drawing, and none is asked for from outside: ${name}`, async () => {
+    const a = await app({ tab: 'radar', ...o }), p = a.page, asked = [];
+    await p.waitForFunction(() => document.querySelector('#rxThumb img'));
+    await p.waitForTimeout(1200);
+    p.on('request', r => { if (!r.url().startsWith(site.url)) asked.push(r.url()); });
+    await p.click('#rxLoop');
+    for (const k of await p.$$eval('#rxLoops [data-k]', l => l.map(b => b.dataset.k))) await p.locator(`#rxLoops [data-k=${k}]`).scrollIntoViewIfNeeded();
+    await p.waitForFunction(() => [...document.querySelectorAll('#rxLoops img')].every(i => i.complete && i.naturalWidth === 320));
+    const src = await p.$$eval('#rxLoops img', l => l.map(i => i.getAttribute('src')));
+    assert.equal(src.length, 7); assert.equal(new Set(src).size, 7);
+    assert.deepEqual(asked.filter(u => /tile|radar|nexrad|sat/i.test(u)), [], 'opening the list needs no map picture, so it says nothing about the place');
+    await p.click('#rxLoops [data-k=none]');
+    assert.equal(await p.getAttribute('#rxThumb img', 'src'), 'loops/none.svg', 'the bar on the map shows the loop that was picked');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  });
+});
+
 describe('fronts on the radar map', { concurrency: 3 }, () => {
   test('the text is read in its long and its short form, over the turn of the year, and nothing else counts', () => {
     require('../fronts.js'); const { read, chartFor } = globalThis.FRN, now = Date.parse('2027-01-01T01:00Z');
@@ -646,6 +745,37 @@ describe('pictures from NOAA that fail or grow old', { concurrency: 2 }, () => {
 });
 
 // Open-Meteo counts each point of the map's wind and temperatures as a request
+// laid out as the offices send it: lines of up to 66 letters, empty lines between paragraphs, lists with and without them
+const AFD = `000\nFXUS63 KTST 242354\nAFDTST\n\nArea Forecast Discussion\nNational Weather Service Testville\n554 PM CST Thu Dec 24 2026\n\n.KEY MESSAGES...\n\n- Dry and very warm conditions are expected for most on\n  Friday.\n- There are low chances for light rain Saturday morning and\n  again Sunday night.\n\n- Strong winds decrease <b id="bad">this</b> evening.\n\n&&\n\n.DISCUSSION...\nIssued at 1258 PM CST Thu Dec 24 2026\n\nSkies remain clear this afternoon, and northwest winds continue\nin the wake of the storm system that passed yesterday.\n\nA shortwave will move into the area early Saturday morning,\nbringing a spotty and light rain mix to the area.\n   \nConfidence is high in above-normal temperatures.\n\n&&\n\n.LONG TERM...\n${'Dry and mild weather goes on through the first week of the year\nwith light winds and some high clouds.\n\n'.repeat(2)}&&\n\n$$`;
+describe('the forecaster notes on Radar', { concurrency: 2 }, () => {
+  const notes = async (afd, f) => { const a = await app({ tab: 'radar', weather: { afd } }); await a.page.waitForSelector('#rxsum .rxs1'); await a.page.click('.rxgrip'); await a.page.waitForSelector('#rxafd .tsrc'); await f(a.page); assert.deepEqual(a.errors, []); await a.close(); };
+  const lines = p => p.evaluate(() => { const d = document.querySelector('.rxmorenote'); if (d) d.open = true; return [...document.querySelectorAll('#rxafd .rxnote, #rxafd .rxmorenote p')].map(e => e.innerText.split('\n')); });
+  test('an empty line starts a new paragraph, a list has a line for each item, and the office’s line ends are gone', () => notes(AFD, async p => {
+    const mild = 'Dry and mild weather goes on through the first week of the year with light winds and some high clouds.';
+    assert.deepEqual(await lines(p), [
+      ['Key messages.', '- Dry and very warm conditions are expected for most on Friday.', '- There are low chances for light rain Saturday morning and again Sunday night.'], ['- Strong winds decrease <b id="bad">this</b> evening.'],
+      ['Discussion. Issued at 1258 PM CST Thu Dec 24 2026'], ['Skies remain clear this afternoon, and northwest winds continue in the wake of the storm system that passed yesterday.'], ['A shortwave will move into the area early Saturday morning, bringing a spotty and light rain mix to the area.'], ['Confidence is high in above-normal temperatures.'],
+      ['Long term. ' + mild], [mild]]);
+    assert.equal(await p.locator('#bad').count(), 0);
+    // there is room between two paragraphs, in the summary and in the full text
+    const gaps = await p.evaluate(() => ['.rxnote', '.rxmorenote p'].map(s => { const [a, b] = [...document.querySelectorAll('#rxafd ' + s)].map(e => e.getBoundingClientRect()); return b.top - a.bottom; }));
+    assert.ok(gaps.every(g => g >= 8), String(gaps));
+  }));
+  test('a long first part is cut at 900 letters, says so, and stands whole in the full discussion', () => notes('x\n\n.SYNOPSIS...\n' + 'Quiet weather goes on.\n\n'.repeat(80) + '&&\n', async p => {
+    const n = await p.locator('#rxafd .rxnote').allInnerTexts(), size = n.join('\n\n').length; assert.ok(size > 880 && size < 930, String(size)); assert.ok(n.at(-1).endsWith('…')); assert.ok(n.length > 30);
+    assert.equal(await p.locator('#rxafd .rxmorenote p').count(), 80);
+  }));
+  // the ways offices title a part, all seen in real texts of December 2026
+  test('no part is left out, however the office words its title', () => notes(['000\nAFDTST\n\nArea Forecast Discussion',
+    '.UPDATE...\nNo changes.\n', '.KEY MESSAGES...Central and eastern plains...\n\n- Strong winds decrease this evening over the hills and the plains.\n', '.DISCUSSION /Through Thursday/...\nWinds decrease.\n', '.SHORT TERM /THROUGH SATURDAY NIGHT/...The low that was\nin the west moves on.\n',
+    '.LONG TERM (MON-THU)...24/139 PM.\n\nMild.\n', '.AVIATION /00Z TAFS THROUGH\n06Z SATURDAY/...\nVFR.\nKTST...No wind issues\nexpected.\n', '.MARINE...\nNone.\n', '.PRELIMINARY POINT TEMPS/POPS...\nTestville          62  56  75\nNorth Testville    61  53  75\n',
+    '.TST WATCHES/WARNINGS/ADVISORIES...\nNE...None.\nKS...Wind Advisory until\n     6 PM.\n'].join('\n&&\n\n') + '\n$$\n\nDISCUSSION...Tester\n', async p => {
+    assert.deepEqual((await lines(p)).map(l => l.join('\n')), ['Key messages. Central and eastern plains...', '- Strong winds decrease this evening over the hills and the plains.',
+      'Update. No changes.', 'Discussion (Through Thursday). Winds decrease.', 'Short term (through Saturday night). The low that was in the west moves on.', 'Long term (Mon-Thu). 24/139 PM.', 'Mild.',
+      'Aviation (00Z TAFs through 06Z Saturday). VFR.\nKTST...No wind issues expected.', 'Preliminary point temps/pops. Testville 62 56 75\nNorth Testville 61 53 75', 'Watches, warnings and advisories. NE...None.\nKS...Wind Advisory until 6 PM.']);
+  }));
+});
+
 describe('the map asks for few points', { concurrency: 2 }, () => {
   for (const [name, width, height] of [['a phone', 390, 844], ['a computer', 1440, 900]]) test('on ' + name + ', a drag asks only for the points that are new, and the way back asks for none', async () => {
     const a = await app({ tab: 'radar', width, height, store: { lyr: { wind: true, cloud: false, aq: false, trop: false }, ov: { temps: true } } }), p = a.page;

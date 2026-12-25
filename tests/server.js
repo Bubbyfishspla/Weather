@@ -17,10 +17,10 @@ function serve() {
 // CHROME can name another Chrome or Chromium; without it the installed Chrome is used
 const launch = () => chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ['--no-sandbox', '--headless=new'] } : { channel: 'chrome' });
 
-// Opens one tab of the app on a phone-sized screen. `weather` changes the made-up answers, `store` is what the phone has saved.
+// Opens one tab of the app on a phone-sized screen. `weather` changes the made-up answers, `store` is what the phone has saved, `scale` how many of the screen's pixels make one point.
 // Returns the page and the list of errors it has shown so far.
-async function open(browser, url, { tab = 'today', weather = {}, store = {}, width = 390, height = 844, offlineCopy = false, iphone = false } = {}) {
-  const c = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, locale: 'en-US', timezoneId: 'America/Chicago', bypassCSP: false, serviceWorkers: offlineCopy ? 'allow' : 'block' });
+async function open(browser, url, { tab = 'today', weather = {}, store = {}, width = 390, height = 844, offlineCopy = false, iphone = false, scale = 1 } = {}) {
+  const c = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: true, hasTouch: true, locale: 'en-US', timezoneId: 'America/Chicago', bypassCSP: false, serviceWorkers: offlineCopy ? 'allow' : 'block' });
   await c.route(/^https?:\/\/(?!localhost)/, r => answer(r, weather));
   await c.addInitScript(s => { if (!localStorage.getItem('loc')) for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); }, { loc: { lat: 40, lon: -98, name: 'Testville, Texas' }, ...store });
   if (iphone) await c.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true })); // as in the installed iPhone app

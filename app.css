@@ -156,7 +156,7 @@ i.s0{background:var(--ok)}i.s1{background:var(--warn)}i.s2{background:var(--bad)
 .chk input:checked{background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%231a1a1a' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat;border-color:var(--acc)}
 .chk label:has(:checked){color:var(--mut)}
 .reset{border:1px solid var(--ln);border-radius:22px;min-height:44px;padding:0 16px;font-weight:600;margin:12px 0 0}.reset:hover{background:var(--track)}
-.leaflet-container{color:#15191c;background:var(--card)} /* dark while tiles load, not a grey flash */
+.leaflet-container{color:#15191c;background:var(--card);isolation:isolate} /* dark while tiles load, not a grey flash. Leaflet stacks its own layers at 200 to 1000: isolate keeps those numbers inside the map, or it would lie over the tabs */
 /* Airspace: map beside the list of what covers the pin; stacked on phones. */
 .air2{display:grid;grid-template-columns:1.6fr 1fr;grid-template-areas:"map air" "tools air";gap:12px;align-items:start}
 #amap{grid-area:map;height:480px;border-radius:var(--r);overflow:hidden}
@@ -242,12 +242,12 @@ html.rx .leaflet-control-attribution{font-size:calc(10px*var(--grow));max-width:
 .rxnt[hidden]{display:none}.rxnt span{display:block}.rxnt .bad{font-weight:650}.rxnt b{font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .rxlg i.rxc{display:block;height:8px;border-radius:4px}
 .rxlg span{display:flex;justify-content:space-between;gap:8px;font-size:calc(11px*var(--grow));color:var(--mut);margin-top:2px}.rxlg b{font-weight:600}
-/* loop bar: thumbnail, loop name and time, play; the scrubber runs along its bottom edge */
+/* loop bar: the loop's picture, loop name and time, play; the scrubber runs along its bottom edge */
 .rxlb{display:grid;grid-template-columns:1fr 48px;align-items:center;gap:0 6px;padding:6px 6px 0;border-radius:var(--r);color:var(--tx)}
 .rxl{display:flex;align-items:center;gap:10px;min-height:48px;min-width:0;text-align:left;padding:0 6px 0 0;border-radius:12px}
 .rxl:hover{background:var(--track)}.rxl:active,.rxcard:active,.rxrow:active{transform:none}
 .rxth{position:relative;flex:none;display:block;width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--track)}
-.rxth img,.rxth i{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.rxth i{opacity:.8}
+.rxth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .rxt{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
 .rxt b{font-weight:650;font-size:calc(16px*var(--grow));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rt{font-size:calc(13px*var(--grow));color:var(--mut)}#rt.fc::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-right:5px;vertical-align:1px}
@@ -304,7 +304,7 @@ html.rxopen .rxgrip{position:sticky;top:0;z-index:2}
 .rx2b i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--lo)}
 .rx2b small{position:absolute;bottom:-17px;left:0;font-size:calc(11px*var(--grow));white-space:nowrap}
 .rxafd{margin-top:14px;padding:2px 14px 12px}.rxafd h3{margin-top:12px!important}
-.rxnote{font-size:calc(15px*var(--grow));line-height:1.45;margin:0}
+.rxnote{font-size:calc(15px*var(--grow));line-height:1.45;margin:0}.rxnote+.rxnote{margin-top:10px}:is(.rxnote,.rxmorenote p){white-space:pre-line}
 .rxmorenote summary{display:flex;align-items:center;min-height:44px;font-weight:600}.rxmorenote p{font-size:calc(14px*var(--grow));line-height:1.45}
 #rxmore .lk{margin:4px 2px}#rxmore .trop{margin-top:4px}
 /* map labels and markers from radar.js */
@@ -320,7 +320,7 @@ html.rxopen .rxgrip{position:sticky;top:0;z-index:2}
 .rxtp span{position:absolute;transform:translate(-50%,-50%);padding:2px 6px;border-radius:9px;font:700 calc(12px*var(--grow))/1.2 system-ui,-apple-system,sans-serif;color:#10151c;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap}
 .rxfc span{position:absolute;display:flex;align-items:center;gap:4px;transform:translate(-50%,-50%);padding:3px 8px 3px 4px;border-radius:14px;background:rgba(255,255,255,.93);color:#10151c;font:600 calc(13px*var(--grow))/1 system-ui,-apple-system,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;--sun:#e0a100;--lo:#1a6fd0}
 .rxfc small{color:#4a5560;font-size:calc(12px*var(--grow))}
-/* layer sheet: tabs for loops and map layers; each loop is a card with a picture, each layer a row with a switch */
+/* layer sheet: tabs for loops and map layers; each loop is a card with its drawn picture from loops/, each layer a row with a switch */
 .rxbody{padding:12px 16px 20px}
 .rxtabs{display:flex;gap:3px;padding:3px;border-radius:14px;background:var(--track)}
 .rxtabs button{flex:1;min-height:44px;border-radius:11px;font-weight:600}
@@ -336,7 +336,7 @@ html.rxopen .rxgrip{position:sticky;top:0;z-index:2}
 .rxrow{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 12px;text-align:left;border-radius:0;border-top:1px solid var(--ln)}
 .rxrow:first-child{border-top:0}.rxrow:hover{background:var(--ln)}
 .rxic{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--card);color:var(--tx);box-shadow:inset 0 0 0 1px var(--ln)}
-.rxic svg{width:20px;height:20px}
+.rxic svg{width:24px;height:24px}
 .rxrow[aria-checked=true] .rxic{background:var(--acc);color:var(--onacc);box-shadow:none}
 .rxrt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.rxrt b{font-weight:600}.rxrt small{font-size:calc(13px*var(--grow))}
 .rxst{color:var(--tx)!important;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rxst:empty{display:none}
@@ -650,8 +650,8 @@ html[data-look=night] :is(.mt,.aqb){background:linear-gradient(90deg,var(--track
 .hmet button:hover,.hdays button:hover{background:var(--track)}
 .hmet [aria-pressed=true],.hdays [aria-pressed=true]{background:var(--solid);color:var(--onsolid)}
 .hsw{position:relative}
-.sn{display:none}
-@media(hover:hover) and (pointer:fine){.sn{position:absolute;top:50%;display:grid;place-items:center;width:36px;height:36px;margin-top:-18px;border-radius:50%;background:var(--solid);color:var(--onsolid);opacity:0;transition:opacity .15s}.sn.l{left:-12px}.sn.r{right:-12px}.hsw:hover .sn,.sn:focus-visible{opacity:1}}
+.hsn{display:none}
+@media(hover:hover) and (pointer:fine){.hsn{position:absolute;top:50%;display:grid;place-items:center;width:36px;height:36px;margin-top:-18px;border-radius:50%;background:var(--solid);color:var(--onsolid);opacity:0;transition:opacity .15s}.hsn.l{left:-12px}.hsn.r{right:-12px}.hsw:hover .hsn,.hsn:focus-visible{opacity:1}}
 .hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
 @media(min-width:1000px){
  .tcols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"h d" "r d";grid-template-rows:auto 1fr;gap:0 28px}
