@@ -1,0 +1,16 @@
+webkit 27.2
+set OLD frames 23, furthest from the tip 311.6 px, lowest under the line 155.8 px; frames off 11: 0:96@29,1:312@175,2:167@247,3:95@270,4:70@278,5:52@283
+set NEW frames 29, furthest from the tip 0.0 px, lowest under the line 0.0 px; frames off 0: 
+moon OLD frames 28, furthest from the tip 313.5 px, lowest under the line 156.7 px; frames off 9: 0:77@23,1:314@172,2:157@250,3:102@268,4:68@278,5:44@286
+moon NEW frames 34, furthest from the tip 0.0 px, lowest under the line 0.0 px; frames off 0: 
+late OLD frames 25, furthest from the tip 0.1 px, lowest under the line 0.0 px; frames off 0: 
+late NEW frames 29, furthest from the tip 0.1 px, lowest under the line 0.0 px; frames off 0: 
+errors []
+firefox 162.0.1
+set OLD frames 78, furthest from the tip 0.0 px, lowest under the line 0.0 px; frames off 0: 
+set NEW frames 79, furthest from the tip 0.0 px, lowest under the line 0.0 px; frames off 0: 
+moon OLD frames 55, furthest from the tip 0.0 px, lowest under the line 0.0 px; frames off 0: 
+moon NEW frames 64, furthest from the tip 0.0 px, lowest under the line 0.0 px; frames off 0: 
+late OLD frames 78, furthest from the tip 0.1 px, lowest under the line 0.0 px; frames off 0: 
+late NEW frames 79, furthest from the tip 0.1 px, lowest under the line 0.0 px; frames off 0: 
+errors []
