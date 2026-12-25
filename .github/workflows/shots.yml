@@ -20,7 +20,7 @@ jobs:
           set -o pipefail
           APP=build/Shots.app; mkdir -p $APP build/src out
           for f in Looks Model Original Shapes Views WeatherDXWidget; do sed 's/^@main$//' WeatherDXWidget/$f.swift > build/src/$f.swift; done
-          cp shots/*.swift build/src/
+          cp shots/*.swift Shared/*.swift build/src/
           xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -target "$(uname -m)-apple-ios17.0-simulator" \
             -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" build/src/*.swift -o $APP/Shots 2>&1 | tee -a build/log
           cat > $APP/Info.plist <<P

@@ -53,6 +53,19 @@ struct Tile: View {
         save("\(v)_x_old_M.jpg", Tile(ch: c, fam: .systemMedium, W: 364, H: 170, wx: made(72, 3, .day, age: 2.3), old: true))
         save("\(v)_x_tinted_L.jpg", Tile(ch: c, fam: .systemLarge, W: 364, H: 382, wx: made(72, 3, .day), plain: true))
     }
+    for f in ["wheat", "grass", "corn", "sunflower"] {
+        let c = Choice(look: 7, version: f)
+        for (w, p, t) in sky { for (k, fam, W, H) in big.prefix(f == "grass" ? 4 : 3) where k != "S" || f == "grass" { n += 1; save("plains_\(f)_\(p.rawValue)_\(w)_\(k).jpg", Tile(ch: c, fam: fam, W: W, H: H, wx: made(t, CODE[w]!, p), p: p)) } }
+        // the longest words, on every phone's size of medium widget
+        for (W, H) in [(292.0, 141.0), (321.0, 148.0), (338.0, 158.0), (364.0, 170.0)] {
+            n += 1; save("plains_\(f)_long-\(Int(W))_a_M.jpg", Tile(ch: c, fam: .systemMedium, W: W, H: H, wx: made(104, 57, .day), place: "Upper Testville Heights"))
+            n += 1; save("plains_\(f)_long-\(Int(W))_b_M.jpg", Tile(ch: c, fam: .systemMedium, W: W, H: H, wx: made(-12, 95, .night), p: .night, place: "Upper Testville Heights"))
+        }
+        n += 1; save("plains_\(f)_old_M.jpg", Tile(ch: c, fam: .systemMedium, W: 338, H: 158, wx: made(72, 3, .day, age: 22.9), old: true))
+    }
+    // what the app's Settings hand over
+    let kept = WidgetPick(look: "fly", version: "original", sun: "night")
+    save("pick_fly_M.jpg", Tile(ch: Choice(kept)!, fam: .systemMedium, W: 364, H: 170, wx: made(72, 2, .day)))
     try? "\(n)".write(to: doc.appendingPathComponent("done.txt"), atomically: true, encoding: .utf8)
 }
 
