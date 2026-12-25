@@ -1,4 +1,4 @@
-// Checks the widget's rules on the build computer, with made-up weather: swiftc WeatherDXWidget/Model.swift tests/main.swift -o build/check && build/check
+// Checks the widget's rules on the build computer, with made-up weather: swiftc WeatherDXWidget/Model.swift WeatherDX/LocalOnly.swift Shared/WidgetPick.swift tests/main.swift -o build/check && build/check
 import Foundation
 
 var failed = 0
@@ -65,6 +65,19 @@ check("the folder with the saved places is made and left out of backups", LocalO
 check("other folders are not", (try? kept.deletingLastPathComponent().resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup) != true)
 check("without a folder it says no", !LocalOnly.keepOutOfBackups(nil))
 try? FileManager.default.removeItem(at: kept)
+
+// the background picked in the app's Settings, and the shared folder's name after SideStore has signed the app
+let profile = Data([0x30, 0x82, 0xff, 0x00]) + Data("<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Entitlements</key><dict><key>com.apple.security.application-groups</key><array><string>group.other.app</string><string>group.com.weatherdx.app.ABCDE12345</string></array></dict></dict></plist>".utf8) + Data([0x00, 0xfe])
+check("the renamed group is found in the profile", WidgetPick.names(profile: profile, listed: []) == ["group.com.weatherdx.app.ABCDE12345", "group.com.weatherdx.app"])
+check("or where older versions of SideStore write it", WidgetPick.names(profile: nil, listed: ["group.com.weatherdx.app.XYZ"]).first == "group.com.weatherdx.app.XYZ")
+check("a broken profile leaves the group's own name", WidgetPick.names(profile: Data("<?xml nothing".utf8), listed: []) == ["group.com.weatherdx.app"])
+let share = FileManager.default.temporaryDirectory.appendingPathComponent("wx-" + UUID().uuidString, isDirectory: true), corn = WidgetPick(look: "plains", version: "corn", sun: nil)
+try? FileManager.default.createDirectory(at: share, withIntermediateDirectories: true)
+check("no pick at first", WidgetPick.read(share) == nil)
+check("a pick is kept", WidgetPick.keep(corn, share) && WidgetPick.read(share) == corn)
+check("and taken back", WidgetPick.keep(nil, share) && WidgetPick.read(share) == nil && WidgetPick.keep(nil, share))
+check("without a shared folder nothing is kept, and it says so", !WidgetPick.keep(corn, nil) && WidgetPick.read(nil) == nil)
+try? FileManager.default.removeItem(at: share)
 
 print(failed == 0 ? "All widget checks passed." : "\(failed) widget checks failed.")
 exit(failed == 0 ? 0 : 1)

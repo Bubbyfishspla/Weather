@@ -27,6 +27,13 @@ struct Choice: Equatable {
         return k + "-" + (version.flatMap { v.contains($0) ? $0 : nil } ?? v[0])
     }
 }
+extension Choice {
+    /// What was picked in the app's Settings; nil when nothing was, or when it is a look this widget doesn't know.
+    init?(_ p: WidgetPick?) {
+        guard let p, let i = KEYS.firstIndex(of: p.look) else { return nil }
+        self.init(look: i, version: p.version, sun: p.sun.flatMap { Phase(rawValue: $0) })
+    }
+}
 
 extension Color {
     /// "#rrggbb" or "#rrggbbaa", as the web widget writes its colours.
