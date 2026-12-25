@@ -42,6 +42,9 @@ extension Color {
     }
 }
 
+/// The same colour with another opacity, both as "#rrggbbaa" writes them.
+func alpha(_ c: String, _ a: String) -> String { String(c.prefix(7)) + a }
+
 // The pictures and colours that ios/pictures makes from the app's own backgrounds: one for each kind of weather and time of day a look knows.
 struct Tint: Decodable { let tx, mut, acc, sun, lo, card, bg: String }
 struct PicSet: Decodable { let by: String; let layout: String }

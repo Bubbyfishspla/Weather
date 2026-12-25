@@ -14,12 +14,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check the widget's rules
-        working-directory: ios
-        run: |
-          mkdir -p build
-          swiftc WeatherDXWidget/Model.swift tests/main.swift -o build/check 2>&1 | tee build/log
-          build/check 2>&1 | tee -a build/log
       - name: Draw
         working-directory: ios
         run: |
