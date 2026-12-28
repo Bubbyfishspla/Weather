@@ -18,17 +18,15 @@ up 1
 xcrun simctl install $ID $APP
 xcrun simctl location $ID set 34.0522,-118.2437
 for a in com.weatherdx.app com.weatherdx.app.widget; do xcrun simctl privacy $ID grant location $a; done
-t testAdd 1-online; saved show
-# offline, as when nothing answers at once
-printf '127.0.0.1 api.open-meteo.com\n127.0.0.1 api.weather.gov\n' | sudo tee -a /etc/hosts; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
-t testRefresh 2-refused; saved show
-# offline, as with a signal that leads nowhere, and no location
-sudo sed -i '' -e 's/^127.0.0.1 api\./10.255.255.1 api./' /etc/hosts; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
-xcrun simctl location $ID clear
-t testRefresh 3-hanging; saved show
-down; saved age 5; up 4; t testLook 4-restart-5h; t testRefresh 4-restart-5h-r
-down; saved age 40; up 5; t testLook 5-restart-45h; t testRefresh 5-restart-45h-r
-down; saved drop; up 6; t testLook 6-restart-none; t testRefresh 6-restart-none-r; t testAddOne 7-added-none
+t testAdd 1-online-$PART; saved show
+block() { sudo sed -i '' -e '/ api\./d' /etc/hosts; printf "$1 api.open-meteo.com\n$1 api.weather.gov\n" | sudo tee -a /etc/hosts; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; }
+case $PART in
+now) block 127.0.0.1; t testRefresh 2-refused; saved show ;; # as when nothing answers at once
+hang) block 10.255.255.1; xcrun simctl location $ID clear; t testRefresh 3-hanging; saved show ;; # a signal that leads nowhere, and no location
+old) block 127.0.0.1; down; saved age 5; up 4; t testLook 4-restart-5h; t testRefresh 4-restart-5h-r
+  down; saved age 40; up 5; t testLook 5-restart-45h; t testRefresh 5-restart-45h-r ;;
+none) block 127.0.0.1; down; saved drop; up 6; t testLook 6-restart-none; t testRefresh 6-restart-none-r; t testAddOne 7-added-none ;;
+esac
 saved show
 ls $DATA/Library/Logs/CrashReporter ~/Library/Logs/DiagnosticReports 2>/dev/null | tail -20
 cp ~/Library/Logs/DiagnosticReports/WeatherDX* $OUT/ 2>/dev/null

@@ -4,7 +4,7 @@ import XCTest
 @MainActor final class Place: XCTestCase {
     let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     var dir: String { ProcessInfo.processInfo.environment["SHOT_DIR"] ?? "/tmp" }
-    var name: String { ProcessInfo.processInfo.environment["SHOT_NAME"] ?? "shot" }
+    var tag: String { ProcessInfo.processInfo.environment["SHOT_NAME"] ?? "shot" }
     func hold(_ s: Double) { RunLoop.current.run(until: Date().addingTimeInterval(s)) }
     func shot(_ n: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir + "/" + n + ".png")) }
     func tree(_ n: String) { try? sb.debugDescription.write(toFile: dir + "/" + n + ".txt", atomically: true, encoding: .utf8) }
@@ -30,7 +30,7 @@ import XCTest
         let title = sb.staticTexts[widget]
         for _ in 0..<24 where !(title.exists && title.isHittable) { sb.swipeLeft(); hold(0.8) }
         for _ in 0..<size { sb.swipeLeft(); hold(0.8) }
-        shot("gallery-\(name)-\(widget.replacingOccurrences(of: " ", with: ""))-\(size)")
+        shot("gallery-\(tag)-\(widget.replacingOccurrences(of: " ", with: ""))-\(size)")
         let b = sb.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch
         guard b.waitForExistence(timeout: 5) else { tree("no-button"); return XCTFail("no Add button") }
         b.tap(); hold(2)
@@ -39,18 +39,18 @@ import XCTest
     }
 
     func testAdd() {
-        XCUIApplication().launch(); hold(6); allow(); shot("app-\(name)")
+        XCUIApplication().launch(); hold(6); allow(); shot("app-\(tag)")
         add("Weather DX", 1); add("Plains", 0); add("Isobars", 0)
-        hold(25); allow(); shot(name); tree(name)
+        hold(25); allow(); shot(tag); tree(tag)
     }
-    func testAddOne() { add("Weather DX", 1); hold(50); shot(name); tree(name) }
+    func testAddOne() { add("Weather DX", 1); hold(50); shot(tag); tree(tag) }
     /// Presses the widget's own refresh button and looks again and again.
     func testRefresh() {
-        XCUIDevice.shared.press(.home); hold(3); shot(name + "-0")
+        XCUIDevice.shared.press(.home); hold(3); shot(tag + "-0")
         let r = sb.buttons.matching(NSPredicate(format: "label CONTAINS 'Refresh'")).firstMatch
-        if r.waitForExistence(timeout: 5) { r.tap() } else { tree(name + "-norefresh") }
-        for i in [10, 40, 70] { hold(i == 10 ? 10 : 30); shot(name + "-\(i)") }
-        tree(name)
+        if r.waitForExistence(timeout: 5) { r.tap() } else { tree(tag + "-norefresh") }
+        for i in [10, 40, 70] { hold(i == 10 ? 10 : 30); shot(tag + "-\(i)") }
+        tree(tag)
     }
-    func testLook() { XCUIDevice.shared.press(.home); hold(20); shot(name); tree(name) }
+    func testLook() { XCUIDevice.shared.press(.home); hold(20); shot(tag); tree(tag) }
 }

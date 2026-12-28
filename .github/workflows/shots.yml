@@ -6,6 +6,12 @@ on:
 permissions: {}
 jobs:
   draw:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [now, hang, old, none]
+    env:
+      PART: ${{ matrix.part }}
     runs-on: macos-15-intel
     timeout-minutes: 60
     permissions:
@@ -34,7 +40,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: shots
+          name: shots-${{ matrix.part }}
           path: ios/out
   keep:
     if: always()
@@ -47,8 +53,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: shots
           path: shots-out
       - run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add shots-out && git commit -qm "Pictures" && git push origin HEAD:claude/offline-widgets-scratch
+          git add -f shots-out && git commit -qm "Pictures" && git push origin HEAD:claude/offline-widgets-scratch
