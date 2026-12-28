@@ -27,6 +27,8 @@ struct Ctx {
     let zone: TimeZone
 
     var room: Double { W - 40 }
+    /// The town. Without a name for it "Here", and with no weather either just whose widget this is.
+    var here: String { !place.isEmpty ? place : R == nil ? "Weather DX" : "Here" }
     /// Words that stand on a picture shrink with it on a small phone, so they stay on the part of it that is kept quiet for them.
     /// The original Flyway never did that, so there it is only for the phones that are too small for it.
     var k: Double {
@@ -97,7 +99,7 @@ struct Ctx {
     // On a drawn scene: all the words together at the top left, as on the app's Today page, so the rest of the widget is picture.
     var words: some View {
         VStack(alignment: .leading, spacing: 0) {
-            line(place.isEmpty ? "Here" : place, 15 * k, .semibold, minScale: 0.8)
+            line(here, 15 * k, .semibold, minScale: 0.8)
             if let R {
                 t(degU(R.cur.temp), 44 * k, .thin).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.numericText()).widgetAccentable().padding(.vertical, -2 * k)
                 HStack(spacing: 5) {
@@ -106,11 +108,9 @@ struct Ctx {
                 }
                 .frame(maxWidth: fam == .systemSmall ? nil : 118 * k, alignment: .leading) // the longest words end before the tractor on Plains
                 hiLo(R, 15 * k).padding(.top, 2 * k)
-                // a saved forecast says so in the sunset's place
-                if fam != .systemSmall || R.stale {
-                    Spacer(minLength: fam == .systemSmall ? 2 : 3)
-                    chip(R.stale ? saved(R) : sunWord(R), 13 * k, radius: 6, minScale: 0.8).padding(.leading, -4)
-                }
+                // a saved forecast says so, on the larger ones in the sunset's place; on a small one it stays clear of the notes at the foot of the drawn maps
+                if fam != .systemSmall { Spacer(minLength: 3) }
+                if fam != .systemSmall || R.stale { chip(R.stale ? saved(R) : sunWord(R), 13 * k, radius: 6, minScale: 0.8).padding(.leading, -4) }
             } else {
                 nothing(26 * k, 15 * k).padding(.top, 4 * k)
             }
@@ -132,7 +132,7 @@ struct Ctx {
     // Now: the place, the temperature in large thin figures, the sky, today's high and low.
     func hero(_ width: Double) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            line(place.isEmpty ? "Here" : place, 15 * k, .semibold, minScale: 0.8)
+            line(here, 15 * k, .semibold, minScale: 0.8)
             if let R {
                 t(degU(R.cur.temp), 48 * k, .thin).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.numericText()).widgetAccentable()
                 Spacer(minLength: 0)
@@ -359,7 +359,7 @@ struct WidgetBody: View {
         .frame(width: c.W, height: c.H, alignment: .topLeading)
     }
 
-    var place: some View { c.line(c.place.isEmpty ? "Here" : c.place, 13 * c.k, .semibold, minScale: 0.8) }
+    var place: some View { c.line(c.here, 13 * c.k, .semibold, minScale: 0.8) }
 
     // Frog valley: the reading along the top and the sky below, so that the frog's face stays free between them.
     func frog(_ w: Double, _ h: Double) -> some View {
