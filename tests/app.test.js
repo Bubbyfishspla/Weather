@@ -49,6 +49,31 @@ describe('the tabs stay above everything on the page', { concurrency: 2 }, () =>
   });
 });
 
+// Chrome turns the sun the right way whatever the angle, an iPhone only up to just under half a circle. So this also looks at how far each part is turned, not only at where the sun is
+test('the sun and the moon ride the end of their trail from the horizon to where they are now', async () => {
+  const a = await app();
+  await a.page.waitForSelector('#today .arc');
+  const off = await a.page.evaluate(() => {
+    const at = h => new Date(2026, 5, 1, 0, h * 60), out = [], days = [6, 7, 7.3, 9.5, 12, 15.5, 17.3, 17.65, 17.67, 18, 22], box = document.createElement('div');
+    box.style.cssText = 'position:fixed;top:200px;left:20px;width:300px'; document.body.append(box);
+    for (const calm of [false, true]) for (const sun of [1, 0]) for (const h of days) {
+      box.className = calm ? '' : 'go'; box.innerHTML = arc(at(7), at(17.67), at(h), sun);
+      const svg = box.firstChild, trail = svg.querySelector('.trail'), body = svg.lastElementChild.querySelector('circle:last-of-type'), len = trail ? parseFloat(trail.style.getPropertyValue('--L')) : 0;
+      const moves = svg.getAnimations({ subtree: true }).filter(x => x.animationName !== 'glow'); moves.forEach(x => x.pause());
+      if (moves.length !== (calm ? 0 : trail ? 3 : 2)) out.push(`${h}: ${moves.length} parts move`);
+      for (const g of svg.querySelectorAll('.body')) if (parseFloat(g.style.transform.slice(7)) > 90) out.push(`${h}: turned ${g.style.transform} in one go`);
+      for (const ms of calm ? [0] : [0, 90, 200, 350, 500, 700, 899, 900]) {
+        moves.forEach(x => { x.currentTime = ms; });
+        const m = svg.getScreenCTM(), p = trail ? trail.getPointAtLength(len - (parseFloat(getComputedStyle(trail).strokeDashoffset) || 0)) : { x: 15, y: 106 }, tip = new DOMPoint(p.x, p.y).matrixTransform(m), r = body.getBoundingClientRect();
+        const d = Math.hypot(r.x + r.width / 2 - tip.x, r.y + r.height / 2 - tip.y); if (d > 1) out.push(`${sun ? 'sun' : 'moon'} at ${h}, ${ms} ms: ${d.toFixed(1)} px off`);
+      }
+    }
+    box.remove(); return out;
+  });
+  assert.deepEqual(off, []); assert.deepEqual(a.errors, []);
+  await a.close();
+});
+
 // Chrome shows no gap between two squares of a map, an iPhone does. So this looks at where they lie, not at a picture
 test('the squares of the airspace map lie over each other’s edges on a phone', async () => {
   const a = await app({ tab: 'drone', scale: 3 });

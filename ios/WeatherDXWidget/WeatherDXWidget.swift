@@ -7,7 +7,8 @@ struct Entry: TimelineEntry {
     let wx: WX?
     let place: String
     let choice: Choice
-    let loadError: Bool
+    let trouble: Trouble?
+    var notice: Notice { Notice(trouble, had: wx != nil) }
 }
 
 /// The settings a person can change with a long press on a widget, turned into what it shows.
@@ -19,27 +20,28 @@ protocol LookSettings: WidgetConfigurationIntent {
 struct Provider<Settings: LookSettings>: AppIntentTimelineProvider {
     var look: Int? = nil
 
-    func entry(_ date: Date, _ s: Settings, loadError: Bool = false, preview: Bool = false) -> Entry {
+    func entry(_ date: Date, _ s: Settings, _ wx: WX?, trouble: Trouble? = nil, preview: Bool = false) -> Entry {
         // a background picked in the app's Settings counts for every widget; the gallery shows each as what it is
-        Entry(date: date, wx: Store.wx, place: Store.place, choice: (preview ? nil : Choice(WidgetPick.read())) ?? s.choice(look), loadError: loadError)
+        Entry(date: date, wx: wx, place: Store.place, choice: (preview ? nil : Choice(WidgetPick.read())) ?? s.choice(look), trouble: trouble)
     }
 
-    func placeholder(in context: Context) -> Entry { Entry(date: Date(), wx: Store.wx, place: Store.place, choice: look.map { Choice(look: $0) } ?? Choice(look: Store.look, button: true), loadError: false) }
+    func placeholder(in context: Context) -> Entry { Entry(date: Date(), wx: Store.wx, place: Store.place, choice: look.map { Choice(look: $0) } ?? Choice(look: Store.look, button: true), trouble: nil) }
 
     func snapshot(for s: Settings, in context: Context) async -> Entry {
-        if context.isPreview || Store.wx != nil { return entry(Date(), s, preview: context.isPreview) }
-        let ok = await Loader.update(now: Date().ms)
-        return entry(Date(), s, loadError: !ok)
+        if context.isPreview || Store.wx != nil { return entry(Date(), s, Store.wx, preview: context.isPreview) }
+        let trouble = await Loader.update(now: Date().ms)
+        return entry(Date(), s, Store.wx, trouble: trouble)
     }
 
     // Each hour the sun moves on, and the picture turns with the weather and from dawn to day to night.
     // The forecast itself is read again every 30 minutes, or when the refresh button is pressed.
     func timeline(for s: Settings, in context: Context) async -> Timeline<Entry> {
         let now = Date()
-        let ok = await Loader.update(now: now.ms)
-        var entries = [entry(now, s, loadError: !ok)]
+        let trouble = await Loader.update(now: now.ms)
+        let wx = Store.wx // the new one, or without a connection the one saved before
+        var entries = [entry(now, s, wx, trouble: trouble)]
         let next = ceil((now.ms + 1000) / 3_600_000) * 3_600_000
-        for i in 0..<6 { entries.append(entry(Date(ms: next + Double(i) * 3_600_000), s, loadError: !ok)) }
+        for i in 0..<6 { entries.append(entry(Date(ms: next + Double(i) * 3_600_000), s, wx, trouble: trouble)) }
         return Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60)))
     }
 }

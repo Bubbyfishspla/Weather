@@ -19,7 +19,7 @@ Everything someone new needs to understand this app, find the right file and cha
 
 Name files and functions here, never line numbers. This repository is public: no names, addresses, home places, keys or preview links, here or anywhere else in it. Describe a security weakness to the owner in private, not in this file.
 
-Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50`, `wx-v53`, `wx-v54` and `wx-v58` changed were updated with them.
+Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50`, `wx-v53`, `wx-v54`, `wx-v58` and `wx-v59` changed were updated with them.
 
 ## 1. The app in two minutes
 
@@ -236,7 +236,7 @@ Nearly all of it goes through `store(key, value)` in `app.js`, which is `localSt
 
 **Saved places stay on the device.** No request carries the name of a place or a plan. Weather services get the coordinates, because they can't answer without them, rounded to 3 decimals (about 100 meters) or 2; only the FAA's airspace services get the exact pin. The service worker keeps nothing but the app's own files. In the iPhone app, `LocalOnly.swift` leaves the web view's storage out of iCloud and computer backups, so settings, plans and records don't come along to a new phone either.
 
-The widgets keep the look their button is on, the place and the forecast in the widget's own storage; a theme picked with a long press is kept by the phone. From the app they take one thing, the background picked for them in its Settings, in `widget.json` in a folder the two share. They don't follow the app's own look by themselves, and show the phone's own location, never a saved place.
+The widgets keep the look their button is on, the place and the forecast (every hour of 10 days, for when there is no connection) in the widget's own storage; a theme picked with a long press is kept by the phone. From the app they take one thing, the background picked for them in its Settings, in `widget.json` in a folder the two share. They don't follow the app's own look by themselves, and show the phone's own location, never a saved place.
 
 ## 6. Where the data comes from
 
@@ -345,6 +345,7 @@ A self-check of `fly()` runs each time the app loads and prints to the console i
 | A picture from NOAA lies exactly where its `bbox` says. Work both out from the same pixels, as `PIC` in `radar.js` does | From December 15 to 24, 2026 the app asked NOAA for the wrong part of the world, so alert areas, the storm outlook, discussions and fronts were missing from the map, with no error. The tests answer with a blank dot, which hid it. "pictures from NOAA lie where they belong" now compares the area asked for with where the picture lies |
 | Leaflet stacks a map's layers and buttons with numbers up to 1000, the tabs have 21. `isolation:isolate` on `.leaflet-container` in `app.css` keeps the map's numbers inside the map. Keep it, and give nothing else on a page a number above the tabs | Up to and including `wx-v54` the airspace map lay over the tabs. "the tabs stay above everything on the page" looks at every spot of the bar while each tab scrolls |
 | The squares of the airspace map are one point larger than their places on a sharp screen (`snug()` in `initAir()`), and Leaflet's blending is off for them | On an iPhone they stood two of the screen's pixels apart when the map began between two pixels, and thin dark lines showed. Chrome, and WebKit on Linux, never draw those lines, so a picture from there proves nothing. The iPhone simulator does (`claude/map-lines-scratch`) |
+| Never turn something by half a circle or more in one CSS animation. `arc()` in `app.js` turns the sun and the moon in two halves, one group inside the other | Safari and the iPhone app then don't know which way round is meant. Up to and including `wx-v58` the sun swept below the horizon, its trail above it, whenever the page opened after sunset, and the moon after moonset. Chrome and Firefox never show it. Playwright's WebKit on Linux does (`shots/wk.js` on `claude/sun-arc-scratch`) |
 | A class name counts in the whole app, the drawings of Flyway and Frog valley included. Before you add a short one, look for it with `grep` in `art.js` too | `.sn` was both the scroll button and Flyway's snow, so hiding the button on phones hid the snow |
 | Leave no part of the forecaster notes out. Offices title them in many ways: ".DISCUSSION...", ".SHORT TERM /Tonight through Friday/...", ".LONG TERM (MON-THU)...24/139 PM.". A line that only looks like a title stays in the part before it | Up to and including `wx-v54` only titles in plain capitals counted, so nearly every office lost its aviation part, and some the whole discussion. "no part is left out, however the office words its title" has the kinds seen in nine offices' texts |
 | A map layer that did not load says so on the map, in the note beside the color key (`note()` in `radar.js`), not only in the key | An empty map looks like a clear one |
@@ -526,7 +527,7 @@ Good to know:
 
 **Look at every visible change** at 320 and 390 px, in a light look, a dark look and Night vision, with Motion set to Reduced, before you ask for a yes.
 
-**Pictures of the real iPhone app or widgets** need a Mac, so they come from a temporary workflow in GitHub Actions on a branch named `claude/…-scratch`, which starts an iPhone simulator. `claude/theme-widgets-scratch` draws every Home Screen widget, each to its own picture (`ios/shots/Shots.swift`), `claude/lock-widget-scratch` the Lock Screen and `claude/contour-scratch` the app; copy their `.github/workflows/shots.yml` while those branches exist. It takes about 25 minutes. Never merge a scratch branch.
+**Pictures of the real iPhone app or widgets** need a Mac, so they come from a temporary workflow in GitHub Actions on a branch named `claude/…-scratch`, which starts an iPhone simulator. `claude/theme-widgets-scratch` draws every Home Screen widget, each to its own picture (`ios/shots/Shots.swift`), `claude/lock-widget-scratch` the Lock Screen and `claude/contour-scratch` the app; `claude/offline-widgets-scratch` puts the real widgets on the simulator's Home Screen, cuts the connection and restarts it (`ios/shots/real.sh`); copy their `.github/workflows/shots.yml` while those branches exist. It takes about 25 minutes. Never merge a scratch branch.
 
 ## 11. Publish, check and go back
 
@@ -576,7 +577,7 @@ Both sites show the new `V`, the TFR answer starts with its version and time, an
 | `WeatherDX/GoogleSignIn.swift` | Google's sign-in sheet; the lasting sign-in stays in the Keychain |
 | `Shared/WidgetPick.swift` | The background that the app's Settings give the widgets: what is kept, and where the folder is that both can open. In the app and in the widgets |
 | `Shared/AppGroup.entitlements` | Asks for that folder |
-| `WeatherDXWidget/Model.swift` | The widgets' own forecast (`Forecast.load`), severe warnings (`Warnings`), words (`word`), what the Lock Screen shows (`Lock`), location, storage (`Store`) |
+| `WeatherDXWidget/Model.swift` | The widgets' own forecast (`Forecast.load`), what it says for an hour (`read`), severe warnings (`Warnings`), words (`word`), what the Lock Screen shows (`Lock`), what is said with nothing to show (`Notice`) and about a saved forecast (`savedAt`), location, storage (`Store`), when to load (`Loader`) and whether there is a connection (`Net`) |
 | `WeatherDXWidget/Views.swift` | Layout. `Ctx` holds the parts: `hero` (now), `sky` (sun path), `next` (24 hours), `tenDays`. `WidgetBody` puts them together by size and by the look's layout, `Backdrop` is the picture behind them, `LockViews` is the Lock Screen |
 | `WeatherDXWidget/Looks.swift` | The twelve looks (`NAMES`, `KEYS`, `VERSIONS`), what a widget is set to (`Choice`), and which picture and colors that gives now (`Pics`, `lookOf`) |
 | `WeatherDXWidget/Original.swift` | Flyway's version "Original": the colors and hills of the widget from before the pictures, drawn in Swift |
@@ -618,6 +619,14 @@ An app and its widgets can only share a folder that Apple gives them, an App Gro
 A new look or version needs its place in `WGV` in `app.js` when its radios aren't named like the others. `app.test.js` compares the choices with `Looks.swift`.
 
 Never change a widget's `kind`, or widgets that people have placed go blank.
+
+**Without a connection**
+
+Every forecast that loads is saved with all its hours. A widget that gets no new one shows the saved forecast's own hour, day and picture for the present moment, and moves on each hour. Once that forecast is over an hour old the widget says when it was saved ("Saved 2:05 PM", with the day once that isn't today): where the sunset stands, beside the buttons above the sun's path, or on a small widget under the sky or in place of the high and low. It is a time and not an age, because iOS may leave a widget as it is for hours. The round Lock Screen widget and the line above the clock have no room for it.
+
+When no hour is left, or nothing was ever saved, `Notice` says why: "Offline" with "No saved forecast" or "Saved forecast ran out", or "No forecast yet" when there is a connection and the service failed. The last saved hour is never shown as the weather now: `read()` gives nothing after it.
+
+iOS gives a widget about 30 seconds to answer. After that it stops the widget ("Watchdog provision violated for getTimelines" in the log of `chronod`) and asks again an hour later. Right after a restart or an update of the app there is no earlier picture to show, so the widget is an empty gray box all that time. Up to and including release 1.0.113 the widgets waited up to 12 seconds for the location and 20 for the forecast, which was too long with a weak signal. Now `Loader.update` asks `Net.down()` first and goes straight to the saved forecast without a connection. The other waits are 4 seconds for the location when there is a place to go on with (8 when there is none) and 10 for the forecast (`Net.session`). Keep the sum well under 30.
 
 **To change words or a value on a widget**
 

@@ -45,6 +45,30 @@ check("an old one does", lock(wx(), at: now + 3 * hour)?.old == now)
 check("no forecast, nothing to show", lock(nil) == nil)
 check("a forecast that has run out is not shown as the weather now", lock(wx(), at: now + 30 * hour) == nil)
 
+// without a connection: the saved forecast goes on, hour by hour, and says that it is saved
+let days10 = { () -> WX in
+    var w = wx()
+    w.hours = (0..<228).map { Hour(at: now + Double($0) * hour, temp: 50 + Double($0 % 24), code: $0 == 50 ? 63 : 3, day: true, pop: 0) }
+    w.days = (0..<10).map { d in let at = now + (Double(d) * 24 - 12) * hour; return Day(at: at, hi: 80 + Double(d), lo: 60, code: 3, pop: 5, rise: at + 7 * hour, set: at + 17 * hour) }
+    return w
+}()
+check("two days on, the saved forecast shows that hour", read(days10, now: now + 50.4 * hour)?.cur.temp == 52 && read(days10, now: now + 50.4 * hour)?.cur.code == 63)
+check("and that day's high", read(days10, now: now + 50.4 * hour)?.today.hi == 82)
+check("the last temperature read is not shown as the one now", read(wx(temp: 99), now: now + 1.1 * hour)?.cur.temp == 72)
+check("the last saved hour still shows", read(days10, now: now + 227.9 * hour) != nil)
+check("after it there is nothing to show, on the Home Screen too", read(days10, now: now + 228 * hour) == nil && read(wx(), now: now + 30 * hour) == nil)
+let gmt = TimeZone(identifier: "GMT")!, nine = Date(ms: now).ms - now.truncatingRemainder(dividingBy: 86_400_000) + 9 * hour // 9:00 that day in London
+check("a saved forecast says from when it is", savedAt(nine, now: nine + 3 * hour, zone: gmt, is12: false) == "Saved 09:00")
+check("with the day, once that is not today", savedAt(nine, now: nine + 24 * hour, zone: gmt, is12: false) == "Saved Fri 09:00")
+check("the Lock Screen has room for the day alone", savedAt(nine, now: nine + 24 * hour, zone: gmt, is12: false, short: true) == "Saved Fri")
+check("and with the date after a week", savedAt(nine, now: nine + 7 * 24 * hour, zone: gmt, is12: false) == "Saved Jan 15")
+check("only one over an hour old does", lock(wx())?.saved(is12: false) == nil && lock(wx(), at: now + 3 * hour)?.saved(is12: false) != nil)
+check("read aloud too", lock(wx(), at: now + 3 * hour)?.spoken.hasSuffix("Saved forecast from 3 hours ago.") == true)
+check("offline with nothing saved", Notice(.offline, had: false).spoken == "Offline. No saved forecast.")
+check("offline and the saved one has run out", Notice(.offline, had: true).spoken == "Offline. Saved forecast ran out.")
+check("a service that fails is not called offline", Notice(.other, had: false).title == "No forecast yet" && !Net.lost(Forecast.Failed(why: "HTTP error")))
+check("no connection is", Net.lost(URLError(.notConnectedToInternet)) && Net.lost(URLError(.timedOut)) && !Net.lost(URLError(.badServerResponse)))
+
 let tornado = Warn(name: "Tornado Warning", from: now - hour, to: now + hour), wind = Warn(name: "High Wind Warning", from: now - hour, to: now + 6 * hour), advice = Warn(name: "Wind Advisory", from: now - hour, to: now + 9 * hour)
 check("a severe warning shows by its name, the most urgent first", lock(wx(warns: [wind, tornado]))?.sky == "Tornado Warning")
 check("when it ends, what is left shows", lock(wx(warns: [wind, tornado]), at: now + 2 * hour)?.sky == "High Wind Warning")
