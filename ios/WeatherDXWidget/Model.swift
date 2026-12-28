@@ -78,7 +78,7 @@ enum Warnings {
         for f in list.prefix(40) {
             guard let p = f["properties"] as? [String: Any], let name = p["event"] as? String, severe.contains(name) else { continue }
             func time(_ k: String) -> MS? { (p[k] as? String).flatMap { iso.date(from: $0)?.ms } }
-            out.append(Warn(name: name, from: time("onset") ?? 0, to: time("ends") ?? time("expires") ?? .greatestFiniteMagnitude))
+            out.append(Warn(name: name, from: time("onset") ?? 0, to: time("ends") ?? time("expires") ?? Date().ms + 86_400_000)) // one without an end must not stay on a phone that is offline for days
         }
         return out
     }
@@ -114,7 +114,12 @@ enum Forecast {
         guard !ht.isEmpty else { throw Failed(why: "no hours") }
         let first = max(0, (ht.firstIndex { $0 > now } ?? -1) - 1)
         var hours: [Hour] = []
-        for k in first..<ht.count { hours.append(hourAt(k)) } // all of them: without a connection the widget lives on what is saved
+        // all of them, because without a connection the widget lives on what is saved; the last ones can come without values, and those are not 0 degrees
+        for k in first..<ht.count {
+            guard at(hT, k) != nil, at(hC, k) != nil else { break }
+            hours.append(hourAt(k))
+        }
+        guard !hours.isEmpty else { throw Failed(why: "no values") }
 
         let yt = arr(y, "time"), yHi = arr(y, "temperature_2m_max"), yLo = arr(y, "temperature_2m_min"), yC = arr(y, "weather_code"),
             yPop = arr(y, "precipitation_probability_max"), yRise = arr(y, "sunrise"), ySet = arr(y, "sunset")
