@@ -30,7 +30,7 @@ jobs:
           <key>CFBundleShortVersionString</key><string>1</string><key>UILaunchScreen</key><dict/><key>MinimumOSVersion</key><string>17.0</string>
           <key>UIDeviceFamily</key><array><integer>1</integer></array></dict></plist>
           P
-          cp -R WeatherDXWidget/Pictures $APP/Pictures
+          cp -R WeatherDXWidget/Pictures $APP/Pictures; mkdir -p build/Was.app; cp -R WeatherDXWidget/Pictures build/Was.app/Pictures
           codesign -s - --force $APP
           B=build/Was.app; mkdir -p $B build/was; for f in old/*.swift; do n=$(basename $f); if [ $n = Shots.swift ]; then cp $f build/was/$n; else sed 's/^@main$//' $f > build/was/$n; fi; done
           xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -target "$(uname -m)-apple-ios17.0-simulator" \
@@ -75,4 +75,4 @@ jobs:
           path: shots-out
       - run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add shots-out && git commit -qm "Pictures" && git push origin HEAD:claude/offline-draw-scratch
+          git add -f shots-out && git commit -qm "Pictures" && git push origin HEAD:claude/offline-draw-scratch

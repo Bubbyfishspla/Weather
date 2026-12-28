@@ -37,7 +37,7 @@ struct Tile: View {
 @MainActor func all() async {
     let doc = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0], v = NEW ? "new" : "old"
     let big: [(String, WidgetFamily, Double, Double)] = [("S", .systemSmall, 170, 170), ("M", .systemMedium, 364, 170), ("L", .systemLarge, 364, 382), ("X", .systemExtraLarge, 715, 342)]
-    let tiny: [(String, WidgetFamily, Double, Double)] = [("s", .systemSmall, 141, 141), ("m", .systemMedium, 292, 141), ("l", .systemLarge, 292, 311)]
+    let tiny: [(String, WidgetFamily, Double, Double)] = [("tS", .systemSmall, 141, 141), ("tM", .systemMedium, 292, 141), ("tL", .systemLarge, 292, 311)]
     var n = 0
     var list = KEYS.enumerated().map { ($1, Choice(look: $0)) }
     list.append(("original", Choice(look: FLYWAY, version: "original"))); list.append(("photo", Choice(look: 6, version: "photo")))
