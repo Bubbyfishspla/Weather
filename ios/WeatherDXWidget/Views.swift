@@ -110,16 +110,25 @@ struct Ctx {
                 hiLo(R, 15 * k).padding(.top, 2 * k)
                 // a saved forecast says so, on the larger ones in the sunset's place; on a small one it stays clear of the notes at the foot of the drawn maps
                 if fam != .systemSmall { Spacer(minLength: 3) }
-                if fam != .systemSmall || R.stale { chip(R.stale ? saved(R) : sunWord(R), 13 * k, radius: 6, minScale: 0.8).padding(.leading, -4) }
+                if R.stale { savedChip(R, 13 * k).padding(.leading, -4) } else if fam != .systemSmall { chip(sunWord(R), 13 * k, radius: 6).padding(.leading, -4) }
             } else {
-                nothing(26 * k, 15 * k).padding(.top, 4 * k)
+                nothing(26 * k, 15 * k).padding(.top, 4 * k).frame(maxWidth: fam == .systemSmall ? nil : 126 * k, alignment: .leading)
             }
         }
         .shadow(color: Color(hex: L.bg).opacity(0.7), radius: 3)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
     func hiLo(_ R: Reading, _ size: Double) -> some View { soft("H " + deg(R.today.hi) + "  L " + deg(R.today.lo), size, mono: true) }
-    func saved(_ R: Reading) -> String { savedAt(R.w.at, now: now, zone: zone, is12: is12) }
+    func saved(_ R: Reading, short: Bool = false) -> String { savedAt(R.w.at, now: now, zone: zone, is12: is12, short: short) }
+    /// When the forecast was saved, without the time where the day and the time don't fit.
+    func savedChip(_ R: Reading, _ size: Double) -> some View {
+        ViewThatFits(in: .horizontal) {
+            chip(saved(R), size, radius: 6)
+            chip(saved(R, short: true), size, radius: 6, minScale: 0.7)
+        }
+    }
+    /// Whether that fits beside the buttons, above the sun's path. On a small one, and beside two buttons on the smallest phones, it takes the place of the high and low.
+    var savedAbove: Bool { fam != .systemSmall && (W > 330 || !choice.button) }
     /// In the weather's place when there is none to show, so that a widget is never just a dash.
     func nothing(_ big: Double, _ size: Double) -> some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -142,7 +151,7 @@ struct Ctx {
                         line(word(R.cur.code), 15, minScale: 0.75)
                     }
                     // the larger ones have room for both, see sky
-                    if R.stale, fam == .systemSmall { chip(saved(R), 13, radius: 6, minScale: 0.8).padding(.leading, -4) } else { hiLo(R, 15) }
+                    if R.stale, !savedAbove { savedChip(R, 13).padding(.leading, -4) } else { hiLo(R, 15) }
                 }
             } else {
                 nothing(26 * k, 15).padding(.top, 6 * k)
@@ -157,7 +166,7 @@ struct Ctx {
     func sky(_ w: Double, _ ah: Double, _ withNote: Bool) -> some View {
         VStack(alignment: .trailing, spacing: 4) {
             HStack(spacing: 8) {
-                if let R, R.stale { chip(saved(R), 13, radius: 6, minScale: 0.7) }
+                if let R, R.stale, savedAbove { savedChip(R, 13) }
                 buttons
             }
             if let R {
