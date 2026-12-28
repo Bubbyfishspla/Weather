@@ -27,6 +27,7 @@ struct Provider<Settings: LookSettings>: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> Entry { Entry(date: Date(), wx: Store.wx, place: Store.place, choice: look.map { Choice(look: $0) } ?? Choice(look: Store.look, button: true), loadError: false) }
 
     func snapshot(for s: Settings, in context: Context) async -> Entry {
+        NSLog("WXT snapshot preview %d saved %d", context.isPreview ? 1 : 0, Store.wx == nil ? 0 : 1)
         if context.isPreview || Store.wx != nil { return entry(Date(), s, preview: context.isPreview) }
         let ok = await Loader.update(now: Date().ms)
         return entry(Date(), s, loadError: !ok)
@@ -36,7 +37,9 @@ struct Provider<Settings: LookSettings>: AppIntentTimelineProvider {
     // The forecast itself is read again every 30 minutes, or when the refresh button is pressed.
     func timeline(for s: Settings, in context: Context) async -> Timeline<Entry> {
         let now = Date()
+        NSLog("WXT timeline asked %@ saved %d", String(describing: context.family), Store.wx == nil ? 0 : 1)
         let ok = await Loader.update(now: now.ms)
+        NSLog("WXT timeline ready after %.1f s ok %d saved %d", Date().timeIntervalSince(now), ok ? 1 : 0, Store.wx == nil ? 0 : 1)
         var entries = [entry(now, s, loadError: !ok)]
         let next = ceil((now.ms + 1000) / 3_600_000) * 3_600_000
         for i in 0..<6 { entries.append(entry(Date(ms: next + Double(i) * 3_600_000), s, loadError: !ok)) }
