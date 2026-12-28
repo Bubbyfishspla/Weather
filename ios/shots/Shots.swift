@@ -57,6 +57,7 @@ struct Tile: View {
         } }
         await Task.yield()
     }
+    if NEW { for (f, fam, W, H) in tiny + [("nM", .systemMedium, 338, 158), ("nL", .systemLarge, 338, 354)] { var c = Choice(look: 5); c.button = true; save("two_saved_\(f)_new.jpg", Tile(ch: c, fam: fam, W: W, H: H, wx: made(104, 57, .day, age: 50.3))); save("two_today_\(f)_new.jpg", Tile(ch: c, fam: fam, W: W, H: H, wx: made(104, 57, .day, age: 5.3))) } }
     save("plains_tinted_M_\(v).jpg", Tile(ch: Choice(look: 7), fam: .systemMedium, W: 364, H: 170, wx: made(72, 3, .day, age: 5.3), plain: true))
     try? "\(n)".write(to: doc.appendingPathComponent("done.txt"), atomically: true, encoding: .utf8)
 }
