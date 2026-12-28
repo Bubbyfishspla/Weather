@@ -1,5 +1,6 @@
 import Foundation
 import CoreLocation
+import Network
 
 // The widget's forecast, read from Open-Meteo, as the web widget keeps it. Times are milliseconds since 1970, as in the app.
 typealias MS = Double
@@ -69,7 +70,7 @@ enum Warnings {
     /// The warnings for a place, or nil when they could not be read.
     static func load(lat: Double, lon: Double) async -> [Warn]? {
         guard covers(lat, lon), let url = URL(string: "https://api.weather.gov/alerts/active?point=" + String(format: "%.2f", lat) + "," + String(format: "%.2f", lon)) else { return nil }
-        guard let (data, resp) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10)),
+        guard let (data, resp) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 8)),
               (resp as? HTTPURLResponse)?.statusCode == 200, data.count < 4_000_000,
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let list = j["features"] as? [[String: Any]] else { return nil }
         let iso = ISO8601DateFormatter()
@@ -94,7 +95,7 @@ enum Forecast {
             + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=10&timezone=auto&timeformat=unixtime"
             + "&temperature_unit=fahrenheit"
         guard let url = URL(string: q) else { throw Failed(why: "bad address") }
-        let (data, resp) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 20))
+        let (data, resp) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10))
         guard (resp as? HTTPURLResponse)?.statusCode == 200, data.count < 2_000_000 else { throw Failed(why: "HTTP error") }
         guard let j = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw Failed(why: "not JSON") }
         let h = j["hourly"] as? [String: Any] ?? [:], c = j["current"] as? [String: Any] ?? [:], y = j["daily"] as? [String: Any] ?? [:]
@@ -113,7 +114,7 @@ enum Forecast {
         guard !ht.isEmpty else { throw Failed(why: "no hours") }
         let first = max(0, (ht.firstIndex { $0 > now } ?? -1) - 1)
         var hours: [Hour] = []
-        for k in first..<min(ht.count, first + 31) { hours.append(hourAt(k)) }
+        for k in first..<ht.count { hours.append(hourAt(k)) } // all of them: without a connection the widget lives on what is saved
 
         let yt = arr(y, "time"), yHi = arr(y, "temperature_2m_max"), yLo = arr(y, "temperature_2m_min"), yC = arr(y, "weather_code"),
             yPop = arr(y, "precipitation_probability_max"), yRise = arr(y, "sunrise"), ySet = arr(y, "sunset")
@@ -128,14 +129,43 @@ enum Forecast {
     }
 }
 
+/// Why the last try brought no new forecast. offline: the phone has no connection.
+enum Trouble { case offline, other }
+
+/// What a widget says when it has no weather for this hour.
+struct Notice: Equatable {
+    let title: String, more: String
+    init(_ t: Trouble?, had: Bool) {
+        switch t {
+        case .offline: title = "Offline"; more = had ? "Saved forecast ran out" : "No saved forecast"
+        case .other: title = "No forecast yet"; more = "Will try again soon"
+        case nil: title = "Finding you"; more = "Getting the forecast"
+        }
+    }
+    var spoken: String { title + ". " + more + "." }
+}
+
+/// When a forecast was saved, for one that is over an hour old: "Saved 2:05 PM", with the day once that isn't today. A time stays true however long the phone keeps the widget as it is.
+func savedAt(_ at: MS, now: MS, zone: TimeZone, is12: Bool) -> String {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = zone
+    let f = DateFormatter()
+    f.locale = is12 ? .current : Locale(identifier: "en_GB")
+    f.timeZone = zone
+    let clock = is12 ? "h:mm a" : "HH:mm"
+    f.dateFormat = cal.isDate(Date(ms: at), inSameDayAs: Date(ms: now)) ? clock : now - at < 6 * 86_400_000 ? "EEE " + clock : "MMM d"
+    return "Saved " + f.string(from: Date(ms: at))
+}
+
 // What the widget reads at a moment: the hour that has begun (or the live reading if under an hour old), today, and where the sun is.
 enum Phase: String { case dawn, day, night }
+/// It is nil without a forecast for this hour: the last hour that was saved is never shown as the weather now.
 struct Reading {
     let w: WX; let s: Int; let cur: Hour; let today: Day; let up: Bool; let phase: Phase; let from: MS; let to: MS; let p: Double; let stale: Bool
 }
 
 func read(_ wx: WX?, now: MS) -> Reading? {
-    guard let w = wx, !w.hours.isEmpty, !w.days.isEmpty else { return nil }
+    guard let w = wx, let last = w.hours.last, !w.days.isEmpty, now < last.at + 3_600_000 else { return nil }
     var s = 0, k = 0
     for (j, x) in w.hours.enumerated() where x.at <= now { s = j }
     for (j, x) in w.days.enumerated() where x.at <= now { k = j }
@@ -163,10 +193,11 @@ struct Lock {
     let sky: String, code: Int, day: Bool
     let rain: Int?, wet: String // the highest chance for the rest of today, and whether it would fall as rain or snow
     let old: MS? // when the forecast was read, if that is over an hour ago
+    let zone: TimeZone
     let now: MS
 
     init?(_ wx: WX?, now: MS, celsius: Bool) {
-        guard let R = read(wx, now: now), let last = R.w.hours.last, now < last.at + 3_600_000 else { return nil }
+        guard let R = read(wx, now: now) else { return nil }
         func deg(_ v: Double) -> Int { jsRound(celsius ? (v - 32) * 5 / 9 : v) }
         let c = R.cur, d = R.today
         temp = deg(c.temp); hi = deg(d.hi); lo = deg(d.lo)
@@ -178,6 +209,7 @@ struct Lock {
         rain = top?.pop
         wet = top.map { white($0.code) || ($0.code < 51 && $0.temp <= 32) } == true ? "snow" : "rain"
         old = R.stale ? R.w.at : nil
+        zone = TimeZone(identifier: R.w.zone) ?? .current
         self.now = now
     }
 
@@ -199,12 +231,13 @@ struct Lock {
     }
 
     var range: String { "H:\(hi)° L:\(lo)°" }
+    func saved(is12: Bool) -> String? { old.map { savedAt($0, now: now, zone: zone, is12: is12) } }
     var chance: String? { rain.map { "\($0)% \(wet)" } }
     /// For VoiceOver.
     var spoken: String {
         var s = "\(temp) degrees, \(sky). High \(hi), low \(lo)."
         if let rain { s += " \(rain) percent chance of \(wet) today." }
-        if let old { let h = Int((now - old) / 3_600_000); s += " Forecast from \(h) hour\(h == 1 ? "" : "s") ago." }
+        if let old { let h = Int((now - old) / 3_600_000); s += " Saved forecast from \(h) hour\(h == 1 ? "" : "s") ago." }
         return s
     }
 }
@@ -214,7 +247,7 @@ struct Lock {
     private let m = CLLocationManager()
     private var cont: CheckedContinuation<CLLocation?, Never>?
 
-    func current(maxAge: TimeInterval = 600) async -> CLLocation? {
+    func current(maxAge: TimeInterval = 600, wait: Double = 8) async -> CLLocation? {
         if let l = m.location, -l.timestamp.timeIntervalSinceNow < maxAge { return l }
         guard m.isAuthorizedForWidgetUpdates else { return m.location }
         m.delegate = self
@@ -223,7 +256,7 @@ struct Lock {
             self.cont = c
             self.m.requestLocation()
             Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 12_000_000_000)
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1e9))
                 self.finish(nil)
             }
         }
@@ -245,30 +278,53 @@ struct Lock {
     }
 }
 
+/// Whether the phone says that it has no connection at all, as in airplane mode. It answers at once; a connection that is there but leads nowhere shows only when a request fails.
+enum Net {
+    static func down() async -> Bool {
+        let m = NWPathMonitor(), q = DispatchQueue(label: "net")
+        return await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+            var told = false // only touched on q
+            func tell(_ v: Bool) { if !told { told = true; m.cancel(); c.resume(returning: v) } }
+            m.pathUpdateHandler = { p in tell(p.status == .unsatisfied) }
+            m.start(queue: q)
+            q.asyncAfter(deadline: .now() + 1) { tell(false) }
+        }
+    }
+    /// Whether a request failed for want of a connection, and not because of the service.
+    static func lost(_ e: Error) -> Bool {
+        guard let u = e as? URLError else { return false }
+        return [.notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .timedOut, .dataNotAllowed, .internationalRoamingOff, .callIsActive].contains(u.code)
+    }
+}
+
+// iOS gives a widget only a short time to answer. If it is still waiting for a place or a forecast when the time is up, nothing it saved gets on screen,
+// so every wait here is short, and without a connection there is none.
 enum Loader {
-    /// Gets a new forecast when the saved one is old or a refresh was asked for. Returns false when the forecast could not be loaded.
-    @MainActor static func update(now: MS) async -> Bool {
-        let old = Store.wx
-        if !Store.force, let o = old, now - o.at < 15 * 60_000 { return true }
+    /// Gets a new forecast when the saved one is old or a refresh was asked for. Returns what stood in the way, or nil when the forecast is up to date.
+    @MainActor static func update(now: MS) async -> Trouble? {
+        if !Store.force, let o = Store.wx, now - o.at < 15 * 60_000 { return nil }
+        if await Net.down() { return .offline } // a refresh that was asked for stays asked for
         Store.force = false
-        let loc = await Locator().current()
-        var spot = Store.spot
-        if let l = loc {
-            let moved = spot.map { CLLocation(latitude: $0.latitude, longitude: $0.longitude).distance(from: l) > 2000 } ?? true
-            spot = l.coordinate
-            Store.spot = l.coordinate
-            if moved || Store.place.isEmpty {
-                if let pm = try? await CLGeocoder().reverseGeocodeLocation(l).first {
-                    Store.place = pm.locality ?? pm.name ?? ""
-                }
-            }
-        }
-        guard let here = spot else { return false }
+        let had = Store.spot, loc = await Locator().current(wait: had == nil ? 8 : 4)
+        guard let here = loc?.coordinate ?? had else { return .other }
+        let moved = loc.map { l in had.map { CLLocation(latitude: $0.latitude, longitude: $0.longitude).distance(from: l) > 2000 } ?? true } ?? false
+        async let named = moved || Store.place.isEmpty ? town(here) : nil
         do {
+            // the place, its name and its forecast change together, so a saved forecast keeps the name it was made for
             Store.wx = try await Forecast.load(lat: here.latitude, lon: here.longitude, now: now)
-            return true
+            let name = await named
+            if moved || name != nil { Store.place = name ?? "" }
+            Store.spot = here
+            return nil
         } catch {
-            return false
+            return Net.lost(error) ? .offline : .other
         }
+    }
+
+    /// The name of the town, or nil when it did not come within a few seconds.
+    static func town(_ c: CLLocationCoordinate2D) async -> String? {
+        let g = CLGeocoder(), stop = Task { try await Task.sleep(nanoseconds: 5_000_000_000); g.cancelGeocode() }
+        defer { stop.cancel() }
+        return (try? await g.reverseGeocodeLocation(CLLocation(latitude: c.latitude, longitude: c.longitude)))?.first.flatMap { $0.locality ?? $0.name }
     }
 }
