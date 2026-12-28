@@ -625,7 +625,7 @@ Every forecast that loads is saved with all its hours. A widget that gets no new
 
 When no hour is left, or nothing was ever saved, `Notice` says why: "Offline" with "No saved forecast" or "Saved forecast ran out", or "No forecast yet" when there is a connection and the service failed. The last saved hour is never shown as the weather now: `read()` gives nothing after it.
 
-iOS gives a widget only a short time to answer, and shows nothing new if it takes longer. So `Loader.update` asks `Net.down()` first and goes straight to the saved forecast without a connection. The other waits are short too: 4 seconds for the location when there is a place to go on with (8 when there is none), 10 for the forecast. Keep them short.
+iOS gives a widget about 30 seconds to answer. After that it stops the widget ("Watchdog provision violated for getTimelines" in the log of `chronod`) and asks again an hour later. Right after a restart or an update of the app there is no earlier picture to show, so the widget is an empty gray box all that time. Up to and including release 1.0.113 the widgets waited up to 12 seconds for the location and 20 for the forecast, which was too long with a weak signal. Now `Loader.update` asks `Net.down()` first and goes straight to the saved forecast without a connection. The other waits are 4 seconds for the location when there is a place to go on with (8 when there is none) and 10 for the forecast (`Net.session`). Keep the sum well under 30.
 
 **To change words or a value on a widget**
 

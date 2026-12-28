@@ -70,7 +70,7 @@ enum Warnings {
     /// The warnings for a place, or nil when they could not be read.
     static func load(lat: Double, lon: Double) async -> [Warn]? {
         guard covers(lat, lon), let url = URL(string: "https://api.weather.gov/alerts/active?point=" + String(format: "%.2f", lat) + "," + String(format: "%.2f", lon)) else { return nil }
-        guard let (data, resp) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 8)),
+        guard let (data, resp) = try? await Net.session.data(from: url),
               (resp as? HTTPURLResponse)?.statusCode == 200, data.count < 4_000_000,
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let list = j["features"] as? [[String: Any]] else { return nil }
         let iso = ISO8601DateFormatter()
@@ -95,7 +95,7 @@ enum Forecast {
             + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=10&timezone=auto&timeformat=unixtime"
             + "&temperature_unit=fahrenheit"
         guard let url = URL(string: q) else { throw Failed(why: "bad address") }
-        let (data, resp) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10))
+        let (data, resp) = try await Net.session.data(from: url)
         guard (resp as? HTTPURLResponse)?.statusCode == 200, data.count < 2_000_000 else { throw Failed(why: "HTTP error") }
         guard let j = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw Failed(why: "not JSON") }
         let h = j["hourly"] as? [String: Any] ?? [:], c = j["current"] as? [String: Any] ?? [:], y = j["daily"] as? [String: Any] ?? [:]
@@ -286,6 +286,13 @@ struct Lock {
 
 /// Whether the phone says that it has no connection at all, as in airplane mode. It answers at once; a connection that is there but leads nowhere shows only when a request fails.
 enum Net {
+    /// Ten seconds for a whole answer, also when it comes in drop by drop.
+    static let session: URLSession = {
+        let c = URLSessionConfiguration.default
+        c.timeoutIntervalForRequest = 10
+        c.timeoutIntervalForResource = 10
+        return URLSession(configuration: c)
+    }()
     private final class Once: @unchecked Sendable { var done = false }
     static func down() async -> Bool {
         let m = NWPathMonitor(), q = DispatchQueue(label: "net")
@@ -304,8 +311,8 @@ enum Net {
     }
 }
 
-// iOS gives a widget only a short time to answer. If it is still waiting for a place or a forecast when the time is up, nothing it saved gets on screen,
-// so every wait here is short, and without a connection there is none.
+// iOS gives a widget about 30 seconds to answer. If it is still waiting for a place or a forecast then, iOS stops it and asks again an hour later, and after a restart
+// or an update of the app the widget stays an empty gray box until then. So every wait here is short, about 18 seconds in all, and without a connection there is none.
 enum Loader {
     /// Gets a new forecast when the saved one is old or a refresh was asked for. Returns what stood in the way, or nil when the forecast is up to date.
     @MainActor static func update(now: MS) async -> Trouble? {
