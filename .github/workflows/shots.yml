@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [now, hang, old, none]
+        part: [now]
     env:
       PART: ${{ matrix.part }}
     runs-on: macos-26

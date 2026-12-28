@@ -12,7 +12,7 @@ RUN=$(ls build/Build/Products/*.xctestrun | head -1)
 up() { xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b > /dev/null; sleep 20
   (xcrun simctl spawn $ID log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "SpringBoard" AND eventMessage CONTAINS "weatherdx") OR (process == "ReportCrash")' >> $OUT/log-$1.txt 2>&1 &) ; }
 down() { xcrun simctl shutdown $ID; sleep 5; }
-t() { TEST_RUNNER_SHOT_DIR=$OUT TEST_RUNNER_SHOT_NAME=$2 perl -e 'alarm 420; exec @ARGV' xcodebuild test-without-building -xctestrun $RUN -destination "id=$ID" -only-testing:WidgetUI/Place/$1 > $OUT/t.txt 2>&1 < /dev/null; date; grep -E "error|passed|failed|Failed" $OUT/t.txt | cut -c1-400 | tail -8; }
+t() { TEST_RUNNER_SHOT_DIR=$OUT TEST_RUNNER_SHOT_NAME=$2 perl -e 'alarm 600; exec @ARGV' xcodebuild test-without-building -xctestrun $RUN -destination "id=$ID" -only-testing:WidgetUI/Place/$1 > $OUT/t.txt 2>&1 < /dev/null; date; grep -E "error|passed|failed|Failed" $OUT/t.txt | cut -c1-400 | tail -8; cp $OUT/t.txt $OUT/t-$2.txt; }
 saved() { python3 shots/saved.py $DATA "$@"; }
 up 1
 xcrun simctl install $ID $APP

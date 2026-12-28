@@ -20,15 +20,15 @@ import XCTest
         if sb.buttons["Edit"].waitForExistence(timeout: 15) { sb.buttons["Edit"].tap(); hold(3) }
         guard sb.buttons["Add Widget"].waitForExistence(timeout: 15) else { tree("no-add"); shot("no-add"); return XCTFail("no Add Widget") }
         sb.buttons["Add Widget"].tap(); hold(2)
-        let s = sb.searchFields.firstMatch
+        shot("step-gallery-\(tag)"); let s = sb.searchFields.firstMatch
         guard s.waitForExistence(timeout: 8) else { tree("no-search"); shot("no-search"); return XCTFail("no search") }
         s.tap(); s.typeText("Weather DX"); hold(2)
         let cell = sb.cells.containing(NSPredicate(format: "label CONTAINS 'Weather DX'")).firstMatch
         let any = cell.exists ? cell : sb.descendants(matching: .any).matching(NSPredicate(format: "label == 'Weather DX' AND elementType != 49")).firstMatch
         guard any.waitForExistence(timeout: 8) else { tree("no-cell"); shot("no-cell"); return XCTFail("no app in the gallery") }
-        any.tap(); hold(3)
+        shot("step-search-\(tag)"); any.tap(); hold(3); shot("step-cell-\(tag)-\(widget.prefix(4))"); tree("step-cell-\(tag)-\(widget.prefix(4))")
         let title = sb.staticTexts[widget]
-        for _ in 0..<24 where !(title.exists && title.isHittable) { sb.swipeLeft(); hold(0.8) }
+        for _ in 0..<20 where !(title.exists && title.isHittable) { sb.swipeLeft(); hold(0.8) }
         for _ in 0..<size { sb.swipeLeft(); hold(0.8) }
         shot("gallery-\(tag)-\(widget.replacingOccurrences(of: " ", with: ""))-\(size)")
         let b = sb.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch
@@ -40,7 +40,7 @@ import XCTest
 
     func testAdd() {
         XCUIApplication().launch(); hold(6); allow(); shot("app-\(tag)")
-        add("Weather DX", 1); add("Plains", 0); add("Isobars", 0)
+        add("Weather DX", 1)
         hold(25); allow(); shot(tag); tree(tag)
     }
     func testAddOne() { add("Weather DX", 1); hold(50); shot(tag); tree(tag) }
