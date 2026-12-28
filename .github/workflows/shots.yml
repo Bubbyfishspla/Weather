@@ -9,7 +9,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [now]
+        part: [now, hang, none]
+        code: [was, new]
     env:
       PART: ${{ matrix.part }}
     runs-on: macos-26
@@ -23,6 +24,7 @@ jobs:
       - name: Build
         working-directory: ios
         run: |
+          if [ ${{ matrix.code }} = new ]; then git fetch -q --depth=1 https://github.com/Bubbyfishspla/Weather claude/offline-widgets; git checkout FETCH_HEAD -- WeatherDXWidget; python3 shots/say.py; fi
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/x.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip"
           echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/x.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/x.zip" -d "$RUNNER_TEMP"; mkdir -p build
@@ -41,7 +43,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: shots-${{ matrix.part }}
+          name: shots-${{ matrix.code }}-${{ matrix.part }}
           path: ios/out
   keep:
     if: always()

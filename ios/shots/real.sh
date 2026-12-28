@@ -21,15 +21,14 @@ for a in com.weatherdx.app com.weatherdx.app.widget; do xcrun simctl privacy $ID
 t testAdd 1-online-$PART; saved show
 block() { sudo sed -i '' -e '/ api\./d' /etc/hosts; printf "$1 api.open-meteo.com\n$1 api.weather.gov\n" | sudo tee -a /etc/hosts; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; }
 case $PART in
-now) block 127.0.0.1; t testRefresh 2-refused; saved show ;; # as when nothing answers at once
-hang) block 10.255.255.1; xcrun simctl location $ID clear; t testRefresh 3-hanging; saved show ;; # a signal that leads nowhere, and no location
-old) block 127.0.0.1; down; saved age 5; up 4; t testLook 4-restart-5h; t testRefresh 4-restart-5h-r
-  down; saved age 40; up 5; t testLook 5-restart-45h; t testRefresh 5-restart-45h-r ;;
+now) block 127.0.0.1; t testRefresh 2-refused; down; saved show # as when nothing answers at once
+  saved age 5; up 4; t testRefresh 4-restart-5h
+  down; saved age 40; up 5; t testRefresh 5-restart-45h ;;
+hang) block 10.255.255.1; xcrun simctl location $ID clear; t testRefresh 3-hanging; down; saved show; up 3; t testLook 3-hanging-restart ;; # a signal that leads nowhere, and no location
 none) block 127.0.0.1; down; saved drop; up 6; t testLook 6-restart-none; t testRefresh 6-restart-none-r; t testAddOne 7-added-none ;;
 esac
-saved show
 ls $DATA/Library/Logs/CrashReporter ~/Library/Logs/DiagnosticReports 2>/dev/null | tail -20
 cp ~/Library/Logs/DiagnosticReports/WeatherDX* $OUT/ 2>/dev/null
-for f in $OUT/log-*.txt; do grep -i -E "weatherdx|WXT" $f | cut -c1-420 | tail -500 > $f.short; rm $f; done
+for f in $OUT/log-*.txt; do grep -E "WXT|timeline.store.*(reload:|entries|Reload|error|fail)|Request (began|started|ended)|timed out|Timed out|jetsam|crash" $f | grep -i -E "weatherdx|WXT" | cut -c1-420 > $f.short; rm $f; done
 for f in $OUT/*.png; do sips -s format jpeg -s formatOptions 70 --resampleWidth 600 $f --out ${f%.png}.jpg > /dev/null && rm $f; done
 pkill -f 'log stream'; xcrun simctl shutdown $ID; pkill -f launchd_sim; date; true

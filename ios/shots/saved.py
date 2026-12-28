@@ -5,7 +5,7 @@ for m in glob.glob(root + '/Containers/Data/PluginKitPlugin/*/.com.apple.mobile_
     if plistlib.load(open(m, 'rb')).get('MCMMetadataIdentifier') != 'com.weatherdx.app.widget': continue
     f = m.rsplit('/', 1)[0] + '/Library/Preferences/com.weatherdx.app.widget.plist'
     try: p = plistlib.load(open(f, 'rb'))
-    except FileNotFoundError: print('no file', f); continue
+    except FileNotFoundError: import subprocess; print('no file', subprocess.run(['find', root, '-name', 'com.weatherdx.app.widget*'], capture_output=True, text=True).stdout); continue
     if what == 'drop': p = {k: v for k, v in p.items() if k != 'wx'}
     if what == 'age' and 'wx' in p:
         w = json.loads(p['wx']); d = float(sys.argv[3]) * 3.6e6
