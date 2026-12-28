@@ -280,11 +280,12 @@ struct Lock {
 
 /// Whether the phone says that it has no connection at all, as in airplane mode. It answers at once; a connection that is there but leads nowhere shows only when a request fails.
 enum Net {
+    private final class Once: @unchecked Sendable { var done = false }
     static func down() async -> Bool {
         let m = NWPathMonitor(), q = DispatchQueue(label: "net")
         return await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
-            var told = false // only touched on q
-            func tell(_ v: Bool) { if !told { told = true; m.cancel(); c.resume(returning: v) } }
+            let once = Once() // only touched on q
+            let tell: @Sendable (Bool) -> Void = { v in if !once.done { once.done = true; m.cancel(); c.resume(returning: v) } }
             m.pathUpdateHandler = { p in tell(p.status == .unsatisfied) }
             m.start(queue: q)
             q.asyncAfter(deadline: .now() + 1) { tell(false) }
