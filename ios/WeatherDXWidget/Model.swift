@@ -146,14 +146,15 @@ struct Notice: Equatable {
 }
 
 /// When a forecast was saved, for one that is over an hour old: "Saved 2:05 PM", with the day once that isn't today. A time stays true however long the phone keeps the widget as it is.
-func savedAt(_ at: MS, now: MS, zone: TimeZone, is12: Bool) -> String {
+/// short leaves the time out once the day is there, for the Lock Screen.
+func savedAt(_ at: MS, now: MS, zone: TimeZone, is12: Bool, short: Bool = false) -> String {
     var cal = Calendar(identifier: .gregorian)
     cal.timeZone = zone
     let f = DateFormatter()
     f.locale = is12 ? .current : Locale(identifier: "en_GB")
     f.timeZone = zone
     let clock = is12 ? "h:mm a" : "HH:mm"
-    f.dateFormat = cal.isDate(Date(ms: at), inSameDayAs: Date(ms: now)) ? clock : now - at < 6 * 86_400_000 ? "EEE " + clock : "MMM d"
+    f.dateFormat = cal.isDate(Date(ms: at), inSameDayAs: Date(ms: now)) ? clock : now - at < 6 * 86_400_000 ? (short ? "EEE" : "EEE " + clock) : "MMM d"
     return "Saved " + f.string(from: Date(ms: at))
 }
 
@@ -231,7 +232,7 @@ struct Lock {
     }
 
     var range: String { "H:\(hi)° L:\(lo)°" }
-    func saved(is12: Bool) -> String? { old.map { savedAt($0, now: now, zone: zone, is12: is12) } }
+    func saved(is12: Bool) -> String? { old.map { savedAt($0, now: now, zone: zone, is12: is12, short: true) } }
     var chance: String? { rain.map { "\($0)% \(wet)" } }
     /// For VoiceOver.
     var spoken: String {

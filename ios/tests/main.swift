@@ -60,6 +60,7 @@ check("after it there is nothing to show, on the Home Screen too", read(days10, 
 let gmt = TimeZone(identifier: "GMT")!, nine = Date(ms: now).ms - now.truncatingRemainder(dividingBy: 86_400_000) + 9 * hour // 9:00 that day in London
 check("a saved forecast says from when it is", savedAt(nine, now: nine + 3 * hour, zone: gmt, is12: false) == "Saved 09:00")
 check("with the day, once that is not today", savedAt(nine, now: nine + 24 * hour, zone: gmt, is12: false) == "Saved Fri 09:00")
+check("the Lock Screen has room for the day alone", savedAt(nine, now: nine + 24 * hour, zone: gmt, is12: false, short: true) == "Saved Fri")
 check("and with the date after a week", savedAt(nine, now: nine + 7 * 24 * hour, zone: gmt, is12: false) == "Saved Jan 15")
 check("only one over an hour old does", lock(wx())?.saved(is12: false) == nil && lock(wx(), at: now + 3 * hour)?.saved(is12: false) != nil)
 check("read aloud too", lock(wx(), at: now + 3 * hour)?.spoken.hasSuffix("Saved forecast from 3 hours ago.") == true)
