@@ -1,0 +1,433 @@
++ date
+Mon Dec 28 04:09:44 UTC 2026
++ OUT=/Users/runner/work/Weather/Weather/ios/out
++ mkdir -p /Users/runner/work/Weather/Weather/ios/out
+++ xcrun simctl list devices available -j
+++ python3 -c '
+import json,sys
+d=json.load(sys.stdin)['\''devices'\'']
+c=[(k,x['\''name'\''],x['\''udid'\'']) for k in sorted(d) if '\''iOS'\'' in k for x in d[k] if x['\''name'\''] in ('\''iPhone 16'\'','\''iPhone 17'\'','\''iPhone 15'\'')]
+print(c[-1],file=sys.stderr); print(c[-1][2])'
+('com.apple.CoreSimulator.SimRuntime.iOS-26-2', 'iPhone 16', '06AAB959-2B6C-4DF0-98E2-359877513300')
++ ID=06AAB959-2B6C-4DF0-98E2-359877513300
++ DATA=/Users/runner/Library/Developer/CoreSimulator/Devices/06AAB959-2B6C-4DF0-98E2-359877513300/data
++ APP=build/Build/Products/Release-iphonesimulator/WeatherDX.app
+++ ls build/Build/Products/Shots_iphonesimulator18.5-arm64.xctestrun
+++ head -1
++ RUN=build/Build/Products/Shots_iphonesimulator18.5-arm64.xctestrun
++ up 1
++ xcrun simctl boot 06AAB959-2B6C-4DF0-98E2-359877513300
++ xcrun simctl bootstatus 06AAB959-2B6C-4DF0-98E2-359877513300 -b
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ sleep 20
++ xcrun simctl install 06AAB959-2B6C-4DF0-98E2-359877513300 build/Build/Products/Release-iphonesimulator/WeatherDX.app
++ xcrun simctl location 06AAB959-2B6C-4DF0-98E2-359877513300 set 34.0522,-118.2437
++ for a in com.weatherdx.app com.weatherdx.app.widget
++ xcrun simctl privacy 06AAB959-2B6C-4DF0-98E2-359877513300 grant location com.weatherdx.app
++ for a in com.weatherdx.app com.weatherdx.app.widget
++ xcrun simctl privacy 06AAB959-2B6C-4DF0-98E2-359877513300 grant location com.weatherdx.app.widget
++ t testAdd 1-online-all
++ TEST_RUNNER_SHOT_DIR=/Users/runner/work/Weather/Weather/ios/out
++ TEST_RUNNER_SHOT_NAME=1-online-all
++ perl -e 'alarm 600; exec @ARGV' xcodebuild test-without-building -xctestrun build/Build/Products/Shots_iphonesimulator18.5-arm64.xctestrun -destination id=06AAB959-2B6C-4DF0-98E2-359877513300 -only-testing:WidgetUI/Place/testAdd
++ date
+Mon Dec 28 04:16:56 UTC 2026
++ grep -E 'error|passed|failed|Failed' /Users/runner/work/Weather/Weather/ios/out/t.txt
++ cut -c1-400
++ tail -8
+Test Case '-[WidgetUI.Place testAdd]' passed (162.232 seconds).
+Test Suite 'Place' passed at 2026-12-28 04:16:54.637.
+Test Suite 'WidgetUI.xctest' passed at 2026-12-28 04:16:54.638.
+Test Suite 'Selected tests' passed at 2026-12-28 04:16:54.639.
++ cp /Users/runner/work/Weather/Weather/ios/out/t.txt /Users/runner/work/Weather/Weather/ios/out/t-1-online-all.txt
++ saved show
++ python3 shots/saved.py /Users/runner/Library/Developer/CoreSimulator/Devices/06AAB959-2B6C-4DF0-98E2-359877513300/data show
+{'place': 'Los Angeles', 'force': False, 'lat': 34.0522, 'wx': (1798431334305.47, 220), 'lon': -118.2437}
++ block drop
++ for h in api.open-meteo.com api.weather.gov
++ for t in A AAAA
++ for n in 1 2 3
++ sort -u
++ dig +short A api.open-meteo.com @8.8.8.8
++ grep -E '^[0-9a-f.:]+$'
++ for n in 1 2 3
++ dig +short A api.open-meteo.com @8.8.8.8
++ grep -E '^[0-9a-f.:]+$'
++ for n in 1 2 3
++ dig +short A api.open-meteo.com @8.8.8.8
++ grep -E '^[0-9a-f.:]+$'
++ for t in A AAAA
++ for n in 1 2 3
++ dig +short AAAA api.open-meteo.com @8.8.8.8
++ grep -E '^[0-9a-f.:]+$'
++ for n in 1 2 3
++ dig +short AAAA api.open-meteo.com @8.8.8.8
++ grep -E '^[0-9a-f.:]+$'
++ for n in 1 2 3
++ dig +short AAAA api.open-meteo.com @8.8.8.8
++ grep -E '^[0-9a-f.:]+$'
++ for h in api.open-meteo.com api.weather.gov
++ for t in A AAAA
++ for n in 1 2 3
++ dig +short A api.weather.gov @8.8.8.8
++ grep -E '^[0-9a-f.:]+$'
++ for n in 1 2 3
++ dig +short A api.weather.gov @8.8.8.8
++ grep -E '^[0-9a-f.:]+$'
++ for n in 1 2 3
++ dig +short A api.weather.gov @8.8.8.8
++ grep -E '^[0-9a-f.:]+$'
++ for t in A AAAA
++ for n in 1 2 3
++ dig +short AAAA api.weather.gov @8.8.8.8
++ grep -E '^[0-9a-f.:]+$'
++ for n in 1 2 3
++ dig +short AAAA api.weather.gov @8.8.8.8
++ grep -E '^[0-9a-f.:]+$'
++ for n in 1 2 3
++ dig +short AAAA api.weather.gov @8.8.8.8
++ grep -E '^[0-9a-f.:]+$'
++ echo 'set skip on lo0'
++ read i
++ echo 'block drop out quick to 23.211.139.210'
++ read i
++ echo 'block drop out quick to 23.211.139.211'
++ read i
++ echo 'block drop out quick to 23.49.248.146'
++ read i
++ echo 'block drop out quick to 23.49.248.150'
++ read i
++ echo 'block drop out quick to 23.49.248.153'
++ read i
++ echo 'block drop out quick to 23.49.248.154'
++ read i
++ echo 'block drop out quick to 23.49.248.155'
++ read i
++ echo 'block drop out quick to 23.49.248.159'
++ read i
++ echo 'block drop out quick to 23.49.248.161'
++ read i
++ echo 'block drop out quick to 23.49.248.162'
++ read i
++ echo 'block drop out quick to 23.49.248.164'
++ read i
++ echo 'block drop out quick to 2600:1404:ec00:28::17df:f1c7'
++ read i
++ echo 'block drop out quick to 2600:1404:ec00:28::17df:f1d8'
++ read i
++ echo 'block drop out quick to 2600:141b:f000:1f::1737:f305'
++ read i
++ echo 'block drop out quick to 2600:141b:f000:1f::1737:f309'
++ read i
++ echo 'block drop out quick to 51.81.167.44'
++ read i
++ wc -l pf.conf
+      17 pf.conf
++ sudo pfctl -f pf.conf
+pfctl: Use of -f option, could result in flushing of rules
+present in the main ruleset added by the system at startup.
+See /etc/pf.conf for further details.
+
+No ALTQ support in kernel
+ALTQ related functions disabled
++ sudo pfctl -e
+No ALTQ support in kernel
+ALTQ related functions disabled
+pf enabled
++ sudo pfctl -F states
+No ALTQ support in kernel
+ALTQ related functions disabled
+0 states cleared
++ curl -s -m 5 -o /dev/null -w 'open-meteo %{http_code}\n' 'https://api.open-meteo.com/v1/forecast?latitude=34&longitude=-118'
+open-meteo 000
++ xcrun simctl location 06AAB959-2B6C-4DF0-98E2-359877513300 clear
++ for i in 1 2 3 4
++ down
++ xcrun simctl shutdown 06AAB959-2B6C-4DF0-98E2-359877513300
++ sleep 2
++ sleep 5
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ sleep 2
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ saved timelines
++ python3 shots/saved.py /Users/runner/Library/Developer/CoreSimulator/Devices/06AAB959-2B6C-4DF0-98E2-359877513300/data timelines
++ up 21
++ xcrun simctl boot 06AAB959-2B6C-4DF0-98E2-359877513300
++ sleep 2
++ xcrun simctl bootstatus 06AAB959-2B6C-4DF0-98E2-359877513300 -b
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ sleep 20
++ t testLook 21-updated-hanging
++ TEST_RUNNER_SHOT_DIR=/Users/runner/work/Weather/Weather/ios/out
++ TEST_RUNNER_SHOT_NAME=21-updated-hanging
++ perl -e 'alarm 600; exec @ARGV' xcodebuild test-without-building -xctestrun build/Build/Products/Shots_iphonesimulator18.5-arm64.xctestrun -destination id=06AAB959-2B6C-4DF0-98E2-359877513300 -only-testing:WidgetUI/Place/testLook
++ date
+Mon Dec 28 04:22:17 UTC 2026
++ cut -c1-400
++ tail -8
++ grep -E 'error|passed|failed|Failed' /Users/runner/work/Weather/Weather/ios/out/t.txt
+Test Case '-[WidgetUI.Place testLook]' passed (101.693 seconds).
+Test Suite 'Place' passed at 2026-12-28 04:22:15.998.
+Test Suite 'WidgetUI.xctest' passed at 2026-12-28 04:22:15.999.
+Test Suite 'Selected tests' passed at 2026-12-28 04:22:15.999.
++ cp /Users/runner/work/Weather/Weather/ios/out/t.txt /Users/runner/work/Weather/Weather/ios/out/t-21-updated-hanging.txt
++ for i in 1 2 3 4
++ down
++ xcrun simctl shutdown 06AAB959-2B6C-4DF0-98E2-359877513300
++ sleep 2
++ sleep 2
++ sleep 5
++ for n in 1 2 3 4 5 6
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ sleep 2
++ sleep 2
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ saved timelines
++ python3 shots/saved.py /Users/runner/Library/Developer/CoreSimulator/Devices/06AAB959-2B6C-4DF0-98E2-359877513300/data timelines
++ sleep 2
++ sleep 2
++ up 22
++ xcrun simctl boot 06AAB959-2B6C-4DF0-98E2-359877513300
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ xcrun simctl bootstatus 06AAB959-2B6C-4DF0-98E2-359877513300 -b
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ sleep 20
++ t testLook 22-updated-hanging
++ TEST_RUNNER_SHOT_DIR=/Users/runner/work/Weather/Weather/ios/out
++ TEST_RUNNER_SHOT_NAME=22-updated-hanging
++ perl -e 'alarm 600; exec @ARGV' xcodebuild test-without-building -xctestrun build/Build/Products/Shots_iphonesimulator18.5-arm64.xctestrun -destination id=06AAB959-2B6C-4DF0-98E2-359877513300 -only-testing:WidgetUI/Place/testLook
++ date
+Mon Dec 28 04:26:11 UTC 2026
++ grep -E 'error|passed|failed|Failed' /Users/runner/work/Weather/Weather/ios/out/t.txt
++ cut -c1-400
++ tail -8
+2026-12-28 04:24:23.822060+0000 WidgetUI-Runner[23741:77191] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-28 04:24:23.865373+0000 WidgetUI-Runner[23741:77195] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+Test Case '-[WidgetUI.Place testLook]' passed (98.527 seconds).
+Test Suite 'Place' passed at 2026-12-28 04:26:09.893.
+Test Suite 'WidgetUI.xctest' passed at 2026-12-28 04:26:09.894.
+Test Suite 'Selected tests' passed at 2026-12-28 04:26:09.895.
++ cp /Users/runner/work/Weather/Weather/ios/out/t.txt /Users/runner/work/Weather/Weather/ios/out/t-22-updated-hanging.txt
++ for i in 1 2 3 4
++ down
++ xcrun simctl shutdown 06AAB959-2B6C-4DF0-98E2-359877513300
++ sleep 2
++ sleep 2
++ sleep 5
++ for n in 1 2 3 4 5 6
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ sleep 2
++ sleep 2
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ for n in 1 2 3 4 5 6
++ saved timelines
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ python3 shots/saved.py /Users/runner/Library/Developer/CoreSimulator/Devices/06AAB959-2B6C-4DF0-98E2-359877513300/data timelines
++ up 23
++ xcrun simctl boot 06AAB959-2B6C-4DF0-98E2-359877513300
++ sleep 2
++ sleep 2
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ xcrun simctl bootstatus 06AAB959-2B6C-4DF0-98E2-359877513300 -b
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ sleep 20
++ t testLook 23-updated-hanging
++ TEST_RUNNER_SHOT_DIR=/Users/runner/work/Weather/Weather/ios/out
++ TEST_RUNNER_SHOT_NAME=23-updated-hanging
++ perl -e 'alarm 600; exec @ARGV' xcodebuild test-without-building -xctestrun build/Build/Products/Shots_iphonesimulator18.5-arm64.xctestrun -destination id=06AAB959-2B6C-4DF0-98E2-359877513300 -only-testing:WidgetUI/Place/testLook
++ date
+Mon Dec 28 04:30:18 UTC 2026
++ grep -E 'error|passed|failed|Failed' /Users/runner/work/Weather/Weather/ios/out/t.txt
++ cut -c1-400
++ tail -8
+2026-12-28 04:28:31.138547+0000 WidgetUI-Runner[32967:102276] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-28 04:28:31.183951+0000 WidgetUI-Runner[32967:102276] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+Test Case '-[WidgetUI.Place testLook]' passed (98.276 seconds).
+Test Suite 'Place' passed at 2026-12-28 04:30:17.569.
+Test Suite 'WidgetUI.xctest' passed at 2026-12-28 04:30:17.570.
+Test Suite 'Selected tests' passed at 2026-12-28 04:30:17.570.
++ cp /Users/runner/work/Weather/Weather/ios/out/t.txt /Users/runner/work/Weather/Weather/ios/out/t-23-updated-hanging.txt
++ for i in 1 2 3 4
++ down
++ xcrun simctl shutdown 06AAB959-2B6C-4DF0-98E2-359877513300
++ sleep 2
++ sleep 2
++ sleep 5
++ for n in 1 2 3 4 5 6
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ sleep 2
++ sleep 2
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ sleep 2
++ sleep 2
++ saved timelines
++ python3 shots/saved.py /Users/runner/Library/Developer/CoreSimulator/Devices/06AAB959-2B6C-4DF0-98E2-359877513300/data timelines
++ up 24
++ xcrun simctl boot 06AAB959-2B6C-4DF0-98E2-359877513300
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ xcrun simctl bootstatus 06AAB959-2B6C-4DF0-98E2-359877513300 -b
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ sleep 20
++ t testLook 24-updated-hanging
++ TEST_RUNNER_SHOT_DIR=/Users/runner/work/Weather/Weather/ios/out
++ TEST_RUNNER_SHOT_NAME=24-updated-hanging
++ perl -e 'alarm 600; exec @ARGV' xcodebuild test-without-building -xctestrun build/Build/Products/Shots_iphonesimulator18.5-arm64.xctestrun -destination id=06AAB959-2B6C-4DF0-98E2-359877513300 -only-testing:WidgetUI/Place/testLook
++ date
+Mon Dec 28 04:34:18 UTC 2026
++ grep -E 'error|passed|failed|Failed' /Users/runner/work/Weather/Weather/ios/out/t.txt
++ cut -c1-400
++ tail -8
+Test Case '-[WidgetUI.Place testLook]' passed (98.677 seconds).
+Test Suite 'Place' passed at 2026-12-28 04:34:16.074.
+Test Suite 'WidgetUI.xctest' passed at 2026-12-28 04:34:16.082.
+Test Suite 'Selected tests' passed at 2026-12-28 04:34:16.082.
++ cp /Users/runner/work/Weather/Weather/ios/out/t.txt /Users/runner/work/Weather/Weather/ios/out/t-24-updated-hanging.txt
++ sudo pfctl -d
+No ALTQ support in kernel
+ALTQ related functions disabled
+pf disabled
++ ls /Users/runner/Library/Developer/CoreSimulator/Devices/06AAB959-2B6C-4DF0-98E2-359877513300/data/Library/Logs/CrashReporter /Users/runner/Library/Logs/DiagnosticReports
++ tail -20
+/Users/runner/Library/Developer/CoreSimulator/Devices/06AAB959-2B6C-4DF0-98E2-359877513300/data/Library/Logs/CrashReporter:
+Assistant
+DiagnosticLogs
+
+/Users/runner/Library/Logs/DiagnosticReports:
+Retired
++ cp '/Users/runner/Library/Logs/DiagnosticReports/WeatherDX*' /Users/runner/work/Weather/Weather/ios/out/
++ for f in '$OUT/log-*.txt'
++ grep -E 'WXT|timeline.store.*(reload:|entries|Reload|error|fail)|Request (began|started|ended)|timed out|Timed out|jetsam|crash|Watchdog|launch' /Users/runner/work/Weather/Weather/ios/out/log-1.txt
++ grep -i -E 'weatherdx|WXT'
++ cut -c1-420
++ rm /Users/runner/work/Weather/Weather/ios/out/log-1.txt
++ for f in '$OUT/log-*.txt'
++ grep -E 'WXT|timeline.store.*(reload:|entries|Reload|error|fail)|Request (began|started|ended)|timed out|Timed out|jetsam|crash|Watchdog|launch' /Users/runner/work/Weather/Weather/ios/out/log-21.txt
++ grep -i -E 'weatherdx|WXT'
++ cut -c1-420
++ rm /Users/runner/work/Weather/Weather/ios/out/log-21.txt
++ for f in '$OUT/log-*.txt'
++ grep -E 'WXT|timeline.store.*(reload:|entries|Reload|error|fail)|Request (began|started|ended)|timed out|Timed out|jetsam|crash|Watchdog|launch' /Users/runner/work/Weather/Weather/ios/out/log-22.txt
++ grep -i -E 'weatherdx|WXT'
++ cut -c1-420
++ rm /Users/runner/work/Weather/Weather/ios/out/log-22.txt
++ for f in '$OUT/log-*.txt'
++ grep -E 'WXT|timeline.store.*(reload:|entries|Reload|error|fail)|Request (began|started|ended)|timed out|Timed out|jetsam|crash|Watchdog|launch' /Users/runner/work/Weather/Weather/ios/out/log-23.txt
++ grep -i -E 'weatherdx|WXT'
++ cut -c1-420
++ rm /Users/runner/work/Weather/Weather/ios/out/log-23.txt
++ for f in '$OUT/log-*.txt'
++ grep -E 'WXT|timeline.store.*(reload:|entries|Reload|error|fail)|Request (began|started|ended)|timed out|Timed out|jetsam|crash|Watchdog|launch' /Users/runner/work/Weather/Weather/ios/out/log-24.txt
++ grep -i -E 'weatherdx|WXT'
++ cut -c1-420
++ rm /Users/runner/work/Weather/Weather/ios/out/log-24.txt
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/1-online-all.png --out /Users/runner/work/Weather/Weather/ios/out/1-online-all.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/1-online-all.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/21-updated-hanging-0.png --out /Users/runner/work/Weather/Weather/ios/out/21-updated-hanging-0.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/21-updated-hanging-0.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/21-updated-hanging-20.png --out /Users/runner/work/Weather/Weather/ios/out/21-updated-hanging-20.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/21-updated-hanging-20.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/21-updated-hanging-45.png --out /Users/runner/work/Weather/Weather/ios/out/21-updated-hanging-45.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/21-updated-hanging-45.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/21-updated-hanging-90.png --out /Users/runner/work/Weather/Weather/ios/out/21-updated-hanging-90.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/21-updated-hanging-90.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/22-updated-hanging-0.png --out /Users/runner/work/Weather/Weather/ios/out/22-updated-hanging-0.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/22-updated-hanging-0.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/22-updated-hanging-20.png --out /Users/runner/work/Weather/Weather/ios/out/22-updated-hanging-20.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/22-updated-hanging-20.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/22-updated-hanging-45.png --out /Users/runner/work/Weather/Weather/ios/out/22-updated-hanging-45.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/22-updated-hanging-45.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/22-updated-hanging-90.png --out /Users/runner/work/Weather/Weather/ios/out/22-updated-hanging-90.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/22-updated-hanging-90.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/23-updated-hanging-0.png --out /Users/runner/work/Weather/Weather/ios/out/23-updated-hanging-0.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/23-updated-hanging-0.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/23-updated-hanging-20.png --out /Users/runner/work/Weather/Weather/ios/out/23-updated-hanging-20.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/23-updated-hanging-20.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/23-updated-hanging-45.png --out /Users/runner/work/Weather/Weather/ios/out/23-updated-hanging-45.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/23-updated-hanging-45.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/23-updated-hanging-90.png --out /Users/runner/work/Weather/Weather/ios/out/23-updated-hanging-90.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/23-updated-hanging-90.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/24-updated-hanging-0.png --out /Users/runner/work/Weather/Weather/ios/out/24-updated-hanging-0.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/24-updated-hanging-0.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/24-updated-hanging-20.png --out /Users/runner/work/Weather/Weather/ios/out/24-updated-hanging-20.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/24-updated-hanging-20.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/24-updated-hanging-45.png --out /Users/runner/work/Weather/Weather/ios/out/24-updated-hanging-45.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/24-updated-hanging-45.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/24-updated-hanging-90.png --out /Users/runner/work/Weather/Weather/ios/out/24-updated-hanging-90.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/24-updated-hanging-90.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/app-1-online-all.png --out /Users/runner/work/Weather/Weather/ios/out/app-1-online-all.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/app-1-online-all.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/gallery-1-online-all-Plains-0.png --out /Users/runner/work/Weather/Weather/ios/out/gallery-1-online-all-Plains-0.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/gallery-1-online-all-Plains-0.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/gallery-1-online-all-WeatherDX-1.png --out /Users/runner/work/Weather/Weather/ios/out/gallery-1-online-all-WeatherDX-1.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/gallery-1-online-all-WeatherDX-1.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/step-cell-1-online-all-Plai.png --out /Users/runner/work/Weather/Weather/ios/out/step-cell-1-online-all-Plai.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/step-cell-1-online-all-Plai.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/step-cell-1-online-all-Weat.png --out /Users/runner/work/Weather/Weather/ios/out/step-cell-1-online-all-Weat.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/step-cell-1-online-all-Weat.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/step-gallery-1-online-all.png --out /Users/runner/work/Weather/Weather/ios/out/step-gallery-1-online-all.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/step-gallery-1-online-all.png
++ for f in '$OUT/*.png'
++ sips -s format jpeg -s formatOptions 70 --resampleWidth 600 /Users/runner/work/Weather/Weather/ios/out/step-search-1-online-all.png --out /Users/runner/work/Weather/Weather/ios/out/step-search-1-online-all.jpg
++ rm /Users/runner/work/Weather/Weather/ios/out/step-search-1-online-all.png
++ pkill -f 'log stream'
++ xcrun simctl shutdown 06AAB959-2B6C-4DF0-98E2-359877513300
++ sleep 2
++ sleep 2
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ for n in 1 2 3 4 5 6
++ xcrun simctl spawn 06AAB959-2B6C-4DF0-98E2-359877513300 log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "runningboardd" AND eventMessage CONTAINS "weatherdx") OR process == "ReportCrash"'
++ sleep 2
++ sleep 2
++ pkill -f launchd_sim
++ date
+Mon Dec 28 04:34:31 UTC 2026
++ true

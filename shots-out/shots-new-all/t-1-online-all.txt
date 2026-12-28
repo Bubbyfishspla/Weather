@@ -1,0 +1,238 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun build/Build/Products/Shots_iphonesimulator18.5-arm64.xctestrun -destination id=06AAB959-2B6C-4DF0-98E2-359877513300 "-only-testing:WidgetUI/Place/testAdd"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:06AAB959-2B6C-4DF0-98E2-359877513300, OS:26.2, name:iPhone 16 }
+{ platform:iOS Simulator, arch:x86_64, id:06AAB959-2B6C-4DF0-98E2-359877513300, OS:26.2, name:iPhone 16 }
+2026-12-28 04:14:03.156633+0000 WidgetUI-Runner[6908:25374] [UIKit App Config] `UIScene` lifecycle will soon be required. Failure to adopt will result in an assert in the future.
+2026-12-28 04:14:03.179698+0000 WidgetUI-Runner[6908:25374] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-28 04:14:12.401.
+Test Suite 'WidgetUI.xctest' started at 2026-12-28 04:14:12.403.
+Test Suite 'Place' started at 2026-12-28 04:14:12.403.
+Test Case '-[WidgetUI.Place testAdd]' started.
+    t =     0.00s Start Test at 2026-12-28 04:14:12.404
+    t =     0.67s Set Up
+    t =     0.68s Open com.weatherdx.app
+    t =     0.68s     Launch com.weatherdx.app
+    t =    11.30s         Setting up automation session
+    t =    12.56s         Wait for com.weatherdx.app to idle
+    t =    21.36s Checking existence of `"Allow While Using App" Button`
+    t =    22.26s Checking existence of `"Allow" Button`
+    t =    22.31s Checking existence of `"Allow Once" Button`
+    t =    22.35s Checking existence of `"OK" Button`
+    t =    23.56s Pressing Home button
+    t =    25.71s Press Application 'com.apple.springboard'[0.50, 0.80] for 2.0 seconds
+    t =    25.71s     Wait for com.apple.springboard to idle
+    t =    25.71s     Find the Application 'com.apple.springboard'
+    t =    25.87s     Check for interrupting elements affecting " " Application
+    t =    26.08s     Synthesize event
+    t =    26.09s         Find the Application 'com.apple.springboard'
+    t =    26.15s         Find the Application 'com.apple.springboard'
+    t =    26.25s         Find the Application 'com.apple.springboard'
+    t =    28.57s     Wait for com.apple.springboard to idle
+    t =    29.58s Waiting 15.0s for "Edit" Button to exist
+    t =    30.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Edit" Button`
+    t =    30.61s         Checking existence of `"Edit" Button`
+    t =    30.96s Tap "Edit" Button
+    t =    30.97s     Wait for com.apple.springboard to idle
+    t =    30.99s     Find the "Edit" Button
+    t =    31.36s     Check for interrupting elements affecting "Edit" Button
+    t =    31.77s     Synthesize event
+    t =    34.24s     Wait for com.apple.springboard to idle
+    t =    38.33s Waiting 15.0s for "Add Widget" Button to exist
+    t =    39.38s     Checking `Expect predicate `existsNoRetry == 1` for object "Add Widget" Button`
+    t =    39.38s         Checking existence of `"Add Widget" Button`
+    t =    39.74s Tap "Add Widget" Button
+    t =    39.74s     Wait for com.apple.springboard to idle
+    t =    39.76s     Find the "Add Widget" Button
+    t =    39.97s     Check for interrupting elements affecting "Add Widget" Button
+    t =    40.13s     Synthesize event
+    t =    41.53s     Wait for com.apple.springboard to idle
+    t =    44.62s Waiting 8.0s for SearchField (First Match) to exist
+    t =    45.68s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    45.68s         Checking existence of `SearchField (First Match)`
+    t =    45.86s Tap SearchField (First Match)
+    t =    45.86s     Wait for com.apple.springboard to idle
+    t =    45.86s     Find the SearchField (First Match)
+    t =    46.08s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    46.20s     Synthesize event
+    t =    47.00s     Wait for com.apple.springboard to idle
+    t =    47.38s Type 'Weather DX' into "Search Widgets" SearchField
+    t =    47.38s     Wait for com.apple.springboard to idle
+    t =    47.58s     Find the "Search Widgets" SearchField
+    t =    48.18s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    48.36s     Synthesize event
+    t =    48.75s     Wait for com.apple.springboard to idle
+    t =    50.97s Checking existence of `Cell (First Match)`
+    t =    51.43s Waiting 8.0s for Cell (First Match) to exist
+    t =    52.49s     Checking `Expect predicate `existsNoRetry == 1` for object Cell (First Match)`
+    t =    52.50s         Checking existence of `Cell (First Match)`
+    t =    52.99s Tap Cell (First Match)
+    t =    52.99s     Wait for com.apple.springboard to idle
+    t =    53.00s     Find the Cell (First Match)
+    t =    53.26s     Check for interrupting elements affecting "Weather DX" Cell
+    t =    53.36s     Synthesize event
+    t =    55.60s     Wait for com.apple.springboard to idle
+    t =    59.22s Requesting snapshot of accessibility hierarchy for app with pid 3030
+    t =    60.11s Requesting snapshot of accessibility hierarchy for app with pid 3030
+    t =    60.28s Swipe left Application 'com.apple.springboard'
+    t =    60.28s     Wait for com.apple.springboard to idle
+    t =    60.28s     Find the Application 'com.apple.springboard'
+    t =    60.34s     Check for interrupting elements affecting " " Application
+    t =    60.41s     Synthesize event
+    t =    60.83s     Wait for com.apple.springboard to idle
+    t =    62.59s Waiting 5.0s for Button (First Match) to exist
+    t =    63.64s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    63.64s         Checking existence of `Button (First Match)`
+    t =    63.95s Tap Button (First Match)
+    t =    63.95s     Wait for com.apple.springboard to idle
+    t =    63.95s     Find the Button (First Match)
+    t =    64.23s     Check for interrupting elements affecting " Add Widget" Button
+    t =    64.34s     Synthesize event
+    t =    66.06s     Wait for com.apple.springboard to idle
+    t =    68.90s Waiting 4.0s for "Done" Button to exist
+    t =    69.90s     Checking `Expect predicate `existsNoRetry == 1` for object "Done" Button`
+    t =    69.90s         Checking existence of `"Done" Button`
+    t =    69.98s         Capturing element debug description
+    t =    70.92s     Checking `Expect predicate `existsNoRetry == 1` for object "Done" Button`
+    t =    70.92s         Checking existence of `"Done" Button`
+    t =    71.01s         Capturing element debug description
+    t =    71.96s     Checking `Expect predicate `existsNoRetry == 1` for object "Done" Button`
+    t =    71.96s         Checking existence of `"Done" Button`
+    t =    72.06s         Capturing element debug description
+    t =    72.90s     Checking `Expect predicate `existsNoRetry == 1` for object "Done" Button`
+    t =    72.90s         Checking existence of `"Done" Button`
+    t =    72.97s         Capturing element debug description
+    t =    72.98s     Checking existence of `"Done" Button`
+    t =    73.04s Collecting debug information to assist test failure triage
+    t =    73.05s     Requesting snapshot of accessibility hierarchy for app with pid 3030
+    t =    76.17s Checking existence of `"Allow While Using App" Button`
+    t =    76.25s Checking existence of `"Allow" Button`
+    t =    76.32s Tap "Allow" Button
+    t =    76.32s     Wait for com.apple.springboard to idle
+    t =    76.35s     Find the "Allow" Button
+    t =    76.46s     Check for interrupting elements affecting "Allow" Button
+    t =    76.71s     Synthesize event
+    t =    77.37s     Wait for com.apple.springboard to idle
+    t =    78.74s Checking existence of `"Allow Once" Button`
+    t =    78.95s Checking existence of `"OK" Button`
+    t =    79.20s Pressing Home button
+    t =    81.34s Press Application 'com.apple.springboard'[0.50, 0.80] for 2.0 seconds
+    t =    81.34s     Wait for com.apple.springboard to idle
+    t =    81.35s     Find the Application 'com.apple.springboard'
+    t =    81.50s     Check for interrupting elements affecting " " Application
+    t =    81.78s     Synthesize event
+    t =    81.79s         Find the Application 'com.apple.springboard'
+    t =    81.85s         Find the Application 'com.apple.springboard'
+    t =    81.94s         Find the Application 'com.apple.springboard'
+    t =    84.33s     Wait for com.apple.springboard to idle
+    t =    85.39s Waiting 15.0s for "Edit" Button to exist
+    t =    86.40s     Checking `Expect predicate `existsNoRetry == 1` for object "Edit" Button`
+    t =    86.41s         Checking existence of `"Edit" Button`
+    t =    86.61s Tap "Edit" Button
+    t =    86.61s     Wait for com.apple.springboard to idle
+    t =    86.62s     Find the "Edit" Button
+    t =    86.79s     Check for interrupting elements affecting "Edit" Button
+    t =    86.91s     Synthesize event
+    t =    87.85s     Wait for com.apple.springboard to idle
+    t =    91.98s Waiting 15.0s for "Add Widget" Button to exist
+    t =    93.01s     Checking `Expect predicate `existsNoRetry == 1` for object "Add Widget" Button`
+    t =    93.02s         Checking existence of `"Add Widget" Button`
+    t =    93.30s Tap "Add Widget" Button
+    t =    93.30s     Wait for com.apple.springboard to idle
+    t =    93.36s     Find the "Add Widget" Button
+    t =    93.61s     Check for interrupting elements affecting "Add Widget" Button
+    t =    93.79s     Synthesize event
+    t =    94.93s     Wait for com.apple.springboard to idle
+    t =    98.41s Waiting 8.0s for SearchField (First Match) to exist
+    t =    99.48s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    99.48s         Checking existence of `SearchField (First Match)`
+    t =    99.65s Tap SearchField (First Match)
+    t =    99.65s     Wait for com.apple.springboard to idle
+    t =    99.65s     Find the SearchField (First Match)
+    t =    99.80s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    99.92s     Synthesize event
+    t =   100.45s     Wait for com.apple.springboard to idle
+    t =   100.93s Type 'Weather DX' into "Search Widgets" SearchField
+    t =   100.94s     Wait for com.apple.springboard to idle
+    t =   100.95s     Find the "Search Widgets" SearchField
+    t =   101.39s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =   101.59s     Synthesize event
+    t =   101.98s     Wait for com.apple.springboard to idle
+    t =   104.09s Checking existence of `Cell (First Match)`
+    t =   104.31s Waiting 8.0s for Cell (First Match) to exist
+    t =   105.31s     Checking `Expect predicate `existsNoRetry == 1` for object Cell (First Match)`
+    t =   105.31s         Checking existence of `Cell (First Match)`
+    t =   106.05s Tap Cell (First Match)
+    t =   106.05s     Wait for com.apple.springboard to idle
+    t =   106.05s     Find the Cell (First Match)
+    t =   106.30s     Check for interrupting elements affecting "Weather DX" Cell
+    t =   106.44s     Synthesize event
+    t =   108.85s     Wait for com.apple.springboard to idle
+    t =   112.52s Requesting snapshot of accessibility hierarchy for app with pid 3030
+    t =   113.50s Requesting snapshot of accessibility hierarchy for app with pid 3030
+    t =   113.66s Swipe left Application 'com.apple.springboard'
+    t =   113.66s     Wait for com.apple.springboard to idle
+    t =   113.66s     Find the Application 'com.apple.springboard'
+    t =   113.73s     Check for interrupting elements affecting " " Application
+    t =   113.81s     Synthesize event
+    t =   114.26s     Wait for com.apple.springboard to idle
+    t =   115.74s Swipe left Application 'com.apple.springboard'
+    t =   115.74s     Wait for com.apple.springboard to idle
+    t =   115.74s     Find the Application 'com.apple.springboard'
+    t =   115.84s     Check for interrupting elements affecting " " Application
+    t =   115.96s     Synthesize event
+    t =   116.43s     Wait for com.apple.springboard to idle
+    t =   117.86s Swipe left Application 'com.apple.springboard'
+    t =   117.86s     Wait for com.apple.springboard to idle
+    t =   117.86s     Find the Application 'com.apple.springboard'
+    t =   117.95s     Check for interrupting elements affecting " " Application
+    t =   118.07s     Synthesize event
+    t =   118.51s     Wait for com.apple.springboard to idle
+    t =   120.32s Waiting 5.0s for Button (First Match) to exist
+    t =   121.37s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   121.38s         Checking existence of `Button (First Match)`
+    t =   121.77s Tap Button (First Match)
+    t =   121.77s     Wait for com.apple.springboard to idle
+    t =   121.78s     Find the Button (First Match)
+    t =   122.07s     Check for interrupting elements affecting " Add Widget" Button
+    t =   122.19s     Synthesize event
+    t =   123.85s     Wait for com.apple.springboard to idle
+    t =   126.83s Waiting 4.0s for "Done" Button to exist
+    t =   127.91s     Checking `Expect predicate `existsNoRetry == 1` for object "Done" Button`
+    t =   127.91s         Checking existence of `"Done" Button`
+    t =   128.10s Tap "Done" Button
+    t =   128.10s     Wait for com.apple.springboard to idle
+    t =   128.11s     Find the "Done" Button
+    t =   128.26s     Check for interrupting elements affecting "Done" Button
+    t =   128.38s     Synthesize event
+    t =   128.73s     Wait for com.apple.springboard to idle
+    t =   133.32s Checking existence of `"Allow While Using App" Button`
+    t =   133.68s Checking existence of `"Allow" Button`
+    t =   133.96s Checking existence of `"Allow Once" Button`
+    t =   134.07s Checking existence of `"OK" Button`
+    t =   159.20s Checking existence of `"Allow While Using App" Button`
+    t =   159.45s Checking existence of `"Allow" Button`
+    t =   159.55s Checking existence of `"Allow Once" Button`
+    t =   159.65s Checking existence of `"OK" Button`
+    t =   160.15s Requesting snapshot of accessibility hierarchy for app with pid 3030
+    t =   161.12s Requesting snapshot of accessibility hierarchy for app with pid 3030
+    t =   161.28s Tear Down
+Test Case '-[WidgetUI.Place testAdd]' passed (162.232 seconds).
+Test Suite 'Place' passed at 2026-12-28 04:16:54.637.
+	 Executed 1 test, with 0 failures (0 unexpected) in 162.232 (162.234) seconds
+Test Suite 'WidgetUI.xctest' passed at 2026-12-28 04:16:54.638.
+	 Executed 1 test, with 0 failures (0 unexpected) in 162.232 (162.235) seconds
+Test Suite 'Selected tests' passed at 2026-12-28 04:16:54.639.
+	 Executed 1 test, with 0 failures (0 unexpected) in 162.232 (162.238) seconds
+2026-12-28 04:16:55.551 xcodebuild[6304:23682] [MT] IDETestOperationsObserverDebug: 188.155 elapsed -- Testing started completed.
+2026-12-28 04:16:55.551 xcodebuild[6304:23682] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 04:16:55.551 xcodebuild[6304:23682] [MT] IDETestOperationsObserverDebug: 188.155 sec, +188.154 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/WeatherDX-fkqwenhmwmjkbkeagawuujogacuy/Logs/Test/Test-Shots-2026.12.28_04-13-46-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

@@ -1,0 +1,48 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun build/Build/Products/Shots_iphonesimulator18.5-arm64.xctestrun -destination id=06AAB959-2B6C-4DF0-98E2-359877513300 "-only-testing:WidgetUI/Place/testLook"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:06AAB959-2B6C-4DF0-98E2-359877513300, OS:26.2, name:iPhone 16 }
+{ platform:iOS Simulator, arch:x86_64, id:06AAB959-2B6C-4DF0-98E2-359877513300, OS:26.2, name:iPhone 16 }
+2026-12-28 04:28:31.093996+0000 WidgetUI-Runner[32967:101553] [UIKit App Config] `UIScene` lifecycle will soon be required. Failure to adopt will result in an assert in the future.
+2026-12-28 04:28:31.100815+0000 WidgetUI-Runner[32967:101553] [Default] Running tests...
+2026-12-28 04:28:31.138547+0000 WidgetUI-Runner[32967:102276] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-28 04:28:31.183951+0000 WidgetUI-Runner[32967:102276] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-28 04:28:39.291.
+Test Suite 'WidgetUI.xctest' started at 2026-12-28 04:28:39.291.
+Test Suite 'Place' started at 2026-12-28 04:28:39.292.
+Test Case '-[WidgetUI.Place testLook]' started.
+    t =     0.00s Start Test at 2026-12-28 04:28:39.292
+    t =     0.66s Set Up
+    t =     0.66s Pressing Home button
+    t =     3.32s Checking existence of `Icon (First Match)`
+    t =     3.60s Find the Icon (First Match)
+    t =     3.70s Swipe left Application 'com.apple.springboard'
+    t =     3.70s     Wait for com.apple.springboard to idle
+    t =     3.70s     Find the Application 'com.apple.springboard'
+    t =     3.87s     Check for interrupting elements affecting " " Application
+    t =     3.99s     Synthesize event
+    t =     4.42s     Wait for com.apple.springboard to idle
+    t =     6.49s Checking existence of `"WidgetUI-Runner" Icon`
+    t =     6.59s Find the "WidgetUI-Runner" Icon
+    t =     6.69s Checking existence of `"WidgetUI-Runner" Icon`
+    t =     6.77s Find the "WidgetUI-Runner" Icon
+    t =    98.18s Tear Down
+Test Case '-[WidgetUI.Place testLook]' passed (98.276 seconds).
+Test Suite 'Place' passed at 2026-12-28 04:30:17.569.
+	 Executed 1 test, with 0 failures (0 unexpected) in 98.276 (98.277) seconds
+Test Suite 'WidgetUI.xctest' passed at 2026-12-28 04:30:17.570.
+	 Executed 1 test, with 0 failures (0 unexpected) in 98.276 (98.278) seconds
+Test Suite 'Selected tests' passed at 2026-12-28 04:30:17.570.
+	 Executed 1 test, with 0 failures (0 unexpected) in 98.276 (98.279) seconds
+2026-12-28 04:30:18.244 xcodebuild[31746:98044] [MT] IDETestOperationsObserverDebug: 135.194 elapsed -- Testing started completed.
+2026-12-28 04:30:18.244 xcodebuild[31746:98044] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 04:30:18.244 xcodebuild[31746:98044] [MT] IDETestOperationsObserverDebug: 135.194 sec, +135.194 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/WeatherDX-bifmerlrsxrcyrbntuzfyjfcmrsn/Logs/Test/Test-Shots-2026.12.28_04-28-02-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
