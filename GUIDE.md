@@ -236,7 +236,7 @@ Nearly all of it goes through `store(key, value)` in `app.js`, which is `localSt
 
 **Saved places stay on the device.** No request carries the name of a place or a plan. Weather services get the coordinates, because they can't answer without them, rounded to 3 decimals (about 100 meters) or 2; only the FAA's airspace services get the exact pin. The service worker keeps nothing but the app's own files. In the iPhone app, `LocalOnly.swift` leaves the web view's storage out of iCloud and computer backups, so settings, plans and records don't come along to a new phone either.
 
-The widgets keep the look their button is on, the place and the forecast in the widget's own storage; a theme picked with a long press is kept by the phone. From the app they take one thing, the background picked for them in its Settings, in `widget.json` in a folder the two share. They don't follow the app's own look by themselves, and show the phone's own location, never a saved place.
+The widgets keep the look their button is on, the place and the forecast (every hour of 10 days, for when there is no connection) in the widget's own storage; a theme picked with a long press is kept by the phone. From the app they take one thing, the background picked for them in its Settings, in `widget.json` in a folder the two share. They don't follow the app's own look by themselves, and show the phone's own location, never a saved place.
 
 ## 6. Where the data comes from
 
@@ -526,7 +526,7 @@ Good to know:
 
 **Look at every visible change** at 320 and 390 px, in a light look, a dark look and Night vision, with Motion set to Reduced, before you ask for a yes.
 
-**Pictures of the real iPhone app or widgets** need a Mac, so they come from a temporary workflow in GitHub Actions on a branch named `claude/…-scratch`, which starts an iPhone simulator. `claude/theme-widgets-scratch` draws every Home Screen widget, each to its own picture (`ios/shots/Shots.swift`), `claude/lock-widget-scratch` the Lock Screen and `claude/contour-scratch` the app; copy their `.github/workflows/shots.yml` while those branches exist. It takes about 25 minutes. Never merge a scratch branch.
+**Pictures of the real iPhone app or widgets** need a Mac, so they come from a temporary workflow in GitHub Actions on a branch named `claude/…-scratch`, which starts an iPhone simulator. `claude/theme-widgets-scratch` draws every Home Screen widget, each to its own picture (`ios/shots/Shots.swift`), `claude/lock-widget-scratch` the Lock Screen and `claude/contour-scratch` the app; `claude/offline-widgets-scratch` puts the real widgets on the simulator's Home Screen, cuts the connection and restarts it (`ios/shots/real.sh`); copy their `.github/workflows/shots.yml` while those branches exist. It takes about 25 minutes. Never merge a scratch branch.
 
 ## 11. Publish, check and go back
 
@@ -576,7 +576,7 @@ Both sites show the new `V`, the TFR answer starts with its version and time, an
 | `WeatherDX/GoogleSignIn.swift` | Google's sign-in sheet; the lasting sign-in stays in the Keychain |
 | `Shared/WidgetPick.swift` | The background that the app's Settings give the widgets: what is kept, and where the folder is that both can open. In the app and in the widgets |
 | `Shared/AppGroup.entitlements` | Asks for that folder |
-| `WeatherDXWidget/Model.swift` | The widgets' own forecast (`Forecast.load`), severe warnings (`Warnings`), words (`word`), what the Lock Screen shows (`Lock`), location, storage (`Store`) |
+| `WeatherDXWidget/Model.swift` | The widgets' own forecast (`Forecast.load`), what it says for an hour (`read`), severe warnings (`Warnings`), words (`word`), what the Lock Screen shows (`Lock`), what is said with nothing to show (`Notice`) and about a saved forecast (`savedAt`), location, storage (`Store`), when to load (`Loader`) and whether there is a connection (`Net`) |
 | `WeatherDXWidget/Views.swift` | Layout. `Ctx` holds the parts: `hero` (now), `sky` (sun path), `next` (24 hours), `tenDays`. `WidgetBody` puts them together by size and by the look's layout, `Backdrop` is the picture behind them, `LockViews` is the Lock Screen |
 | `WeatherDXWidget/Looks.swift` | The twelve looks (`NAMES`, `KEYS`, `VERSIONS`), what a widget is set to (`Choice`), and which picture and colors that gives now (`Pics`, `lookOf`) |
 | `WeatherDXWidget/Original.swift` | Flyway's version "Original": the colors and hills of the widget from before the pictures, drawn in Swift |
@@ -618,6 +618,14 @@ An app and its widgets can only share a folder that Apple gives them, an App Gro
 A new look or version needs its place in `WGV` in `app.js` when its radios aren't named like the others. `app.test.js` compares the choices with `Looks.swift`.
 
 Never change a widget's `kind`, or widgets that people have placed go blank.
+
+**Without a connection**
+
+Every forecast that loads is saved with all its hours. A widget that gets no new one shows the saved forecast's own hour, day and picture for the present moment, and moves on each hour. Once that forecast is over an hour old the widget says when it was saved ("Saved 2:05 PM", with the day once that isn't today): where the sunset stands, beside the buttons above the sun's path, or on a small widget under the sky or in place of the high and low. It is a time and not an age, because iOS may leave a widget as it is for hours. The round Lock Screen widget and the line above the clock have no room for it.
+
+When no hour is left, or nothing was ever saved, `Notice` says why: "Offline" with "No saved forecast" or "Saved forecast ran out", or "No forecast yet" when there is a connection and the service failed. The last saved hour is never shown as the weather now: `read()` gives nothing after it.
+
+iOS gives a widget only a short time to answer, and shows nothing new if it takes longer. So `Loader.update` asks `Net.down()` first and goes straight to the saved forecast without a connection. The other waits are short too: 4 seconds for the location when there is a place to go on with (8 when there is none), 10 for the forecast. Keep them short.
 
 **To change words or a value on a widget**
 
