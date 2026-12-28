@@ -58,5 +58,8 @@ import XCTest
         for i in [10, 40, 70] { hold(i == 10 ? 10 : 30); shot(tag + "-\(i)") }
         tree(tag)
     }
-    func testLook() { home(); hold(20); shot(tag); tree(tag) }
+    func testLook() {
+        home(); shot(tag + "-0")
+        for i in [20, 45, 90] { hold(i == 45 ? 25 : i == 20 ? 20 : 45); shot(tag + "-\(i)") }
+    }
 }

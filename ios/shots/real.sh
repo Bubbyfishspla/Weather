@@ -19,12 +19,18 @@ xcrun simctl install $ID $APP
 xcrun simctl location $ID set 34.0522,-118.2437
 for a in com.weatherdx.app com.weatherdx.app.widget; do xcrun simctl privacy $ID grant location $a; done
 t testAdd 1-online-$PART; saved show
-block() { sudo sed -i '' -e '/ api\./d' /etc/hosts; printf "$1 api.open-meteo.com\n$1 api.weather.gov\n" | sudo tee -a /etc/hosts; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; }
-block 127.0.0.1; t testRefresh 2-refused # as when nothing answers at once
-block 10.255.255.1; xcrun simctl location $ID clear; t testRefresh 3-hanging # a signal that leads nowhere, and no location
-block 127.0.0.1; down; saved show; saved age 5; up 4; t testRefresh 4-restart-5h
-down; saved age 40; up 5; t testRefresh 5-restart-45h
-down; saved drop; up 6; t testRefresh 6-restart-none; t testAddOne 7-added-none
+# cut off for good: the two services by name and by every address they have. drop: nothing comes back, as with a signal that leads nowhere; return: refused at once
+block() { for h in api.open-meteo.com api.weather.gov; do for t in A AAAA; do for n in 1 2 3; do dig +short $t $h @8.8.8.8 | grep -E '^[0-9a-f.:]+$'; done; done; done | sort -u > ips
+  (echo 'set skip on lo0'; while read i; do echo "block $1 out quick to $i"; done < ips) > pf.conf; wc -l pf.conf; sudo pfctl -f pf.conf; sudo pfctl -e; sudo pfctl -F states
+  curl -s -m 5 -o /dev/null -w 'open-meteo %{http_code}\n' 'https://api.open-meteo.com/v1/forecast?latitude=34&longitude=-118'; }
+block drop; xcrun simctl location $ID clear
+down; saved show; saved timelines; up 2; t testLook 2-updated-hanging
+down; saved age 5; up 3; t testLook 3-restart-5h; t testRefresh 3-restart-5h-r
+down; saved age 45; saved timelines; up 4; t testLook 4-updated-45h
+block return
+down; saved drop; up 5; t testRefresh 5-none
+down; saved timelines; up 6; t testLook 6-updated-none; t testAddOne 7-added-none
+sudo pfctl -d
 ls $DATA/Library/Logs/CrashReporter ~/Library/Logs/DiagnosticReports 2>/dev/null | tail -20
 cp ~/Library/Logs/DiagnosticReports/WeatherDX* $OUT/ 2>/dev/null
 for f in $OUT/log-*.txt; do grep -E "WXT|timeline.store.*(reload:|entries|Reload|error|fail)|Request (began|started|ended)|timed out|Timed out|jetsam|crash" $f | grep -i -E "weatherdx|WXT" | cut -c1-420 > $f.short; rm $f; done
