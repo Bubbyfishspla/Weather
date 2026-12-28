@@ -17,8 +17,8 @@ import XCTest
         XCUIDevice.shared.press(.home); hold(1.5)
         sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80)).press(forDuration: 2)
         hold(1)
-        if sb.buttons["Edit"].waitForExistence(timeout: 5) { sb.buttons["Edit"].tap(); hold(1) }
-        guard sb.buttons["Add Widget"].waitForExistence(timeout: 6) else { tree("no-add"); shot("no-add"); return XCTFail("no Add Widget") }
+        if sb.buttons["Edit"].waitForExistence(timeout: 15) { sb.buttons["Edit"].tap(); hold(3) }
+        guard sb.buttons["Add Widget"].waitForExistence(timeout: 15) else { tree("no-add"); shot("no-add"); return XCTFail("no Add Widget") }
         sb.buttons["Add Widget"].tap(); hold(2)
         let s = sb.searchFields.firstMatch
         guard s.waitForExistence(timeout: 8) else { tree("no-search"); shot("no-search"); return XCTFail("no search") }

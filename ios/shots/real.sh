@@ -1,5 +1,5 @@
 # Scratch only: the real widgets on a simulator's Home Screen, online, offline, after a restart and with an old or no forecast.
-set -x
+set -x; date
 OUT=$PWD/out; mkdir -p $OUT
 ID=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
@@ -12,7 +12,7 @@ RUN=$(ls build/Build/Products/*.xctestrun | head -1)
 up() { xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b > /dev/null; sleep 20
   (xcrun simctl spawn $ID log stream --level info --style compact --predicate 'process == "chronod" OR process CONTAINS "WeatherDX" OR (process == "SpringBoard" AND eventMessage CONTAINS "weatherdx") OR (process == "ReportCrash")' >> $OUT/log-$1.txt 2>&1 &) ; }
 down() { xcrun simctl shutdown $ID; sleep 5; }
-t() { TEST_RUNNER_SHOT_DIR=$OUT TEST_RUNNER_SHOT_NAME=$2 perl -e 'alarm 420; exec @ARGV' xcodebuild test-without-building -xctestrun $RUN -destination "id=$ID" -only-testing:WidgetUI/Place/$1 2>&1 | grep -E "error|passed|failed|Failed" | tail -8; }
+t() { TEST_RUNNER_SHOT_DIR=$OUT TEST_RUNNER_SHOT_NAME=$2 perl -e 'alarm 420; exec @ARGV' xcodebuild test-without-building -xctestrun $RUN -destination "id=$ID" -only-testing:WidgetUI/Place/$1 > $OUT/t.txt 2>&1 < /dev/null; date; grep -E "error|passed|failed|Failed" $OUT/t.txt | cut -c1-400 | tail -8; }
 saved() { python3 shots/saved.py $DATA "$@"; }
 up 1
 xcrun simctl install $ID $APP
@@ -32,4 +32,4 @@ ls $DATA/Library/Logs/CrashReporter ~/Library/Logs/DiagnosticReports 2>/dev/null
 cp ~/Library/Logs/DiagnosticReports/WeatherDX* $OUT/ 2>/dev/null
 for f in $OUT/log-*.txt; do grep -i -E "weatherdx|WXT" $f | cut -c1-420 | tail -500 > $f.short; rm $f; done
 for f in $OUT/*.png; do sips -s format jpeg -s formatOptions 70 --resampleWidth 600 $f --out ${f%.png}.jpg > /dev/null && rm $f; done
-true
+pkill -f 'log stream'; xcrun simctl shutdown $ID; pkill -f launchd_sim; date; true

@@ -12,7 +12,7 @@ jobs:
         part: [now, hang, old, none]
     env:
       PART: ${{ matrix.part }}
-    runs-on: macos-15-intel
+    runs-on: macos-26
     timeout-minutes: 60
     permissions:
       contents: read
@@ -32,7 +32,8 @@ jobs:
             -derivedDataPath build ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" CODE_SIGN_IDENTITY=- > build/log 2>&1 || { grep -E "error" build/log | sort -u | head -40; exit 1; }
       - name: Look
         working-directory: ios
-        run: bash shots/real.sh 2>&1 | tee -a build/look
+        timeout-minutes: 35
+        run: bash shots/real.sh > build/look 2>&1 < /dev/null; tail -80 build/look | cut -c1-300
       - name: Keep the log
         if: always()
         working-directory: ios
