@@ -144,13 +144,13 @@ enum Forecast {
 /// What a widget calls the place it is at. spot: the name Apple has for that very spot, as it always was, which can be a short name for a base or a campus. city: the closest city. here: "Current location".
 enum Naming: String {
     case spot, city, here
-    static let here = "Current location"
+    static let hereWords = "Current location"
 
     func words(spot: String, city: String) -> String {
         switch self {
         case .spot: return spot
-        case .city: return city.isEmpty ? Self.here : city
-        case .here: return Self.here
+        case .city: return city.isEmpty ? Self.hereWords : city
+        case .here: return Self.hereWords
         }
     }
 
