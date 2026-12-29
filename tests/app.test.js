@@ -1398,7 +1398,7 @@ describe('finding where the person is', { concurrency: 4 }, () => {
 
   test('it says Locating… until the phone has answered, then where that is and how sure', async () => {
     const a = await start([[1200, [...FAR, 12]]]), p = a.page; await tap(p);
-    assert.equal(await name(p), 'Locating…'); assert.equal(await small(p), 'Showing Testville for now'); assert.equal(await p.getAttribute('#bGps', 'aria-busy'), 'true'); assert.equal(await p.textContent('#wsay'), 'Locating…');
+    assert.equal(await name(p), 'Locating…'); assert.equal(await small(p), 'Showing Testville'); assert.equal(await p.getAttribute('#bGps', 'aria-busy'), 'true'); assert.equal(await p.textContent('#wsay'), 'Locating…');
     await idle(p); assert.equal(await name(p), 'Sampleton'); assert.equal(await small(p), 'Texas, within 40 ft'); assert.deepEqual(await at(p), FAR); assert.match(await p.textContent('#wsay'), /^Found you: Sampleton, Texas, within 40 ft\.$/);
     assert.equal(await p.evaluate(() => LISTENING()), 0, 'the phone may stop looking'); assert.deepEqual(a.errors, []); await a.close();
   });

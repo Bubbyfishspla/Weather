@@ -92,7 +92,7 @@ addEventListener('wxgeo',()=>{if((G.WXGEO=='ok'||G.WXGEO=='rough')&&missed)auto(
 const busy=()=>!!J&&(J.tap||!!J.show);
 function paint(say){const b=$('bGps');b.classList.toggle('finding',busy());b.setAttribute('aria-busy',busy());if(say)$('wsay').textContent=say;showName(loc.name,loc)}
 // for the place button: [large, small] while it looks, and a few words after the state's name once it is known how sure the place is
-const label=()=>busy()?['Locating…','Showing '+short(loc)+' for now']:null;
+const label=()=>busy()?['Locating…','Showing '+short(loc)]:null;
 function note(){const k=fkey(loc),m=store('me');return found&&found.k==k?found.t:missed==k||m&&m.k==k&&Date.now()-m.t>STALE?'last known place':''}
 const HOW=()=>G.WXAPP?'In the Settings of your '+(/iPad/.test(navigator.userAgent)?'iPad':'iPhone')+', open Weather DX, then Location':/iPhone|iPad/.test(navigator.userAgent)?'In the Settings of your phone, open Privacy &amp; Security, Location Services, then Safari Websites':'In your browser’s settings for this site, open Location';
 function tell(why,far){const here=esc(short(loc)),un=!place(store('loc')),stay=un?'':`<p class="lead2">Weather DX still shows ${here}.</p>`,set=G.WXAPP?'<button type="button" class="btn" data-do="geoset">Open Settings</button>':'',other='<button type="button" class="bt2" data-do="wheresearch">Search for a place</button>',again='<button type="button" class="btn" data-do="whereagain">Try again</button>';

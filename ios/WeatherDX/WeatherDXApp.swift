@@ -136,7 +136,7 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "geo", isOwnPage(message), let b = message.body as? [String: Any] else { return }
         if let c = b["clear"] as? Int { Geo.shared.clear(c); return }
-        if b["state"] != nil { Geo.shared.tell(); return }
+        if b["state"] != nil { Geo.shared.newPage(); return }
         if b["settings"] != nil { // the person pressed Open Settings: iOS opens this app's own page there
             if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
             return
@@ -268,6 +268,13 @@ final class Geo: NSObject, CLLocationManagerDelegate {
 
     func askOnce() {
         if m.authorizationStatus == .notDetermined { m.requestWhenInUseAuthorization() }
+    }
+
+    /// The page has just started, perhaps again: nobody waits for the answers to an earlier one's questions.
+    func newPage() {
+        once = []; watches = [:]
+        m.stopUpdatingLocation()
+        tell()
     }
 
     /// Tells the page what iOS allows.
