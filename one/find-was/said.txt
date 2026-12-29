@@ -1,0 +1,5 @@
+2-moved: 9 s Change location, now Los Angeles , California
+2-moved: end Change location, now Los Angeles , California
+3-lost: start Change location, now Los Angeles , California
+3-lost: 1 s Change location, now Pueblo , Colorado
+3-lost: end Change location, now Pueblo , Colorado

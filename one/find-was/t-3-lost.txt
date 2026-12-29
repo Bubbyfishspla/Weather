@@ -1,0 +1,122 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun build/Build/Products/Shots_iphonesimulator18.5-x86_64.xctestrun -destination id=2A482E56-F856-411A-885D-0FA55B73DC3E "-only-testing:WidgetUI/Find/testLost"
+
+2026-12-29 01:08:43.310139+0000 WidgetUI-Runner[28028:80751] [UIKit App Config] `UIScene` lifecycle will soon be required. Failure to adopt will result in an assert in the future.
+2026-12-29 01:08:43.328102+0000 WidgetUI-Runner[28028:80751] [Default] Running tests...
+2026-12-29 01:08:43.439898+0000 WidgetUI-Runner[28028:81023] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-29 01:08:54.118.
+Test Suite 'WidgetUI.xctest' started at 2026-12-29 01:08:54.119.
+Test Suite 'Find' started at 2026-12-29 01:08:54.125.
+Test Case '-[WidgetUI.Find testLost]' started.
+    t =     0.01s Start Test at 2026-12-29 01:08:54.135
+    t =     0.06s Set Up
+    t =     0.06s Open com.weatherdx.app
+    t =     0.06s     Launch com.weatherdx.app
+2026-12-29 01:08:54.703435+0000 WidgetUI-Runner[28028:81909] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =    11.26s         Setting up automation session
+    t =    15.30s         Wait for com.weatherdx.app to idle
+    t =    38.24s Find the Button (First Match)
+WXF 3-lost: start Change location, now Los Angeles , California
+
+    t =    38.80s Tap "Use my location" Button
+    t =    38.80s     Wait for com.weatherdx.app to idle
+    t =    38.80s     Find the "Use my location" Button
+    t =    39.33s     Check for interrupting elements affecting "Use my location" Button
+    t =    39.62s     Synthesize event
+    t =    39.96s     Wait for com.weatherdx.app to idle
+    t =    42.34s Find the Button (First Match)
+WXF 3-lost: 1 s Change location, now Pueblo , Colorado
+
+    t =    45.27s Find the Button (First Match)
+    t =    48.63s Find the Button (First Match)
+    t =    50.17s Find the Button (First Match)
+    t =    51.30s Find the Button (First Match)
+    t =    53.29s Find the Button (First Match)
+    t =    54.93s Find the Button (First Match)
+    t =    56.89s Find the Button (First Match)
+    t =    58.42s Find the Button (First Match)
+    t =    59.91s Find the Button (First Match)
+    t =    61.26s Find the Button (First Match)
+    t =    62.82s Find the Button (First Match)
+    t =    64.18s Find the Button (First Match)
+    t =    65.31s Find the Button (First Match)
+    t =    66.47s Find the Button (First Match)
+    t =    67.71s Find the Button (First Match)
+    t =    68.91s Find the Button (First Match)
+    t =    70.04s Find the Button (First Match)
+    t =    71.11s Find the Button (First Match)
+    t =    72.16s Find the Button (First Match)
+    t =    73.23s Find the Button (First Match)
+    t =    74.50s Find the Button (First Match)
+    t =    75.57s Find the Button (First Match)
+    t =    76.58s Find the Button (First Match)
+    t =    77.67s Find the Button (First Match)
+    t =    78.80s Find the Button (First Match)
+    t =    79.94s Find the Button (First Match)
+    t =    81.08s Find the Button (First Match)
+    t =    82.17s Find the Button (First Match)
+    t =    83.19s Find the Button (First Match)
+    t =    84.29s Find the Button (First Match)
+    t =    85.43s Find the Button (First Match)
+    t =    86.56s Find the Button (First Match)
+    t =    87.62s Find the Button (First Match)
+    t =    88.68s Find the Button (First Match)
+    t =    89.81s Find the Button (First Match)
+    t =    90.96s Find the Button (First Match)
+    t =    92.10s Find the Button (First Match)
+    t =    93.24s Find the Button (First Match)
+    t =    94.31s Find the Button (First Match)
+    t =    95.41s Find the Button (First Match)
+    t =    96.51s Find the Button (First Match)
+    t =    97.58s Find the Button (First Match)
+    t =    98.67s Find the Button (First Match)
+    t =    99.72s Find the Button (First Match)
+    t =   100.82s Find the Button (First Match)
+    t =   101.86s Find the Button (First Match)
+    t =   102.92s Find the Button (First Match)
+    t =   103.98s Find the Button (First Match)
+    t =   105.02s Find the Button (First Match)
+    t =   106.05s Find the Button (First Match)
+    t =   107.11s Find the Button (First Match)
+    t =   108.18s Find the Button (First Match)
+    t =   109.21s Find the Button (First Match)
+    t =   110.29s Find the Button (First Match)
+    t =   111.82s Find the Button (First Match)
+    t =   112.87s Find the Button (First Match)
+    t =   114.01s Find the Button (First Match)
+    t =   115.18s Find the Button (First Match)
+    t =   116.26s Find the Button (First Match)
+    t =   117.34s Find the Button (First Match)
+    t =   118.49s Find the Button (First Match)
+    t =   119.54s Find the Button (First Match)
+    t =   120.58s Find the Button (First Match)
+    t =   121.56s Find the Button (First Match)
+    t =   122.68s Find the Button (First Match)
+    t =   124.08s Find the Button (First Match)
+    t =   125.14s Find the Button (First Match)
+    t =   126.15s Find the Button (First Match)
+    t =   127.45s Find the Button (First Match)
+    t =   129.26s Find the Button (First Match)
+WXF 3-lost: end Change location, now Pueblo , Colorado
+
+    t =   129.82s Requesting snapshot of accessibility hierarchy for app with pid 28677
+    t =   143.21s Requesting snapshot of accessibility hierarchy for app with pid 28677
+    t =   144.21s Tear Down
+Test Case '-[WidgetUI.Find testLost]' passed (144.948 seconds).
+Test Suite 'Find' passed at 2026-12-29 01:11:19.077.
+	 Executed 1 test, with 0 failures (0 unexpected) in 144.948 (144.952) seconds
+Test Suite 'WidgetUI.xctest' passed at 2026-12-29 01:11:19.078.
+	 Executed 1 test, with 0 failures (0 unexpected) in 144.948 (144.959) seconds
+Test Suite 'Selected tests' passed at 2026-12-29 01:11:19.080.
+	 Executed 1 test, with 0 failures (0 unexpected) in 144.948 (144.962) seconds
+2026-12-29 01:11:20.011 xcodebuild[27323:79056] [MT] IDETestOperationsObserverDebug: 164.383 elapsed -- Testing started completed.
+2026-12-29 01:11:20.011 xcodebuild[27323:79056] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 01:11:20.011 xcodebuild[27323:79056] [MT] IDETestOperationsObserverDebug: 164.395 sec, +164.395 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/WeatherDX-dxybkwpfbztqbvfzbhkcrhosoowd/Logs/Test/Test-Shots-2026.12.29_01-08-34-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

@@ -1,0 +1,54 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun build/Build/Products/Shots_iphonesimulator18.5-x86_64.xctestrun -destination id=2A482E56-F856-411A-885D-0FA55B73DC3E "-only-testing:WidgetUI/Find/testFirst"
+
+2026-12-29 01:00:06.397132+0000 WidgetUI-Runner[11289:37783] [UIKit App Config] `UIScene` lifecycle will soon be required. Failure to adopt will result in an assert in the future.
+2026-12-29 01:00:06.408174+0000 WidgetUI-Runner[11289:37783] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-29 01:00:32.530.
+Test Suite 'WidgetUI.xctest' started at 2026-12-29 01:00:32.532.
+Test Suite 'Find' started at 2026-12-29 01:00:32.536.
+Test Case '-[WidgetUI.Find testFirst]' started.
+    t =     0.02s Start Test at 2026-12-29 01:00:32.559
+    t =     2.33s Set Up
+    t =     2.33s Open com.weatherdx.app
+    t =     2.33s     Launch com.weatherdx.app
+    t =    46.45s         Setting up automation session
+    t =    52.62s         Wait for com.weatherdx.app to idle
+    t =    58.92s Waiting 60.0s for "Allow While Using App" Button to exist
+    t =    60.36s     Checking `Expect predicate `existsNoRetry == 1` for object "Allow While Using App" Button`
+    t =    60.41s         Checking existence of `"Allow While Using App" Button`
+    t =    64.67s Tap "Allow While Using App" Button
+    t =    64.67s     Wait for com.apple.springboard to idle
+    t =    64.68s     Find the "Allow While Using App" Button
+    t =    65.05s     Check for interrupting elements affecting "Allow While Using App" Button
+    t =    65.70s     Synthesize event
+    t =    66.27s     Wait for com.apple.springboard to idle
+    t =    66.94s Find the Button (First Match)
+    t =    69.52s     Find the Button (First Match) (retry 1)
+    t =    70.90s     Find the Button (First Match) (retry 2)
+    t =    70.98s     Collecting debug information to assist test failure triage
+    t =    70.99s         Requesting snapshot of accessibility hierarchy for app with pid 12393
+    t =    71.06s     Requesting snapshot of accessibility hierarchy for app with pid 12393
+    t =    71.27s     Requesting snapshot of accessibility hierarchy for app with pid 12393
+/Users/runner/work/Weather/Weather/ios/shots/ui/Find.swift:13: error: -[WidgetUI.Find testFirst] : Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type Button` -> `Elements matching predicate 'label BEGINSWITH "Change location"'`, given input App element pid: 12393
+    t =    74.57s Tear Down
+Test Case '-[WidgetUI.Find testFirst]' failed (86.245 seconds).
+Test Suite 'Find' failed at 2026-12-29 01:01:58.783.
+	 Executed 1 test, with 1 failure (0 unexpected) in 86.245 (86.248) seconds
+Test Suite 'WidgetUI.xctest' failed at 2026-12-29 01:01:58.785.
+	 Executed 1 test, with 1 failure (0 unexpected) in 86.245 (86.253) seconds
+Test Suite 'Selected tests' failed at 2026-12-29 01:01:58.786.
+	 Executed 1 test, with 1 failure (0 unexpected) in 86.245 (86.256) seconds
+2026-12-29 01:04:27.547 xcodebuild[9707:33301] [MT] IDETestOperationsObserverDebug: 293.118 elapsed -- Testing started completed.
+2026-12-29 01:04:27.548 xcodebuild[9707:33301] [MT] IDETestOperationsObserverDebug: 0.001 sec, +0.001 sec -- start
+2026-12-29 01:04:27.548 xcodebuild[9707:33301] [MT] IDETestOperationsObserverDebug: 293.118 sec, +293.116 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/WeatherDX-gcclgybmeldsdrecxlyylchdmlej/Logs/Test/Test-Shots-2026.12.29_00-59-33-+0000.xcresult
+
+Failing tests:
+	Find.testFirst()
+
+** TEST EXECUTE FAILED **
+
+Testing started

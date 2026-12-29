@@ -1,0 +1,10 @@
+base in Alaska: Apple Anchorage, closest city Anchorage
+   the app's own look-up: ["state": Alaska, "city": Anchorage]
+base in Washington: Apple Tacoma, closest city Pierce County
+   the app's own look-up: ["town": Fort Lewis, "county": Pierce County, "hamlet": Hillside, "state": Washington]
+base in North Carolina: Apple Fayetteville, closest city Cumberland County
+   the app's own look-up: ["hamlet": Saint Mere Eglise, "county": Cumberland County, "state": North Carolina]
+Moab: Apple Moab, closest city Moab
+   the app's own look-up: ["state": Utah, "city": Moab, "county": Grand County]
+open country in Kansas: Apple Olmitz, closest city Barton County
+   the app's own look-up: ["state": Kansas, "county": Barton County]

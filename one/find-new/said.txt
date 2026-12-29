@@ -1,0 +1,8 @@
+3-lost: start Change location, now Pueblo , Colorado
+3-lost: 15 s Change location, now Pueblo , Colorado
+3-lost: end Change location, now Pueblo , Colorado
+4-rough: 4 s Change location, now Denver , Colorado
+4-rough: end Change location, now Denver , Colorado
+4-rough: 1 s Change location, now Denver , Colorado, within 20 ft
+4-rough: 2 s Change location, now Denver , Colorado
+4-rough: end Change location, now Denver , Colorado

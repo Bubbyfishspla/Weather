@@ -1,0 +1,301 @@
+Attributes: Application, 0x10d15eff0, pid: 27619, label: 'Weather DX'
+Element subtree:
+ →Application, 0x10d15eff0, pid: 27619, label: 'Weather DX'
+    Window (Main), 0x10d16eaf0, {{0.0, 0.0}, {393.0, 852.0}}
+      Other, 0x10d16e7a0, {{0.0, 0.0}, {393.0, 852.0}}
+        Other, 0x10d1807b0, {{0.0, 0.0}, {393.0, 852.0}}
+          Other, 0x10d152fb0, {{0.0, 0.0}, {393.0, 852.0}}
+            Other, 0x10d188310, {{0.0, 0.0}, {393.0, 852.0}}
+              WebView, 0x10d188690, {{0.0, 0.0}, {393.0, 852.0}}
+                WebView, 0x10d152c50, {{0.0, 0.0}, {393.0, 852.0}}
+                  WebView, 0x10d1547f0, {{0.0, 0.0}, {393.0, 852.0}}
+                    Other, 0x10d16ff70, {{0.0, 0.0}, {393.0, 852.0}}
+                      Other, 0x10d187fa0, {{0.0, 0.0}, {393.0, 852.0}}
+                        Other, 0x10d16f1f0, {{0.0, 0.0}, {393.0, 852.0}}
+                          Other, 0x10d181bf0, {{0.0, 0.0}, {393.0, 2420.0}}, label: 'Today | Weather DX', Focused
+                            Button, 0x10d1736a0, {{8.0, -60.0}, {183.0, 43.0}}, label: 'Skip to the forecast', Focused
+                            Other, 0x10d188d20, {{0.0, 0.0}, {393.0, 131.0}}, label: 'banner', Focused
+                              Button, 0x10d15e4f0, {{16.0, 81.0}, {105.0, 44.0}}, label: 'Change location, now Pueblo , Colorado', Focused
+                              Button, 0x10d1528b0, {{233.0, 81.0}, {44.0, 44.0}}, label: 'Use my location', Focused
+                              Button, 0x10d1889d0, {{283.0, 81.0}, {44.0, 44.0}}, label: 'Settings', Focused
+                              Button, 0x10d1893f0, {{333.0, 81.0}, {44.0, 44.0}}, label: 'Refresh', Focused
+                            Other, 0x10d15b8b0, {{0.0, 763.0}, {393.0, 89.0}}, label: 'Sections, navigation', Focused
+                              Button, 0x10d189090, {{0.0, 764.0}, {99.0, 54.0}}, label: 'Today', Focused
+                              Button, 0x10d1728e0, {{98.0, 764.0}, {99.0, 54.0}}, label: 'Activities', Focused
+                              Button, 0x10d1811c0, {{196.0, 764.0}, {99.0, 54.0}}, label: 'Drone', Focused
+                              Button, 0x10d17f040, {{294.0, 764.0}, {100.0, 54.0}}, label: 'Radar', Focused
+                            Other, 0x10d182990, {{0.0, 126.0}, {393.0, 1977.0}}, label: 'main', Focused
+                              Other, 0x10d17e970, {{12.0, 153.0}, {1.0, 2.0}}, label: 'Weather for Pueblo, Colorado', value: 1, Focused
+                                StaticText, 0x10d180e60, {{12.0, 155.0}, {460.0, 43.0}}, label: 'Weather for Pueblo, Colorado', value: Weather for Pueblo..., Focused
+                              Other, 0x10d161d30, {{12.0, 148.0}, {1.0, 1.0}}, label: 'application status', Focused
+                                StaticText, 0x10d163930, {{12.0, 148.0}, {319.0, 22.0}}, label: 'Found you: Pueblo, Colorado, within 20 ft.', value: Found you: Pueblo,..., Focused
+                              Other, 0x10d1800f0, {{9.0, 126.0}, {370.0, 132.0}}, Focused
+                                StaticText, 0x10d17fd80, {{9.0, 126.0}, {150.0, 132.0}}, label: '34°', value: 34°, Focused
+                              StaticText, 0x10d166fb0, {{58.0, 257.0}, {57.0, 30.0}}, label: 'Clear', value: Clear, Focused
+                              Other, 0x10d154140, {{14.0, 293.0}, {365.0, 23.0}}, Focused
+                                StaticText, 0x10d1668b0, {{14.0, 293.0}, {303.0, 22.0}}, label: 'Feels like 27°. High 48°, low tonight 17°.', value: Feels like 27°. Hi..., Focused
+                              StaticText, 0x10d17ecc0, {{14.0, 552.0}, {119.0, 18.0}}, label: 'Moonrise 10:22 pm', value: Moonrise 10:22 pm, Focused
+                              StaticText, 0x10d166c10, {{264.0, 552.0}, {115.0, 18.0}}, label: 'Moonset 11:03 am', value: Moonset 11:03 am, Focused
+                              Other, 0x10d1661a0, {{14.0, 572.0}, {365.0, 24.0}}, Focused
+                                StaticText, 0x10d168480, {{52.0, 572.0}, {289.0, 23.0}}, label: 'Waning gibbous. Sunrise at 7:14 am', value: Waning gibbous. Su..., Focused
+                              Other, 0x10d167d60, {{14.0, 621.0}, {365.0, 73.0}}, Focused
+                                StaticText, 0x10d166520, {{14.0, 622.0}, {355.0, 71.0}}, label: 'No rain or snow expected in the next 24 hours. Tonight’s low is 17° around 5am, warmer than last night’s 12°.', value: No rain or snow ex..., Focused
+                              Other, 0x10d164370, {{14.0, 725.0}, {127.0, 28.0}}, label: 'Hour by hour', value: 2, Focused
+                                StaticText, 0x10d180460, {{14.0, 725.0}, {127.0, 28.0}}, label: 'Hour by hour', value: Hour by hour, Focused
+                              Button, 0x10d658bf0, {{304.0, 717.0}, {76.0, 45.0}}, label: 'All hours', Focused
+                              Other, 0x10d64f390, {{10.0, 763.0}, {373.0, 45.0}}, label: 'What to show', Focused
+                                Switch, 0x10d64f4b0, {{12.0, 765.0}, {67.0, 41.0}}, label: 'Temperature', value: 1, Focused
+                                Switch, 0x10d64f5d0, {{85.0, 765.0}, {66.0, 41.0}}, label: 'Feels like', value: 0, Focused
+                                Switch, 0x10d64f6f0, {{156.0, 765.0}, {60.0, 41.0}}, label: 'Chance of rain', value: 0, Focused
+                                Switch, 0x10d64f810, {{221.0, 765.0}, {65.0, 41.0}}, label: 'Wind and gusts', value: 0, Focused
+                                Switch, 0x10d64f930, {{291.0, 765.0}, {71.0, 41.0}}, label: 'Cloud cover', value: 0, Focused
+                                Switch, 0x10d64fa50, {{367.0, 765.0}, {50.0, 41.0}}, label: 'UV index', value: 0, Focused
+                                Switch, 0x10d64fb70, {{422.0, 765.0}, {93.0, 41.0}}, label: 'Humidity', value: 0, Focused
+                              Other, 0x10d659300, {{12.0, 815.0}, {369.0, 197.0}}, label: 'Temperature, next 48 hours, scrolls sideways', Focused
+                                StaticText, 0x10d659420, {{26.0, 827.0}, {30.0, 18.0}}, label: 'Now', value: Now, Focused
+                                Image, 0x10d659540, {{28.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d659660, {{41.0, 877.0}, {32.0, 18.0}}, label: ', 34°', value: , 34°, Focused
+                                StaticText, 0x10d659780, {{85.0, 827.0}, {28.0, 18.0}}, label: '7pm', value: 7pm, Focused
+                                Image, 0x10d646fe0, {{86.0, 851.0}, {26.0, 27.0}}, label: 'Partly cloudy', Focused
+                                StaticText, 0x10d647100, {{99.0, 877.0}, {30.0, 18.0}}, label: ', 32°', value: , 32°, Focused
+                                StaticText, 0x10d647220, {{143.0, 827.0}, {28.0, 18.0}}, label: '8pm', value: 8pm, Focused
+                                Image, 0x10d647340, {{144.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d647460, {{157.0, 877.0}, {30.0, 18.0}}, label: ', 30°', value: , 30°, Focused
+                                StaticText, 0x10d647580, {{201.0, 827.0}, {28.0, 18.0}}, label: '9pm', value: 9pm, Focused
+                                Image, 0x10d64ff90, {{202.0, 851.0}, {26.0, 27.0}}, label: 'Partly cloudy', Focused
+                                StaticText, 0x10d6500b0, {{215.0, 877.0}, {30.0, 18.0}}, label: ', 27°', value: , 27°, Focused
+                                StaticText, 0x10d6501d0, {{255.0, 827.0}, {36.0, 18.0}}, label: '10pm', value: 10pm, Focused
+                                Image, 0x10d6502f0, {{260.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d650410, {{273.0, 877.0}, {30.0, 18.0}}, label: ', 24°', value: , 24°, Focused
+                                StaticText, 0x10d650530, {{313.0, 827.0}, {36.0, 18.0}}, label: '11pm', value: 11pm, Focused
+                                Image, 0x10d650650, {{318.0, 851.0}, {26.0, 27.0}}, label: 'Partly cloudy', Focused
+                                StaticText, 0x10d653230, {{331.0, 877.0}, {30.0, 18.0}}, label: ', 23°', value: , 23°, Focused
+                                StaticText, 0x10d653350, {{377.0, 827.0}, {24.0, 18.0}}, label: 'Tue', value: Tue, Focused
+                                Image, 0x10d653470, {{376.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d649e40, {{389.0, 877.0}, {32.0, 18.0}}, label: ', 22°', value: , 22°, Focused
+                                StaticText, 0x10d649f60, {{433.0, 827.0}, {28.0, 18.0}}, label: '1am', value: 1am, Focused
+                                Image, 0x10d64a080, {{434.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d64a1a0, {{447.0, 877.0}, {30.0, 18.0}}, label: ', 22°', value: , 22°, Focused
+                                StaticText, 0x10d64a2c0, {{491.0, 827.0}, {28.0, 18.0}}, label: '2am', value: 2am, Focused
+                                Image, 0x10d64a9e0, {{492.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d64ab00, {{505.0, 877.0}, {30.0, 18.0}}, label: ', 21°', value: , 21°, Focused
+                                StaticText, 0x10d644880, {{549.0, 827.0}, {28.0, 18.0}}, label: '3am', value: 3am, Focused
+                                Image, 0x10d6449a0, {{550.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d644ac0, {{563.0, 877.0}, {30.0, 18.0}}, label: ', 20°', value: , 20°, Focused
+                                StaticText, 0x10d644be0, {{607.0, 827.0}, {28.0, 18.0}}, label: '4am', value: 4am, Focused
+                                Image, 0x10d644d00, {{608.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d644e20, {{621.0, 877.0}, {30.0, 18.0}}, label: ', 17°', value: , 17°, Focused
+                                StaticText, 0x10d644f40, {{665.0, 827.0}, {28.0, 18.0}}, label: '5am', value: 5am, Focused
+                                Image, 0x10d645060, {{666.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d645180, {{679.0, 877.0}, {30.0, 18.0}}, label: ', 17°', value: , 17°, Focused
+                                StaticText, 0x10d6452a0, {{723.0, 827.0}, {28.0, 18.0}}, label: '6am', value: 6am, Focused
+                                Image, 0x10d6453c0, {{724.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d6454e0, {{737.0, 877.0}, {30.0, 18.0}}, label: ', 18°', value: , 18°, Focused
+                                StaticText, 0x10d645600, {{781.0, 827.0}, {28.0, 18.0}}, label: '7am', value: 7am, Focused
+                                Image, 0x10d645720, {{782.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d645840, {{795.0, 877.0}, {30.0, 18.0}}, label: ', 18°', value: , 18°, Focused
+                                StaticText, 0x10d652200, {{839.0, 827.0}, {28.0, 18.0}}, label: '8am', value: 8am, Focused
+                                Image, 0x10d64ac20, {{840.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d652540, {{853.0, 877.0}, {30.0, 18.0}}, label: ', 19°', value: , 19°, Focused
+                                StaticText, 0x10d652660, {{897.0, 827.0}, {28.0, 18.0}}, label: '9am', value: 9am, Focused
+                                Image, 0x10d64d680, {{898.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d64d7a0, {{911.0, 877.0}, {30.0, 18.0}}, label: ', 26°', value: , 26°, Focused
+                                StaticText, 0x10d64d8c0, {{951.0, 827.0}, {36.0, 18.0}}, label: '10am', value: 10am, Focused
+                                Image, 0x10d64d9e0, {{956.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d64db00, {{969.0, 877.0}, {30.0, 18.0}}, label: ', 33°', value: , 33°, Focused
+                                StaticText, 0x10d64c5d0, {{1009.0, 827.0}, {36.0, 18.0}}, label: '11am', value: 11am, Focused
+                                Image, 0x10d64c6f0, {{1014.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d64c810, {{1027.0, 877.0}, {30.0, 18.0}}, label: ', 36°', value: , 36°, Focused
+                                StaticText, 0x10d64c930, {{1067.0, 827.0}, {36.0, 18.0}}, label: '12pm', value: 12pm, Focused
+                                Image, 0x10d64ca50, {{1072.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d64cb70, {{1085.0, 877.0}, {30.0, 18.0}}, label: ', 40°', value: , 40°, Focused
+                                StaticText, 0x10d64cc90, {{1129.0, 827.0}, {28.0, 18.0}}, label: '1pm', value: 1pm, Focused
+                                Image, 0x10d64cdb0, {{1130.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d64ced0, {{1143.0, 877.0}, {30.0, 18.0}}, label: ', 44°', value: , 44°, Focused
+                                StaticText, 0x10d653790, {{1187.0, 827.0}, {28.0, 18.0}}, label: '2pm', value: 2pm, Focused
+                                Image, 0x10d6538b0, {{1188.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d6539d0, {{1201.0, 877.0}, {30.0, 18.0}}, label: ', 47°', value: , 47°, Focused
+                                StaticText, 0x10d653af0, {{1245.0, 827.0}, {28.0, 18.0}}, label: '3pm', value: 3pm, Focused
+                                Image, 0x10d653c10, {{1246.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d653d30, {{1259.0, 877.0}, {30.0, 18.0}}, label: ', 47°', value: , 47°, Focused
+                                StaticText, 0x10d653e50, {{1303.0, 827.0}, {28.0, 18.0}}, label: '4pm', value: 4pm, Focused
+                                Image, 0x10d653f70, {{1304.0, 851.0}, {26.0, 27.0}}, label: 'Partly cloudy', Focused
+                                StaticText, 0x10d654090, {{1317.0, 877.0}, {30.0, 18.0}}, label: ', 45°', value: , 45°, Focused
+                                StaticText, 0x10d652320, {{1361.0, 827.0}, {28.0, 18.0}}, label: '5pm', value: 5pm, Focused
+                                Image, 0x10d654520, {{1362.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d654640, {{1375.0, 877.0}, {30.0, 18.0}}, label: ', 38°', value: , 38°, Focused
+                                StaticText, 0x10d654760, {{1419.0, 827.0}, {28.0, 18.0}}, label: '6pm', value: 6pm, Focused
+                                Image, 0x10d651040, {{1420.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d651160, {{1433.0, 877.0}, {30.0, 18.0}}, label: ', 34°', value: , 34°, Focused
+                                StaticText, 0x10d651280, {{1477.0, 827.0}, {28.0, 18.0}}, label: '7pm', value: 7pm, Focused
+                                Image, 0x10d6513a0, {{1478.0, 851.0}, {26.0, 27.0}}, label: 'Partly cloudy', Focused
+                                StaticText, 0x10d6514c0, {{1491.0, 877.0}, {30.0, 18.0}}, label: ', 32°', value: , 32°, Focused
+                                StaticText, 0x10d6515e0, {{1535.0, 827.0}, {28.0, 18.0}}, label: '8pm', value: 8pm, Focused
+                                Image, 0x10d651700, {{1536.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d645f00, {{1549.0, 877.0}, {30.0, 18.0}}, label: ', 32°', value: , 32°, Focused
+                                StaticText, 0x10d646020, {{1593.0, 827.0}, {28.0, 18.0}}, label: '9pm', value: 9pm, Focused
+                                Image, 0x10d646140, {{1594.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d646260, {{1607.0, 877.0}, {30.0, 18.0}}, label: ', 30°', value: , 30°, Focused
+                                StaticText, 0x10d646380, {{1647.0, 827.0}, {36.0, 18.0}}, label: '10pm', value: 10pm, Focused
+                                Image, 0x10d6464a0, {{1652.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d6465c0, {{1665.0, 877.0}, {30.0, 18.0}}, label: ', 29°', value: , 29°, Focused
+                                StaticText, 0x10d6466e0, {{1705.0, 827.0}, {36.0, 18.0}}, label: '11pm', value: 11pm, Focused
+                                Image, 0x10d646800, {{1710.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d646920, {{1723.0, 877.0}, {30.0, 18.0}}, label: ', 27°', value: , 27°, Focused
+                                StaticText, 0x10d646a40, {{1766.0, 827.0}, {30.0, 18.0}}, label: 'Wed', value: Wed, Focused
+                                Image, 0x10d646b60, {{1768.0, 851.0}, {26.0, 27.0}}, label: 'Partly cloudy', Focused
+                                StaticText, 0x10d646c80, {{1781.0, 877.0}, {32.0, 18.0}}, label: ', 34°', value: , 34°, Focused
+                                StaticText, 0x10d652990, {{1825.0, 827.0}, {28.0, 18.0}}, label: '1am', value: 1am, Focused
+                                Image, 0x10d652ab0, {{1826.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d652bd0, {{1839.0, 877.0}, {30.0, 18.0}}, label: ', 37°', value: , 37°, Focused
+                                StaticText, 0x10d652cf0, {{1883.0, 827.0}, {28.0, 18.0}}, label: '2am', value: 2am, Focused
+                                Image, 0x10d652e10, {{1884.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d64def0, {{1897.0, 877.0}, {30.0, 18.0}}, label: ', 33°', value: , 33°, Focused
+                                StaticText, 0x10d64e010, {{1941.0, 827.0}, {28.0, 18.0}}, label: '3am', value: 3am, Focused
+                                Image, 0x10d64e130, {{1942.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d64e250, {{1955.0, 877.0}, {30.0, 18.0}}, label: ', 31°', value: , 31°, Focused
+                                StaticText, 0x10d64e370, {{1999.0, 827.0}, {28.0, 18.0}}, label: '4am', value: 4am, Focused
+                                Image, 0x10d64e490, {{2000.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d64e5b0, {{2013.0, 877.0}, {30.0, 18.0}}, label: ', 29°', value: , 29°, Focused
+                                StaticText, 0x10d651b00, {{2057.0, 827.0}, {28.0, 18.0}}, label: '5am', value: 5am, Focused
+                                Image, 0x10d651c20, {{2058.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d651d40, {{2071.0, 877.0}, {30.0, 18.0}}, label: ', 31°', value: , 31°, Focused
+                                StaticText, 0x10d64b010, {{2115.0, 827.0}, {28.0, 18.0}}, label: '6am', value: 6am, Focused
+                                Image, 0x10d64b130, {{2116.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d64b250, {{2129.0, 877.0}, {30.0, 18.0}}, label: ', 31°', value: , 31°, Focused
+                                StaticText, 0x10d6541b0, {{2173.0, 827.0}, {28.0, 18.0}}, label: '7am', value: 7am, Focused
+                                Image, 0x10d6542d0, {{2174.0, 851.0}, {26.0, 27.0}}, label: 'Clear', Focused
+                                StaticText, 0x10d6543f0, {{2187.0, 877.0}, {30.0, 18.0}}, label: ', 29°', value: , 29°, Focused
+                                StaticText, 0x10d64b370, {{2231.0, 827.0}, {28.0, 18.0}}, label: '8am', value: 8am, Focused
+                                Image, 0x10d64b490, {{2232.0, 851.0}, {26.0, 27.0}}, label: 'Sunny', Focused
+                                StaticText, 0x10d64b5b0, {{2245.0, 877.0}, {30.0, 18.0}}, label: ', 26°', value: , 26°, Focused
+                                StaticText, 0x10d64b6d0, {{2289.0, 827.0}, {28.0, 18.0}}, label: '9am', value: 9am, Focused
+                                Image, 0x10d64b7f0, {{2290.0, 851.0}, {26.0, 27.0}}, label: 'Sunny', Focused
+                                StaticText, 0x10d64b910, {{2303.0, 877.0}, {30.0, 18.0}}, label: ', 34°', value: , 34°, Focused
+                                StaticText, 0x10d656d10, {{2343.0, 827.0}, {36.0, 18.0}}, label: '10am', value: 10am, Focused
+                                Image, 0x10d656e30, {{2348.0, 851.0}, {26.0, 27.0}}, label: 'Sunny', Focused
+                                StaticText, 0x10d656f50, {{2361.0, 877.0}, {30.0, 18.0}}, label: ', 44°', value: , 44°, Focused
+                                StaticText, 0x10d657070, {{2401.0, 827.0}, {36.0, 18.0}}, label: '11am', value: 11am, Focused
+                                Image, 0x10d657190, {{2406.0, 851.0}, {26.0, 27.0}}, label: 'Sunny', Focused
+                                StaticText, 0x10d6554d0, {{2419.0, 877.0}, {30.0, 18.0}}, label: ', 48°', value: , 48°, Focused
+                                StaticText, 0x10d6555f0, {{2459.0, 827.0}, {36.0, 18.0}}, label: '12pm', value: 12pm, Focused
+                                Image, 0x10d655710, {{2464.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d64e950, {{2477.0, 877.0}, {30.0, 18.0}}, label: ', 49°', value: , 49°, Focused
+                                StaticText, 0x10d64ea70, {{2521.0, 827.0}, {28.0, 18.0}}, label: '1pm', value: 1pm, Focused
+                                Image, 0x10d64eb90, {{2522.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d64ecb0, {{2535.0, 877.0}, {30.0, 18.0}}, label: ', 51°', value: , 51°, Focused
+                                StaticText, 0x10d64edd0, {{2579.0, 827.0}, {28.0, 18.0}}, label: '2pm', value: 2pm, Focused
+                                Image, 0x10d65a080, {{2580.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d65a1a0, {{2593.0, 877.0}, {30.0, 18.0}}, label: ', 52°', value: , 52°, Focused
+                                StaticText, 0x10d65a2c0, {{2637.0, 827.0}, {28.0, 18.0}}, label: '3pm', value: 3pm, Focused
+                                Image, 0x10d65a3e0, {{2638.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d65a500, {{2651.0, 877.0}, {30.0, 18.0}}, label: ', 50°', value: , 50°, Focused
+                                StaticText, 0x10d65a620, {{2695.0, 827.0}, {28.0, 18.0}}, label: '4pm', value: 4pm, Focused
+                                Image, 0x10d65a740, {{2696.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d65a860, {{2709.0, 877.0}, {30.0, 18.0}}, label: ', 47°', value: , 47°, Focused
+                                StaticText, 0x10d65a980, {{2753.0, 827.0}, {28.0, 18.0}}, label: '5pm', value: 5pm, Focused
+                                Image, 0x10d65aaa0, {{2754.0, 851.0}, {26.0, 27.0}}, label: 'Cloudy', Focused
+                                StaticText, 0x10d65abc0, {{2767.0, 877.0}, {30.0, 18.0}}, label: ', 46°', value: , 46°, Focused
+                              Other, 0x10d65ace0, {{14.0, 1044.0}, {365.0, 28.0}}, label: 'Next 10 days', value: 2, Focused
+                                StaticText, 0x10d65ae00, {{14.0, 1044.0}, {127.0, 28.0}}, label: 'Next 10 days', value: Next 10 days, Focused
+                              Other, 0x10d65af20, {{24.0, 1087.0}, {345.0, 501.0}}, Focused
+                                Other, 0x10d65b040, {{24.0, 1086.0}, {345.0, 52.0}}, Focused
+                                  Button, 0x10d65b160, {{24.0, 1087.0}, {345.0, 51.0}}, label: 'Today Chance of rain 0%Cloudy Low 12° High 48°', Focused
+                                Other, 0x10d65b280, {{24.0, 1136.0}, {345.0, 52.0}}, Focused
+                                  Button, 0x10d65b3a0, {{24.0, 1137.0}, {345.0, 51.0}}, label: 'Tue 29 Chance of rain 0%Cloudy Low 17° High 47°', Focused
+                                Other, 0x10d65b4c0, {{24.0, 1186.0}, {345.0, 52.0}}, Focused
+                                  Button, 0x10d65b5e0, {{24.0, 1187.0}, {345.0, 51.0}}, label: 'Wed 30 Chance of rain 0%Cloudy Low 26° High 52°', Focused
+                                Other, 0x10d65b700, {{24.0, 1236.0}, {345.0, 52.0}}, Focused
+                                  Button, 0x10d65b820, {{24.0, 1237.0}, {345.0, 51.0}}, label: 'Thu 31 Chance of rain 0%Cloudy Low 40° High 58°', Focused
+                                Other, 0x10d65b940, {{24.0, 1286.0}, {345.0, 52.0}}, Focused
+                                  Button, 0x10d65ba60, {{24.0, 1287.0}, {345.0, 51.0}}, label: 'Fri 1 Chance of rain 0%Cloudy Low 38° High 57°', Focused
+                                Other, 0x10d65bb80, {{24.0, 1336.0}, {345.0, 52.0}}, Focused
+                                  Button, 0x10d65bca0, {{24.0, 1337.0}, {345.0, 51.0}}, label: 'Sat 2 Chance of rain 27%Cloudy Low 39° High 57°', Focused
+                                Other, 0x10d65bdc0, {{24.0, 1386.0}, {345.0, 52.0}}, Focused
+                                  Button, 0x10d65bee0, {{24.0, 1387.0}, {345.0, 51.0}}, label: 'Sun 3 Chance of rain 29%Cloudy Low 39° High 55°', Focused
+                                Other, 0x10d65c000, {{24.0, 1436.0}, {345.0, 52.0}}, Focused
+                                  Button, 0x10d65c120, {{24.0, 1437.0}, {345.0, 51.0}}, label: 'Mon 4 Chance of rain 1%Cloudy Low 35° High 52°', Focused
+                                Other, 0x10d65c240, {{24.0, 1486.0}, {345.0, 52.0}}, Focused
+                                  Button, 0x10f035810, {{24.0, 1487.0}, {345.0, 51.0}}, label: 'Tue 5 Chance of rain 3%Cloudy Low 36° High 50°', Focused
+                                Other, 0x10d744260, {{24.0, 1536.0}, {345.0, 52.0}}, Focused
+                                  Button, 0x10d74b960, {{24.0, 1537.0}, {345.0, 51.0}}, label: 'Wed 6 Chance of rain 3%Cloudy Low 35° High 44°', Focused
+                              Other, 0x10d768f60, {{14.0, 1626.0}, {365.0, 28.0}}, label: 'Right now', value: 2, Focused
+                                StaticText, 0x10d74e920, {{14.0, 1626.0}, {98.0, 28.0}}, label: 'Right now', value: Right now, Focused
+                              Other, 0x10d750690, {{12.0, 1663.0}, {369.0, 440.0}}, Focused
+                                Other, 0x10d764850, {{12.0, 1663.0}, {181.0, 109.0}}, Focused
+                                  StaticText, 0x10d764970, {{26.0, 1675.0}, {34.0, 19.0}}, label: 'Wind', value: Wind, Focused
+                                  StaticText, 0x10d759980, {{26.0, 1696.0}, {57.0, 26.0}}, label: '2 mph', value: 2 mph, Focused
+                                  StaticText, 0x10d759aa0, {{26.0, 1724.0}, {115.0, 18.0}}, label: 'from NNE, gusts 6', value: from NNE, gusts 6, Focused
+                                Other, 0x10d765500, {{200.0, 1663.0}, {182.0, 109.0}}, Focused
+                                  StaticText, 0x10d765620, {{214.0, 1675.0}, {59.0, 19.0}}, label: 'Humidity', value: Humidity, Focused
+                                  StaticText, 0x10d765d30, {{214.0, 1696.0}, {44.0, 26.0}}, label: '32%', value: 32%, Focused
+                                  StaticText, 0x10d765e50, {{214.0, 1741.0}, {109.0, 18.0}}, label: 'Dew point 7°, dry', value: Dew point 7°, dry, Focused
+                                Other, 0x10d765910, {{12.0, 1779.0}, {181.0, 109.0}}, Focused
+                                  StaticText, 0x10d765a30, {{26.0, 1791.0}, {58.0, 19.0}}, label: 'UV index', value: UV index, Focused
+                                  StaticText, 0x10d745380, {{26.0, 1812.0}, {70.0, 26.0}}, label: 'Under 1', value: Under 1, Focused
+                                  StaticText, 0x10d7454a0, {{26.0, 1857.0}, {26.0, 18.0}}, label: 'Low', value: Low, Focused
+                                Other, 0x10d758ca0, {{200.0, 1779.0}, {182.0, 109.0}}, Focused
+                                  StaticText, 0x10d758dc0, {{214.0, 1791.0}, {66.0, 19.0}}, label: 'Air quality', value: Air quality, Focused
+                                  StaticText, 0x10d769d70, {{214.0, 1812.0}, {26.0, 26.0}}, label: '36', value: 36, Focused
+                                  StaticText, 0x10f05a230, {{214.0, 1857.0}, {35.0, 18.0}}, label: 'Good', value: Good, Focused
+                                Other, 0x10f059e10, {{12.0, 1895.0}, {181.0, 92.0}}, Focused
+                                  StaticText, 0x10f0599f0, {{26.0, 1907.0}, {125.0, 19.0}}, label: 'Rain, next 24 hours', value: Rain, next 24 hours, Focused
+                                  StaticText, 0x10f0595d0, {{26.0, 1928.0}, {48.0, 26.0}}, label: 'None', value: None, Focused
+                                  StaticText, 0x10f0591b0, {{26.0, 1956.0}, {85.0, 18.0}}, label: 'Dry right now', value: Dry right now, Focused
+                                Other, 0x10f055720, {{200.0, 1895.0}, {182.0, 92.0}}, Focused
+                                  StaticText, 0x10f0570d0, {{214.0, 1907.0}, {55.0, 19.0}}, label: 'Visibility', value: Visibility, Focused
+                                  StaticText, 0x10f057b10, {{214.0, 1928.0}, {51.0, 26.0}}, label: '37 mi', value: 37 mi, Focused
+                                  StaticText, 0x10f057c30, {{214.0, 1956.0}, {34.0, 18.0}}, label: 'Clear', value: Clear, Focused
+                                Other, 0x10f057d50, {{12.0, 1994.0}, {181.0, 109.0}}, Focused
+                                  StaticText, 0x10f05a870, {{26.0, 2006.0}, {57.0, 19.0}}, label: 'Pressure', value: Pressure, Focused
+                                  StaticText, 0x10f05a990, {{26.0, 2027.0}, {97.0, 26.0}}, label: '30.15 inHg', value: 30.15 inHg, Focused
+                                  StaticText, 0x10f05aab0, {{26.0, 2055.0}, {38.0, 18.0}}, label: 'Rising', value: Rising, Focused
+                                Other, 0x10f05abd0, {{200.0, 1994.0}, {182.0, 109.0}}, Focused
+                                  StaticText, 0x10f05acf0, {{214.0, 2006.0}, {78.0, 19.0}}, label: 'Cloud cover', value: Cloud cover, Focused
+                                  StaticText, 0x10f05ae10, {{214.0, 2027.0}, {32.0, 26.0}}, label: '3%', value: 3%, Focused
+                                  StaticText, 0x10f05af30, {{214.0, 2072.0}, {59.0, 18.0}}, label: 'Clear sky', value: Clear sky, Focused
+                            Other, 0x10f05b050, {{0.0, 2102.0}, {393.0, 319.0}}, label: 'content information', Focused
+                              Other, 0x10f05b170, {{12.0, 2128.0}, {369.0, 19.0}}, label: 'application status', Focused
+                                StaticText, 0x10d769e90, {{12.0, 2128.0}, {110.0, 18.0}}, label: 'Updated 1:10 am.', value: Updated 1:10 am., Focused
+                              Other, 0x10d757b30, {{12.0, 2152.0}, {1.0, 2.0}}, label: 'application status', Focused
+                              Other, 0x10d757c50, {{12.0, 2152.0}, {1.0, 2.0}}, label: 'alert', Focused
+                              Other, 0x10d763f30, {{12.0, 2152.0}, {1.0, 2.0}}, label: 'application status', Focused
+                              Other, 0x10d764050, {{12.0, 2152.0}, {369.0, 55.0}}, Focused
+                                StaticText, 0x10d73d0e0, {{12.0, 2152.0}, {73.0, 18.0}}, label: 'Weather by', value: Weather by , Focused
+                                Link, 0x10d73d200, {{84.0, 2152.0}, {78.0, 18.0}}, label: 'Open-Meteo', Focused
+                                  StaticText, 0x10d73d320, {{84.0, 2152.0}, {78.0, 18.0}}, label: 'Open-Meteo', value: Open-Meteo, Focused
+                                StaticText, 0x10d7575f0, {{12.0, 2152.0}, {366.0, 36.0}}, label: ', with the National Weather Service, NOAA, FAA and others. Maps ©', value: , with the Nationa..., Focused
+                                Link, 0x10d757710, {{207.0, 2170.0}, {97.0, 18.0}}, label: 'OpenStreetMap', Focused
+                                  StaticText, 0x10d757830, {{207.0, 2170.0}, {97.0, 18.0}}, label: 'OpenStreetMap', value: OpenStreetMap, Focused
+                                StaticText, 0x10f05b290, {{12.0, 2170.0}, {369.0, 36.0}}, label: 'contributors and Esri.', value:  contributors and ..., Focused
+                                Link, 0x10d65c360, {{67.0, 2188.0}, {147.0, 18.0}}, label: 'All sources and licenses', Focused
+                                  StaticText, 0x10d65c480, {{67.0, 2188.0}, {147.0, 18.0}}, label: 'All sources and licenses', value: All sources and li..., Focused
+                              Link, 0x10d65c5a0, {{12.0, 2225.0}, {37.0, 18.0}}, label: 'About', Focused
+                                StaticText, 0x10d65c6c0, {{12.0, 2225.0}, {37.0, 18.0}}, label: 'About', value: About, Focused
+                              Link, 0x10d65c7e0, {{66.0, 2225.0}, {45.0, 18.0}}, label: 'Privacy', Focused
+                                StaticText, 0x10d65c900, {{66.0, 2225.0}, {45.0, 18.0}}, label: 'Privacy', value: Privacy, Focused
+                              Link, 0x10d65ca20, {{128.0, 2225.0}, {79.0, 18.0}}, label: 'Terms of use', Focused
+                                StaticText, 0x10d165e40, {{128.0, 2225.0}, {79.0, 18.0}}, label: 'Terms of use', value: Terms of use, Focused
+                            Other, 0x10d1627f0, {{0.0, 0.0}, {393.0, 10.0}}, label: 'Saved places, web dialog', Focused
+                            Other, 0x10d1650f0, {{0.0, 0.0}, {393.0, 10.0}}, label: 'Settings, web dialog', Focused
+                            Other, 0x10d165440, {{0.0, 0.0}, {393.0, 10.0}}, label: 'Layers, web dialog', Focused
+                            Other, 0x10d165ae0, {{0.0, 0.0}, {393.0, 10.0}}, label: 'web dialog', Focused
+                            Other, 0x10d165790, {{0.0, 0.0}, {393.0, 10.0}}, label: 'web dialog', Focused
+                  Other, 0x10d180b10, {{360.0, 49.0}, {30.0, 753.7}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                    Other, 0x10d15ae40, {{387.0, 52.0}, {3.0, 263.3}}
+                  Other, 0x10d15f370, {{49.3, 819.0}, {294.3, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x10d163fe0, {{52.3, 846.0}, {288.3, 3.0}}
+                  Other, 0x10d167690, {{360.0, 49.0}, {30.0, 753.7}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                    Other, 0x10d162b70, {{387.0, 52.0}, {3.0, 263.3}}
+                  Other, 0x10d763790, {{49.3, 819.0}, {294.3, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x10d7638b0, {{52.3, 846.0}, {288.3, 3.0}}
+    Window, 0x10d7639d0, {{0.0, 0.0}, {393.0, 852.0}}
+      Other, 0x10d763af0, {{0.0, 0.0}, {393.0, 852.0}}
+        Other, 0x10d763c10, {{0.0, 0.0}, {393.0, 852.0}}
+Path to element:
+ →Application, 0x10d15eff0, pid: 27619, label: 'Weather DX'
+Query chain:
+ →Find: Target Application 'com.weatherdx.app'
+  Output: {
+    Application, 0x10d757220, pid: 27619, label: 'Weather DX'
+  }
