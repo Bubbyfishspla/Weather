@@ -48,6 +48,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSLocationWhenInUseUsageDescription: Weather DX uses your location to show the weather, radar and flying conditions where you are, in the app and in its widgets.
+        NSLocationTemporaryUsageDescriptionDictionary:
+          Exact: Weather DX can only find the exact spot you are at with Precise Location. Without it you may see the weather of a place miles away.
         NSCalendarsFullAccessUsageDescription: Weather DX reads your calendar to show the forecast next to your plans. Your events stay on this device.
         ITSAppUsesNonExemptEncryption: false
     settings:

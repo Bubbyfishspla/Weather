@@ -3,7 +3,7 @@
 <!-- What this page may load. Code comes only from the app's own files: no other site, nothing written into the page and no eval.
      Data and pictures come only from the weather, map and safety services listed here (each is described in sources.html, and Google Calendar in privacy.html), so a new source has to be added to this list.
      Styles written on elements stay allowed, because the charts are positioned with them. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' wxapp:; style-src 'self' wxapp: 'unsafe-inline'; img-src 'self' wxapp: data: https://*.librewxr.net https://mesonet.agron.iastate.edu https://mapservices.weather.noaa.gov https://server.arcgisonline.com https://tiles.arcgis.com https://tile.openstreetmap.org https://tfr.faa.gov; connect-src 'self' wxapp: https://weather-dx.vercel.app/api/tfr https://api.open-meteo.com https://air-quality-api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.weather.gov https://services.swpc.noaa.gov https://mapservices.weather.noaa.gov https://*.librewxr.net https://mesonet.agron.iastate.edu https://earthquake.usgs.gov https://api.avalanche.org https://services1.arcgis.com https://services3.arcgis.com https://services5.arcgis.com https://services6.arcgis.com https://celestrak.org https://nominatim.openstreetmap.org https://ipwho.is https://noaa-goes18.s3.amazonaws.com https://noaa-goes19.s3.amazonaws.com https://www.googleapis.com/calendar/v3/ https://oauth2.googleapis.com/revoke; manifest-src 'self' wxapp:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' wxapp:; style-src 'self' wxapp: 'unsafe-inline'; img-src 'self' wxapp: data: https://*.librewxr.net https://mesonet.agron.iastate.edu https://mapservices.weather.noaa.gov https://server.arcgisonline.com https://tiles.arcgis.com https://tile.openstreetmap.org https://tfr.faa.gov; connect-src 'self' wxapp: https://weather-dx.vercel.app/api/tfr https://api.open-meteo.com https://air-quality-api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.weather.gov https://services.swpc.noaa.gov https://mapservices.weather.noaa.gov https://*.librewxr.net https://mesonet.agron.iastate.edu https://earthquake.usgs.gov https://api.avalanche.org https://services1.arcgis.com https://services3.arcgis.com https://services5.arcgis.com https://services6.arcgis.com https://celestrak.org https://nominatim.openstreetmap.org https://noaa-goes18.s3.amazonaws.com https://noaa-goes19.s3.amazonaws.com https://www.googleapis.com/calendar/v3/ https://oauth2.googleapis.com/revoke; manifest-src 'self' wxapp:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Local weather, hourly forecast, rain radar and drone flying conditions with US airspace.">
@@ -45,6 +45,7 @@
 <nav aria-label="Sections"><span class="ind" aria-hidden="true"></span><button data-t="today"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.500"/><path d="M9 2.500V4M2.500 9H4M4.400 4.400l1.100 1.100M13.600 4.400l-1.100 1.100M4.400 13.600l1.100-1.100"/><path d="M10 20.500a3.500 3.500 0 0 1 .3-7 5 5 0 0 1 9.300 1.500 2.800 2.800 0 0 1-.6 5.500Z"/></svg><span class="nl">Today</span></button><button data-t="acts"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M8 3v4M16 3v4M3.500 10h17M7.500 14h5M10.500 17h6"/></svg><span class="nl">Activities</span></button><button data-t="drone"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9.500 10.500h5v3.500h-5ZM9.500 11 6 7.500M14.500 11 18 7.500M9.500 13.500 6 17M14.500 13.500 18 17"/><ellipse cx="5.500" cy="7" rx="3" ry="1.300"/><ellipse cx="18.500" cy="7" rx="3" ry="1.300"/><ellipse cx="5.500" cy="17.500" rx="3" ry="1.300"/><ellipse cx="18.500" cy="17.500" rx="3" ry="1.300"/></svg><span class="nl">Drone</span></button><button data-t="radar"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><path d="M12 12 18 5.700"/><circle cx="7.800" cy="9" r=".6"/></svg><span class="nl">Radar</span></button></nav>
 <main id="main" tabindex="-1">
  <h1 class="sr" id="h1">Weather</h1>
+ <p class="sr" id="wsay" role="status"></p>
  <!-- warnings, lightning and what could not be checked: danger.js fills it, and it stays above every tab -->
  <section id="dgr" aria-label="Warnings" hidden></section>
  <p class="off" id="off" role="status" hidden></p>
@@ -216,7 +217,8 @@
  <p class="lookd" id="varD"></p>
  </div></details>
  <details class="sg" id="wgG" hidden><summary><b>Widgets</b><span id="s-wg"></span></summary><div class="sgb">
- <div class="pf"><label>Background<select name="wgl" id="wgL"></select></label><label id="wgVl">Version<select name="wgv" id="wgV"></select></label><label id="wgSl">Time of day<select name="wgs" id="wgS"><option value="">Follows the sun</option><option value="dawn">Always sunrise</option><option value="day">Always daytime</option><option value="night">Always night</option></select></label></div>
+ <div class="pf"><label>Background<select name="wgl" id="wgL"></select></label><label id="wgVl">Version<select name="wgv" id="wgV"></select></label><label id="wgSl">Time of day<select name="wgs" id="wgS"><option value="">Follows the sun</option><option value="dawn">Always sunrise</option><option value="day">Always daytime</option><option value="night">Always night</option></select></label><label>Place name<select name="wgp" id="wgP"><option value="">Picked on each widget</option><option value="spot">Name of the spot</option><option value="city">Closest city</option><option value="here">Current location</option></select></label></div>
+ <p class="note2">The name of the spot is Apple’s, and can be a short one for a base or a campus.</p>
  <p class="note2" id="wgN" role="status"></p>
  </div></details>
  <details class="sg"><summary><b>Activities</b><span id="s-act"></span></summary><div class="sgb">
@@ -296,6 +298,7 @@
 <script defer src="drives.js"></script>
 <script defer src="backup.js"></script>
 <script defer src="spots.js"></script>
+<script defer src="where.js"></script>
 <script defer src="windows.js"></script>
 <script defer src="record.js"></script>
 <script defer src="app.js"></script>

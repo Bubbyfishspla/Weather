@@ -15,15 +15,19 @@ struct Entry: TimelineEntry {
 protocol LookSettings: WidgetConfigurationIntent {
     /// look is the one the widget is for; the Weather DX widget has none of its own.
     func choice(_ look: Int?) -> Choice
+    var called: NameSetting { get }
 }
 
 struct Provider<Settings: LookSettings>: AppIntentTimelineProvider {
     var look: Int? = nil
 
     func entry(_ date: Date, _ s: Settings, _ wx: WX?, trouble: Trouble? = nil, preview: Bool = false) -> Entry {
-        // a background picked in the app's Settings counts for every widget; the gallery shows each as what it is
-        Entry(date: date, wx: wx, place: Store.place, choice: (preview ? nil : Choice(WidgetPick.read())) ?? s.choice(look), trouble: trouble)
+        // what was picked in the app's Settings counts for every widget; the gallery shows each as what it is
+        Entry(date: date, wx: wx, place: Store.spot == nil ? "" : naming(s, preview: preview).words(spot: Store.place, city: Store.city), choice: (preview ? nil : Choice(WidgetPick.read())) ?? s.choice(look), trouble: trouble)
     }
+
+    /// What the place is called: as picked in the app's Settings, else on the widget.
+    func naming(_ s: Settings, preview: Bool = false) -> Naming { (preview ? nil : WidgetPick.read()?.name.flatMap(Naming.init)) ?? Naming(rawValue: s.called.rawValue) ?? .spot }
 
     func placeholder(in context: Context) -> Entry { Entry(date: Date(), wx: Store.wx, place: Store.place, choice: look.map { Choice(look: $0) } ?? Choice(look: Store.look, button: true), trouble: nil) }
 
@@ -38,6 +42,7 @@ struct Provider<Settings: LookSettings>: AppIntentTimelineProvider {
     func timeline(for s: Settings, in context: Context) async -> Timeline<Entry> {
         let now = Date()
         let trouble = await Loader.update(now: now.ms)
+        if trouble != .offline, naming(s) == .city { await Loader.nameCity() }
         let wx = Store.wx // the new one, or without a connection the one saved before
         var entries = [entry(now, s, wx, trouble: trouble)]
         let next = ceil((now.ms + 1000) / 3_600_000) * 3_600_000
@@ -65,6 +70,12 @@ struct RefreshIntent: AppIntent {
     }
 }
 
+/// What the place is called at the top of a widget (Naming in Model.swift).
+enum NameSetting: String, AppEnum {
+    case spot, city, here
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Place name"
+    static var caseDisplayRepresentations: [NameSetting: DisplayRepresentation] = [.spot: "Name of the spot", .city: "Closest city", .here: "Current location"]
+}
 /// Follow the sun, or always the same time of day, as in the app's settings.
 enum SunSetting: String, AppEnum {
     case auto, dawn, day, night
@@ -125,7 +136,7 @@ enum ThemeSetting: String, AppEnum {
 /// The Weather DX widget: every theme, one at a time. A widget from before this choice existed keeps the look its button was set to.
 struct ThemeIntent: LookSettings {
     static var title: LocalizedStringResource = "Theme"
-    static var description = IntentDescription("Pick a theme, or change it with the button on the widget. A background picked in the app's Settings comes first.")
+    static var description = IntentDescription("Pick a theme, or change it with the button on the widget. What is picked in the app's Settings comes first.")
     @Parameter(title: "Theme", default: .button) var theme: ThemeSetting
     @Parameter(title: "Colors", default: .live) var sky: SkySetting
     @Parameter(title: "Version", default: .sectional) var chart: FlightSetting
@@ -136,6 +147,7 @@ struct ThemeIntent: LookSettings {
     @Parameter(title: "Frog", default: .drawn) var frog: FrogSetting
     @Parameter(title: "Field", default: .wheat) var field: FieldSetting
     @Parameter(title: "Time of day", default: .auto) var sun: SunSetting
+    @Parameter(title: "Place name", default: .spot) var called: NameSetting
 
     static var parameterSummary: some ParameterSummary {
         // The Lock Screen's widgets have no theme.
@@ -143,16 +155,16 @@ struct ThemeIntent: LookSettings {
             When(widgetFamily: .equalTo, .accessoryRectangular) { Summary() } otherwise: {
                 When(widgetFamily: .equalTo, .accessoryInline) { Summary() } otherwise: {
                     Switch(\.$theme) {
-                        Case(.button) { Summary { \.$theme } }
-                        Case(.sky) { Summary { \.$theme; \.$sky } }
-                        Case(.chart) { Summary { \.$theme; \.$chart } }
-                        Case(.topo) { Summary { \.$theme; \.$topo } }
-                        Case(.sea) { Summary { \.$theme; \.$sea } }
-                        Case(.night) { Summary { \.$theme; \.$night } }
-                        Case(.fly) { Summary { \.$theme; \.$fly; \.$sun } }
-                        Case(.frogd) { Summary { \.$theme; \.$frog; \.$sun } }
-                        Case(.plains) { Summary { \.$theme; \.$field; \.$sun } }
-                        DefaultCase { Summary { \.$theme; \.$sun } }
+                        Case(.button) { Summary { \.$theme; \.$called } }
+                        Case(.sky) { Summary { \.$theme; \.$sky; \.$called } }
+                        Case(.chart) { Summary { \.$theme; \.$chart; \.$called } }
+                        Case(.topo) { Summary { \.$theme; \.$topo; \.$called } }
+                        Case(.sea) { Summary { \.$theme; \.$sea; \.$called } }
+                        Case(.night) { Summary { \.$theme; \.$night; \.$called } }
+                        Case(.fly) { Summary { \.$theme; \.$fly; \.$sun; \.$called } }
+                        Case(.frogd) { Summary { \.$theme; \.$frog; \.$sun; \.$called } }
+                        Case(.plains) { Summary { \.$theme; \.$field; \.$sun; \.$called } }
+                        DefaultCase { Summary { \.$theme; \.$sun; \.$called } }
                     }
                 }
             }
@@ -178,15 +190,17 @@ struct ThemeIntent: LookSettings {
 }
 struct PlainsIntent: LookSettings {
     static var title: LocalizedStringResource = "Plains"
-    static var description = IntentDescription("Pick what grows in the field. A background picked in the app's Settings comes first.")
+    static var description = IntentDescription("Pick what grows in the field. What is picked in the app's Settings comes first.")
     @Parameter(title: "Field", default: .wheat) var field: FieldSetting
     @Parameter(title: "Time of day", default: .auto) var sun: SunSetting
+    @Parameter(title: "Place name", default: .spot) var called: NameSetting
     func choice(_ look: Int?) -> Choice { Choice(look: look ?? FLYWAY, version: field.rawValue, sun: sun.phase) }
 }
 struct SunIntent: LookSettings {
     static var title: LocalizedStringResource = "Time of day"
-    static var description = IntentDescription("Follow the sun, or keep one time of day. A background picked in the app's Settings comes first.")
+    static var description = IntentDescription("Follow the sun, or keep one time of day. What is picked in the app's Settings comes first.")
     @Parameter(title: "Time of day", default: .auto) var sun: SunSetting
+    @Parameter(title: "Place name", default: .spot) var called: NameSetting
     func choice(_ look: Int?) -> Choice { Choice(look: look ?? FLYWAY, sun: sun.phase) }
 }
 
@@ -196,7 +210,7 @@ struct WeatherDXWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "WeatherDX", intent: ThemeIntent.self, provider: Provider<ThemeIntent>()) { EntryView(entry: $0) }
             .configurationDisplayName("Weather DX")
-            .description("How warm it is here, in any of the app's themes. A background picked in the app's Settings comes first.")
+            .description("How warm it is here, in any of the app's themes. What is picked in the app's Settings comes first.")
             .supportedFamilies(HOME + [.accessoryCircular, .accessoryRectangular, .accessoryInline])
             .contentMarginsDisabled()
     }

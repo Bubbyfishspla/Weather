@@ -16,4 +16,5 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)lightning(
 addEventListener('online',()=>{offBanner();load()});addEventListener('offline',()=>{offBanner();noFxText()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(SAVED||Date.now()-lastTry>6e5))load()});
 ACT.start();load().finally(()=>setTimeout(()=>libs().catch(()=>{}),800)); // the maps' code comes after the first forecast
+WHERE.auto(); // is the person still where the phone last found them?
 setInterval(()=>{if(!document.querySelector('#today :focus-visible,#acts :focus-visible,#dw :focus-visible,dialog[open],#today details[open]'))load()},600000);

@@ -82,8 +82,10 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
     (function(){
       try{Object.defineProperty(navigator,'standalone',{get:function(){return true},configurable:true})}catch(e){}
       var cbs={},n=0;
+      // what iOS allows: ask (its question is on screen), ok, rough (Precise Location is off) or off. where.js reads it and hears of each change
+      window.__wxPerm=function(s){if(window.WXGEO===s)return;window.WXGEO=s;try{window.dispatchEvent(new Event('wxgeo'))}catch(e){}};
       function ask(ok,err,o,watch){var i=++n;cbs[i]={ok:ok,err:err,watch:watch};
-        window.webkit.messageHandlers.geo.postMessage({id:i,watch:!!watch,high:!!(o&&o.enableHighAccuracy)});return i}
+        window.webkit.messageHandlers.geo.postMessage({id:i,watch:!!watch,high:!!(o&&o.enableHighAccuracy),precise:!!(o&&o.wxPrecise)});return i}
       window.__wxGeo=function(i,r){var c=cbs[i];if(!c)return;
         if(r.ok){c.ok&&c.ok({coords:{latitude:r.lat,longitude:r.lon,accuracy:r.acc,altitude:r.alt,altitudeAccuracy:null,heading:null,speed:null},timestamp:r.ts})}
         else{c.err&&c.err({code:r.code,message:r.msg,PERMISSION_DENIED:1,POSITION_UNAVAILABLE:2,TIMEOUT:3})}
@@ -91,6 +93,7 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
       var g={getCurrentPosition:function(a,b,o){ask(a,b,o,false)},watchPosition:function(a,b,o){return ask(a,b,o,true)},
         clearWatch:function(i){delete cbs[i];window.webkit.messageHandlers.geo.postMessage({clear:i})}};
       try{Object.defineProperty(navigator,'geolocation',{get:function(){return g},configurable:true})}catch(e){}
+      window.webkit.messageHandlers.geo.postMessage({state:true});
     })();
     """
 
@@ -133,8 +136,13 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "geo", isOwnPage(message), let b = message.body as? [String: Any] else { return }
         if let c = b["clear"] as? Int { Geo.shared.clear(c); return }
+        if b["state"] != nil { Geo.shared.tell(); return }
+        if b["settings"] != nil { // the person pressed Open Settings: iOS opens this app's own page there
+            if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+            return
+        }
         guard let id = b["id"] as? Int else { return }
-        Geo.shared.request(id: id, watch: b["watch"] as? Bool ?? false, high: b["high"] as? Bool ?? false)
+        Geo.shared.request(id: id, watch: b["watch"] as? Bool ?? false, high: b["high"] as? Bool ?? false, precise: b["precise"] as? Bool ?? false)
     }
 
     // Calendar requests from the page: the events of the next days, after iOS has asked the person, and signing in to Google Calendar.
@@ -162,15 +170,16 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         Calendars.shared.read(days: days) { replyHandler($0, nil) }
     }
 
-    /// The background Settings gives the widgets. An empty message only asks; look "own" leaves it to each widget. ok is false when the app and its widgets share no folder.
+    /// The background and the place's name Settings gives the widgets. An empty message only asks; look "own", and no name, leave them to each widget. ok is false when the app and its widgets share no folder.
     private func widget(_ b: [String: Any]) -> [String: Any] {
         var ok = WidgetPick.folder != nil
         if let look = b["look"] as? String {
-            ok = look.count < 20 && WidgetPick.keep(look == "own" ? nil : WidgetPick(look: look, version: b["version"] as? String, sun: b["sun"] as? String))
+            let name = (b["name"] as? String).flatMap { ["spot", "city", "here"].contains($0) ? $0 : nil }
+            ok = look.count < 20 && WidgetPick.keep(look == "own" && name == nil ? nil : WidgetPick(look: look, version: b["version"] as? String, sun: b["sun"] as? String, name: name))
             WidgetCenter.shared.reloadAllTimelines()
         }
         let p = WidgetPick.read()
-        return ["ok": ok, "look": p?.look ?? "own", "version": p?.version ?? "", "sun": p?.sun ?? ""]
+        return ["ok": ok, "look": p?.look ?? "own", "version": p?.version ?? "", "sun": p?.sun ?? "", "name": p?.name ?? ""]
     }
 
     /// Hands a PDF that the page made, a flight record, to the phone's own share sheet, where the person saves it or picks who gets it.
@@ -247,7 +256,8 @@ final class WebHost: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 final class Geo: NSObject, CLLocationManagerDelegate {
     static let shared = Geo()
     private let m = CLLocationManager()
-    private var once: Set<Int> = [], watches: Set<Int> = []
+    private var once: Set<Int> = [], watches: [Int: Bool] = [:] // each watch, and whether it asked for the phone's best
+    private var asking = false // iOS's question about the exact position is on screen
     var reply: ((String) -> Void)?
 
     override init() {
@@ -260,9 +270,28 @@ final class Geo: NSObject, CLLocationManagerDelegate {
         if m.authorizationStatus == .notDetermined { m.requestWhenInUseAuthorization() }
     }
 
-    func request(id: Int, watch: Bool, high: Bool) {
-        if watch { watches.insert(id) } else { once.insert(id) }
-        m.desiredAccuracy = high ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
+    /// Tells the page what iOS allows.
+    func tell() {
+        let s: String
+        switch m.authorizationStatus {
+        case .notDetermined: s = "ask"
+        case .denied, .restricted: s = "off"
+        default: s = asking ? "ask" : m.accuracyAuthorization == .reducedAccuracy ? "rough" : "ok"
+        }
+        reply?("window.__wxPerm&&__wxPerm('\(s)')")
+    }
+
+    /// precise: the person asked to be found just now, so with Precise Location off iOS may ask whether this one time can be exact.
+    func request(id: Int, watch: Bool, high: Bool, precise: Bool) {
+        if watch { watches[id] = high } else { once.insert(id) }
+        m.desiredAccuracy = high || watches.values.contains(true) ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
+        if precise, !asking, m.authorizationStatus == .authorizedWhenInUse || m.authorizationStatus == .authorizedAlways, m.accuracyAuthorization == .reducedAccuracy {
+            asking = true
+            m.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Exact") { [weak self] _ in
+                DispatchQueue.main.async { self?.asking = false; self?.tell() }
+            }
+        }
+        tell()
         switch m.authorizationStatus {
         case .notDetermined: m.requestWhenInUseAuthorization()
         case .denied, .restricted: fail(code: 1, msg: "Location is off for Weather DX in Settings.")
@@ -271,7 +300,7 @@ final class Geo: NSObject, CLLocationManagerDelegate {
     }
 
     func clear(_ id: Int) {
-        watches.remove(id)
+        watches[id] = nil
         if watches.isEmpty { m.stopUpdatingLocation() }
     }
 
@@ -280,6 +309,7 @@ final class Geo: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        tell()
         switch manager.authorizationStatus {
         case .authorizedWhenInUse, .authorizedAlways:
             if !once.isEmpty || !watches.isEmpty { start() }
@@ -290,12 +320,13 @@ final class Geo: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let l = locations.last else { return }
+        guard let l = locations.last, l.horizontalAccuracy >= 0 else { return } // below zero: the place itself is not known
         let js = "{ok:true,lat:\(l.coordinate.latitude),lon:\(l.coordinate.longitude),acc:\(l.horizontalAccuracy),alt:\(l.verticalAccuracy >= 0 ? "\(l.altitude)" : "null"),ts:\(Int(l.timestamp.timeIntervalSince1970 * 1000))}"
         send(js)
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        // Apart from "denied" this can pass, and iOS goes on trying for a watch, so only those who asked once hear of it.
         let denied = (error as? CLError)?.code == .denied
         fail(code: denied ? 1 : 2, msg: denied ? "Location is off for Weather DX in Settings." : "Your location could not be found.")
     }
@@ -306,7 +337,7 @@ final class Geo: NSObject, CLLocationManagerDelegate {
     }
 
     private func send(_ result: String, watchersToo: Bool = true) {
-        let ids = Array(once) + (watchersToo ? Array(watches) : [])
+        let ids = Array(once) + (watchersToo ? Array(watches.keys) : [])
         once.removeAll()
         for id in ids { reply?("window.__wxGeo(\(id),\(result))") }
     }

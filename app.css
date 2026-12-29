@@ -39,6 +39,7 @@ header{display:flex;align-items:center;gap:8px;max-width:var(--mw);margin:0 auto
 #locBtn{display:flex;gap:6px;align-items:center;min-width:0;min-height:44px;background:var(--card);border-radius:22px;padding:4px 10px 4px 16px;font-weight:600;font-size:calc(17px*var(--grow));line-height:1.15;text-align:left;box-shadow:inset 0 1px 0 var(--hl),0 0 0 var(--bw,0px) var(--bd,transparent)} /* a long place name wraps; it is never cut off */
 .sp{flex:1}
 .ib{flex:none;width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;box-shadow:inset 0 1px 0 var(--hl),0 0 0 var(--bw,0px) var(--bd,transparent)}
+.ib.finding{color:var(--acc)}.ib.finding .ic{animation:finding 1.1s ease-in-out infinite alternate}@keyframes finding{from{opacity:1}to{opacity:.35}}
 #locBtn:hover,.ib:hover{background:var(--track)}
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* The nav floats over scrolling content, so it is the one blurred, shadowed surface. */
