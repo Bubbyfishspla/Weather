@@ -1,11 +1,13 @@
 import Foundation
 
-/// The background that Settings in the app gives every Home Screen widget. The app writes it and the widgets read it, from a folder the two share (an App Group). It holds nothing else.
+/// The background and the place's name that Settings in the app give every Home Screen widget. The app writes it and the widgets read it, from a folder the two share (an App Group). It holds nothing else.
 struct WidgetPick: Codable, Equatable {
-    /// The look, its version and the time of day as the app's code calls them: "plains", "corn", "night".
+    /// The look, its version and the time of day as the app's code calls them: "plains", "corn", "night". With "own" the background is left to each widget.
     var look: String
     var version: String?
     var sun: String?
+    /// What the place is called: spot, city or here (Naming in Model.swift). Nil leaves that to each widget.
+    var name: String? = nil
 
     static let group = "group.com.weatherdx.app"
 
@@ -29,7 +31,7 @@ struct WidgetPick: Codable, Equatable {
         folder.flatMap { try? Data(contentsOf: $0.appendingPathComponent("widget.json")) }.flatMap { try? JSONDecoder().decode(WidgetPick.self, from: $0) }
     }
 
-    /// Keeps a pick, or with nil leaves the background to each widget again. False when it could not be kept.
+    /// Keeps a pick, or with nil leaves everything to each widget again. False when it could not be kept.
     static func keep(_ pick: WidgetPick?, _ folder: URL? = WidgetPick.folder) -> Bool {
         guard let f = folder?.appendingPathComponent("widget.json") else { return false }
         guard let pick else {

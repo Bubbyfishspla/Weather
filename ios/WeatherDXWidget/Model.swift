@@ -33,14 +33,21 @@ enum Store {
         get { d.string(forKey: "place") ?? "" }
         set { d.set(newValue, forKey: "place") }
     }
+    /// The closest city, for widgets that were asked to show it, and the spot it was looked up for.
+    static var city: String {
+        get { d.string(forKey: "city") ?? "" }
+        set { d.set(newValue, forKey: "city") }
+    }
+    static var citySpot: CLLocationCoordinate2D? {
+        get { point("cityLat", "cityLon") }
+        set { if let v = newValue { d.set(v.latitude, forKey: "cityLat"); d.set(v.longitude, forKey: "cityLon") } }
+    }
     static var spot: CLLocationCoordinate2D? {
-        get {
-            guard d.object(forKey: "lat") != nil else { return nil }
-            return CLLocationCoordinate2D(latitude: d.double(forKey: "lat"), longitude: d.double(forKey: "lon"))
-        }
-        set {
-            if let v = newValue { d.set(v.latitude, forKey: "lat"); d.set(v.longitude, forKey: "lon") }
-        }
+        get { point("lat", "lon") }
+        set { if let v = newValue { d.set(v.latitude, forKey: "lat"); d.set(v.longitude, forKey: "lon") } }
+    }
+    private static func point(_ a: String, _ b: String) -> CLLocationCoordinate2D? {
+        d.object(forKey: a) == nil ? nil : CLLocationCoordinate2D(latitude: d.double(forKey: a), longitude: d.double(forKey: b))
     }
     static var wx: WX? {
         get { d.data(forKey: "wx").flatMap { try? JSONDecoder().decode(WX.self, from: $0) } }
@@ -131,6 +138,36 @@ enum Forecast {
         guard !days.isEmpty else { throw Failed(why: "no days") }
         return WX(at: now, zone: j["timezone"] as? String ?? TimeZone.current.identifier, temp: num(c, "temperature_2m"), feel: num(c, "apparent_temperature"),
                   code: whole(num(c, "weather_code"), 3, 99), hours: hours, days: days, warns: await warned)
+    }
+}
+
+/// What a widget calls the place it is at. spot: the name Apple has for that very spot, as it always was, which can be a short name for a base or a campus. city: the closest city. here: "Current location".
+enum Naming: String {
+    case spot, city, here
+    static let hereWords = "Current location"
+
+    func words(spot: String, city: String) -> String {
+        switch self {
+        case .spot: return spot
+        case .city: return city.isEmpty ? Self.hereWords : city
+        case .here: return Self.hereWords
+        }
+    }
+
+    /// The city in OpenStreetMap's answer. On a base or in open country it often knows only the county, and that is no city.
+    static func city(osm data: Data) -> String? {
+        let a = (object(data)?["address"] as? [String: Any]) ?? [:]
+        return ["city", "town", "village"].lazy.compactMap { clean(a[$0]) }.first
+    }
+    /// The place the National Weather Service names a point by: the closest one on its list.
+    static func city(nws data: Data) -> String? {
+        let p = object(data)?["properties"] as? [String: Any], r = p?["relativeLocation"] as? [String: Any], q = r?["properties"] as? [String: Any]
+        return clean(q?["city"])
+    }
+    private static func object(_ d: Data) -> [String: Any]? { try? JSONSerialization.jsonObject(with: d) as? [String: Any] }
+    private static func clean(_ v: Any?) -> String? {
+        guard let s = (v as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return nil }
+        return String(s.prefix(60))
     }
 }
 
@@ -333,6 +370,26 @@ enum Loader {
         } catch {
             return Net.lost(error) ? .offline : .other
         }
+    }
+
+    /// The closest city, only for a widget that shows it. The spot is sent to about a kilometer, which is close enough for a city. It is asked again after 2 km, or when the last try failed.
+    @MainActor static func nameCity() async {
+        guard let here = Store.spot else { return }
+        if !Store.city.isEmpty, let c = Store.citySpot, CLLocation(latitude: c.latitude, longitude: c.longitude).distance(from: CLLocation(latitude: here.latitude, longitude: here.longitude)) <= 2000 { return }
+        let at = String(format: "lat=%.2f&lon=%.2f", here.latitude, here.longitude), point = String(format: "%.2f,%.2f", here.latitude, here.longitude)
+        async let a = quick("https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&" + at)
+        async let b = Warnings.covers(here.latitude, here.longitude) ? quick("https://api.weather.gov/points/" + point) : nil
+        let osm = await a, nws = await b
+        Store.city = osm.flatMap(Naming.city(osm:)) ?? nws.flatMap(Naming.city(nws:)) ?? "" // a city that is no longer the closest is not kept
+        Store.citySpot = here
+    }
+
+    /// An answer within 4 seconds, or nil.
+    private static func quick(_ address: String) async -> Data? {
+        guard let url = URL(string: address) else { return nil }
+        let ask = Task { try await Net.session.data(from: url).0 }, stop = Task { try await Task.sleep(nanoseconds: 4_000_000_000); ask.cancel() }
+        defer { stop.cancel() }
+        return try? await ask.value
     }
 
     /// The name of the town, or nil when it did not come within a few seconds.

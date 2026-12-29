@@ -84,6 +84,20 @@ check("a forecast saved by an older version still opens", (try? JSONDecoder().de
 check("a place in Texas has US warnings", Warnings.covers(31, -98))
 check("a place in France is not sent to the US service", !Warnings.covers(48.8, 2.3))
 
+// what a widget calls the place
+check("the spot's own name stays as it is", Naming.spot.words(spot: "TBX", city: "Testville") == "TBX")
+check("the closest city", Naming.city.words(spot: "TBX", city: "Testville") == "Testville")
+check("without a city it says Current location, never the other name", Naming.city.words(spot: "TBX", city: "") == "Current location")
+check("or Current location by choice", Naming.here.words(spot: "TBX", city: "Testville") == "Current location")
+func osm(_ s: String) -> String? { Naming.city(osm: Data(s.utf8)) }
+func nws(_ s: String) -> String? { Naming.city(nws: Data(s.utf8)) }
+check("the city is found in the answer", osm("{\"address\":{\"military\":\"Test Base\",\"city\":\"Testville\",\"county\":\"Test County\"}}") == "Testville")
+check("a county is not a city", osm("{\"address\":{\"county\":\"Test County\",\"state\":\"Texas\"}}") == nil)
+check("then the Weather Service knows the closest one", nws("{\"properties\":{\"relativeLocation\":{\"properties\":{\"city\":\"Sampleton\",\"state\":\"TX\"}}}}") == "Sampleton")
+check("an answer without one, or a broken one, gives none", osm("{\"error\":\"Unable to geocode\"}") == nil && osm("<html>") == nil && osm("{\"address\":{\"city\":7}}") == nil && nws("{\"status\":404}") == nil && nws("<html>") == nil)
+let named = Data("{\"look\":\"plains\",\"version\":\"corn\"}".utf8)
+check("a pick from before the names still opens", (try? JSONDecoder().decode(WidgetPick.self, from: named)) == WidgetPick(look: "plains", version: "corn", sun: nil))
+
 let kept = FileManager.default.temporaryDirectory.appendingPathComponent("wx-" + UUID().uuidString, isDirectory: true)
 check("the folder with the saved places is made and left out of backups", LocalOnly.keepOutOfBackups(kept) && LocalOnly.keepOutOfBackups(kept))
 check("other folders are not", (try? kept.deletingLastPathComponent().resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup) != true)
@@ -99,6 +113,7 @@ let share = FileManager.default.temporaryDirectory.appendingPathComponent("wx-" 
 try? FileManager.default.createDirectory(at: share, withIntermediateDirectories: true)
 check("no pick at first", WidgetPick.read(share) == nil)
 check("a pick is kept", WidgetPick.keep(corn, share) && WidgetPick.read(share) == corn)
+check("a name alone is kept too", WidgetPick.keep(WidgetPick(look: "own", name: "city"), share) && WidgetPick.read(share)?.name == "city")
 check("and taken back", WidgetPick.keep(nil, share) && WidgetPick.read(share) == nil && WidgetPick.keep(nil, share))
 check("without a shared folder nothing is kept, and it says so", !WidgetPick.keep(corn, nil) && WidgetPick.read(nil) == nil)
 try? FileManager.default.removeItem(at: share)

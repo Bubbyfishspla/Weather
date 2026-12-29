@@ -5,6 +5,15 @@ let site, browser;
 before(async () => { [site, browser] = await Promise.all([serve(), launch()]); });
 after(async () => { await browser?.close(); site?.close(); });
 const app = o => open(browser, site.url, o);
+// A pretend phone that says where it is. Each step is [after so many ms, what]: [lat, lon, good to so many meters, measured so many ms ago], or the number of an error (1: not allowed, 2: no position).
+// With geo the phone stands in for the iPhone app too: geo is what iOS allows at first (ask, ok, rough, off)
+const sayWhere = ([steps, geo]) => {
+  const on = new Set(); let n = 0; window.WATCHED = [];
+  const g = { watchPosition(ok, no, o) { const id = ++n; on.add(id); WATCHED.push(o); for (const [ms, x] of window.STEPS || steps) if (x[4] === undefined || x[4] === o.enableHighAccuracy) setTimeout(() => { if (on.has(id)) typeof x === 'number' ? no({ code: x }) : ok({ coords: { latitude: x[0], longitude: x[1], accuracy: x[2] }, timestamp: Date.now() - (x[3] || 0) }); }, ms); return id; }, clearWatch(id) { on.delete(id); }, getCurrentPosition() { throw new Error('one answer is not enough'); } };
+  window.LISTENING = () => on.size;
+  Object.defineProperty(navigator, 'geolocation', { get: () => g, configurable: true });
+  if (geo) { Object.defineProperty(window, 'WXAPP', { get: () => true, set() {} }); window.WXGEO = geo; window.POSTED = []; window.webkit = { messageHandlers: { geo: { postMessage: m => POSTED.push(m) } } }; }
+};
 const TABS = ['today', 'acts', 'drone', 'radar'];
 const shown = { today: '#today .hero .t', acts: '#acts button', drone: '#dw .status', radar: '#rxsum *' };
 
@@ -969,7 +978,7 @@ describe('the airport card', { concurrency: 3 }, () => {
 });
 
 // Stands in for the iPhone app: WXAPP is on, and a pretend phone keeps the background picked for the widgets.
-const phone = () => { Object.defineProperty(window, 'WXAPP', { get: () => true, set() {} }); window.ASKED = []; window.KEPT = { look: 'own' }; window.webkit = { messageHandlers: { widget: { postMessage: m => { ASKED.push(m); if (m.look) KEPT = m; return Promise.resolve({ ok: !window.APART, look: KEPT.look, version: KEPT.version || '', sun: KEPT.sun || '' }); } } } }; };
+const phone = () => { Object.defineProperty(window, 'WXAPP', { get: () => true, set() {} }); window.ASKED = []; window.KEPT = { look: 'own' }; window.webkit = { messageHandlers: { widget: { postMessage: m => { ASKED.push(m); if (m.look) KEPT = m; return Promise.resolve({ ok: !window.APART, look: KEPT.look, version: KEPT.version || '', sun: KEPT.sun || '', name: KEPT.name || '' }); } } } }; };
 test('Settings in the iPhone app picks the background of the widgets, with every theme and version they have', async () => {
   const a = await app(), web = a.page; await web.waitForSelector(shown.today);
   await web.click('#bSet'); assert.equal(await web.isVisible('#wgG'), false, 'the website has no widgets'); await a.close();
@@ -988,7 +997,11 @@ test('Settings in the iPhone app picks the background of the widgets, with every
   assert.deepEqual(await kept(), { look: 'plains', version: 'corn', sun: 'night' }); assert.match(await say(), /Every Weather DX widget/); assert.equal(await p.textContent('#s-wg'), 'Plains');
   await p.evaluate(() => { STG.close(); openSettings(); }); await p.waitForTimeout(60);
   assert.deepEqual(await p.evaluate(() => [$('wgL').value, $('wgV').value, $('wgS').value]), ['plains', 'corn', 'night'], 'what the phone has kept shows again');
-  await pick('#wgL', 'own'); assert.deepEqual(await kept(), { look: 'own' });
+  // the place's name has the same choices as Edit Widget, and goes on its own
+  const names = [...fs.readFileSync(__dirname + '/../ios/WeatherDXWidget/WeatherDXWidget.swift', 'utf8').match(/enum NameSetting[\s\S]*?\n}/)[0].matchAll(/\.(\w+): "([^"]+)"/g)].map(m => [m[1], m[2]]);
+  assert.deepEqual(await p.$$eval('#wgP option', l => l.map(o => [o.value, o.textContent])), [['', 'Picked on each widget'], ...names]); assert.equal(names.length, 3);
+  await pick('#wgP', 'city'); assert.deepEqual(await kept(), { look: 'plains', version: 'corn', sun: 'night', name: 'city' }); await pick('#wgL', 'own'); assert.deepEqual(await kept(), { look: 'own', name: 'city' }); await pick('#wgP', 'here'); assert.deepEqual(await kept(), { look: 'own', name: 'here' });
+  await p.evaluate(() => { STG.close(); openSettings(); }); await p.waitForTimeout(60); assert.equal(await p.inputValue('#wgP'), 'here'); await pick('#wgP', ''); assert.deepEqual(await kept(), { look: 'own' });
   await p.evaluate(() => { window.APART = true; STG.close(); openSettings(); }); await p.waitForTimeout(60);
   assert.match(await say(), /can't reach its widgets/); assert.equal(await p.isDisabled('#wgL'), true);
   assert.deepEqual(b.errors, []); await b.close();
@@ -1353,7 +1366,7 @@ describe('named spots and the drone pin', { concurrency: 2 }, () => {
     assert.equal(await p.evaluate(() => savedLocs().length), 20); assert.equal(await p.evaluate(() => SPOTS.list().length), 18);
     // the phone's own position is never quite the same twice: one entry for the town
     await town(p);
-    for (const lat of [38.11, 38.12]) { await p.evaluate(lat => { navigator.geolocation.getCurrentPosition = ok => ok({ coords: { latitude: lat, longitude: -98 } }); gps(); }, lat); await p.waitForFunction(lat => loc.lat === lat, lat); }
+    for (const lat of [38.11, 38.12]) { await p.evaluate(sayWhere, [[[0, [lat, -98, 10]]]]); await p.evaluate(() => { gps(); }); await p.waitForFunction(lat => loc.lat === lat, lat); }
     assert.deepEqual((await towns())[0], 'Sampleton, Texas 38.12'); assert.equal((await towns()).filter(t => /Sampleton/.test(t)).length, 1);
     assert.deepEqual(a.errors, []); await a.close();
   });
@@ -1366,6 +1379,101 @@ describe('named spots and the drone pin', { concurrency: 2 }, () => {
     assert.ok(n > 1 && n < 6, n + ' forecasts'); assert.match(await p.textContent('#dls'), new RegExp(n + ' of 6 saved\\. This phone has no room'));
     await p.evaluate(() => openSaved()); assert.equal(await p.locator('#svl .r', { hasText: 'this phone is full' }).count(), 6 - n); assert.match(await p.textContent('#svl'), /no room for/);
     assert.ok(await p.evaluate(() => fcAll()[fkey(loc)])); assert.deepEqual(a.errors, []); await a.close();
+  });
+});
+
+// Everything here is made up: the phone is at 40, -98 (Testville) or far away at 45, -110. Sampleton is the only town the test's map knows
+describe('finding where the person is', { concurrency: 4 }, () => {
+  const HOME = { lat: 40, lon: -98, name: 'Testville, Texas' }, FAR = [45.12345, -110.54321], ready = p => p.waitForFunction(() => typeof W !== 'undefined' && !!W && !SAVED);
+  const name = p => p.textContent('#locName b'), small = p => p.textContent('#locName small'), at = p => p.evaluate(() => [loc.lat, loc.lon]), names = p => p.evaluate(() => savedLocs().map(l => l.name));
+  // waits are a tenth as long as for people
+  const quick = () => document.addEventListener('DOMContentLoaded', () => { for (const k in WHERE.T) WHERE.T[k] /= 10; });
+  const start = async (steps, o = {}) => {
+    const a = await app({ ...o, store: { locs: [HOME], ...o.store }, init: `(${sayWhere})(${JSON.stringify([steps, o.geo])});(${quick})();${o.init || ''}` });
+    a.asked = []; a.page.on('request', r => a.asked.push(r.url()));
+    await a.page.route(/nominatim/, r => o.noTown ? r.abort() : r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ address: { city: 'Sampleton', state: 'Texas' } }) }));
+    return a;
+  };
+  const tap = async p => { await ready(p); await p.click('#bGps'); }, idle = p => p.waitForFunction(() => !WHERE.busy());
+
+  test('it says Locating… until the phone has answered, then where that is and how sure', async () => {
+    const a = await start([[1200, [...FAR, 12]]]), p = a.page; await tap(p);
+    assert.equal(await name(p), 'Locating…'); assert.equal(await small(p), 'Showing Testville'); assert.equal(await p.getAttribute('#bGps', 'aria-busy'), 'true'); assert.equal(await p.textContent('#wsay'), 'Locating…');
+    await idle(p); assert.equal(await name(p), 'Sampleton'); assert.equal(await small(p), 'Texas, within 40 ft'); assert.deepEqual(await at(p), FAR); assert.match(await p.textContent('#wsay'), /^Found you: Sampleton, Texas, within 40 ft\.$/);
+    assert.equal(await p.evaluate(() => LISTENING()), 0, 'the phone may stop looking'); assert.deepEqual(a.errors, []); await a.close();
+  });
+
+  test('a rough first answer is not taken, the exact one after it is', async () => {
+    const a = await start([[0, [41, -99, 3000]], [300, [45.1, -110.5, 400]], [600, [...FAR, 9]]]), p = a.page; await tap(p); await idle(p);
+    assert.deepEqual(await at(p), FAR); assert.doesNotMatch(await names(p) + '', /approx/); await a.close();
+  });
+
+  test('an answer from before a flight never counts, however exact', async () => {
+    const a = await start([[0, [41, -99, 5, 3 * 36e5]], [700, [...FAR, 20]]]), p = a.page; await tap(p); await idle(p); assert.deepEqual(await at(p), FAR); await a.close();
+    const b = await start([[0, [41, -99, 5, 3 * 36e5]]], { geo: 'ok' }); await tap(b.page); await idle(b.page); assert.deepEqual(await at(b.page), [40, -98]); assert.match(await b.page.textContent('#sht'), /could not be found/); await b.close();
+  });
+
+  for (const [why, steps] of [['says nothing', []], ['has no position', [[0, 2], [100, 2]]]]) test(`a phone that ${why}: the app stays where it was, says so and guesses nothing`, async () => {
+    const a = await start(steps, { geo: 'ok' }), p = a.page; await tap(p); await p.waitForSelector('#sht[open]');
+    assert.equal(await p.textContent('#shtH'), 'Your place could not be found'); assert.match(await p.textContent('#shtB'), /still shows Testville/); assert.deepEqual(await at(p), [40, -98]); assert.equal(await name(p), 'Testville'); assert.deepEqual(await names(p), ['Testville, Texas']);
+    assert.deepEqual(a.asked.filter(u => /ipwho|ipapi|geoip/.test(u)), []);
+    await p.evaluate(x => { window.STEPS = [[0, [...x, 10]]]; }, FAR); await p.click('#sht [data-do=whereagain]'); await idle(p); assert.deepEqual(await at(p), FAR); assert.deepEqual(a.errors, []); await a.close();
+  });
+
+  test('a phone that is silent for its best position is also asked for a quicker one', async () => {
+    const a = await start([[0, [...FAR, 60, 0, false]]]), p = a.page; await tap(p); await idle(p); assert.deepEqual(await at(p), FAR); assert.deepEqual(await p.evaluate(() => WATCHED.map(o => o.enableHighAccuracy)), [true, false]); assert.ok(await p.evaluate(() => WATCHED.every(o => o.maximumAge === 0))); await a.close();
+  });
+
+  test('not allowed: it says how to allow it, and the app opens its page in Settings', async () => {
+    const a = await start([[50, 1]]), p = a.page; await tap(p); await p.waitForSelector('#sht[open]'); assert.equal(await p.textContent('#shtH'), 'Location is off'); assert.equal(await p.locator('#sht [data-do=geoset]').count(), 0); await p.click('#sht [data-do=wheresearch]'); assert.equal(await p.isVisible('#dlg'), true); await a.close();
+    const b = await start([[50, 1]], { geo: 'off' }), q = b.page; await tap(q); await q.waitForSelector('#sht[open]'); assert.match(await q.textContent('#shtB'), /open Weather DX, then Location/); await q.click('#sht [data-do=geoset]'); assert.deepEqual(await q.evaluate(() => POSTED), [{ settings: true }]); assert.deepEqual(await at(q), [40, -98]); await b.close();
+  });
+
+  test('while iOS asks its question the time stands still', async () => {
+    const a = await start([], { geo: 'ask', store: { loc: HOME, me: 0 } }), p = a.page; await ready(p); await p.evaluate(x => { window.STEPS = [[3000, [...x, 10]]]; }, FAR); await p.click('#bGps');
+    await p.waitForTimeout(2600); assert.equal(await name(p), 'Locating…', 'longer than it would wait for an answer'); await p.evaluate(() => { WXGEO = 'ok'; dispatchEvent(new Event('wxgeo')); }); await idle(p); assert.deepEqual(await at(p), FAR); await a.close();
+  });
+
+  test('Precise Location off: marked approximate, and it says how to turn it on', async () => {
+    const a = await start([[0, [...FAR, 4200]]], { geo: 'rough', store: { me: 0 } }), p = a.page; await tap(p); await p.waitForSelector('#sht[open]');
+    assert.equal(await p.evaluate(() => loc.name), 'Sampleton, Texas (approx.)'); assert.equal(await p.textContent('#shtH'), 'This is only roughly where you are'); assert.match(await p.textContent('#shtB'), /good to about 2\.7 mi.*turn on Precise Location/); assert.equal(await p.evaluate(() => WATCHED[0].wxPrecise), true, 'the app may ask iOS for the exact place this once');
+    await p.evaluate(x => { WXGEO = 'ok'; window.STEPS = [[0, [...x, 8]]]; }, FAR); await p.click('#sht [data-do=whereagain]'); await idle(p); assert.equal(await p.evaluate(() => loc.name), 'Sampleton, Texas'); assert.deepEqual(await names(p), ['Sampleton, Texas', 'Testville, Texas'], 'the rough one is gone from the list'); await a.close();
+  });
+
+  test('a place that came from the phone follows it when the app opens, also a guess from an older version', async () => {
+    const guess = { lat: 34.1, lon: -118.1, name: 'Oldtown, California (approx.)' };
+    for (const [store, list] of [[{ loc: guess, locs: [guess, HOME], gpk: ['34.100,-118.100'] }, ['Sampleton, Texas', 'Testville, Texas']], [{ loc: HOME, me: { k: '40.000,-98.000', t: 1 } }, ['Testville, Texas']]]) {
+      const a = await start([[900, [...FAR, 12]]], { store, allow: ['geolocation'] }), p = a.page; await p.waitForFunction(() => WHERE.busy()); assert.equal(await name(p), 'Locating…');
+      await idle(p); await p.waitForFunction(() => loc.name === 'Sampleton, Texas'); assert.deepEqual(await at(p), FAR); assert.deepEqual(await names(p), list, 'nobody tapped, so nothing new joins the list'); assert.equal(await p.locator('#sht[open]').count(), 0);
+      await ready(p); await p.reload(); await ready(p); assert.deepEqual(await at(p), FAR); assert.deepEqual(a.errors, []); await a.close();
+    }
+  });
+
+  test('a place picked by hand is never moved, nor asked about', async () => {
+    const a = await start([[0, [...FAR, 12]]], { allow: ['geolocation'] }), p = a.page; await ready(p); await p.waitForTimeout(500); assert.deepEqual(await at(p), [40, -98]); assert.equal(await p.evaluate(() => WATCHED.length), 0);
+    await p.click('#bGps'); await idle(p); await p.evaluate(l => setLoc(l), HOME); await p.reload(); await ready(p); await p.waitForTimeout(400); assert.deepEqual(await at(p), [40, -98]); assert.equal(await p.evaluate(() => WATCHED.length), 0); await a.close();
+    // without permission the website looks only after a tap
+    const b = await start([[0, [...FAR, 12]]], { store: { me: { k: '40.000,-98.000', t: Date.now() } } }); await ready(b.page); await b.page.waitForTimeout(400); assert.equal(await b.page.evaluate(() => WATCHED.length), 0); await b.close();
+  });
+
+  test('a few steps away nothing changes, and a short way brings the saved forecast along', async () => {
+    const me = { k: '40.000,-98.000', t: 1 }, a = await start([[0, [40.0005, -98, 12]]], { store: { me }, allow: ['geolocation'] }), p = a.page; await ready(p); await p.waitForFunction(() => store('me').t > 1); assert.deepEqual(await at(p), [40, -98]);
+    await p.evaluate(() => { window.STEPS = [[0, [40.005, -98, 12]]]; return fcSave(loc, { W, AQ: null, KP: null }); }); await p.route(/api\.open-meteo/, r => r.abort()); await p.evaluate(() => { WHERE.auto(); }); await p.waitForFunction(() => loc.lat === 40.005);
+    await p.waitForTimeout(900); assert.ok(await p.evaluate(() => !!W && !!SAVED), 'the forecast stays without a connection'); assert.equal(await p.evaluate(() => Object.keys(fcAll()).includes('40.005,-98.000')), true); await a.close();
+  });
+
+  test('when the check fails the place says that it is the last known one', async () => {
+    const a = await start([[0, 2], [100, 2]], { store: { me: { k: '40.000,-98.000', t: Date.now() } }, allow: ['geolocation'] }), p = a.page; await p.waitForFunction(() => /last known place/.test(document.getElementById('locName').textContent));
+    assert.equal(await small(p), 'Texas, last known place'); assert.equal(await p.locator('#sht[open]').count(), 0, 'nobody asked, so nothing opens'); await a.close();
+  });
+
+  test('the first time the iPhone app opens it finds the person by itself', async () => {
+    const a = await start([], { geo: 'ask', init: 'window.STEPS=[[900,[45.12345,-110.54321,12]]];setTimeout(()=>{WXGEO="ok";dispatchEvent(new Event("wxgeo"))},700)', store: { loc: null, locs: [] } }), p = a.page; await p.waitForFunction(() => loc.lat === 45.12345); assert.equal(await p.evaluate(() => loc.name), 'Sampleton, Texas'); assert.deepEqual(a.errors, []); await a.close();
+  });
+
+  test('somebody who picks another place meanwhile keeps it, and without a town it is My location', async () => {
+    const a = await start([[1000, [...FAR, 12]]], { noTown: true }), p = a.page; await tap(p); await p.evaluate(() => setLoc({ lat: 41.2, lon: -97.1, name: 'Oldtown, Texas' })); assert.equal(await name(p), 'Oldtown'); await p.waitForTimeout(1400); assert.deepEqual(await at(p), [41.2, -97.1]); assert.equal(await p.evaluate(() => LISTENING()), 0);
+    await p.click('#bGps'); await idle(p); assert.equal(await name(p), 'My location'); assert.deepEqual(await at(p), FAR); await a.close();
   });
 });
 
@@ -1425,7 +1533,7 @@ describe('deleting saved places', { concurrency: 3 }, () => {
 
   test('everything that was kept for the place goes with it, and nothing of the others', async () => {
     const t = Date.now(), W0 = { hourly: { time: [] } }, both = v => ({ '41.200,-97.100': v, '39.100,-96.400': v }), near = v => ({ '41.20,-97.10': v, '39.10,-96.40': v });
-    const a = await start({ store: { fc: both({ t, W: W0 }), fcb: both({ t, W: W0 }), al: both({ t, list: [] }), pfc: both({ t, w: W0 }), pt: near({ t, z: 'America/Chicago', u: '', g: '' }), stn: near({ t, s: [] }), norm: { '41.2,-97.1|01-20': { h: 1, l: 1 }, '39.1,-96.4|01-20': { h: 1, l: 1 } }, gauge: { open: 0, p: both({ t }) }, gpk: Object.keys(both(1)), fcx: Object.keys(both(1)), plans: [{ id: 'over', t: 'Old plan', d: day(-3), a: '', b: '', rep: '', k: '', at: OLD }] } }), p = a.page;
+    const a = await start({ store: { fc: both({ t, W: W0 }), fcb: both({ t, W: W0 }), al: both({ t, list: [] }), pfc: both({ t, w: W0 }), pt: near({ t, z: 'America/Chicago', u: '', g: '' }), stn: near({ t, s: [] }), norm: { '41.2,-97.1|01-20': { h: 1, l: 1 }, '39.1,-96.4|01-20': { h: 1, l: 1 } }, gauge: { open: 0, p: both({ t }) }, gpk: Object.keys(both(1)), me: { k: '41.200,-97.100', t }, fcx: Object.keys(both(1)), plans: [{ id: 'over', t: 'Old plan', d: day(-3), a: '', b: '', rep: '', k: '', at: OLD }] } }), p = a.page;
     await p.evaluate(l => store('pinat', { k: '1,1', back: l }), OLD); await list.svl(p); assert.match(await p.textContent('#svl'), /Oldtown/); await rm(p, 'svl', 'Oldtown, Texas');
     assert.doesNotMatch(await kept(p), /Oldtown|41\.2|97\.1/); const left = await p.evaluate(() => Object.keys(localStorage).filter(k => /39\.10?0?,-96\.40?0?/.test(localStorage[k])));
     for (const k of ['fc', 'al', 'pfc', 'pt', 'stn', 'norm', 'gauge', 'gpk']) assert.ok(left.includes(k), k + ' of another place is gone'); assert.deepEqual(a.errors, []); await a.close();
@@ -1441,7 +1549,7 @@ describe('deleting saved places', { concurrency: 3 }, () => {
 
   test('from the Drone tab, a place from the phone’s location, the pin and its way back, during a download, and with no signal', async () => {
     const a = await start({ tab: 'drone' }), p = a.page; await p.route(/nominatim/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ address: { town: 'Sampleton', state: 'Texas' } }) }));
-    await p.evaluate(() => { navigator.geolocation.getCurrentPosition = ok => ok({ coords: { latitude: 38.11111, longitude: -98 } }); gps(); }); await p.waitForFunction(() => loc.name === 'Sampleton, Texas'); await ready(p);
+    await p.evaluate(sayWhere, [[[0, [38.11111, -98, 10]]]]); await p.evaluate(() => { gps(); }); await p.waitForFunction(() => loc.name === 'Sampleton, Texas'); await ready(p);
     await list.res(p); await rm(p, 'res', 'Sampleton, Texas'); assert.doesNotMatch(await kept(p), /38\.11/); await p.evaluate(() => dlg.close()); assert.equal(await p.evaluate(() => loc.name), 'Testville, Texas');
     // the pin moves the app; the place it came from is deleted, so there is no way back to it
     await p.waitForFunction(() => typeof amap !== 'undefined' && !!amap && !!W); await p.evaluate(() => checkPin(L.latLng(40.5, -98))); await p.waitForSelector('#pinbar button'); await list.svl(p); await rm(p, 'svl', 'Testville, Texas');

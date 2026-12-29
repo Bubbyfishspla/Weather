@@ -13,7 +13,7 @@
 <header><a class="back" href="./">&#8592; Weather DX</a><nav aria-label="About and legal"><a href="about.html">About</a><a href="privacy.html" aria-current="page">Privacy</a><a href="terms.html">Terms of use</a><a href="sources.html">Data sources</a></nav></header>
 <main>
 <h1>Privacy policy</h1>
-<p class="upd">Effective December 24, 2026</p>
+<p class="upd">Effective December 28, 2026</p>
 <p class="lead">Weather DX has no accounts, no ads, no analytics and no cookies. Your settings, saved places, sports and plans stay on your device. To show you weather, your device asks outside services for data, and those requests tell them roughly where you are looking.</p>
 
 <section>
@@ -37,7 +37,7 @@
 <div class="tbl"><table>
 <tr><th>What</th><th>Why</th></tr>
 <tr><td>Settings (units, look, clock, map layers and the radar loop)</td><td>So the app opens the way you set it.</td></tr>
-<tr><td>The place you are viewing, your saved places and the spots you name (names and coordinates), and the place you came from when the app is on the drone pin</td><td>So your places, and the way back from the pin, are there next time. You add, name and delete places yourself. The names on your list are never sent anywhere; a city search sends what you type in it.</td></tr>
+<tr><td>The place you are viewing, your saved places and the spots you name (names and coordinates), the place you came from when the app is on the drone pin, and whether the place on screen came from your device's location, with the time</td><td>So your places, and the way back from the pin, are there next time, and the app knows which place moves along with you. You add, name and delete places yourself. The names on your list are never sent anywhere; a city search sends what you type in it.</td></tr>
 <tr><td>Recent forecasts and weather warnings for those places</td><td>So they open quickly and work with no signal. Each one shows when it was fetched. Deleting a place deletes them too.</td></tr>
 <tr><td>The sports and allergies you pick, your drive times and your limits for spraying</td><td>So Activities and Today show only what matters to you.</td></tr>
 <tr><td>The last rain totals for your spots, if you open the rain gauge</td><td>So they are not asked for more than once an hour.</td></tr>
@@ -73,11 +73,13 @@
 
 <section>
 <h2>Your location</h2>
-<p>The app only asks for your location when you tap <strong>Use my location</strong>, and your browser or phone asks your permission first. You can always search for a city instead.</p>
+<p>Your browser or phone always asks your permission before the app can see where you are. On the website that happens when you tap <strong>Use my location</strong>, in the iPhone and iPad app when it first opens. You can always say no and search for a city instead.</p>
+<p>If the place on screen came from your device's location and you still allow it, the app looks again where you are when you open it or come back to it, so that you see the weather where you are now. It does not look in the background, and it does not look when you picked the place yourself. The iPhone and iPad widgets look by themselves when they update, because they always show where you are.</p>
 <ul>
 <li>With your permission, your device's position is used to name the place through <a href="https://nominatim.org/">Nominatim</a> (OpenStreetMap) and to fetch its forecast.</li>
 <li>When you save a spot, move the drone pin more than about a mile from your place, or turn on Follow the map for Radar, that point is sent to Nominatim in the same way, to find the nearest town.</li>
-<li>If your device cannot give a position, the app looks up an approximate city from your IP address through <a href="https://ipwhois.io/">ipwho.is</a>, and labels the place as approximate.</li>
+<li>If your device cannot give a position, the app stays on the place it was showing and tells you. It does not guess where you are from your IP address.</li>
+<li>If you set a widget to show the closest city, the widget sends its position, rounded to about 1 kilometer, to Nominatim and, in the US, to the National Weather Service to find that city.</li>
 <li>Searching for a city sends what you type to the <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo geocoding service</a>.</li>
 </ul>
 <p>The coordinates of the place you are viewing are rounded to about 100 meters before they are sent for its forecast, alerts or name. When the usual forecast service does not answer, the app asks the US National Weather Service for a backup forecast instead. It then gets the coordinates of a US place you view, give to a plan or have in a linked calendar, rounded to about 1 kilometer. On the Drone tab, the exact point of the pin is sent to the FAA services, because airspace can change from one street to the next. When the pin is more than about a mile from the place you are viewing, the app moves to the pin, so its coordinates, rounded the same way, are also sent for its forecast, alerts, nearest airport and name. Temporary flight restrictions are checked on your device instead: it gets the whole list, so the pin is not sent for that. Map tiles show which area you are looking at. If you would rather not share your position, search for your town instead.</p>
@@ -96,7 +98,7 @@
 <tr><td>Lightning (NOAA data on Amazon Web Services)</td><td>Requests for the latest lightning files</td><td><a href="https://aws.amazon.com/privacy/">AWS</a></td></tr>
 <tr><td>Avalanche.org, CelesTrak</td><td>Requests for avalanche zones and satellite orbits</td><td><a href="https://avalanche.org/">Avalanche.org</a>, <a href="https://celestrak.org/">CelesTrak</a></td></tr>
 <tr><td>Google (Calendar)</td><td>Only if you link Google Calendar, as described above</td><td><a href="https://policies.google.com/privacy">Google</a></td></tr>
-<tr><td>Nominatim, ipwho.is</td><td>Only when you tap Use my location, as described above</td><td><a href="https://osmfoundation.org/wiki/Privacy_Policy">OSM Foundation</a>, <a href="https://ipwhois.io/privacy">ipwhois.io</a></td></tr>
+<tr><td>Nominatim</td><td>The rounded coordinates of the spots described under Your location, to find the nearest town</td><td><a href="https://osmfoundation.org/wiki/Privacy_Policy">OSM Foundation</a></td></tr>
 </table></div>
 <p>Some of these services keep request logs for a time. For example, Open-Meteo says its logs can include coordinates and are deleted after 90 days. None of the weather, map or government services receive your name, email, contacts, or the names and times of your events from Weather DX.</p>
 </section>

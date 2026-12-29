@@ -21,8 +21,8 @@ const rainU=i=>SET.rain=='mm'?(i*25.4).toFixed(1)+' mm':i.toFixed(2)+' in',rainS
 const snowN=i=>{const v=SET.rain=='mm'?i*2.54:i;return v<.1?'under 0.1':v<1?v.toFixed(1):v<3?String(r0(v*2)/2):String(r0(v))},snowU=i=>snowN(i)+(SET.rain=='mm'?' cm':' in'),snowS=i=>snowN(i).replace('under ','<')+(SET.rain=='mm'?'cm':'″');
 window.spdU=spdU; // the hurricane center in layers.js uses it too
 // a place read back from storage or from a search: only a latitude, a longitude and a name
-// the place button: the town in bold, the state or country small under it. A named spot (l) has the nearest town there
-function showName(n,l){const e=$('locName'),spot=l&&l.s,c=spot?-1:String(n).indexOf(','),t=spot?SPOTS.sub(l):c>0?n.slice(c+1).trim():'',b=document.createElement('b'),m=document.createElement('small'),q=document.createElement('span');b.textContent=c>0?n.slice(0,c):n;q.className='sr';q.textContent=', ';m.textContent=t;e.classList.toggle('sp',!!spot);e.replaceChildren(b,...(t?[q,m]:[]));SPOTS.draw()}
+// the place button: the town in bold, the state or country small under it. While the app looks for the person it says so instead (where.js). A named spot (l) has the nearest town there
+function showName(n,l){const e=$('locName'),lb=WHERE.label(),spot=!lb&&l&&l.s,c=spot||lb?-1:String(n).indexOf(','),t=lb?lb[1]:[spot?SPOTS.sub(l):c>0?n.slice(c+1).trim():'',WHERE.note()].filter(Boolean).join(', '),b=document.createElement('b'),m=document.createElement('small'),q=document.createElement('span');b.textContent=lb?lb[0]:c>0?n.slice(0,c):n;q.className='sr';q.textContent=', ';m.textContent=t;e.classList.toggle('sp',!!spot);e.classList.toggle('lc',!!lb);e.replaceChildren(b,...(t?[q,m]:[]));SPOTS.draw()}
 // s: the person named it (spots.js), near: the town by it
 function place(l){return l&&typeof l=='object'&&isFinite(l.lat)&&isFinite(l.lon)&&Math.abs(l.lat)<=90&&Math.abs(l.lon)<=180?{lat:+l.lat,lon:+l.lon,name:String(l.name||'Your place').slice(0,l.s?30:120),...(l.f?{f:1}:{}),...(l.s?{s:1}:{}),...(typeof l.near=='string'&&l.near.trim()?{near:l.near.trim().slice(0,80)}:{})}:null}
 const savedLocs=()=>{const a=store('locs');return Array.isArray(a)?a.map(place).filter(Boolean):[]};
@@ -824,10 +824,10 @@ onhashchange=()=>show(location.hash.slice(1));show(location.hash.slice(1)||SET.t
 // location
 // Follow the map: the place becomes the spot under the cross after a drag. It is not added to Saved places.
 // first: nobody has picked it (START), so it is not kept
-function followLoc(l,first){if(!place(l))return;loc=l;W=null;SAVED=null;store('loc',first?null:l);if(map)mk.setLatLng([l.lat,l.lon]);load()}
+function followLoc(l,first){if(!place(l))return;WHERE.stop();loc=l;W=null;SAVED=null;store('loc',first?null:l);if(map)mk.setLatLng([l.lat,l.lon]);load()}
 window.followLoc=followLoc;
 // gps: it came from the phone's position. The same coordinates as a named spot open that spot, so its name is never lost
-function setLoc(l,gps){l=place(l&&{...l,f:0});if(!l)return;if(!l.s)l=SPOTS.spotAt(l.lat,l.lon)||l;loc=l;W=null;SAVED=null;sunAnim=true;store('loc',l);SPOTS.keep(l,gps);dlg.close();load()}
+function setLoc(l,gps){l=place(l&&{...l,f:0});if(!l)return;WHERE.stop();if(!l.s)l=SPOTS.spotAt(l.lat,l.lon)||l;loc=l;W=null;SAVED=null;sunAnim=true;store('loc',l);if(!gps)WHERE.picked(l);SPOTS.keep(l,gps);dlg.close();load()}
 // The two lists of places: 'res' in the place search, which opens first on a phone, and 'svl' in Saved places. In both a tap on Delete turns the row into a question, and only its answer deletes.
 // ASK: the place (as fkey) that is being asked about
 let ASK='';
@@ -853,7 +853,7 @@ const kb=n=>n<1024?'under 1 KB':r0(n/1024)+' KB';
 function afterDel(l){const k=fkey(l),b=SPOTS.from();return k!=fkey(loc)?null:b&&fkey(b)!=k?b:savedLocs().find(x=>fkey(x)!=k)||START}
 // Deletes a place, and with it everything that is kept under it. A plan there has its own copy of the place, so it goes on with its forecast and warnings
 function fcRemove(l){const k=fkey(l),to=afterDel(l);store('locs',savedLocs().filter(x=>fkey(x)!=k));ACT.leave(l);
- const all=fcAll();delete all[k];store('fc',all);BK.drop(l);FIELD.forget(k);SPOTS.forget(k);
+ const all=fcAll();delete all[k];store('fc',all);BK.drop(l);FIELD.forget(k);SPOTS.forget(k);WHERE.forget(k);
  if(to){followLoc(to===START?{...START}:to,to===START);if(map)RX.home()}else{SPOTS.draw();if(W)ACT.render()}
  fcForget(l)}
 // what else is kept for a place, once nothing needs it any more: warnings, and what the weather service said about the point (rounded, so a place close by may share it)
@@ -906,18 +906,18 @@ function icText(){icShow(); // an iPhone keeps the icon it had when the app was 
 // the iPhone app can change its own icon; the phone shows its own message when it does
 function appIcon(k){if(!WXAPP)return;const h=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.icon;
  (h?h.postMessage({name:k}):Promise.reject()).then(r=>{if(!r||!r.ok)throw 0}).catch(()=>{$('icNote').textContent='The icon did not change. Try again, or restart the app first.'})}
-// Settings in the iPhone app: one background for every Home Screen widget, or each widget's own. The app keeps it where the widgets can read it (ios/Shared/WidgetPick.swift), not in SET.
-const WG={look:'own',version:'',sun:''},WGV={sky:'vsky',chart:'vchart',topo:'vtopo',sea:'vsea',night:'vnight',plains:'field',fly:[['app','Like the app'],['original','Original']],frogd:[['drawn','Drawn'],['photo','Realistic']]};
+// Settings in the iPhone app: one background and one way to name the place for every Home Screen widget, or each widget's own. The app keeps it where the widgets can read it (ios/Shared/WidgetPick.swift), not in SET.
+const WG={look:'own',version:'',sun:'',name:''},WGV={sky:'vsky',chart:'vchart',topo:'vtopo',sea:'vsea',night:'vnight',plains:'field',fly:[['app','Like the app'],['original','Original']],frogd:[['drawn','Drawn'],['photo','Realistic']]};
 function wgAsk(m){const h=WXAPP&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.widget;$('wgG').hidden=!h;if(!h)return;
- h.postMessage(m).then(r=>{Object.assign(WG,{look:r.look,version:r.version,sun:r.sun});wgShow(r.ok)}).catch(()=>wgShow(false))}
+ h.postMessage(m).then(r=>{Object.assign(WG,{look:r.look,version:r.version,sun:r.sun,name:r.name||''});wgShow(r.ok)}).catch(()=>wgShow(false))}
 function wgShow(ok){const own=WG.look=='own',opt=l=>l.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join(''),names=n=>[...STG.querySelectorAll(`input[name="${n}"]`)].map(i=>[i.value,i.closest('label').querySelector('b').textContent]),v=WGV[WG.look],vs=v?typeof v=='string'?names(v):v:[],L=names('look');
- $('wgL').innerHTML=opt([['own','Picked on each widget'],...L]);$('wgL').value=WG.look;$('wgV').innerHTML=opt(vs);$('wgV').value=vs.some(x=>x[0]==WG.version)?WG.version:(vs[0]||[''])[0];$('wgS').value=WG.sun;
- $('wgVl').hidden=!vs.length;$('wgSl').hidden=own||!(SCENES.includes(WG.look)||/^(fly|frogd)$/.test(WG.look));for(const i of ['wgL','wgV','wgS'])$(i).disabled=!ok;
+ $('wgL').innerHTML=opt([['own','Picked on each widget'],...L]);$('wgL').value=WG.look;$('wgV').innerHTML=opt(vs);$('wgV').value=vs.some(x=>x[0]==WG.version)?WG.version:(vs[0]||[''])[0];$('wgS').value=WG.sun;$('wgP').value=WG.name;
+ $('wgVl').hidden=!vs.length;$('wgSl').hidden=own||!(SCENES.includes(WG.look)||/^(fly|frogd)$/.test(WG.look));for(const i of ['wgL','wgV','wgS','wgP'])$(i).disabled=!ok;
  $('s-wg').textContent=own?'Picked on each widget':L.find(x=>x[0]==WG.look)?.[1]||'';
- $('wgN').textContent=!ok?'The app can\'t reach its widgets the way it was installed. To pick a background, press and hold a widget and tap Edit Widget.':own?'Each widget shows the theme you picked on it: press and hold it and tap Edit Widget. The palette button on a widget changes it too.':'Every Weather DX widget on your Home Screen shows this one now, also those with a theme of their own. To pick on the widgets again, choose Picked on each widget.'}
-function wgPick(n,x){if(n=='wgl')Object.assign(WG,{look:x,version:'',sun:''});else WG[n=='wgv'?'version':'sun']=x;wgAsk(WG.look=='own'?{look:'own'}:{look:WG.look,...(WG.version&&{version:WG.version}),...(WG.sun&&{sun:WG.sun})})}
-function resetSet(){if(WG.look!='own')wgPick('wgl','own');if(SET.icon!=SDEF.icon)appIcon(SDEF.icon);SET={...SDEF};store('set',SET);openSettings();applySet(1)}
-STG.addEventListener('change',e=>{const i=e.target;if(/^wg[lvs]$/.test(i.name)){wgPick(i.name,i.value);return}
+ $('wgN').textContent=!ok?'The app can\'t reach its widgets the way it was installed. To pick a background or a name, press and hold a widget and tap Edit Widget.':own?'Each widget shows the theme you picked on it: press and hold it and tap Edit Widget. The palette button on a widget changes it too.':'Every Weather DX widget on your Home Screen shows this one now, also those with a theme of their own. To pick on the widgets again, choose Picked on each widget.'}
+function wgPick(n,x){if(n=='wgl')Object.assign(WG,{look:x,version:'',sun:''});else WG[{wgv:'version',wgs:'sun',wgp:'name'}[n]]=x;wgAsk({look:WG.look,...(WG.version&&{version:WG.version}),...(WG.sun&&{sun:WG.sun}),...(WG.name&&{name:WG.name})})}
+function resetSet(){if(WG.look!='own'||WG.name){WG.name='';wgPick('wgl','own')}if(SET.icon!=SDEF.icon)appIcon(SDEF.icon);SET={...SDEF};store('set',SET);openSettings();applySet(1)}
+STG.addEventListener('change',e=>{const i=e.target;if(/^wg[lvsp]$/.test(i.name)){wgPick(i.name,i.value);return}
  if(i.name=='dn'||i.name=='dw'){const o=ownDrone();if(i.name=='dn')o.n=i.value.trim().slice(0,30);else{const v=parseFloat(i.value)/WU[SET.wind][0];o.w=v>=5&&v<=60?Math.round(v*10)/10:o.w;i.value=spd(o.w)}store('drone',o);applySet(1);setSum();return}
  if(i.type!='radio'&&i.name!='drone'||!SOK[i.name]||!SOK[i.name].includes(i.value))return;SET[i.name]=i.value;store('set',SET);applySet(1);setSum();if(i.name=='icon'){icText();$('icDd').open=false;appIcon(i.value)}});
 $('bSet').onclick=openSettings;
@@ -954,9 +954,7 @@ async function dlAll(){if(dlBusy)return;dlBusy=1;$('dlb').disabled=true;
  $('dls').textContent=full?`${ok} of ${ps.length} saved. This phone has no room for the rest, so delete a place to make some.`:ok==ps.length?(ok==1?'Saved. It will open with no signal.':`All ${ok} saved. They will open with no signal.`):ok?`${ok} of ${ps.length} saved. The rest did not download${navigator.onLine?'. Try again in a moment.':' because you are offline.'}`:`Nothing downloaded${navigator.onLine?'. Try again in a moment.':' because you are offline.'}`;
  savedList();
  if(SAVED&&ok)load()}
-async function ipLoc(){try{const j=await fetch('https://ipwho.is/').then(r=>r.json());if(!j.success)throw 0;setLoc({lat:j.latitude,lon:j.longitude,name:[j.city,j.region].filter(Boolean).join(', ')+' (approx.)'},1)}catch(x){alert('Your location could not be found. Search for a city instead.')}}
-function gps(){!navigator.geolocation?ipLoc():navigator.geolocation.getCurrentPosition(async p=>{const {latitude:lat,longitude:lon}=p.coords,name=await SPOTS.town(lat,lon)||'My location';
- setLoc({lat,lon,name},1)},e=>e&&e.code==1?alert('Location is off for Weather DX. Turn it on in your settings, or search for a city.'):ipLoc(),{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
+const gps=()=>WHERE.find();
 $('bGps').onclick=gps;$('bRef').onclick=()=>{sunAnim=true;load()};
 $('locBtn').onclick=()=>{ASK='';document.querySelectorAll('.svsay').forEach(e=>e.textContent='');$('q').value='';recent();dlg.showModal()};
 let st;$('q').oninput=e=>{clearTimeout(st);st=setTimeout(async()=>{const v=e.target.value.trim();ASK='';if(!v)return recent();if(v.length<2)return;

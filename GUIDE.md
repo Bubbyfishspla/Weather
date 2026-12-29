@@ -19,7 +19,7 @@ Everything someone new needs to understand this app, find the right file and cha
 
 Name files and functions here, never line numbers. This repository is public: no names, addresses, home places, keys or preview links, here or anywhere else in it. Describe a security weakness to the owner in private, not in this file.
 
-Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50`, `wx-v53`, `wx-v54`, `wx-v58` and `wx-v59` changed were updated with them.
+Last checked in full against the code: December 24, 2026, with `wx-v44`. The parts that `wx-v49`, `wx-v50`, `wx-v53`, `wx-v54`, `wx-v58`, `wx-v59` and `wx-v60` changed were updated with them.
 
 ## 1. The app in two minutes
 
@@ -36,7 +36,7 @@ Weather warnings and lightning nearby stand on top of every tab, the worst first
 | Drone | `#drone` | A rating for now (Good to fly, Use caution, Not recommended, or FAA approval needed) with reasons, the next good window with its day and the sunset in it, the nearest airport's report and forecast, wind at three heights, Part 107 limits, whether four weather models agree, an airspace map with a pin, flight restrictions (TFRs), a preflight checklist and flight records to save as a PDF. A pin more than a mile away gets its own weather |
 | Radar | `#radar` | A full-screen map with six loops, 20 layers, a color key, a note with the time of the fronts and what did not load, and a panel with the forecast that pulls up |
 
-The top bar has the place button (search and saved places, each with Delete), use my location, Settings and refresh, and on wider screens a button for saved places. **Settings** holds: Look (and its version, and the field for Plains), Widgets (their background, only in the iPhone app), Units and clock, Activities, Offline forecasts, Radar (follow the map, wind streaks or arrows), Drone (a size, a DJI model, or your own with its top wind, and Fly after sunset) and App (first tab, text size, motion, the airport card on Today, app icon). Heat rules are switched on in Activities.
+The top bar has the place button (search and saved places, each with Delete), use my location, Settings and refresh, and on wider screens a button for saved places. **Settings** holds: Look (and its version, and the field for Plains), Widgets (their background and how they name the place, only in the iPhone app), Units and clock, Activities, Offline forecasts, Radar (follow the map, wind streaks or arrows), Drone (a size, a DJI model, or your own with its top wind, and Fly after sunset) and App (first tab, text size, motion, the airport card on Today, app icon). Heat rules are switched on in Activities.
 
 **The looks**
 
@@ -105,7 +105,9 @@ Search for the name with `grep -n`; lines in this code are long.
 | The (i) notes | `INFO` in `app.js` |
 | Offline forecasts | `fcSave()`, `rebase()`, `showSaved()`, `net()`, `dlAll()` in `app.js` |
 | What works offline | `SHELL` in `sw.js` |
-| Place search and location | `$('q').oninput`, `gps()`, `ipLoc()`, `setLoc()` in `app.js` |
+| Place search | `$('q').oninput`, `setLoc()` in `app.js` |
+| Finding where the person is, "Locating…", and what is said when that fails | `where.js`: `listen()` picks the position, `find()` runs a search, `go()` moves the app, `label()` and `note()` are the words in the place button, `tell()` the sheets. In the iPhone app the phone's side is `Geo` in `WeatherDXApp.swift` |
+| What a widget calls the place | `Naming` in `Model.swift`, see [12](#12-the-iphone-app-and-its-widgets) |
 | About, privacy, terms, sources | `about.html`, `privacy.html`, `terms.html`, `sources.html`, all styled by `legal.css` |
 | App icons | `icons/`, the icon list in `index.html`, `setIcon()` in `boot.js`, `appIcon()` in `app.js`, `ios/scripts/icons.sh` and the icon names in `ios/project.yml` |
 | Widgets | `ios/WeatherDXWidget/`, see [12](#12-the-iphone-app-and-its-widgets) |
@@ -116,7 +118,7 @@ Search for the name with `grep -n`; lines in this code are long.
 
 1. `boot.js`, in the head, at once: notes how the app was opened (`WXAPP`), puts the saved look on `<html>` before anything draws, and asks for the forecast early (`WXEARLY`).
 2. `app.css`, `scenes.css`.
-3. Deferred, in this order: `lib/suncalc.js`, `lightning.js`, `layers.js`, `tfr.js`, `fronts.js`, `radar.js`, `calendar.js`, `google.js`, `places.js`, `grid.js`, `danger.js`, `heat.js`, `field.js`, `drives.js`, `backup.js`, `spots.js`, `windows.js`, `record.js`, `app.js`, `airport.js`, `activities.js`, `start.js`.
+3. Deferred, in this order: `lib/suncalc.js`, `lightning.js`, `layers.js`, `tfr.js`, `fronts.js`, `radar.js`, `calendar.js`, `google.js`, `places.js`, `grid.js`, `danger.js`, `heat.js`, `field.js`, `drives.js`, `backup.js`, `spots.js`, `where.js`, `windows.js`, `record.js`, `app.js`, `airport.js`, `activities.js`, `start.js`.
 4. Later, only when needed: Leaflet and satellite.js (`libs()` in `app.js`: after the first forecast, or when Drone or Radar opens), `art.js` (Flyway, Frog valley), and `scenes/kit.js` plus the one scene chosen.
 
 There are no modules. Most files wrap themselves in a function and put one object on `window`. `app.js` does not, so its top-level names are shared with every file; the others read them only when a function runs, never while loading. Only `airport.js`, `activities.js` and `start.js`, which come after it, use them at once. A file that comes before `app.js` adds its buttons to `DO` and `FORM` inside a `DOMContentLoaded` listener.
@@ -133,6 +135,7 @@ There are no modules. Most files wrap themselves in a function and put one objec
 | `BK` | `backup.js` | `on()` (is the backup on screen), `get()`, `saved()`, and for gaps in any forecast `gone()`, `miss()`, `lost()`, `play()` |
 | `DWIN` | `windows.js` | `next()` the next good window, `say()`, `light()` (day, twilight, night), `plan()` |
 | `SPOTS` | `spots.js` | `list()`, `save()`, `keep()` (the only way onto the list of saved places, apart from a town picked for a plan), `forget()`, `whose()` and `far()` (is this weather the pin's), `card()` |
+| `WHERE` | `where.js` | `find()` (somebody tapped), `auto()` (the app opened or came back), `busy()`, `label()`, `note()`, `picked()` and `forget()` (the place is no longer the phone's), `stop()`, and `T`, its waiting times |
 | `AERO`, `REC` | `airport.js`, `record.js` | The airport card; flight records |
 | `HEAT`, `FIELD`, `DRV` | `heat.js`, `field.js`, `drives.js` | Heat levels; spraying and rain gauge; drive times |
 | `ICS`, `GCAL`, `PLC` | `calendar.js`, `google.js`, `places.js` | Calendar files, Google Calendar, event towns |
@@ -180,6 +183,7 @@ Warnings and lightning don't wait for the forecast: `load()` starts them, and a 
 | `field.js` | Spraying by its own limits, still air (an inversion), the rain gauge |
 | `drives.js` | Two drive times, a line for each on Today and a card on Activities |
 | `spots.js` | Named spots, the forecast at the drone pin, the row on top that leads back (`#pinbar`) |
+| `where.js` | Finds where the person is, from the phone's own position only, and says so while it looks |
 | `windows.js` | The drone's good hours, daylight and after dark |
 | `record.js` | Flight records and their PDF, made on the device |
 | `airport.js` | The nearest airport's report and forecast: reads the codes, sorts them into the FAA's categories, draws the card |
@@ -220,6 +224,7 @@ Nearly all of it goes through `store(key, value)` in `app.js`, which is `localSt
 | `set` | Settings |
 | `loc`, `locs` | The place on screen (empty until one is picked, and after the last one was deleted: the app then shows Los Angeles), saved places. A named spot is one with `s: 1` |
 | `pinat`, `gpk` | Where the pin's weather leads back to; which saved places came from the phone's own location |
+| `me` | The place that came from the phone's position, as `fkey()`, and when the phone last said so; 0 once somebody picked or deleted a place by hand. Only that place moves along with the person |
 | `fc`, `fcb`, `fcx` | Saved forecasts, for 20 places and the one on screen; backup forecasts; places that did not fit on a full phone |
 | `fp`, `fw` | Last time of day and kind of weather, so the next start opens in the right colors |
 | `al` | Warnings for up to 8 places, for 2 days, so they show with no signal |
@@ -232,11 +237,11 @@ Nearly all of it goes through `store(key, value)` in `app.js`, which is `localSt
 | `plc`, `pfc`, `norm` | Towns found for events, their forecasts (8), usual temperatures |
 | `gcal-go`, and `gcal` in `sessionStorage` | A Google sign-in under way; the website's one hour of access |
 
-**When a place is deleted** (`fcRemove()`), everything above that is kept under it goes: `locs`, `loc`, `pinat`, `gpk`, `fc`, `fcb`, `fcx`, `al`, `pt`, `stn`, `gauge`, `pfc`, `norm`. A new thing that is saved for a place has to be added there, and to the test "everything that was kept for the place goes with it". Two things stay. A plan has its own copy of its place, so it goes on with its forecast and warnings, and what it needs goes when the plan is deleted, moved or over (`left()` in `activities.js`). A flight record keeps the spot it was made at. When the place on screen is deleted, the app goes back to where the pin came from, else to the newest saved place, else to `START`.
+**When a place is deleted** (`fcRemove()`), everything above that is kept under it goes: `locs`, `loc`, `pinat`, `gpk`, `me`, `fc`, `fcb`, `fcx`, `al`, `pt`, `stn`, `gauge`, `pfc`, `norm`. A new thing that is saved for a place has to be added there, and to the test "everything that was kept for the place goes with it". Two things stay. A plan has its own copy of its place, so it goes on with its forecast and warnings, and what it needs goes when the plan is deleted, moved or over (`left()` in `activities.js`). A flight record keeps the spot it was made at. When the place on screen is deleted, the app goes back to where the pin came from, else to the newest saved place, else to `START`.
 
 **Saved places stay on the device.** No request carries the name of a place or a plan. Weather services get the coordinates, because they can't answer without them, rounded to 3 decimals (about 100 meters) or 2; only the FAA's airspace services get the exact pin. The service worker keeps nothing but the app's own files. In the iPhone app, `LocalOnly.swift` leaves the web view's storage out of iCloud and computer backups, so settings, plans and records don't come along to a new phone either.
 
-The widgets keep the look their button is on, the place and the forecast (every hour of 10 days, for when there is no connection) in the widget's own storage; a theme picked with a long press is kept by the phone. From the app they take one thing, the background picked for them in its Settings, in `widget.json` in a folder the two share. They don't follow the app's own look by themselves, and show the phone's own location, never a saved place.
+The widgets keep the look their button is on, the place and the forecast (every hour of 10 days, for when there is no connection) in the widget's own storage; a theme picked with a long press is kept by the phone. From the app they take what was picked for them in its Settings, a background and a way to name the place, in `widget.json` in a folder the two share. They don't follow the app's own look by themselves, and show the phone's own location, never a saved place.
 
 ## 6. Where the data comes from
 
@@ -248,7 +253,7 @@ All are free and need no key. Each address must be in the policy at the top of `
 | `air-quality-api.open-meteo.com` | Air quality, pollen (Europe only), 5 days | US air quality index | "Did not load", never "good" |
 | `archive-api.open-meteo.com` | Usual temperatures for plans over 16 days away (`normal`) | Five past years | The plan shows without them |
 | `geocoding-api.open-meteo.com` | Place search, event towns (`places.js`) | | Says the search did not load |
-| `api.weather.gov` | Warnings (`ask` in `danger.js`), a point's time zone and airports (`nwsPoint`), nearest airport (`obsData`, and `airport.js` for its report and forecast), forecaster notes (`afd`), the map of fronts (`fronts.js`: product `COD`, place `SUS`), the hourly grid (`grid.js`) for the backup forecast and heat levels | US only: `inNWS()` keeps most other places from being sent, and a 404 for a point means not in the US. Readings are in meters | Warnings: "could not be checked" on top of every tab, the last known ones stay until they end, and the drone is not green. Airport: the forecast is used, and the card says so. Grid: no backup, and heat levels are "not known" |
+| `api.weather.gov` | Warnings (`ask` in `danger.js`), a point's time zone and airports (`nwsPoint`), the closest city for a widget (`nameCity`), nearest airport (`obsData`, and `airport.js` for its report and forecast), forecaster notes (`afd`), the map of fronts (`fronts.js`: product `COD`, place `SUS`), the hourly grid (`grid.js`) for the backup forecast and heat levels | US only: `inNWS()` keeps most other places from being sent, and a 404 for a point means not in the US. Readings are in meters | Warnings: "could not be checked" on top of every tab, the last known ones stay until they end, and the drone is not green. Airport: the forecast is used, and the card says so. Grid: no backup, and heat levels are "not known" |
 | `services.swpc.noaa.gov` | Kp index | Rows were lists, now objects; both are read | "Unavailable" |
 | `noaa-goes19` and `noaa-goes18` on `s3.amazonaws.com` | Lightning (`lightning.js`) | East and West satellites, the Americas only. The buckets change when NOAA swaps satellites: see `SATS` | "Could not be checked". Strikes that were close when the data stopped keep counting for up to 2 hours |
 | `weather-dx.vercel.app/api/tfr` | Flight restrictions (`tfr.js`) | Our own function. Cached 2 minutes. About a third of notices have no shape and are only listed | See the TFR rules in [7](#7-the-ratings) |
@@ -260,7 +265,7 @@ All are free and need no key. Each address must be in the policy at the top of `
 | `earthquake.usgs.gov`, `api.avalanche.org`, `services3` and `services5.arcgis.com` | Earthquakes, avalanche danger, wildfires, drought | | "Did not load" |
 | `celestrak.org` | GPS and space station orbits | Asks apps not to fetch often, so answers are kept 6 hours | "Unavailable" |
 | `server.arcgisonline.com`, `tile.openstreetmap.org` | Base maps | OpenStreetMap has a usage policy | Esri's map takes over after 3 failed tiles |
-| `nominatim.openstreetmap.org`, `ipwho.is` | Name of your spot; a rough place when there is no GPS | Position rounded to 3 decimals | "My location"; a message |
+| `nominatim.openstreetmap.org` | Name of your spot (`town()` in `spots.js`), and the closest city on a widget that is set to it (`nameCity()` in `Model.swift`) | Position rounded to 3 decimals, on the widget to 2 | "My location"; on the widget "Current location" |
 | `www.googleapis.com/calendar/v3`, `oauth2.googleapis.com` | Google Calendar, and ending its access | Read only. The website's access lasts an hour | Asks to sign in again |
 
 What each one is told about the person is in `privacy.html`; credits are in `sources.html`.
@@ -349,6 +354,8 @@ A self-check of `fly()` runs each time the app loads and prints to the console i
 | A class name counts in the whole app, the drawings of Flyway and Frog valley included. Before you add a short one, look for it with `grep` in `art.js` too | `.sn` was both the scroll button and Flyway's snow, so hiding the button on phones hid the snow |
 | Leave no part of the forecaster notes out. Offices title them in many ways: ".DISCUSSION...", ".SHORT TERM /Tonight through Friday/...", ".LONG TERM (MON-THU)...24/139 PM.". A line that only looks like a title stays in the part before it | Up to and including `wx-v54` only titles in plain capitals counted, so nearly every office lost its aviation part, and some the whole discussion. "no part is left out, however the office words its title" has the kinds seen in nine offices' texts |
 | A map layer that did not load says so on the map, in the note beside the color key (`note()` in `radar.js`), not only in the key | An empty map looks like a clear one |
+| Never guess where somebody is from their internet address, and never take the phone's first answer as it comes. `listen()` in `where.js` waits for a close one, leaves out any that was measured over a minute ago, and otherwise says that it found none | Up to and including `wx-v59` a phone that was slow or could not tell was answered with a city from `ipwho.is`. A phone's connection can come out in another state, so the app put people in the wrong state, marked only "(approx.)" |
+| In the iPhone app, trouble from Core Location other than "denied" can pass: a watch goes on, and only a single request hears of it | One request that failed indoors was enough for the wrong city |
 | Only picking a place may add it to `locs`. A refresh, a download or a late answer never does | Until `wx-v50` each refresh put the place on screen back on the list, so it could not be deleted, and the list said nothing |
 | Tell places apart by `fkey(place)`, never by name | Two places can have the same name, and a name can change after the data came |
 | Convert units only where a value is shown: `deg()`, `spd()`, `spdU()`, `rainU()`. Pressure has no helper: it is in hPa, and `SET.pres` says whether to show it times 0.02953 as inHg | Every limit is in °F, mph and inches |
@@ -489,7 +496,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first, and that every look has its widget pictures). `app.test.js` checks every tab at 320 and 390 px, that nothing lies over the tabs, the forecaster notes, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, deleting places and what leaves the phone, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, the loops' pictures, where NOAA's pictures lie on the map and what is said when one fails, the fronts, and accessibility. `ios/tests/main.swift` checks the widget's rules and that the app's storage stays out of backups, on GitHub.
+About a minute and a half. They and the script below use the installed Chrome. For another one, or Chromium, put `CHROME=/path/to/it` in front of `npm` or `node`. `files.test.js` checks the files (syntax, the offline list, the policy, `V` against `origin/main`, so fetch first, and that every look has its widget pictures). `app.test.js` checks every tab at 320 and 390 px, that nothing lies over the tabs, the forecaster notes, the drone rating and what stops a flight, forecasts with missing values, warnings and lightning, the backup forecast, the airport card, spots, finding where the person is, deleting places and what leaves the phone, windows, records, heat, spraying, drives, failures, offline, hostile text, every scene and chart in each kind of weather once, the top of the screen, the Radar cross, the loops' pictures, where NOAA's pictures lie on the map and what is said when one fails, the fronts, and accessibility. `ios/tests/main.swift` checks the widget's rules and that the app's storage stays out of backups, on GitHub.
 
 **Pictures with made-up weather**, from the `tests` folder, after `npm ci`. This makes one for each kind of weather, by day and by night. Change the tab, `store`, `width` and `now` as needed; `answers.js` lists the values.
 
@@ -522,7 +529,7 @@ Good to know:
 - A value of null in `now` is one that the service left out.
 - `visibility` in `now` is in feet, as Open-Meteo sends it: 52,800 is 10 miles.
 - The clock is your computer's, so the sun on its arc and "The sun has set" follow the real time.
-- `iphone: true` shows it as added to a Home Screen, `scale: 3` gives it an iPhone's sharp screen, `down: host => true` inside `weather` makes services fail. Inside `weather` go also `alerts`, `current` (values that only "now" has), `limit: true` (the usual forecast service refuses), `afd` (the forecaster notes on Radar), `grid` (the National Weather Service's hourly grid), `taf`, `rain` (the rain gauge), `fronts` (the map of fronts), `wbgt` (heat level), `obs` (an airport reading), `air` (airspace at the pin), `tfr` and `abroad`; `answers.js` explains each. `offlineCopy: true` allows `sw.js`, but the page only starts it on https, so register it as the test "no signal" does.
+- `init` is code that runs before the page's own (the location tests use it for a pretend phone, `sayWhere`), `allow: ['geolocation']` a permission given beforehand. `iphone: true` shows it as added to a Home Screen, `scale: 3` gives it an iPhone's sharp screen, `down: host => true` inside `weather` makes services fail. Inside `weather` go also `alerts`, `current` (values that only "now" has), `limit: true` (the usual forecast service refuses), `afd` (the forecaster notes on Radar), `grid` (the National Weather Service's hourly grid), `taf`, `rain` (the rain gauge), `fronts` (the map of fronts), `wbgt` (heat level), `obs` (an airport reading), `air` (airspace at the pin), `tfr` and `abroad`; `answers.js` explains each. `offlineCopy: true` allows `sw.js`, but the page only starts it on https, so register it as the test "no signal" does.
 - Maps come out as one plain color, because the tiles are made up.
 
 **Look at every visible change** at 320 and 390 px, in a light look, a dark look and Night vision, with Motion set to Reduced, before you ask for a yes.
@@ -620,6 +627,19 @@ A new look or version needs its place in `WGV` in `app.js` when its radios aren'
 
 Never change a widget's `kind`, or widgets that people have placed go blank.
 
+**What a widget calls the place**
+
+A widget shows the name Apple has for the very spot (`Loader.town`). On a base or a campus that can be a short name. That stays as it is: the owner wants it by default. `Naming` has two more ways, picked with "Place name" under Edit Widget, or for all widgets in the app's Settings, Widgets, which comes first like the background:
+
+- **Closest city** (`nameCity`) comes from OpenStreetMap, like the app's own names. On a base or in open country that often has only a county, so there it is the closest place on the National Weather Service's list. Only a widget that shows it asks for it, again after 2 km. Without an answer, or outside the US with only a county, it says "Current location", never the short name.
+- **Current location** is just those words.
+
+`NameSetting` (Edit Widget), `Naming` and the choices of `wgP` in `index.html` belong together; a test compares them.
+
+**Where the phone is, in the app**
+
+The page asks through `navigator.geolocation`, which `bridge` in `WeatherDXApp.swift` puts in Safari's place, and `Geo` answers with every position Core Location has. `window.WXGEO` tells the page what iOS allows, and an event named `wxgeo` that it changed. When somebody taps Use my location while Precise Location is off, iOS asks whether the app may see the exact place this once (`requestTemporaryFullAccuracyAuthorization`, with the text under `Exact` in `project.yml`).
+
 **Without a connection**
 
 Every forecast that loads is saved with all its hours. A widget that gets no new one shows the saved forecast's own hour, day and picture for the present moment, and moves on each hour. Once that forecast is over an hour old the widget says when it was saved ("Saved 2:05 PM", with the day once that isn't today): where the sunset stands, beside the buttons above the sun's path, or on a small widget under the sky or in place of the high and low. It is a time and not an age, because iOS may leave a widget as it is for hours. The round Lock Screen widget and the line above the clock have no room for it.
@@ -655,6 +675,8 @@ These hold until the owner says otherwise. Don't undo them in passing.
 - Plains lets you pick its field: wheat, grass, corn or sunflowers. On its widget the tractor stands in the middle, close to the words.
 - The widgets' background can be picked in the app's Settings, for all of them at once.
 - The Radar cross stays in one spot.
+- The app shows where the person really is, as exactly as the phone knows it, and says "Locating…" while it looks. No guesses.
+- The widgets keep Apple's name for the spot. The closest city and "Current location" are choices in Settings.
 - The pictures in Radar's Layers list say what each choice is, so they are drawn and not live.
 - The sun arc on Today stays as large as it is.
 - Heat rules and the airport card on Today are off until someone turns them on.
@@ -664,7 +686,7 @@ These hold until the owner says otherwise. Don't undo them in passing.
 
 ## 14. Not tried yet, and open work
 
-**Not tried on a real device:** the calendar permission, Google sign-in inside the iPhone app, the background that Settings gives the widgets (above all whether SideStore's signing leaves the shared folder in place), the Lock Screen widgets, warnings on top of the tabs, TFRs, the charts and scenes, the Radar cross, the loops' pictures, the fronts, and sharing a flight record on an iPhone; anything on an Android phone. They were checked in Chrome, WebKit or the iPhone simulator. Say so when you report on them. The medium Plains widget has been seen working on an iPhone; the other Home Screen widgets only in the simulator.
+**Not tried on a real device:** the calendar permission, Google sign-in inside the iPhone app, the background that Settings gives the widgets (above all whether SideStore's signing leaves the shared folder in place), the Lock Screen widgets, warnings on top of the tabs, TFRs, the charts and scenes, the Radar cross, the loops' pictures, the fronts, sharing a flight record, and finding the place (above all indoors, right after a flight and with Precise Location off) on an iPhone; anything on an Android phone. They were checked in Chrome, WebKit or the iPhone simulator. Say so when you report on them. The medium Plains widget has been seen working on an iPhone; the other Home Screen widgets only in the simulator.
 
 **Known differences, nothing planned:** the widgets' pictures stand still, their moon is always full, and sunset uses the sunrise picture. The widgets name only the warnings in `Warnings.severe`, not flash floods, heat or cold, and no lightning.
 
