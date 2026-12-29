@@ -89,10 +89,12 @@ check("the spot's own name stays as it is", Naming.spot.words(spot: "TBX", city:
 check("the closest city", Naming.city.words(spot: "TBX", city: "Testville") == "Testville")
 check("without a city it says Current location, never the other name", Naming.city.words(spot: "TBX", city: "") == "Current location")
 check("or Current location by choice", Naming.here.words(spot: "TBX", city: "Testville") == "Current location")
-func city(_ s: String) -> String? { Naming.city(Data(s.utf8)) }
-check("the city is found in the answer", city("{\"address\":{\"military\":\"Test Base\",\"city\":\"Testville\",\"county\":\"Test County\"}}") == "Testville")
-check("away from cities it is the town or the county", city("{\"address\":{\"county\":\"Test County\",\"state\":\"Texas\"}}") == "Test County")
-check("an answer without one, or a broken one, gives none", city("{\"error\":\"Unable to geocode\"}") == nil && city("<html>") == nil && city("{\"address\":{\"city\":7}}") == nil)
+func osm(_ s: String) -> String? { Naming.city(osm: Data(s.utf8)) }
+func nws(_ s: String) -> String? { Naming.city(nws: Data(s.utf8)) }
+check("the city is found in the answer", osm("{\"address\":{\"military\":\"Test Base\",\"city\":\"Testville\",\"county\":\"Test County\"}}") == "Testville")
+check("a county is not a city", osm("{\"address\":{\"county\":\"Test County\",\"state\":\"Texas\"}}") == nil)
+check("then the Weather Service knows the closest one", nws("{\"properties\":{\"relativeLocation\":{\"properties\":{\"city\":\"Sampleton\",\"state\":\"TX\"}}}}") == "Sampleton")
+check("an answer without one, or a broken one, gives none", osm("{\"error\":\"Unable to geocode\"}") == nil && osm("<html>") == nil && osm("{\"address\":{\"city\":7}}") == nil && nws("{\"status\":404}") == nil && nws("<html>") == nil)
 let named = Data("{\"look\":\"plains\",\"version\":\"corn\"}".utf8)
 check("a pick from before the names still opens", (try? JSONDecoder().decode(WidgetPick.self, from: named)) == WidgetPick(look: "plains", version: "corn", sun: nil))
 
