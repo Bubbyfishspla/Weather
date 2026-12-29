@@ -5,58 +5,11 @@ on:
     branches: [claude/exact-location-scratch]
 permissions: {}
 jobs:
-  names:
-    runs-on: macos-15-intel
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Draw
-        working-directory: ios
-        run: |
-          set -o pipefail
-          APP=build/Shots.app; mkdir -p $APP build/src out
-          for f in Looks Model Original Shapes Views WeatherDXWidget; do sed 's/^@main$//' WeatherDXWidget/$f.swift > build/src/$f.swift; done
-          cp shots/draw/*.swift Shared/*.swift build/src/
-          xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -target "$(uname -m)-apple-ios17.0-simulator" \
-            -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" build/src/*.swift -o $APP/Shots 2>&1 | tee -a build/log
-          cat > $APP/Info.plist <<P
-          <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
-          <key>CFBundleIdentifier</key><string>com.weatherdx.shots</string><key>CFBundleExecutable</key><string>Shots</string>
-          <key>CFBundleName</key><string>Shots</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string>
-          <key>CFBundleShortVersionString</key><string>1</string><key>UILaunchScreen</key><dict/><key>MinimumOSVersion</key><string>17.0</string>
-          <key>UIDeviceFamily</key><array><integer>1</integer></array></dict></plist>
-          P
-          cp -R WeatherDXWidget/Pictures $APP/Pictures
-          codesign -s - --force $APP
-          ID=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
-          d=json.load(sys.stdin)['devices']
-          c=[(k,x['name'],x['udid']) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'] in ('iPhone 16','iPhone 17','iPhone 15')]
-          print(c[-1],file=sys.stderr); print(c[-1][2])" 2>> build/log)
-          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
-          xcrun simctl install "$ID" $APP
-          perl -e 'alarm shift; exec @ARGV' 240 xcrun simctl launch "$ID" com.weatherdx.shots || true
-          D=$(xcrun simctl get_app_container "$ID" com.weatherdx.shots data)/Documents
-          for i in $(seq 1 60); do sleep 5; test -f "$D/done.txt" && break; done
-          cp "$D"/* out/; cat out/names.txt
-      - name: Keep the log
-        if: always()
-        working-directory: ios
-        run: mkdir -p out; cp build/log out/log.txt || true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: names
-          path: ios/out
   find:
     strategy:
       fail-fast: false
       matrix:
-        code: [was, new]
+        code: [new]
     runs-on: macos-15-intel
     timeout-minutes: 60
     permissions:
@@ -91,7 +44,7 @@ jobs:
           path: ios/out
   keep:
     if: always()
-    needs: [names, find]
+    needs: [find]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -103,4 +56,4 @@ jobs:
           path: shots-out
       - run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add -f shots-out && git commit -qm "Pictures" && git push -f origin HEAD:claude/exact-location-scratch-out
+          git add -f shots-out && git commit -qm "Pictures" && git push -f origin HEAD:claude/exact-location-scratch-out2
