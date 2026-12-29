@@ -1,6 +1,6 @@
 // Finds where the person is, from the phone's own position and nothing else.
-// It used to guess a city from the internet address when the phone was slow or could not tell. A phone's connection can come out a whole state away, so somebody in Hawaii
-// was shown a city in California. Now a place is only ever called theirs when the phone says so; otherwise the app stays where it was and says that it could not find them.
+// It used to guess a city from the internet address when the phone was slow or could not tell. A phone's connection can come out a whole state away, so people were shown a city they were
+// nowhere near. Now a place is only ever called theirs when the phone says so; otherwise the app stays where it was and says that it could not find them.
 // Three rules:
 //  - the first answer is not taken as it comes: it is often old or rough, so the app listens for some seconds and keeps the closest one. A position that was measured over a minute ago (before a flight, say) never counts
 //  - one that is good to more than half a mile or so is marked "(approx.)", which danger.js reads too
