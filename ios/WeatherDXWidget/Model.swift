@@ -154,13 +154,20 @@ enum Naming: String {
         }
     }
 
-    /// The city in OpenStreetMap's answer. The app names a place from the same source (town() in spots.js), so both say the same.
-    static func city(_ data: Data) -> String? {
-        guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let a = j["address"] as? [String: Any] else { return nil }
-        for k in ["city", "town", "village", "hamlet", "municipality", "county"] {
-            if let s = (a[k] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty { return String(s.prefix(60)) }
-        }
-        return nil
+    /// The city in OpenStreetMap's answer. On a base or in open country it often knows only the county, and that is no city.
+    static func city(osm data: Data) -> String? {
+        let a = (object(data)?["address"] as? [String: Any]) ?? [:]
+        return ["city", "town", "village"].lazy.compactMap { clean(a[$0]) }.first
+    }
+    /// The place the National Weather Service names a point by: the closest one on its list.
+    static func city(nws data: Data) -> String? {
+        let p = object(data)?["properties"] as? [String: Any], r = p?["relativeLocation"] as? [String: Any], q = r?["properties"] as? [String: Any]
+        return clean(q?["city"])
+    }
+    private static func object(_ d: Data) -> [String: Any]? { try? JSONSerialization.jsonObject(with: d) as? [String: Any] }
+    private static func clean(_ v: Any?) -> String? {
+        guard let s = (v as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return nil }
+        return String(s.prefix(60))
     }
 }
 
@@ -365,15 +372,24 @@ enum Loader {
         }
     }
 
-    /// The closest city, only for a widget that shows it. OpenStreetMap gets the spot to about a kilometer, which is close enough for a city. It is asked again after 2 km, or when the last try failed.
+    /// The closest city, only for a widget that shows it. The spot is sent to about a kilometer, which is close enough for a city. It is asked again after 2 km, or when the last try failed.
     @MainActor static func nameCity() async {
         guard let here = Store.spot else { return }
         if !Store.city.isEmpty, let c = Store.citySpot, CLLocation(latitude: c.latitude, longitude: c.longitude).distance(from: CLLocation(latitude: here.latitude, longitude: here.longitude)) <= 2000 { return }
-        let url = URL(string: String(format: "https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&lat=%.2f&lon=%.2f", here.latitude, here.longitude))!
+        let at = String(format: "lat=%.2f&lon=%.2f", here.latitude, here.longitude), point = String(format: "%.2f,%.2f", here.latitude, here.longitude)
+        async let a = quick("https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&" + at)
+        async let b = Warnings.covers(here.latitude, here.longitude) ? quick("https://api.weather.gov/points/" + point) : nil
+        let osm = await a, nws = await b
+        Store.city = osm.flatMap(Naming.city(osm:)) ?? nws.flatMap(Naming.city(nws:)) ?? "" // a city that is no longer the closest is not kept
+        Store.citySpot = here
+    }
+
+    /// An answer within 4 seconds, or nil.
+    private static func quick(_ address: String) async -> Data? {
+        guard let url = URL(string: address) else { return nil }
         let ask = Task { try await Net.session.data(from: url).0 }, stop = Task { try await Task.sleep(nanoseconds: 4_000_000_000); ask.cancel() }
         defer { stop.cancel() }
-        Store.city = (try? await ask.value).flatMap(Naming.city) ?? "" // a city that is no longer the closest is not kept
-        Store.citySpot = here
+        return try? await ask.value
     }
 
     /// The name of the town, or nil when it did not come within a few seconds.
