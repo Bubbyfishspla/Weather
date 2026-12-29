@@ -45,7 +45,7 @@ struct Tile: View {
     }
     // the real services, at two large bases of the armed forces and in a small town: Apple's name for the spot beside the closest city
     var out = ""
-    for (n, lat, lon) in [("base in Alaska", 61.2513, -149.8064), ("base in Washington", 47.1063, -122.5643), ("base in North Carolina", 35.1396, -79.0060), ("Moab", 38.5733, -109.5498), ("open country in Kansas", 38.62, -98.93)] {
+    for (n, lat, lon) in [("base in Alaska", 61.2513, -149.8064), ("base in Washington", 47.1063, -122.5643), ("base in North Carolina", 35.1396, -79.0060), ("Moab", 38.5733, -109.5498), ("open country in Kansas", 38.62, -98.93), ("a suburb of Chicago", 42.05, -87.69), ("Bordeaux", 44.84, -0.58), ("open country in Canada", 51.3, -106.4)] {
         let c = CLLocationCoordinate2D(latitude: lat, longitude: lon); Store.spot = c; Store.city = ""
         let apple = await Loader.town(c); await Loader.nameCity(); out += "\(n): Apple \(apple ?? "-"), closest city \(Store.city)\n"
         let u = URL(string: "https://nominatim.openstreetmap.org/reverse?format=json&lat=\(lat)&lon=\(lon)")!
